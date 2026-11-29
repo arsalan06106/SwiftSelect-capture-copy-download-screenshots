@@ -125,7 +125,7 @@ A content script runs in an isolated world, but anything it adds to the DOM is s
 
 | Naive approach | Blocked by | What SwiftSelect does |
 | :--- | :--- | :--- |
-| `import()` of `chrome-extension://` modules from the page | `script-src` | One IIFE bundle (`esbuild --bundle --format=iife`). No dynamic import, no module graph at runtime |
+| Assuming a relative editor import resolves inside a page | It resolves against the host page | The shared editor is a separate bundle loaded through `runtime.getURL()`, prewarmed after page idle, and declared web-accessible in the manifest |
 | `<link rel="stylesheet" href="chrome-extension://...">` | `style-src` | CSS is compiled into the bundle as a string (`--loader:.css=text`) |
 | `fetch("chrome-extension://.../styles.css")` | `connect-src` | Not needed, the text is already in memory |
 | Global `<style>` rules in the document | Collisions with page CSS in both directions | Constructable stylesheets (`new CSSStyleSheet()` + `adoptedStyleSheets`) scoped to shadow roots. No style element is added to the page for the capture UI |
@@ -174,7 +174,7 @@ Pages load in a different order from the content script because they have direct
       hydrateIcons() → getSettings() → render → subscribe to storage and gallery changes
 ```
 
-`annotate.html` loads `annotatePage.js`, a bundle. The editor imports CSS as text, which native ES modules cannot do, so that page is built the same way as the content script.
+`annotate.html` is a compatibility redirect to `gallery.html#annotate`. Gallery mounts the shared editor inline. In-page Annotate loads `unified-editor.js` as an extension resource; the manifest declares that bundle web-accessible.
 
 <br>
 
@@ -183,7 +183,8 @@ Pages load in a different order from the content script because they have direct
 | Output | Source entry | Command |
 | :--- | :--- | :--- |
 | `src/styles.min.css` | `styles.css` | `npm run build:css` |
+| `unified-editor.js` | `src/editor/unified.js` | `npm run build:editor` |
 | `contentScript.js` | `src/contentScript.js` | `npm run build:content` |
 | `annotatePage.js` | `src/annotatePage.js` | `npm run build:annotate` |
 
-`npm run build` runs all three in order. The CSS step must come first, because both bundles embed its output.
+`npm run build` runs all four in order. The CSS step must come first because `contentScript.js` embeds the bundled CSS text.

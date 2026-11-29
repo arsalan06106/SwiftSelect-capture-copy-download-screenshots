@@ -11,6 +11,8 @@
  */
 import {
   addCapture,
+  deleteCapture,
+  getCapture,
   listCaptures,
   trashCaptures,
   restoreCaptures,
@@ -24,6 +26,7 @@ import {
   formatBytes,
 } from "./src/storage.js";
 import { getSettings, buildFilename } from "./src/settings.js";
+import { currentToolbarLook, getOutputSettings, getOutputSettingsSync, writeImageBlobToClipboard } from "./src/capture/utils.js";
 import { imageToPdf } from "./src/pdf.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
 import { listIssues, dismissIssue, clearIssues, ISSUES_KEY } from "./src/issues.js";
@@ -1204,7 +1207,7 @@ function stepLightbox(delta) {
 
 let settingsModule = null;
 let converterModule = null;
-let studioModule = null;
+let unifiedEditorModule = null;
 
 const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1303,12 +1306,62 @@ async function openAnnotateWith(ids = []) {
   try {
     history.replaceState(null, "", `${location.pathname}#annotate`);
   } catch {}
-  studioModule ||= await import("./studio.js");
-  await studioModule.mountStudio({ onClose: closeAnnotateOverlay, onSaved: () => load() });
+  unifiedEditorModule ||= await import("./src/editor/unified.js");
   const list = (Array.isArray(ids) ? ids : ids ? [ids] : []).map(Number).filter((n) => n > 0);
+  const initialItems = [];
+  const transientIds = [];
   if (list.length) {
-    await studioModule.openStudioWithCaptures(list, "open");
+    for (const id of list) {
+      try {
+        const record = await getCapture(id);
+        if (!record?.blob) continue;
+        initialItems.push({ blob: record.blob, name: record.title || `Capture ${id}`, url: record.url || "" });
+        if (record.type === "annotate-draft") transientIds.push(record.id);
+      } catch {}
+    }
   }
+  const applyElementTheme = (toolbar, crop) => {
+    const pageTheme = document.documentElement.dataset.theme;
+    const dark = pageTheme === "dark" ||
+      (pageTheme !== "light" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+    for (const element of [toolbar, crop].filter(Boolean)) {
+      element.classList.remove("qs-theme-dark", "qs-theme-glass", "qs-theme-glass-dark");
+      element.classList.add("qs-theme-glass");
+      if (dark) element.classList.add("qs-theme-glass-dark");
+    }
+    return !!dark;
+  };
+  await unifiedEditorModule.openUnifiedEditor({
+    inlineHost: overlay,
+    initialItems,
+    mode: "open",
+    getOutputSettings,
+    getOutputSettingsSync,
+    getLook: currentToolbarLook,
+    applyElementTheme,
+    getFilename: (type, ext, meta) => buildFilename(state.settings?.filenameTemplate, {
+      title: meta?.title || "Annotated Capture",
+      url: meta?.url || "",
+      type,
+      ext,
+    }),
+    downloadBlob: (blob, filename) => downloadBlobFile(blob, filename),
+    copyToClipboard: writeImageBlobToClipboard,
+    saveToGallery: async (blob, meta) => {
+      try {
+        await addCapture({ blob, ...meta });
+        return true;
+      } catch { return false; }
+    },
+    listGallery: async () => (await listCaptures()).filter((record) => !record.deletedAt),
+    loadGalleryItem: async (id) => {
+      const record = await getCapture(id);
+      return record?.blob ? { blob: record.blob, title: record.title, url: record.url } : null;
+    },
+    onClose: closeAnnotateOverlay,
+    onSaved: () => load(),
+  });
+  if (transientIds.length) await Promise.all(transientIds.map((id) => deleteCapture(id).catch(() => {})));
 }
 
 /** #settings, #settings/shortcuts, #convert, #convert/3,7, #annotate, #annotate/3,7, #trash … */
@@ -1747,6 +1800,10 @@ async function init() {
   // Stay live: captures from other tabs, retention runs, other gallery tabs.
   let reloadTimer = 0;
   onGalleryChange(() => {
+    // Opening Annotate is an editor launch, not a gallery refresh. In
+    // particular, the temporary image handoff must not trigger a full scan of
+    // the user's capture library while the canvas is starting.
+    if (location.hash.startsWith("#annotate")) return;
     clearTimeout(reloadTimer);
     reloadTimer = setTimeout(load, 150);
   });
@@ -1762,11 +1819,14 @@ async function init() {
   }, 5 * 60 * 1000);
 
   // Apply retention before the first paint so expired captures never flash.
-  try {
-    await applyRetention(state.settings);
-  } catch {}
-  state.records = await listCaptures().catch(() => []);
-  render({ animate: true });
+  const launchingAnnotate = location.hash.startsWith("#annotate");
+  if (!launchingAnnotate) {
+    try {
+      await applyRetention(state.settings);
+    } catch {}
+    state.records = await listCaptures().catch(() => []);
+  }
+  render({ animate: !launchingAnnotate });
   routeFromHash();
 }
 

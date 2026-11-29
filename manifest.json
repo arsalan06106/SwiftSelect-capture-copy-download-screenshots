@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "description": "The all-in-one tool to snap, scroll-capture, copy and download screenshots instantly.",
   "permissions": [
     "scripting",
@@ -78,6 +78,7 @@
   "web_accessible_resources": [
     {
       "resources": [
+        "unified-editor.js",
         "styles.css",
         "icons/*",
         "fonts/*"

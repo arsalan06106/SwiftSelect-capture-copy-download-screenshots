@@ -7,8 +7,9 @@ A one-page sheet for working on SwiftSelect. Deeper explanations live in [ARCHIT
 ## Build and run
 
 ```bash
-npm run build           # CSS, then contentScript.js, then annotatePage.js
+npm run build           # CSS, shared editor, contentScript.js, then annotatePage.js
 npm run build:css       # styles.css -> src/styles.min.css
+npm run build:editor    # src/editor/unified.js -> unified-editor.js (lazy-loaded on web pages)
 npm run build:content   # src/contentScript.js -> contentScript.js
 npm run build:annotate  # src/annotatePage.js -> annotatePage.js
 npm run check           # node --check on every unbundled script

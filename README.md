@@ -115,7 +115,7 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 | Swift Gallery | `gallery.html` | Full-tab dashboard: search, filter, preview, copy, download, annotate, delete |
 | Settings | `gallery.html#settings` | A view of the Gallery, opened from its sidebar, the toolbar menu or Chrome's Options. Saves as you go |
 | Batch Converter | `gallery.html#convert` | A view of the Gallery: convert, resize and compress many images, download them as separate files or one ZIP, save them to the Gallery as Converted |
-| Annotation editor | in-page, or `annotate.html` | Ten tools, undo and redo, copy, download, save to gallery |
+| Annotation editor | in-page or inline in Swift Gallery | Shared editor, layers, image sources, frames, filters and templates |
 
 <br>
 
@@ -328,19 +328,20 @@ SwiftSelect/
 ├── manifest.json            MV3 manifest
 ├── background.js            Service worker (ES module)
 ├── contentScript.js         BUILT: in-page bundle of src/contentScript.js
-├── annotatePage.js          BUILT: standalone editor bundle of src/annotatePage.js
+├── unified-editor.js        BUILT: lazy-loaded shared editor for in-page Annotate
+├── annotatePage.js          BUILT: legacy annotation URL redirect bundle
 ├── offscreen.html / .js     Offscreen document: tab stream stitching, clipboard
 ├── popup.html / popup.js    Toolbar popup: protected-page notice, quick menu, recent captures
 ├── gallery.html / gallery.js   Swift Gallery dashboard
 ├── settings.html            Forwards to gallery.html#settings
 ├── options.js               Settings view controller (mounted by the Gallery)
-├── annotate.html            Shell for the standalone editor
+├── annotate.html            Redirect shell for older annotation links
 ├── options.html             Redirect to settings.html (kept for old links)
 ├── pages.css                Liquid Glass design system for extension pages
 ├── styles.css               In-page capture UI styles (bundled into contentScript.js)
 ├── src/
 │   ├── contentScript.js     Content entry: namespace, message router, delay
-│   ├── annotatePage.js      Standalone editor entry
+│   ├── annotatePage.js      Legacy annotation URL redirect entry
 │   ├── settings.js          Settings schema, normalisation, filename template
 │   ├── storage.js           IndexedDB gallery engine
 │   ├── peekData.js          Worker side of the recent-captures tray
@@ -380,7 +381,7 @@ npm run check     # syntax check of every unbundled script
 | `background.js`, `offscreen.js`, `popup.js`, `gallery.js`, `options.js`, `pages.css`, any `.html` | Reload the extension |
 | `src/settings.js`, `src/storage.js` | `npm run build` (both are also bundled), reload |
 
-`contentScript.js` and `annotatePage.js` are build outputs. Edit their sources, never the bundles.
+`contentScript.js`, `unified-editor.js` and `annotatePage.js` are build outputs. Edit their sources, never the bundles.
 
 <br>
 

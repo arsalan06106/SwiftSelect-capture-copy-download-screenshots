@@ -1,8 +1,8 @@
 /**
  * SwiftSelect annotation editor.
  *
- * A dependency-free HTML5 2D canvas editor that opens over the page (or in
- * its own tab when launched from the gallery).
+ * A dependency-free HTML5 2D canvas editor that opens over the page or inline
+ * in Swift Gallery.
  *
  * Tools      Select & Move, Pen, Highlighter, Arrow, Rectangle, Ellipse,
  *            Step Counter, Blur / Redact, Text, Crop.
@@ -16,7 +16,7 @@
  * same replay onto a clean canvas without selection handles.
  */
 
-import { getSmartFilename, getOutputSettings, getOutputSettingsSync, cropSnapshotToMedia, currentToolbarLook } from "./utils.js";
+import { getSmartFilename, getOutputSettings, getOutputSettingsSync, cropSnapshotToMedia, currentToolbarLook, writeImageBlobToClipboard } from "./utils.js";
 import { setLastBlob, downloadBlob } from "./download.js";
 import { saveToGallery, saveToGalleryRecord } from "./deliver.js";
 import { loadStyles, getCachedCssText, attachTooltip, hideCustomTooltip, trackSheen, setTooltipGuard } from "../ui.js";
@@ -487,7 +487,88 @@ export async function openAnnotationEditor(source, options = {}) {
 
   dismissLingeringMainMenu();
 
+  // Mount the shared editor shell before loading/capturing its image. The
+  // original bar can appear immediately while the page snapshot is prepared.
+  let unifiedEditor = null;
+  let unifiedEditorOptions = null;
+  if (!options._useLegacyEditor) {
+    try {
+      await loadStyles();
+      const editorUrl = globalThis.chrome?.runtime?.getURL?.("unified-editor.js");
+      unifiedEditor = await import(editorUrl || "../editor/unified.js");
+      const theme = window.SwiftSelect?.theme;
+      const preferredTheme = () => {
+        const setting = theme?.currentUserTheme;
+        if (setting === "dark" || setting === "light") return setting;
+        return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      };
+      const sendRuntime = (message) => new Promise((resolve) => {
+        try {
+          chrome.runtime.sendMessage(message, (response) => {
+            resolve(chrome.runtime.lastError ? null : response);
+          });
+        } catch { resolve(null); }
+      });
+      let galleryItems = null;
+      const listGallery = async () => {
+        const response = await sendRuntime({ type: "gallery-peek", limit: 30 });
+        galleryItems = response?.items || [];
+        return galleryItems.map((item) => ({ ...item, thumbUrl: item.thumb || "" }));
+      };
+      const loadGalleryItem = async (id) => {
+        const meta = (galleryItems || []).find((item) => Number(item.id) === Number(id));
+        const parts = [];
+        let total = 1;
+        let mime = meta?.mime || "image/png";
+        for (let index = 0; index < total; index++) {
+          const chunk = await sendRuntime({ type: "gallery-peek-chunk", id: Number(id), index });
+          if (!chunk?.success) return null;
+          total = chunk.total || 1;
+          mime = chunk.mime || mime;
+          const binary = atob(chunk.data || "");
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          parts.push(bytes);
+        }
+        return { blob: new Blob(parts, { type: mime }), title: meta?.title || "Capture", url: meta?.url || "" };
+      };
+      unifiedEditorOptions = {
+        mode: "open",
+        title: options.title || document.title,
+        getOutputSettings,
+        getOutputSettingsSync,
+        getLook: currentToolbarLook,
+        cssText: getCachedCssText(),
+        stageShot: _stageShot,
+        applyElementTheme: (toolbar, crop) => {
+          const preferred = preferredTheme();
+          const isDark = theme?.applyElementTheme
+            ? theme.applyElementTheme(toolbar, preferred)
+            : preferred === "dark";
+          if (crop) theme?.applyElementTheme?.(crop, preferred);
+          return !!isDark;
+        },
+        getFilename: (type, ext, meta) => getSmartFilename(type, ext, { ..._sourceMeta, ...meta }),
+        downloadBlob: async (blob, filename, ext, type) => {
+          setLastBlob(blob, ext, type);
+          return downloadBlob(blob, filename);
+        },
+        saveToGallery: (blob, meta) => saveToGallery(blob, { ..._sourceMeta, ...meta }, { force: true }),
+        copyToClipboard: writeImageBlobToClipboard,
+        listGallery,
+        loadGalleryItem,
+        look: currentToolbarLook(),
+      };
+      await unifiedEditor.openUnifiedEditor({ ...unifiedEditorOptions, initialItems: [] });
+    } catch (err) {
+      unifiedEditor = null;
+      unifiedEditorOptions = null;
+      console.warn("SwiftSelect Annotate: shared editor shell could not open", err);
+    }
+  }
+
   let img = null;
+  let sourceBlob = source instanceof Blob ? source : null;
   if (source instanceof HTMLImageElement) {
     img = source;
   } else if (source instanceof Blob) {
@@ -508,6 +589,9 @@ export async function openAnnotationEditor(source, options = {}) {
       img.onerror = rej;
       img.src = source;
     });
+    if (/^data:image\//i.test(source)) {
+      try { sourceBlob = await (await fetch(source)).blob(); } catch {}
+    }
   } else {
     const freezeData = window.SwiftSelect?.ui?.getFreezeFrameDataUrl?.();
     if (freezeData) {
@@ -515,27 +599,29 @@ export async function openAnnotationEditor(source, options = {}) {
     }
 
     // First time opening annotate editor without prior capture: use visible area view as default source
-    await window.SwiftSelect?.ui?.hideUiForCapture?.();
-    const snap = await new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(null), 4000);
-      try {
-        chrome.runtime.sendMessage({ type: "capture-visible-tab" }, (resp) => {
+    unifiedEditor?.setUnifiedEditorCaptureHidden?.(true);
+    let snap = null;
+    try {
+      await window.SwiftSelect?.ui?.hideUiForCapture?.();
+      snap = await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), 4000);
+        try {
+          chrome.runtime.sendMessage({ type: "capture-visible-tab" }, (resp) => {
+            clearTimeout(timer);
+            if (chrome.runtime.lastError) {
+              resolve(null);
+              return;
+            }
+            resolve(resp?.success && resp.dataUrl ? resp.dataUrl : null);
+          });
+        } catch {
           clearTimeout(timer);
-          if (chrome.runtime.lastError) {
-            resolve(null);
-            return;
-          }
-          if (resp && resp.success && resp.dataUrl) {
-            resolve(resp.dataUrl);
-          } else {
-            resolve(null);
-          }
-        });
-      } catch {
-        clearTimeout(timer);
-        resolve(null);
-      }
-    });
+          resolve(null);
+        }
+      });
+    } finally {
+      unifiedEditor?.setUnifiedEditorCaptureHidden?.(false);
+    }
 
     if (snap) {
       return openAnnotationEditor(await cropSnapshotToMedia(snap), { ...options, _stageShot: snap });
@@ -563,6 +649,7 @@ export async function openAnnotationEditor(source, options = {}) {
       c.height = cropH;
       const cctx = c.getContext("2d");
       cctx.drawImage(img, 0, 0, cropW, cropH, 0, 0, cropW, cropH);
+      sourceBlob = null;
 
       const croppedImg = new Image();
       await new Promise((res) => {
@@ -570,6 +657,23 @@ export async function openAnnotationEditor(source, options = {}) {
         croppedImg.src = c.toDataURL("image/png");
       });
       img = croppedImg;
+    }
+  }
+
+  // Reuse the already-mounted shared editor and pass the original Blob when
+  // possible, avoiding a PNG/base64 conversion and keeping the current tab.
+  if (unifiedEditor && unifiedEditorOptions) {
+    try {
+      await unifiedEditor.openUnifiedEditor({
+        ...unifiedEditorOptions,
+        stageShot: _stageShot,
+        initialItems: [sourceBlob
+          ? { blob: sourceBlob, name: options.title || document.title || "Screenshot", url: options.url || location.href }
+          : { img, name: options.title || document.title || "Screenshot", url: options.url || location.href }],
+      });
+      return;
+    } catch (err) {
+      console.warn("SwiftSelect Annotate: shared editor could not load the image", err);
     }
   }
 

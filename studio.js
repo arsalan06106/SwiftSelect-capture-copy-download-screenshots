@@ -42,7 +42,7 @@ import {
   toggleLayerVisibility,
 } from "./src/editor/model.js";
 import { renderStudioCanvas } from "./src/editor/renderer.js";
-import { addCapture, formatBytes, getCapture, isRecent, listCaptures } from "./src/storage.js";
+import { addCapture, deleteCapture, formatBytes, getCapture, isRecent, listCaptures } from "./src/storage.js";
 import { buildFilename, getSettings } from "./src/settings.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
 import { imageToPdf } from "./src/pdf.js";
@@ -65,6 +65,20 @@ const TOOLS = [
   { id: "callout", label: "Callout Bubble", key: "Q", icon: "callout" },
   { id: "crop", label: "Crop Canvas", key: "C", icon: "crop" },
 ];
+
+// Original Annotate bar SVGs, including the CSS hooks for their hover motion.
+const ORIGINAL_TOOL_SVGS = {
+  select: '<svg class="tool-icon-select" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="cursor-arrow" d="M4 4l7.07 17 2.51-7.39L21 11.1 4 4z"/></svg>',
+  pen: '<svg class="tool-icon-brush" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>',
+  highlighter: '<svg class="tool-icon-highlighter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
+  arrow: '<svg class="tool-icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line class="arrow-shaft" x1="5" y1="19" x2="19" y2="5"/><polyline class="arrow-head" points="9 5 19 5 19 15"/></svg>',
+  rect: '<svg class="tool-icon-rect" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="rect-box" x="3" y="4" width="18" height="16" rx="4"/></svg>',
+  ellipse: '<svg class="tool-icon-ellipse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse class="rect-box" cx="12" cy="12" rx="9" ry="8"/></svg>',
+  counter: '<svg class="tool-icon-counter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle class="counter-ring" cx="12" cy="12" r="9"/><text class="counter-num" x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" font-family="sans-serif" fill="currentColor" stroke="none">1</text></svg>',
+  blur: '<svg class="tool-icon-blur" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect class="blur-b1" x="3" y="3" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="9.25" y="3" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".4"/><rect class="blur-b2" x="15.5" y="3" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="3" y="9.25" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".4"/><rect class="blur-b3" x="9.25" y="9.25" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="15.5" y="9.25" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".4"/><rect class="blur-b4" x="3" y="15.5" width="5.5" height="5.5" rx="1.5" fill="currentColor"/><rect x="9.25" y="15.5" width="5.5" height="5.5" rx="1.5" fill="currentColor" opacity=".4"/><rect x="15.5" y="15.5" width="5.5" height="5.5" rx="1.5" fill="currentColor"/></svg>',
+  text: '<svg class="tool-icon-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="text-cap" d="M4 6V4h16v2"/><line class="text-stem" x1="12" y1="4" x2="12" y2="20"/><line class="text-base" x1="8" y1="20" x2="16" y2="20"/></svg>',
+  crop: '<svg class="tool-icon-crop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="crop-bracket-1" d="M6 3v12a3 3 0 0 0 3 3h12"/><path class="crop-bracket-2" d="M18 21V9a3 3 0 0 0-3-3H3"/></svg>',
+};
 
 const CROP_PRESETS = [
   { id: "free", label: "Free", ratio: null },
@@ -98,6 +112,7 @@ let pendingFileMode = "open"; // open | stitch | layer
 let resizeObserver = null;
 let onCloseCallback = null;
 let onSavedCallback = null;
+let studioThemeObserver = null;
 
 // Runtime image assets map: assetId -> HTMLImageElement
 const assets = new Map();
@@ -150,6 +165,12 @@ let pickerState = {
 
 const qs = (sel) => rootEl?.querySelector(sel) || null;
 const qsa = (sel) => [...(rootEl?.querySelectorAll(sel) || [])];
+
+function syncStudioTheme() {
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  rootEl?.querySelector(".qs-annotate-toolbar")?.classList.toggle("qs-theme-glass-dark", !!dark);
+}
 
 export function isStudioActive() {
   const el = document.getElementById("annotate-view");
@@ -349,11 +370,13 @@ export async function openStudioWithCaptures(ids, mode = "open") {
   const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter((n) => n > 0);
   if (!list.length) return;
   const items = [];
+  const transientIds = [];
   for (const id of list) {
     try {
       const rec = await getCapture(id);
       if (rec?.blob) {
         items.push({ blob: rec.blob, name: rec.title || `Capture ${rec.id}`, url: rec.url || "" });
+        if (rec.type === "annotate-draft") transientIds.push(rec.id);
       }
     } catch {}
   }
@@ -362,6 +385,7 @@ export async function openStudioWithCaptures(ids, mode = "open") {
     return;
   }
   await ingestItems(items, mode);
+  await Promise.all(transientIds.map((id) => deleteCapture(id).catch(() => {})));
 }
 
 function startBlankCanvas(width, height, title) {
@@ -497,14 +521,48 @@ function clientToCanvas(clientX, clientY) {
 // ─── Tool Orbs & Liquid Glass Tune Popover Sync ───────────────────────
 
 function syncToolDock() {
-  qsa(".lg-orb[data-tool]").forEach((btn) => {
+  qsa(".qs-annotate-toolbar [data-tool]").forEach((btn) => {
     const on = btn.dataset.tool === ui.tool;
     btn.setAttribute("aria-pressed", String(on));
-    btn.classList.toggle("is-active", on);
+    btn.classList.toggle("active", on);
   });
   if (canvasEl) {
     canvasEl.dataset.tool = ui.tool;
   }
+}
+
+function wireToolbarGrip() {
+  const grip = qs(".qs-annotate-grip");
+  const toolbar = qs(".qs-annotate-toolbar");
+  if (!grip || !toolbar) return;
+  let drag = null;
+  grip.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const rect = toolbar.getBoundingClientRect();
+    drag = { dx: event.clientX - (rect.left + rect.width / 2), dy: event.clientY - rect.top, width: rect.width, height: rect.height };
+    grip.setPointerCapture(event.pointerId);
+    toolbar.classList.add("qs-dragging");
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const center = Math.max(drag.width / 2 + 6, Math.min(innerWidth - drag.width / 2 - 6, event.clientX - drag.dx));
+    const top = Math.max(6, Math.min(innerHeight - drag.height - 6, event.clientY - drag.dy));
+    toolbar.style.setProperty("left", `${Math.round(center)}px`, "important");
+    toolbar.style.setProperty("top", `${Math.round(top)}px`, "important");
+  });
+  const endDrag = (event) => {
+    if (!drag) return;
+    drag = null;
+    toolbar.classList.remove("qs-dragging");
+    try { grip.releasePointerCapture(event.pointerId); } catch {}
+  };
+  grip.addEventListener("pointerup", endDrag);
+  grip.addEventListener("pointercancel", endDrag);
+  grip.addEventListener("dblclick", () => {
+    toolbar.style.removeProperty("left");
+    toolbar.style.removeProperty("top");
+  });
 }
 
 function getActiveStyleTarget() {
@@ -531,7 +589,7 @@ function syncStyleBar() {
 
   // Live colored ring in the signature Tune Pill
   const tuneRing = qs("#st-tune-ring");
-  if (tuneRing) tuneRing.style.setProperty("--tune-color", color);
+  if (tuneRing) tuneRing.style.setProperty("--sw", color);
 
   qsa(".st-swatch").forEach((b) => {
     b.classList.toggle("is-active", b.dataset.color.toLowerCase() === color.toLowerCase());
@@ -1826,10 +1884,10 @@ function buildGalleryPickerModal() {
 // ─── DOM Scaffolding (Authentic Liquid Glass Floating Bar + Wings) ────
 
 function buildStudioMarkup() {
-  const toolOrbsHtml = TOOLS.map(
+  const toolOrbsHtml = TOOLS.filter((t) => t.id !== "crop").map(
     (t) => `
-      <button type="button" class="lg-orb${t.id === ui.tool ? " is-active" : ""}" data-tool="${t.id}" aria-label="${t.label}" aria-pressed="${t.id === ui.tool}" data-tip="${t.label} · ${t.key}" data-tip-pos="bottom">
-        <i data-icon="${t.icon}"></i>
+      <button type="button" class="qs-guide-btn circle${t.id === ui.tool ? " active" : ""}" data-tool="${t.id}" aria-label="${t.label}" aria-pressed="${t.id === ui.tool}" data-tip="${t.label} · ${t.key}" data-tip-pos="bottom">
+        ${ORIGINAL_TOOL_SVGS[t.id] || icon(t.icon)}
       </button>`,
   ).join("");
 
@@ -1890,21 +1948,26 @@ function buildStudioMarkup() {
 
     <div class="lg-workspace" id="st-shell">
       <!-- 1. TOP FLOATING LIQUID GLASS ANNOTATE BAR (Authentic SwiftSelect Capsule) -->
-      <header class="lg-bar lg-glass-capsule" role="toolbar" aria-label="Annotate toolbar">
-        <span class="lg-grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <header class="qs-guide qs-annotate-toolbar qs-theme-glass" role="toolbar" aria-label="Annotate toolbar">
+        <span class="qs-annotate-grip" aria-hidden="true"><svg viewBox="0 0 10 18" width="10" height="18" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="9" r="1.4"/><circle cx="7.5" cy="9" r="1.4"/><circle cx="2.5" cy="15" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/></svg></span>
 
-        <div class="lg-group" role="group" aria-label="Drawing tools">
+        <div class="qs-annotate-tools" role="group" aria-label="Drawing tools">
           ${toolOrbsHtml}
         </div>
 
-        <span class="lg-sep" aria-hidden="true"></span>
+        <span class="qs-annotate-sep" aria-hidden="true"></span>
+
+        <button type="button" class="qs-guide-btn circle${ui.tool === "crop" ? " active" : ""}" data-tool="crop" aria-label="Crop Canvas" aria-pressed="${ui.tool === "crop"}" data-tip="Crop Image · C" data-tip-pos="bottom">
+          ${ORIGINAL_TOOL_SVGS.crop}
+        </button>
+        <span class="qs-annotate-sep" aria-hidden="true"></span>
 
         <!-- Signature Compact Color+Stroke Tune Pill + Liquid Glass Style Popover -->
         <div class="st-pop-wrap">
-          <button type="button" class="lg-tune-pill" id="st-tune-btn" data-pop-trigger="style" aria-expanded="false" aria-label="Color, stroke & text options" data-tip="Color &amp; Stroke" data-tip-pos="bottom">
-            <span class="lg-tune-ring" id="st-tune-ring" style="--tune-color:${ui.color}"></span>
-            <span class="lg-tune-lines" aria-hidden="true"><i></i><i></i><i></i></span>
-            <i data-icon="chevron" class="lg-tune-caret"></i>
+          <button type="button" class="qs-guide-btn circle qs-style-chip qs-stroke-tune-btn" id="st-tune-btn" data-pop-trigger="style" aria-expanded="false" aria-label="Color, stroke & text options" data-tip="Color &amp; Stroke" data-tip-pos="bottom">
+            <span class="qs-style-swatch" id="st-tune-ring" style="--sw:${ui.color};--ring:3px"></span>
+            <span class="qs-style-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+            <svg class="qs-style-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 4.5 3 3 3-3"/></svg>
           </button>
 
           <div class="lg-pop lg-style-pop lg-glass-surface" id="st-style-pop" data-pop="style" hidden>
@@ -1976,21 +2039,21 @@ function buildStudioMarkup() {
           </div>
         </div>
 
-        <span class="lg-sep" aria-hidden="true"></span>
+        <span class="qs-annotate-sep" aria-hidden="true"></span>
 
         <!-- History & Delete -->
-        <div class="lg-group" role="group" aria-label="History">
-          <button type="button" class="lg-orb" id="st-undo" disabled aria-label="Undo" data-tip="Undo · Ctrl Z" data-tip-pos="bottom"><i data-icon="undo"></i></button>
-          <button type="button" class="lg-orb" id="st-redo" disabled aria-label="Redo" data-tip="Redo · Ctrl Y" data-tip-pos="bottom"><i data-icon="redo"></i></button>
-          <button type="button" class="lg-orb" id="st-clear-btn" disabled aria-label="Clear annotations" data-tip="Clear all annotations" data-tip-pos="bottom"><i data-icon="trash"></i></button>
+        <div class="qs-annotate-history" role="group" aria-label="History">
+          <button type="button" class="qs-guide-btn circle" id="st-undo" disabled aria-label="Undo" data-tip="Undo · Ctrl Z" data-tip-pos="bottom"><i data-icon="undo"></i></button>
+          <button type="button" class="qs-guide-btn circle" id="st-redo" disabled aria-label="Redo" data-tip="Redo · Ctrl Y" data-tip-pos="bottom"><i data-icon="redo"></i></button>
+          <button type="button" class="qs-guide-btn circle" id="st-clear-btn" disabled aria-label="Clear annotations" data-tip="Clear all annotations" data-tip-pos="bottom"><i data-icon="trash"></i></button>
         </div>
 
-        <span class="lg-sep" aria-hidden="true"></span>
+        <span class="qs-annotate-sep" aria-hidden="true"></span>
 
         <!-- Output & Close Orbs -->
-        <div class="lg-group" role="group" aria-label="Actions">
+        <div class="qs-annotate-actions" role="group" aria-label="Actions">
           <div class="st-pop-wrap">
-            <button type="button" class="lg-orb" id="st-add-image-btn" data-pop-trigger="add-image" aria-expanded="false" aria-label="Add image from device or gallery" data-tip="Add Image (Device / Gallery)" data-tip-pos="bottom">
+            <button type="button" class="qs-guide-btn circle" id="st-add-image-btn" data-pop-trigger="add-image" aria-expanded="false" aria-label="Add image from device or gallery" data-tip="Add Image (Device / Gallery)" data-tip-pos="bottom">
               <i data-icon="image"></i>
             </button>
             <div class="lg-pop lg-pop-right lg-glass-surface" data-pop="add-image" hidden>
@@ -2005,10 +2068,10 @@ function buildStudioMarkup() {
             </div>
           </div>
 
-          <button type="button" class="lg-orb" id="st-copy" data-need-doc aria-label="Copy to clipboard" data-tip="Copy PNG · Ctrl C" data-tip-pos="bottom"><i data-icon="copy"></i></button>
+          <button type="button" class="qs-guide-btn circle" id="st-copy" data-need-doc aria-label="Copy to clipboard" data-tip="Copy PNG · Ctrl C" data-tip-pos="bottom"><i data-icon="copy"></i></button>
 
           <div class="st-pop-wrap lg-export-split">
-            <button type="button" class="lg-orb" id="st-export-btn" data-need-doc aria-label="Download image" data-tip="Download PNG · Ctrl S" data-tip-pos="bottom"><i data-icon="download"></i></button>
+            <button type="button" class="qs-guide-btn circle" id="st-export-btn" data-need-doc aria-label="Download image" data-tip="Download PNG · Ctrl S" data-tip-pos="bottom"><i data-icon="download"></i></button>
             <button type="button" class="lg-orb-caret" id="st-export-menu-btn" data-need-doc data-pop-trigger="export" aria-expanded="false" aria-label="Export format"><i data-icon="chevron"></i></button>
             <div class="lg-pop lg-pop-right lg-glass-surface" data-pop="export" hidden>
               <div class="lg-pop-head">Download Format</div>
@@ -2018,8 +2081,8 @@ function buildStudioMarkup() {
             </div>
           </div>
 
-          <button type="button" class="lg-orb" id="st-save" data-need-doc aria-label="Save to Swift Gallery" data-tip="Save to Gallery · Ctrl G" data-tip-pos="bottom"><i data-icon="gallery"></i></button>
-          <button type="button" class="lg-orb lg-orb-close" id="st-close" aria-label="Close Annotate" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
+          <button type="button" class="qs-guide-btn circle" id="st-save" data-need-doc aria-label="Save to Swift Gallery" data-tip="Save to Gallery · Ctrl G" data-tip-pos="bottom"><i data-icon="gallery"></i></button>
+          <button type="button" class="qs-guide-btn circle" id="st-close" aria-label="Close Annotate" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
         </div>
       </header>
 
@@ -2474,7 +2537,7 @@ function wireStudioEvents() {
   });
 
   // Top bar tool orbs
-  qsa(".lg-orb[data-tool]").forEach((b) => {
+  qsa(".qs-annotate-toolbar [data-tool]").forEach((b) => {
     b.addEventListener("click", () => {
       const next = b.dataset.tool;
       if (next === "crop") {
@@ -3012,6 +3075,11 @@ export async function mountStudio(opts = {}) {
   }
   rootEl = document.getElementById("annotate-view");
   if (!rootEl) return;
+  syncStudioTheme();
+  if (!studioThemeObserver && typeof MutationObserver !== "undefined") {
+    studioThemeObserver = new MutationObserver(syncStudioTheme);
+    studioThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
   if (mounted) {
     renderAll();
     syncInspector();
@@ -3020,6 +3088,7 @@ export async function mountStudio(opts = {}) {
 
   rootEl.innerHTML = buildStudioMarkup();
   hydrateIcons(rootEl);
+  syncStudioTheme();
 
   canvasEl = qs("#st-canvas");
   stageWrapEl = qs("#st-stage-wrap");
@@ -3027,6 +3096,7 @@ export async function mountStudio(opts = {}) {
   fileInputEl = qs("#st-file-input");
 
   wireStudioEvents();
+  wireToolbarGrip();
   mounted = true;
   syncHistoryButtons();
   renderAll();

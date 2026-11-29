@@ -3,7 +3,7 @@
  *
  * One single source of truth used everywhere in SwiftSelect:
  *   - In-page / Peek / Context-menu editor (`src/capture/annotate.js`)
- *   - Swift Gallery inline overlay (`studio.js` -> `#annotate-view`)
+ *   - Swift Gallery inline overlay (`gallery.js` -> `#annotate-view`)
  *
  * Restores the authentic Liquid Glass Floating Annotate Bar (`.qs-annotate-toolbar`,
  * SVG micro-animated icons, grip drag handle, Style popover, Split Download format
@@ -2160,10 +2160,17 @@ function syncWingsAndDrawers() {
     badge.hidden = layerCount === 0;
     badge.textContent = layerCount > 99 ? "99+" : String(layerCount);
   }
-  _leftWingEl?.querySelector('[data-wing-left="layers"]')?.classList.toggle("active", _leftDrawer === "layers");
+  const layersButton = _leftWingEl?.querySelector('[data-wing-left="layers"]');
+  if (layersButton) {
+    const active = _leftDrawer === "layers";
+    layersButton.classList.toggle("active", active);
+    layersButton.setAttribute("aria-expanded", String(active));
+  }
 
   _rightWingEl?.querySelectorAll("[data-wing-right]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.wingRight === _rightDrawer);
+    const active = btn.dataset.wingRight === _rightDrawer;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-expanded", String(active));
   });
 
   if (_leftDrawerEl) {
@@ -2178,9 +2185,6 @@ function syncWingsAndDrawers() {
     const titles = { frame: "Frame & Beautify", filters: "Filters & Adjust", templates: "Templates" };
     const titleEl = _rightDrawerEl.querySelector(".qs-drawer-title");
     if (titleEl && _rightDrawer) titleEl.textContent = titles[_rightDrawer] || "Studio";
-    _rightDrawerEl.querySelectorAll(".qs-drawer-tab").forEach((tab) => {
-      tab.classList.toggle("is-active", tab.dataset.tab === _rightDrawer);
-    });
     _rightDrawerEl.querySelectorAll("[data-pane]").forEach((pane) => {
       pane.hidden = pane.dataset.pane !== _rightDrawer;
     });
@@ -2190,12 +2194,14 @@ function syncWingsAndDrawers() {
 function toggleLeftDrawer(name) {
   closePopovers();
   _leftDrawer = _leftDrawer === name ? null : name;
+  if (_leftDrawer) _rightDrawer = null;
   syncWingsAndDrawers();
 }
 
 function toggleRightDrawer(name) {
   closePopovers();
   _rightDrawer = _rightDrawer === name ? null : name;
+  if (_rightDrawer) _leftDrawer = null;
   syncWingsAndDrawers();
 }
 
@@ -2218,7 +2224,9 @@ function syncLayersPane() {
     if (_doc.layers.length === 0) {
       const empty = document.createElement("div");
       empty.className = "qs-empty-mini";
-      empty.textContent = "Draw on canvas or add an image / text layer.";
+      empty.textContent = hasWorkspaceContent()
+        ? "No overlay layers yet. Add text or use Device / Gallery in the side rail."
+        : "Open an image or start a blank canvas before adding layers.";
       frag.appendChild(empty);
     } else {
       for (let i = _doc.layers.length - 1; i >= 0; i--) {
@@ -2282,6 +2290,8 @@ function syncLayersPane() {
       }
     }
   }
+  const addTextButton = _leftDrawerEl.querySelector("#qs-l-add-text");
+  if (addTextButton) addTextButton.disabled = !hasWorkspaceContent();
 }
 
 function syncFramePane() {
@@ -2536,6 +2546,9 @@ async function confirmGalleryPickerIds(ids, mode) {
 
 async function openGalleryPicker(mode = "open") {
   closePopovers();
+  _leftDrawer = null;
+  _rightDrawer = null;
+  syncWingsAndDrawers();
   if (!_pickerModalEl) buildGalleryPickerModal();
   _pickerState.mode = !hasWorkspaceContent() ? "open" : mode;
   _pickerState.filter = "all";
@@ -2656,6 +2669,10 @@ function buildGalleryPickerModal() {
 }
 
 function triggerFilePicker(mode = "open") {
+  closePopovers();
+  _leftDrawer = null;
+  _rightDrawer = null;
+  syncWingsAndDrawers();
   _pendingFileMode = hasWorkspaceContent() ? mode : "open";
   if (_fileInputEl) {
     _fileInputEl.value = "";
@@ -2688,10 +2705,10 @@ function syncTheme() {
   _root.dataset.tone = stageDark ? "dark" : "light";
   const look = typeof _adapter?.getLook === "function" ? _adapter.getLook() : _adapter?.look || "clear";
   _root.dataset.look = look;
+  _root.style.setProperty("color-scheme", stageDark ? "dark" : "light");
 
   if (!_inlineHost) {
     const tint = stageDark ? "rgba(11, 12, 17, 0.82)" : "rgba(244, 245, 249, 0.8)";
-    _root.style.setProperty("color-scheme", stageDark ? "dark" : "light");
     _root.querySelector(":scope > .qs-stage-bg")?.remove();
     if (_stageShot) {
       _root.style.setProperty("background", stageDark ? "#0b0c11" : "#f4f5f9", "important");
@@ -2766,6 +2783,13 @@ let syncStylePopover = () => {};
 // ─── Build UI ─────────────────────────────────────────────────────────
 
 function buildUI() {
+  // Content scripts can survive an extension reload while the editor module
+  // is re-imported from a new URL. Clear any stale editor root before making
+  // another one, otherwise its floating controls remain visible underneath.
+  document.querySelectorAll("#swiftselect-annotate-root").forEach((existingRoot) => {
+    if (!_inlineHost?.contains(existingRoot)) existingRoot.remove();
+  });
+
   _root = document.createElement("div");
   _root.id = "swiftselect-annotate-root";
   _root.className = _inlineHost ? "qs-annotate-root qs-inline" : "qs-annotate-root";
@@ -3577,16 +3601,16 @@ function buildUI() {
   _leftWingEl.className = "qs-wing qs-wing-left";
   _leftWingEl.setAttribute("aria-label", "Layers and image sources");
   _leftWingEl.innerHTML = `
-    <button type="button" class="qs-wing-btn" data-wing-left="layers" aria-label="Layers">
+    <button type="button" class="qs-wing-btn" data-wing-left="layers" aria-label="Layers" aria-controls="qs-left-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 3.5 8 12 12.5 20.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>
       <span class="qs-wing-label">Layers</span>
       <span class="qs-wing-badge" hidden>0</span>
     </button>
-    <button type="button" class="qs-wing-btn" id="qs-wing-device-btn" aria-label="Add image from device">
+    <button type="button" class="qs-wing-btn" id="qs-wing-device-btn" aria-label="Add image from device" aria-controls="qs-add-popover" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 19.5h14"/></svg>
       <span class="qs-wing-label">Device</span>
     </button>
-    <button type="button" class="qs-wing-btn" id="qs-wing-gallery-btn" aria-label="Add image from Swift Gallery">
+    <button type="button" class="qs-wing-btn" id="qs-wing-gallery-btn" aria-label="Add image from Swift Gallery" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3.5 3L16 12l4.5 4.5"/></svg>
       <span class="qs-wing-label">Gallery</span>
     </button>`;
@@ -3614,20 +3638,21 @@ function buildUI() {
   // Add from Device Popover
   _addPopoverEl = document.createElement("div");
   _addPopoverEl.className = "qs-add-popover";
+  _addPopoverEl.id = "qs-add-popover";
   _addPopoverEl.setAttribute("aria-hidden", "true");
   _addPopoverEl.innerHTML = `
     <div class="qs-add-actions">
       <button type="button" class="qs-add-action-btn" data-add-mode="open">
         <span class="qs-add-action-ic">${LAYER_SVGS.image}</span>
-        <span class="qs-add-action-meta"><strong>Open Local Image(s)</strong><small>Replace canvas (2+ auto-stitch)</small></span>
+        <span class="qs-add-action-meta"><strong>Open image(s)</strong><small>Start a canvas from your files</small></span>
       </button>
       <button type="button" class="qs-add-action-btn" data-add-mode="stitch">
         <span class="qs-add-action-ic">${LAYER_SVGS.frame}</span>
-        <span class="qs-add-action-meta"><strong>Stitch Alongside</strong><small>Join side-by-side, stacked, or grid</small></span>
+        <span class="qs-add-action-meta"><strong>Stitch with canvas</strong><small>Join images in a row, column, or grid</small></span>
       </button>
       <button type="button" class="qs-add-action-btn" data-add-mode="layer">
         <span class="qs-add-action-ic">${LAYER_SVGS.pen}</span>
-        <span class="qs-add-action-meta"><strong>Add as Overlay Layer</strong><small>Movable, resizable &amp; blendable</small></span>
+        <span class="qs-add-action-meta"><strong>Add image layer</strong><small>Place a movable overlay on the canvas</small></span>
       </button>
     </div>
     <div class="qs-add-hint">Tip: drag &amp; drop files anywhere or paste with Ctrl+V</div>`;
@@ -3646,9 +3671,11 @@ function buildUI() {
       _tip.hide();
       _addPopoverEl.classList.add("is-open");
       _addPopoverEl.setAttribute("aria-hidden", "false");
+      deviceBtn.setAttribute("aria-expanded", "true");
     } else {
       _addPopoverEl.classList.remove("is-open");
       _addPopoverEl.setAttribute("aria-hidden", "true");
+      deviceBtn.setAttribute("aria-expanded", "false");
     }
   };
   deviceBtn.addEventListener("click", (e) => {
@@ -3657,13 +3684,20 @@ function buildUI() {
     if (!hasWorkspaceContent()) {
       triggerFilePicker("open");
     } else {
-      _setAddPopoverOpen(!_addPopoverEl.classList.contains("is-open"));
+      const open = !_addPopoverEl.classList.contains("is-open");
+      if (open) {
+        _leftDrawer = null;
+        _rightDrawer = null;
+        syncWingsAndDrawers();
+      }
+      _setAddPopoverOpen(open);
     }
   });
 
   // ── 3. Left Wing Drawer (Layers) ──────────────────────────────────────
   _leftDrawerEl = document.createElement("aside");
   _leftDrawerEl.className = "qs-wing-drawer qs-wing-drawer-left";
+  _leftDrawerEl.id = "qs-left-drawer";
   _leftDrawerEl.setAttribute("aria-label", "Layers");
   _leftDrawerEl.setAttribute("aria-hidden", "true");
   _leftDrawerEl.innerHTML = `
@@ -3673,10 +3707,6 @@ function buildUI() {
     </div>
     <div class="qs-drawer-body">
       <div class="qs-sec">
-        <div class="qs-layer-quick">
-          <button type="button" class="qs-studio-btn" id="qs-l-add-device">+ Device</button>
-          <button type="button" class="qs-studio-btn" id="qs-l-add-gallery">+ Gallery</button>
-        </div>
         <button type="button" class="qs-studio-btn" id="qs-l-add-text">+ Add Text Layer</button>
       </div>
       <div class="qs-sec">
@@ -3722,8 +3752,6 @@ function buildUI() {
     _leftDrawer = null;
     syncWingsAndDrawers();
   });
-  _leftDrawerEl.querySelector("#qs-l-add-device").addEventListener("click", () => triggerFilePicker("layer"));
-  _leftDrawerEl.querySelector("#qs-l-add-gallery").addEventListener("click", () => openGalleryPicker("layer"));
   _leftDrawerEl.querySelector("#qs-l-add-text").addEventListener("click", () => {
     if (!hasWorkspaceContent()) return;
     const layout = computeCanvasLayout(_doc);
@@ -3816,15 +3844,15 @@ function buildUI() {
   _rightWingEl.className = "qs-wing qs-wing-right";
   _rightWingEl.setAttribute("aria-label", "Studio inspector");
   _rightWingEl.innerHTML = `
-    <button type="button" class="qs-wing-btn" data-wing-right="frame" aria-label="Frame & Beautify">
+    <button type="button" class="qs-wing-btn" data-wing-right="frame" aria-label="Frame & Beautify" aria-controls="qs-right-drawer" aria-expanded="false">
       ${LAYER_SVGS.frame}
       <span class="qs-wing-label">Frame</span>
     </button>
-    <button type="button" class="qs-wing-btn" data-wing-right="filters" aria-label="Filters & Adjust">
+    <button type="button" class="qs-wing-btn" data-wing-right="filters" aria-label="Filters & Adjust" aria-controls="qs-right-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="17" r="2" fill="currentColor"/></svg>
       <span class="qs-wing-label">Filters</span>
     </button>
-    <button type="button" class="qs-wing-btn" data-wing-right="templates" aria-label="Templates">
+    <button type="button" class="qs-wing-btn" data-wing-right="templates" aria-label="Templates" aria-controls="qs-right-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5V20"/></svg>
       <span class="qs-wing-label">Templates</span>
     </button>`;
@@ -3876,17 +3904,13 @@ function buildUI() {
 
   _rightDrawerEl = document.createElement("aside");
   _rightDrawerEl.className = "qs-wing-drawer qs-wing-drawer-right";
+  _rightDrawerEl.id = "qs-right-drawer";
   _rightDrawerEl.setAttribute("aria-label", "Studio properties");
   _rightDrawerEl.setAttribute("aria-hidden", "true");
   _rightDrawerEl.innerHTML = `
     <div class="qs-drawer-head">
       <span class="qs-drawer-title">Frame &amp; Beautify</span>
       <button type="button" class="qs-drawer-close" id="qs-close-right" aria-label="Close inspector">${MINI_SVGS.close}</button>
-    </div>
-    <div class="qs-drawer-tabs" role="tablist">
-      <button type="button" class="qs-drawer-tab is-active" data-tab="frame">Frame</button>
-      <button type="button" class="qs-drawer-tab" data-tab="filters">Filters</button>
-      <button type="button" class="qs-drawer-tab" data-tab="templates">Templates</button>
     </div>
     <div class="qs-drawer-body">
       <!-- PANE: FRAME & BEAUTIFY -->
@@ -4011,13 +4035,6 @@ function buildUI() {
     _rightDrawer = null;
     syncWingsAndDrawers();
   });
-  _rightDrawerEl.querySelectorAll(".qs-drawer-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      _rightDrawer = tab.dataset.tab;
-      syncWingsAndDrawers();
-    });
-  });
-
   // Wire Frame & Beautify controls
   _rightDrawerEl.querySelector("#qs-stitch-dev").addEventListener("click", () =>
     triggerFilePicker(hasWorkspaceContent() ? "stitch" : "open"),
@@ -4423,6 +4440,9 @@ function wireGlobalListeners() {
       attributeFilter: ["data-theme", "data-palette", "data-tint"],
     });
   }
+  const systemThemeMedia = window.matchMedia?.("(prefers-color-scheme: dark)");
+  const onSystemThemeChange = () => syncTheme();
+  systemThemeMedia?.addEventListener?.("change", onSystemThemeChange);
 
   // Drag & Drop image files onto stage
   let dragDepth = 0;
@@ -4662,6 +4682,7 @@ function wireGlobalListeners() {
     window.removeEventListener("keydown", onKeyDown, true);
     resizeObs?.disconnect();
     themeObs?.disconnect();
+    systemThemeMedia?.removeEventListener?.("change", onSystemThemeChange);
   });
 }
 
@@ -4800,9 +4821,11 @@ export async function openUnifiedItems(items, mode = "open", options = {}) {
 
 export async function openUnifiedEditor(options = {}) {
   if (_root && !_closing) {
-    // Already open: update callbacks / host if needed and optionally ingest items
-    if (options.onClose || options.onSaved) {
-      _adapter = { ..._adapter, ...options };
+    // Already open: refresh adapters and stage details, then optionally ingest.
+    _adapter = { ..._adapter, ...options };
+    if (Object.prototype.hasOwnProperty.call(options, "stageShot")) {
+      _stageShot = typeof options.stageShot === "string" ? options.stageShot : null;
+      syncTheme();
     }
     if (options.initialItems?.length) {
       await ingestItems(options.initialItems, options.mode || "open", { rawFrame: options.rawFrame !== false });
@@ -4833,4 +4856,10 @@ export async function openUnifiedEditor(options = {}) {
     renderAll();
     syncAllPanels();
   }
+}
+
+export function setUnifiedEditorCaptureHidden(hidden) {
+  if (!_root) return;
+  if (hidden) _root.style.setProperty("visibility", "hidden");
+  else _root.style.removeProperty("visibility");
 }

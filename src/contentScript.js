@@ -33,6 +33,17 @@ if (typeof window !== "undefined" && window === window.top && !window.__swiftSel
   window.SwiftSelect.capture = { ...region, ...fullpage };
   window.SwiftSelect.peek = peek;
   theme.init();
+  // Warm the bundled editor styles before the first Annotate click.
+  ui.loadStyles().catch(() => {});
+  const warmUnifiedEditor = () => {
+    const editorUrl = chrome.runtime.getURL("unified-editor.js");
+    import(editorUrl).catch(() => {});
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warmUnifiedEditor, { timeout: 1200 });
+  } else {
+    window.setTimeout(warmUnifiedEditor, 900);
+  }
 
   function getModules() {
     return Promise.resolve({ theme, ui, events, region, fullpage });

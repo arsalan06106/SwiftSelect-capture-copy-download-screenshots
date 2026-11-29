@@ -2113,8 +2113,8 @@
 .qs-theme-glass-dark .qs-crop-controls,
 .qs-notice-card.qs-theme-glass-dark,
 .qs-theme-glass-dark .qs-notice-card {
-  --c-glass: #bbbbbc !important;
-  --c-light: #fff !important;
+  --c-glass: #30343d !important;
+  --c-light: #dce2ec !important;
   --c-dark: #000 !important;
   --c-content: #e1e1e1 !important; /* Off-white text */
   --c-action: #03d5ff !important;
@@ -8347,9 +8347,9 @@
   pointer-events: none;
   transform: translateY(-4px) scale(0.97);
   transition:
-    transform 150ms cubic-bezier(0.4, 0, 1, 1),
-    opacity 130ms cubic-bezier(0.4, 0, 1, 1),
-    visibility 0ms linear 150ms;
+    transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease,
+    visibility 0ms linear 170ms;
 }
 #swiftselect-annotate-root .qs-add-popover.is-open {
   opacity: 1;
@@ -8357,8 +8357,8 @@
   pointer-events: auto;
   transform: translateY(0) scale(1);
   transition:
-    transform 460ms linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1),
-    opacity 160ms ease-out,
+    transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease,
     visibility 0ms linear 0ms;
 }
 #swiftselect-annotate-root.qs-wings-wrapped .qs-add-popover {
@@ -8453,9 +8453,9 @@
   pointer-events: none;
   transform: translateY(-6px) scale(0.97);
   transition:
-    transform 150ms cubic-bezier(0.4, 0, 1, 1),
-    opacity 130ms cubic-bezier(0.4, 0, 1, 1),
-    visibility 0ms linear 150ms;
+    transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease,
+    visibility 0ms linear 170ms;
 }
 #swiftselect-annotate-root .qs-wing-drawer.is-open {
   opacity: 1;
@@ -8463,8 +8463,8 @@
   pointer-events: auto;
   transform: translateY(0) scale(1);
   transition:
-    transform 460ms linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1),
-    opacity 160ms ease-out,
+    transform 190ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease,
     visibility 0ms linear 0ms;
 }
 #swiftselect-annotate-root .qs-wing-drawer-left { left: 20px; right: auto; }
@@ -8506,35 +8506,6 @@
   height: 13px;
   stroke: currentColor;
   fill: none;
-}
-
-#swiftselect-annotate-root .qs-drawer-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-  margin: 10px 14px 0;
-  padding: 3px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--lg-ink) 8%, transparent);
-  flex: none;
-}
-#swiftselect-annotate-root .qs-drawer-tab {
-  height: 28px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  opacity: 0.72;
-  transition: background-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
-}
-#swiftselect-annotate-root .qs-drawer-tab:hover { opacity: 1; }
-#swiftselect-annotate-root .qs-drawer-tab.is-active {
-  opacity: 1;
-  background: var(--lg-ctl-hover);
-  box-shadow: var(--lg-ctl-edge);
 }
 
 #swiftselect-annotate-root .qs-drawer-body {
@@ -8808,11 +8779,6 @@
 #swiftselect-annotate-root .qs-tpl-card small { display: block; font-size: 10px; opacity: 0.68; line-height: 1.25; }
 
 /* Base images & Layers stack rows */
-#swiftselect-annotate-root .qs-layer-quick {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
 #swiftselect-annotate-root .qs-studio-btn {
   height: 32px;
   padding: 0 10px;
@@ -9307,3 +9273,213 @@
   #swiftselect-annotate-root .qs-stage-meta i { display: none; }
 }
 
+/* Editor-specific accessibility and empty states. */
+#swiftselect-annotate-root[data-tone="dark"] .qs-empty-mini {
+  opacity: 0.84;
+  background: rgb(255 255 255 / 0.045);
+}
+#swiftselect-annotate-root .qs-studio-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+#swiftselect-annotate-root :is(
+  .qs-wing-btn,
+  .qs-drawer-close,
+  .qs-add-action-btn,
+  .qs-studio-btn,
+  .qs-chip,
+  .qs-bg-swatch,
+  .qs-filter-card,
+  .qs-tpl-card,
+  .qs-mini-btn,
+  .qs-sec-link
+):focus-visible {
+  outline: 2px solid var(--tba2, #2f5ef0);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover) {
+    transition-duration: 1ms;
+  }
+}
+
+@media (forced-colors: active) {
+  #swiftselect-annotate-root :is(.qs-wing, .qs-wing-drawer, .qs-add-popover) {
+    color: CanvasText;
+    background: Canvas;
+    background-image: none;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #swiftselect-annotate-root .qs-wing-btn.active {
+    color: HighlightText;
+    background: Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+/* New panels share the Annotate bar's exact glass tokens and palette. */
+#swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover) {
+  border-radius: 22px;
+}
+#swiftselect-annotate-root .qs-wing {
+  padding: 7px 9px;
+  gap: 4px;
+  border-radius: 99em;
+  color: var(--lg-ink) !important;
+  background-color: var(--lg-body) !important;
+  background-image: var(--lg-wash) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  box-shadow: var(--lg-edge) !important;
+}
+#swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover) {
+  color: var(--lg-ink) !important;
+  background-color: var(--lg-dense) !important;
+  background-image: var(--lg-wash) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  box-shadow: var(--lg-edge) !important;
+}
+#swiftselect-annotate-root .qs-wing-btn {
+  height: 38px;
+  padding-inline: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 99em;
+}
+#swiftselect-annotate-root .qs-wing-btn.active {
+  color: #fff;
+  background: linear-gradient(160deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 4px 12px -4px color-mix(in srgb, var(--tba2, #2f5ef0) 70%, transparent);
+}
+#swiftselect-annotate-root .qs-wing-btn.active .qs-wing-badge {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.24);
+}
+#swiftselect-annotate-root :is(.qs-studio-btn.is-primary, .qs-chip.is-active, .qs-filter-card.is-active) {
+  color: #fff;
+  background: linear-gradient(160deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 4px 12px -4px color-mix(in srgb, var(--tba2, #2f5ef0) 70%, transparent);
+}
+#swiftselect-annotate-root .qs-stack-row.is-selected {
+  background: color-mix(in srgb, var(--tba1, #5b9bff) 14%, var(--lg-ctl));
+  box-shadow: inset 0 0 0 1.5px var(--tba2, #2f5ef0), var(--lg-ctl-edge);
+}
+#swiftselect-annotate-root .qs-add-action-ic {
+  color: #fff;
+  background: linear-gradient(155deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
+}
+#swiftselect-annotate-root .qs-drawer-head { padding: 15px 18px 13px; }
+#swiftselect-annotate-root .qs-drawer-title { font-size: 14px; font-weight: 600; }
+#swiftselect-annotate-root .qs-drawer-body { padding: 16px 18px 20px; gap: 16px; }
+#swiftselect-annotate-root .qs-sec { gap: 9px; }
+#swiftselect-annotate-root .qs-sec-head {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  opacity: 0.86;
+}
+#swiftselect-annotate-root .qs-studio-input {
+  min-height: 38px;
+  padding-inline: 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+#swiftselect-annotate-root .qs-studio-btn {
+  height: 38px;
+  padding-inline: 14px;
+  border-radius: 99em;
+  font-size: 13px;
+  font-weight: 500;
+}
+#swiftselect-annotate-root .qs-chip {
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 99em;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+#swiftselect-annotate-root .qs-filter-card { font-size: 12.5px; }
+#swiftselect-annotate-root .qs-seg {
+  padding: 4px;
+  gap: 2px;
+  border-radius: 99em;
+  background: color-mix(in srgb, var(--lg-ink) 8%, transparent);
+}
+#swiftselect-annotate-root .qs-seg button {
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: 99em;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+#swiftselect-annotate-root .qs-seg button.is-active {
+  background: var(--lg-ctl-hover);
+  box-shadow: var(--lg-ctl-edge);
+}
+#swiftselect-annotate-root .qs-filter-card,
+#swiftselect-annotate-root .qs-tpl-card { border-radius: 16px; }
+#swiftselect-annotate-root .qs-tpl-card strong { font-size: 12.5px; font-weight: 600; }
+#swiftselect-annotate-root .qs-tpl-card small,
+#swiftselect-annotate-root .qs-pane-note { font-size: 12px; line-height: 1.45; }
+#swiftselect-annotate-root :is(.qs-wing-btn, .qs-studio-btn, .qs-chip):focus-visible {
+  outline-color: var(--tba1, #5b9bff);
+}
+#swiftselect-annotate-root[data-tone="dark"] :is(
+  .qs-wing-btn,
+  .qs-drawer-close,
+  .qs-add-action-btn,
+  .qs-studio-btn,
+  .qs-chip,
+  .qs-bg-swatch,
+  .qs-filter-card,
+  .qs-tpl-card,
+  .qs-mini-btn,
+  .qs-sec-link
+):focus-visible {
+  outline-color: var(--tba1, #5b9bff);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #swiftselect-annotate-root[data-tone="light"] {
+    --lg-body: rgb(250 251 255 / 0.97);
+    --lg-dense: rgb(252 252 255 / 0.98);
+  }
+  #swiftselect-annotate-root[data-tone="dark"] {
+    --lg-body: rgb(18 19 27 / 0.96);
+    --lg-dense: rgb(18 19 27 / 0.97);
+  }
+  #swiftselect-annotate-root :is(.qs-wing, .qs-wing-drawer, .qs-add-popover) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  #swiftselect-annotate-root :is(.qs-wing, .qs-wing-drawer, .qs-add-popover) {
+    color: CanvasText !important;
+    background: Canvas !important;
+    background-image: none !important;
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #swiftselect-annotate-root .qs-wing-btn.active {
+    color: HighlightText !important;
+    background: Highlight !important;
+    outline: 1px solid Highlight;
+  }
+}

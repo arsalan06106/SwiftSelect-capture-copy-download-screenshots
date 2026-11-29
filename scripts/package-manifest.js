@@ -26,6 +26,7 @@ export const CHROME_STORE_FILES = [
   // Bundled content & annotation scripts (built via `npm run build`)
   "contentScript.js",
   "annotatePage.js",
+  "unified-editor.js",
 
   // Stylesheets (styles.css is also in web_accessible_resources)
   "styles.css",
@@ -42,11 +43,11 @@ export const CHROME_STORE_FILES = [
   "options.js",
   "convert.html",
   "convert.js",
-  "studio.js",
 
   // Unbundled runtime ES modules & redirect scripts imported by extension pages
   "src/storage.js",
   "src/settings.js",
+  "src/capture/utils.js",
   "src/downloadFile.js",
   "src/pageTheme.js",
   "src/pageKit.js",
@@ -101,7 +102,7 @@ export const FORBIDDEN_PATTERNS = [
   /\.test\.js$/,
   /\.spec\.js$/,
   /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/,
-  /^src\/capture\//,
+  /^src\/capture\/(?!utils\.js$)/,
   /^src\/styles\.min\.css$/,
 ];
 
@@ -139,7 +140,7 @@ export function explainExclusion(relPath) {
   }
   if (
     /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/.test(norm) ||
-    norm.startsWith("src/capture/") ||
+    (norm.startsWith("src/capture/") && norm !== "src/capture/utils.js") ||
     norm === "src/styles.min.css"
   ) {
     return "Already bundled into contentScript.js / annotatePage.js by esbuild";

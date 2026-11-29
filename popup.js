@@ -170,7 +170,10 @@ async function init() {
     window.close();
   };
   const goStudio = async () => {
-    await send({ type: "open-annotate" });
+    const response = await send({ type: "run-capture", mode: "annotate", tabId: tab?.id });
+    // Annotate the active page in place. Restricted Chrome pages cannot host
+    // content scripts, so keep Gallery as the fallback there.
+    if (!response?.success) await send({ type: "open-annotate" });
     window.close();
   };
 

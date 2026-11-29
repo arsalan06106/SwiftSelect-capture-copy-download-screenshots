@@ -13,7 +13,7 @@ This document describes the execution contexts, how they talk to each other, and
 | Service worker | `background.js` (ES module) | extension | Event driven, may stop after about 30 s idle | Privileged APIs, routing, gallery writes |
 | Content script | `contentScript.js` (bundle of `src/contentScript.js`) | isolated world of the page | Until the tab navigates | Capture UI, capture engine, in-page editor |
 | Offscreen document | `offscreen.html`, `offscreen.js` | extension | Created on demand, closed after 30 s idle | Tab stream stitching, clipboard fallback |
-| Extension pages | `popup`, `gallery`, `settings`, `annotate` | extension | While open | Quick menu, dashboard, preferences, standalone editor |
+| Extension pages | `popup`, `gallery`, `settings`, legacy `annotate` redirect | extension | While open | Quick menu, dashboard, preferences, old-link routing |
 
 ```mermaid
 flowchart TB
@@ -58,6 +58,9 @@ src/contentScript.js                 src/annotatePage.js
     ├── download.js
     └── utils.js ── ../settings.js
 
+src/editor/unified.js ── build:editor ── unified-editor.js
+└── Shared editor module used inline by Gallery and lazy-loaded by in-page Annotate
+
 background.js ── src/storage.js, src/settings.js          (native ES modules)
 gallery.js    ── src/storage.js, src/settings.js, src/pageKit.js
 options.js    ── src/storage.js, src/settings.js, src/pageKit.js
@@ -66,7 +69,7 @@ popup.js      ── src/storage.js, src/settings.js, src/pageKit.js
 
 `src/settings.js` and `src/storage.js` are written as pure modules with no DOM or CSS imports, so the same file is loaded natively by the worker and pages and is also bundled into the page bundles.
 
-Inside the page, modules reach each other through `window.SwiftSelect` (`theme`, `ui`, `events`, `capture`). That namespace exists to break import cycles: the capture modules call UI functions and the UI imports capture functions. The standalone editor page builds the same namespace with inert event hooks, which lets it reuse `annotate.js` unchanged.
+Inside the page, modules reach each other through `window.SwiftSelect` (`theme`, `ui`, `events`, `capture`). That namespace exists to break import cycles: the capture modules call UI functions and the UI imports capture functions. The shared editor is loaded from `unified-editor.js` by in-page Annotate and imported directly by Gallery. Old `annotate.html` links redirect to Gallery's inline Annotate view.
 
 <br>
 
@@ -142,12 +145,12 @@ All messages are plain objects with a `type`. Async handlers return `true` and a
 | `run-capture` | `mode`, `tabId?` | `{ success, tabId }` or `error: "no-target"` | From popup, gallery, settings |
 | `open-gallery` | `id?` | `{ success }` | Focus or open the dashboard, on that capture's preview when `id` is given |
 | `open-settings` | `hash?` | `{ success }` | Focus or open the Gallery on `#settings` (plus `/section`) |
-| `open-annotate` | `id` | `{ success }` | Open the standalone editor |
+| `open-annotate` | `id` | `{ success }` | Open Gallery's inline Annotate view |
 | `restore-tab-action` | none | none | Popup closed, restore per-tab state |
 | `record-issue` | `issue` | `{ success }` | Keep a notice (failed capture, full-page capture cut short) for the Gallery (`src/issues.js`) |
 | `open-convert` | `ids?` | `{ success }` | Focus or open the Gallery on the Batch Converter (`#convert`), with those captures added |
 
-`meta` is `{ title, url, type, width, height }`. `mode` is one of `region`, `visible`, `full`, `horizontal`, `timer`.
+`meta` is `{ title, url, type, width, height }`. `mode` is one of `region`, `visible`, `full`, `horizontal`, `timer`, `annotate`.
 
 ### Service worker to content script
 
