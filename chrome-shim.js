@@ -275,6 +275,16 @@
         return { success: true };
       }
 
+      case "gallery-peek": {
+        const { peekList } = await import("/src/peekData.js");
+        return peekList(message.limit);
+      }
+
+      case "gallery-peek-chunk": {
+        const { peekChunk } = await import("/src/peekData.js");
+        return peekChunk(message.id, message.index);
+      }
+
       case "register-download-name":
         return { success: true, filename: sanitizeShimFilename(message.filename, "png") };
 

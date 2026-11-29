@@ -323,25 +323,23 @@ function drawMosaicRedact(ctx, sourceCanvas, x, y, w, h, solid = false) {
   const ry = Math.round(h < 0 ? y + h : y);
   const rw = Math.max(1, Math.round(Math.abs(w)));
   const rh = Math.max(1, Math.round(Math.abs(h)));
+  if (rw <= 4 || rh <= 4) return;
   if (solid) {
     ctx.save();
-    roundedRectPath(ctx, rx, ry, rw, rh, Math.min(8, Math.min(rw, rh) * 0.15));
-    ctx.fillStyle = "#0e1017";
-    ctx.fill();
+    ctx.fillStyle = "#0b0b0f";
+    ctx.fillRect(rx, ry, rw, rh);
     ctx.restore();
     return;
   }
-  const block = Math.max(8, Math.round(Math.min(sourceCanvas.width, sourceCanvas.height) * 0.014));
-  const sw = Math.max(1, Math.ceil(rw / block));
-  const sh = Math.max(1, Math.ceil(rh / block));
+  const cell = Math.max(12, Math.min(64, Math.round(Math.min(rw, rh) / 5)));
+  const sw = Math.max(1, Math.round(rw / cell));
+  const sh = Math.max(1, Math.round(rh / cell));
   const tmp = document.createElement("canvas");
   tmp.width = sw;
   tmp.height = sh;
-  const tctx = tmp.getContext("2d");
+  const tctx = tmp.getContext("2d", { willReadFrequently: true });
   tctx.drawImage(sourceCanvas, rx, ry, rw, rh, 0, 0, sw, sh);
   ctx.save();
-  roundedRectPath(ctx, rx, ry, rw, rh, Math.min(6, Math.min(rw, rh) * 0.12));
-  ctx.clip();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(tmp, 0, 0, sw, sh, rx, ry, rw, rh);
   ctx.restore();
@@ -391,25 +389,46 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
   if (layer.type === "pen" || layer.type === "highlighter") {
     const pts = layer.points || [];
     if (pts.length > 0) {
+      const lw = layer.lineWidth || (layer.type === "highlighter" ? 24 : 7);
+      const isHl = layer.type === "highlighter" || (layer.blendMode && layer.blendMode !== "source-over");
       ctx.strokeStyle = layer.color || "#FF3333";
-      ctx.lineWidth = layer.lineWidth || (layer.type === "highlighter" ? 26 : 6);
-      ctx.lineCap = layer.type === "highlighter" ? "butt" : "round";
+      ctx.lineWidth = lw;
+      ctx.lineCap = isHl ? "butt" : "round";
       ctx.lineJoin = "round";
-      if (layer.type === "pen") applyDash(ctx, layer);
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length - 1; i++) {
-        const mx = (pts[i].x + pts[i + 1].x) / 2;
-        const my = (pts[i].y + pts[i + 1].y) / 2;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
-      }
-      if (pts.length > 1) {
-        const last = pts[pts.length - 1];
-        ctx.lineTo(last.x, last.y);
+      const opaque = (layer.opacity ?? 1) >= 1 && !isHl;
+      if (!isHl && layer.pressure && opaque && (!layer.dash || layer.dash === "solid") && pts.length > 2) {
+        let px = pts[0].x;
+        let py = pts[0].y;
+        for (let i = 1; i < pts.length; i++) {
+          const last = i === pts.length - 1;
+          const ex = last ? pts[i].x : (pts[i].x + pts[i + 1].x) / 2;
+          const ey = last ? pts[i].y : (pts[i].y + pts[i + 1].y) / 2;
+          ctx.beginPath();
+          ctx.lineWidth = lw * (pts[i].p || 1);
+          ctx.moveTo(px, py);
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, ex, ey);
+          ctx.stroke();
+          px = ex;
+          py = ey;
+        }
       } else {
-        ctx.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+        if (!isHl) applyDash(ctx, layer);
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i + 1].x) / 2;
+          const my = (pts[i].y + pts[i + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        if (pts.length > 1) {
+          const last = pts[pts.length - 1];
+          ctx.lineTo(last.x, last.y);
+        } else {
+          ctx.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
-      ctx.stroke();
     }
     ctx.restore();
     return;
@@ -430,14 +449,21 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
     const ey = layer.y2 - (dy / dist) * trim;
 
     ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = lw;
-    ctx.lineCap = "round";
+    ctx.lineCap = layer.dash && layer.dash !== "solid" ? "round" : head !== "none" ? "butt" : "round";
     applyDash(ctx, layer);
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.lineTo(ex, ey);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    if (head !== "both" && (!layer.dash || layer.dash === "solid")) {
+      ctx.beginPath();
+      ctx.arc(layer.x1, layer.y1, lw / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     if (head !== "none") drawArrowHead(ctx, layer.x1, layer.y1, layer.x2, layer.y2, lw, color);
     if (head === "both") drawArrowHead(ctx, layer.x2, layer.y2, layer.x1, layer.y1, lw, color);
@@ -448,7 +474,7 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
   if (layer.type === "rect") {
     const b = getLayerBounds(layer);
     const lw = layer.lineWidth || 5;
-    const r = layer.radius ?? Math.min(14, lw * 1.4 + 4);
+    const r = layer.radius ?? Math.min(14, lw * 1.25 + 2);
     roundedRectPath(ctx, b.x, b.y, b.width, b.height, r);
     if (layer.fill) {
       ctx.save();
@@ -486,14 +512,16 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
   }
 
   if (layer.type === "blur") {
+    ctx.globalAlpha = 1;
     drawMosaicRedact(ctx, canvas, layer.x, layer.y, layer.width, layer.height, !!layer.fill);
     ctx.restore();
     return;
   }
 
   if (layer.type === "counter") {
-    const r = layer.radius || Math.max(16, (layer.lineWidth || 6) * 3.1);
+    const r = layer.radius || Math.round(Math.max(15, 11 + (layer.lineWidth || 7)));
     const col = layer.color || "#FF3333";
+    const isLight = isLightHex(col);
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.28)";
     ctx.shadowBlur = 10;
@@ -504,13 +532,13 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
     ctx.fill();
     ctx.restore();
     ctx.lineWidth = Math.max(2.5, r * 0.14);
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = isLight ? "#BA4B5C" : "#ffffff";
     ctx.beginPath();
     ctx.arc(layer.x, layer.y, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = isLightHex(col) ? "#16171d" : "#ffffff";
-    ctx.font = `700 ${Math.round(r * 1.08)}px ${TEXT_FONTS.sans}`;
+    ctx.fillStyle = isLight ? "#18181b" : "#ffffff";
+    ctx.font = `700 ${Math.round(r * 1.04)}px ${TEXT_FONTS.sans}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(layer.number ?? 1), layer.x, layer.y + 1);
@@ -619,28 +647,55 @@ function drawSpotlightOverlay(ctx, doc, w, h) {
   ctx.restore();
 }
 
+function drawHoverOutline(ctx, layer, zoomScale = 1) {
+  if (!layer || !layer.visible) return;
+  const b = getLayerBounds(layer);
+  if (!b) return;
+  const inv = 1 / Math.max(0.2, zoomScale);
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.lineWidth = 1.5 * inv;
+  ctx.setLineDash([5 * inv, 4 * inv]);
+  ctx.strokeStyle = "rgba(255,255,255,0.9)";
+  roundedRectPath(ctx, b.x - 4 * inv, b.y - 4 * inv, b.width + 8 * inv, b.height + 8 * inv, 6 * inv);
+  ctx.stroke();
+  ctx.lineDashOffset = 5 * inv;
+  ctx.strokeStyle = "rgba(37,99,235,0.95)";
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawSelectionChrome(ctx, layer, zoomScale = 1) {
   if (!layer || !layer.visible) return;
   const b = getLayerBounds(layer);
   if (!b) return;
   const inv = 1 / Math.max(0.2, zoomScale);
   ctx.save();
-  ctx.strokeStyle = "#3b82f6";
-  ctx.lineWidth = 1.75 * inv;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = "#2563EB";
+  ctx.lineWidth = 1.5 * inv;
   ctx.setLineDash([5 * inv, 4 * inv]);
-  ctx.strokeRect(b.x - 3 * inv, b.y - 3 * inv, b.width + 6 * inv, b.height + 6 * inv);
+  ctx.strokeRect(b.x - 4 * inv, b.y - 4 * inv, b.width + 8 * inv, b.height + 8 * inv);
   ctx.setLineDash([]);
 
   const handles = getResizeHandles(layer);
-  const r = 5.5 * inv;
+  const size = 10 * inv;
+  const lw = 1.75 * inv;
   for (const h of handles) {
-    ctx.beginPath();
-    ctx.arc(h.x, h.y, r, 0, Math.PI * 2);
+    ctx.save();
     ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#2563EB";
+    ctx.lineWidth = lw;
+    ctx.shadowColor = "rgba(15,23,42,0.35)";
+    ctx.shadowBlur = 5 * inv;
+    ctx.shadowOffsetY = 1 * inv;
+    roundedRectPath(ctx, h.x - size / 2, h.y - size / 2, size, size, 3 * inv);
     ctx.fill();
-    ctx.lineWidth = 2 * inv;
-    ctx.strokeStyle = "#2563eb";
+    ctx.shadowColor = "transparent";
     ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -708,6 +763,7 @@ function drawCropOverlay(ctx, cropRect, w, h, zoomScale = 1) {
 export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   const {
     showSelection = false,
+    hoverLayer = null,
     draftLayer = null,
     cropRect = null,
     zoomScale = 1,
@@ -759,9 +815,16 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   roundedRectPath(ctx, clipRect.x, clipRect.y, clipRect.width, clipRect.height, clipRadius);
   ctx.clip();
 
-  // Fill white backing inside card (important for blank canvas or transparent PNG screenshots)
-  ctx.fillStyle = frame.windowStyle === "macos-dark" ? "#11131a" : "#ffffff";
-  ctx.fillRect(clipRect.x, clipRect.y, clipRect.width, clipRect.height);
+  // Fill backing inside card only when chrome/padding is active (preserves pure alpha PNGs in RAW_FRAME)
+  const hasVisibleCardFill =
+    frame.windowStyle !== "none" ||
+    (frame.padding || 0) > 0 ||
+    (frame.bgId && frame.bgId !== "transparent") ||
+    !!doc.blankSize;
+  if (hasVisibleCardFill) {
+    ctx.fillStyle = frame.windowStyle === "macos-dark" ? "#11131a" : "#ffffff";
+    ctx.fillRect(clipRect.x, clipRect.y, clipRect.width, clipRect.height);
+  }
 
   // Draw top macOS / Browser chrome bar inside the card clip
   if (frame.windowStyle === "macos-light" || frame.windowStyle === "macos-dark" || frame.windowStyle === "browser") {
@@ -797,7 +860,7 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   ctx.restore();
 
   // 5. Crisp inner hairline border so white screenshots separate cleanly from white backdrops
-  if ((frame.border ?? 1) > 0 && frame.windowStyle !== "glass") {
+  if ((frame.border ?? 1) > 0 && frame.windowStyle !== "glass" && (doc.baseImages.length > 0 || doc.blankSize)) {
     ctx.save();
     roundedRectPath(ctx, cardRect.x, cardRect.y, cardRect.width, cardRect.height, radiusPx);
     ctx.lineWidth = Math.max(1, Math.round((frame.border || 1) * Math.max(1, baseDim * 0.0011)));
@@ -822,10 +885,15 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
     }
   }
 
-  // 8. Selection chrome (live preview only)
-  if (showSelection && doc.selectedLayerId && !cropRect) {
-    const selected = (doc.layers || []).find((l) => l.id === doc.selectedLayerId);
-    if (selected) drawSelectionChrome(ctx, selected, zoomScale);
+  // 8. Selection & Hover chrome (live preview only)
+  if (showSelection && !cropRect) {
+    if (hoverLayer && hoverLayer.id !== doc.selectedLayerId) {
+      drawHoverOutline(ctx, hoverLayer, zoomScale);
+    }
+    if (doc.selectedLayerId) {
+      const selected = (doc.layers || []).find((l) => l.id === doc.selectedLayerId);
+      if (selected) drawSelectionChrome(ctx, selected, zoomScale);
+    }
   }
 
   // 9. Interactive crop reticle

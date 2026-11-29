@@ -103,6 +103,16 @@ export const DEFAULT_FRAME = Object.freeze({
   stitchDivider: true,
 });
 
+export const RAW_FRAME = Object.freeze({
+  ...DEFAULT_FRAME,
+  bgId: "transparent",
+  padding: 0,
+  radius: 0,
+  shadow: 0,
+  border: 0,
+  windowStyle: "none",
+});
+
 export const DEFAULT_TRANSFORM = Object.freeze({
   rotation: 0, // 0 | 90 | 180 | 270
   flipH: false,
@@ -370,19 +380,60 @@ export function deepClone(obj) {
  * Note: actual HTMLImageElement instances live in a separate runtime Map keyed by
  * `assetId` so snapshots for undo/redo remain lightweight pure JSON objects!
  */
-export function createDocument({ title = "Untitled Studio", url = "" } = {}) {
+export function createDocument({ title = "Untitled Studio", url = "", rawFrame = false } = {}) {
   return {
     title,
     url,
     baseImages: [], // [{ assetId, name, width, height, crop?: { x, y, width, height } }]
     blankSize: null, // { width, height } when starting from a blank canvas
-    frame: { ...DEFAULT_FRAME },
+    frame: { ...(rawFrame ? RAW_FRAME : DEFAULT_FRAME) },
     filters: { ...DEFAULT_FILTERS },
     transform: { ...DEFAULT_TRANSFORM },
     layers: [], // Ordered bottom-to-top: [{ id, type, name, visible, locked, opacity, blendMode, ... }]
     selectedLayerId: null,
     stepCounter: 1,
   };
+}
+
+/**
+ * Keep user annotations anchored over the same image pixels when outer frame
+ * padding, window chrome, or aspect ratio changes.
+ */
+export function reanchorLayersForLayout(doc, oldLayout, newLayout) {
+  if (!doc || !oldLayout?.contentRect || !newLayout?.contentRect) return;
+  const dx = newLayout.contentRect.x - oldLayout.contentRect.x;
+  const dy = newLayout.contentRect.y - oldLayout.contentRect.y;
+  if (!dx && !dy) return;
+  for (const layer of doc.layers || []) {
+    if (layer.fromTemplate) continue;
+    if (Array.isArray(layer.points)) {
+      for (const p of layer.points) {
+        p.x += dx;
+        p.y += dy;
+      }
+    }
+    if (typeof layer.x1 === "number") {
+      layer.x1 += dx;
+      layer.x2 += dx;
+      layer.y1 += dy;
+      layer.y2 += dy;
+    }
+    if (typeof layer.x === "number") {
+      layer.x += dx;
+      layer.y += dy;
+    }
+  }
+}
+
+export function clampCropRect(rect, maxW, maxH, minSize = 20) {
+  if (!rect) return null;
+  const wLimit = Math.max(minSize, maxW || minSize);
+  const hLimit = Math.max(minSize, maxH || minSize);
+  const width = Math.round(clamp(rect.width, minSize, wLimit));
+  const height = Math.round(clamp(rect.height, minSize, hLimit));
+  const x = Math.round(clamp(rect.x, 0, Math.max(0, wLimit - width)));
+  const y = Math.round(clamp(rect.y, 0, Math.max(0, hLimit - height)));
+  return { x, y, width, height };
 }
 
 /**
@@ -846,6 +897,16 @@ export function getResizeHandles(layer) {
       { id: "lm", x: b.x, y: my, cursor: "ew-resize" },
     ];
   }
+  if (layer.type === "text" || layer.type === "callout") {
+    const b = getLayerBounds(layer);
+    if (!b) return [];
+    return [
+      { id: "tl", x: b.x, y: b.y, cursor: "nwse-resize" },
+      { id: "tr", x: b.x + b.width, y: b.y, cursor: "nesw-resize" },
+      { id: "br", x: b.x + b.width, y: b.y + b.height, cursor: "nwse-resize" },
+      { id: "bl", x: b.x, y: b.y + b.height, cursor: "nesw-resize" },
+    ];
+  }
   return [];
 }
 
@@ -857,6 +918,67 @@ export function hitTestHandle(layer, px, py, radius = 12) {
   return null;
 }
 
+export function applyHandleDrag(layer, startSnap, handleId, px, py, dx, dy, shiftKey = false) {
+  if (!layer || !startSnap || layer.locked) return;
+  if (layer.type === "arrow") {
+    if (handleId === "start") {
+      if (shiftKey) {
+        const ang = Math.round(Math.atan2(py - layer.y2, px - layer.x2) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.max(10, Math.hypot(px - layer.x2, py - layer.y2));
+        layer.x1 = Math.round(layer.x2 + Math.cos(ang) * len);
+        layer.y1 = Math.round(layer.y2 + Math.sin(ang) * len);
+      } else {
+        layer.x1 = px;
+        layer.y1 = py;
+      }
+    } else if (handleId === "end") {
+      if (shiftKey) {
+        const ang = Math.round(Math.atan2(py - layer.y1, px - layer.x1) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.max(10, Math.hypot(px - layer.x1, py - layer.y1));
+        layer.x2 = Math.round(layer.x1 + Math.cos(ang) * len);
+        layer.y2 = Math.round(layer.y1 + Math.sin(ang) * len);
+      } else {
+        layer.x2 = px;
+        layer.y2 = py;
+      }
+    }
+    return;
+  }
+
+  if (layer.type === "text" || layer.type === "callout") {
+    const origFontSize = startSnap.fontSize || 28;
+    const origW = Math.max(36, startSnap.measuredWidth || 120);
+    const sign = handleId === "tl" || handleId === "bl" ? -1 : 1;
+    const scale = clamp((origW + sign * dx) / origW, 0.3, 5);
+    layer.fontSize = Math.round(clamp(origFontSize * scale, 12, 160));
+    return;
+  }
+
+  if (layer.type === "rect" || layer.type === "ellipse" || layer.type === "blur" || layer.type === "spotlight" || layer.type === "image") {
+    const sb = getLayerBounds(startSnap);
+    if (!sb) return;
+    let x1 = sb.x;
+    let y1 = sb.y;
+    let x2 = sb.x + sb.width;
+    let y2 = sb.y + sb.height;
+    if (handleId.includes("l")) x1 = Math.min(x2 - 12, sb.x + dx);
+    if (handleId.includes("r")) x2 = Math.max(x1 + 12, sb.x + sb.width + dx);
+    if (handleId.includes("t")) y1 = Math.min(y2 - 12, sb.y + dy);
+    if (handleId.includes("b")) y2 = Math.max(y1 + 12, sb.y + sb.height + dy);
+    if (layer.type === "image" && sb.height > 0 && (shiftKey || !handleId.includes("m"))) {
+      const ratio = sb.width / sb.height;
+      const w = x2 - x1;
+      const h = Math.max(12, Math.round(w / ratio));
+      if (handleId.includes("t")) y1 = y2 - h;
+      else y2 = y1 + h;
+    }
+    layer.x = x1;
+    layer.y = y1;
+    layer.width = Math.max(12, x2 - x1);
+    layer.height = Math.max(12, y2 - y1);
+  }
+}
+
 /**
  * Apply a one-click Creative Template cleanly onto a document.
  * Replaces previous template-tagged text layers while keeping user annotations intact.
@@ -864,10 +986,13 @@ export function hitTestHandle(layer, px, py, radius = 12) {
 export function applyTemplateToDoc(doc, templateId) {
   const tpl = TEMPLATES.find((t) => t.id === templateId);
   if (!tpl) return false;
+  const beforeLayout = computeCanvasLayout(doc);
   doc.frame = { ...doc.frame, ...tpl.frame };
   if (tpl.filters) {
     doc.filters = { ...DEFAULT_FILTERS, ...tpl.filters };
   }
+  const afterLayout = computeCanvasLayout(doc);
+  reanchorLayersForLayout(doc, beforeLayout, afterLayout);
   // Remove only layers created by a previous template switch
   doc.layers = doc.layers.filter((l) => !l.fromTemplate);
 

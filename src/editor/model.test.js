@@ -2,11 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_FILTERS,
+  RAW_FRAME,
   TEMPLATES,
   createDocument,
   buildFilterString,
   isDefaultFilters,
   computeCanvasLayout,
+  reanchorLayersForLayout,
+  clampCropRect,
   addLayer,
   removeLayer,
   reorderLayer,
@@ -14,7 +17,9 @@ import {
   toggleLayerVisibility,
   toggleLayerLock,
   hitTestLayers,
+  getResizeHandles,
   hitTestHandle,
+  applyHandleDrag,
   applyTemplateToDoc,
   createHistory,
 } from "./model.js";
@@ -155,4 +160,36 @@ test("templates apply cleanly without erasing user annotations and history undoe
   const afterRedo = history.redo();
   assert.equal(afterRedo.frame.padding, 18);
   assert.ok(TEMPLATES.length >= 8);
+});
+
+test("RAW_FRAME keeps native 1:1 dimensions, reanchorLayersForLayout tracks frame padding, and text/callout resize cleanly", () => {
+  const doc = createDocument({ title: "Capture", rawFrame: true });
+  assert.equal(doc.frame.padding, RAW_FRAME.padding);
+  doc.baseImages.push({ assetId: "cap1", name: "Cap", width: 1280, height: 720 });
+  const rawLayout = computeCanvasLayout(doc);
+  assert.equal(rawLayout.totalWidth, 1280);
+  assert.equal(rawLayout.totalHeight, 720);
+  assert.equal(rawLayout.contentRect.x, 0);
+  assert.equal(rawLayout.contentRect.y, 0);
+
+  const pen = addLayer(doc, { type: "pen", points: [{ x: 100, y: 120 }, { x: 200, y: 180 }] });
+  const note = addLayer(doc, { type: "callout", x: 300, y: 200, text: "Look here", fontSize: 24, measuredWidth: 120, measuredHeight: 30 });
+  assert.equal(getResizeHandles(note).length, 4);
+
+  // Switch to framed card: annotations shift to remain over the exact pixels of the screenshot
+  doc.frame.padding = 10;
+  doc.frame.windowStyle = "macos-dark";
+  const framedLayout = computeCanvasLayout(doc);
+  reanchorLayersForLayout(doc, rawLayout, framedLayout);
+  assert.equal(pen.points[0].x, 100 + framedLayout.contentRect.x);
+  assert.equal(pen.points[0].y, 120 + framedLayout.contentRect.y);
+  assert.equal(note.x, 300 + framedLayout.contentRect.x);
+
+  // Resize callout font via corner drag and clamp crop rectangles
+  const snap = JSON.parse(JSON.stringify(note));
+  applyHandleDrag(note, snap, "br", 0, 0, 60, 20);
+  assert.equal(note.fontSize, 36);
+
+  const clamped = clampCropRect({ x: -20, y: 50, width: 1400, height: 800 }, 1280, 720);
+  assert.deepEqual(clamped, { x: 0, y: 0, width: 1280, height: 720 });
 });
