@@ -51,7 +51,7 @@ const ICONS = {
   "size-m": '<rect class="p-q1" x="4" y="4" width="6.5" height="6.5" rx="1.75"/><rect class="p-q2" x="13.5" y="4" width="6.5" height="6.5" rx="1.75"/><rect class="p-q3" x="4" y="13.5" width="6.5" height="6.5" rx="1.75"/><rect class="p-q4" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.75"/>',
   "size-l": '<rect class="p-q1" x="4" y="4" width="16" height="16" rx="3.5"/>',
   bell: '<g class="p-bell"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></g>',
-  alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.25h.01"/>',
+  alert: '<circle cx="12" cy="12" r="8.5"/><path class="p-shake" d="M12 7.5v5.5M12 16.25h.01"/>',
   zip: '<path d="M6 3.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V5a1.5 1.5 0 0 1 2-1.5z"/><path class="p-arrow" d="M10 3.5v2h2v2h-2v2h2v2h-2"/><rect x="9" y="13.5" width="4" height="4" rx="1"/>',
   invert: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="p-half" d="M12 3.5v17"/><path d="M12 3.5h4.5a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H12z" fill="currentColor" stroke="none" opacity=".35"/>',
   plus: '<g class="p-x"><path d="M12 5.5v13M5.5 12h13"/></g>',
@@ -59,37 +59,37 @@ const ICONS = {
   github: '<path fill="currentColor" stroke="none" d="M12 2.25a9.75 9.75 0 0 0-3.08 19c.49.09.67-.21.67-.47 0-.23-.01-1-.01-1.82-2.72.59-3.29-1.15-3.29-1.15-.44-1.13-1.09-1.43-1.09-1.43-.89-.61.07-.6.07-.6.98.07 1.5 1.01 1.5 1.01.87 1.5 2.29 1.07 2.85.82.09-.63.34-1.07.62-1.31-2.17-.25-4.46-1.09-4.46-4.83 0-1.07.38-1.94 1.01-2.62-.1-.25-.44-1.24.1-2.59 0 0 .82-.26 2.68 1a9.35 9.35 0 0 1 4.88 0c1.86-1.26 2.68-1 2.68-1 .54 1.35.2 2.34.1 2.59.63.68 1.01 1.55 1.01 2.62 0 3.75-2.29 4.58-4.47 4.82.35.3.66.9.66 1.82 0 1.31-.01 2.37-.01 2.69 0 .26.18.57.67.47a9.75 9.75 0 0 0-3.07-19Z"/>',
   behance: '<path fill="currentColor" stroke="none" d="M2.5 6.5h5.2c1.9 0 3.2.95 3.2 2.55 0 1.05-.56 1.82-1.45 2.18 1.15.33 1.85 1.24 1.85 2.52 0 1.85-1.42 2.95-3.65 2.95H2.5zm2.2 1.85v2.2h2.65c.88 0 1.4-.42 1.4-1.1s-.52-1.1-1.4-1.1zm0 3.95v2.55h2.9c.98 0 1.55-.46 1.55-1.28 0-.82-.57-1.27-1.55-1.27zm9.9-4.75h4.7v1.55h-4.7zm2.35 2.25c2.55 0 4.1 1.78 4.1 4.35v.55h-6.15c.14 1.22.92 1.95 2.18 1.95.88 0 1.55-.36 1.92-1.02l1.72.88c-.68 1.25-1.92 1.94-3.66 1.94-2.66 0-4.36-1.7-4.36-4.35 0-2.62 1.72-4.3 4.25-4.3zm-1.98 3.45h3.95c-.12-1.08-.84-1.78-1.95-1.78-1.12 0-1.84.7-2 1.78z"/>',
   x: '<path fill="currentColor" stroke="none" d="M17.65 3.5h2.9l-6.34 7.25 7.46 9.75h-5.84l-4.58-5.98L6 20.5H3.1l6.78-7.75L2.73 3.5h5.99l4.14 5.47zm-1.02 15.27h1.6L7.86 5.14H6.14z"/>',
-  cursor: '<path d="M5 4l6.5 16 2.6-6.1L20 11.3z"/>',
-  pen: '<path d="M12.5 20H21"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-  highlighter: '<path d="m14.5 4.5 5 5-9.5 9.5H5v-5z"/><path d="M11 8l5 5"/><path d="M4 20h16"/>',
-  rect: '<rect x="4" y="5.5" width="16" height="13" rx="2.5"/>',
-  ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
-  spotlight: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>',
-  counter: '<circle cx="12" cy="12" r="8.5"/><path d="M10.7 9.5 12.2 8v8M10.5 16h3.5"/>',
-  blur: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
-  text: '<path d="M5 6.5V5h14v1.5M12 5v14M9 19h6"/>',
-  callout: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 9h7M8.5 12.5h4.5"/>',
-  crop: '<path d="M6.5 3.5v14h14"/><path d="M3.5 6.5h14v14"/>',
-  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.5"/><path d="m4.5 17 4.5-4.5 3.2 3.2 2.8-2.8 4.5 4.1"/>',
-  layers: '<path d="M12 3.5 3.5 8 12 12.5 20.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/>',
-  sliders: '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--bg, #fff)"/><circle cx="15" cy="12" r="2" fill="var(--bg, #fff)"/><circle cx="11" cy="17" r="2" fill="var(--bg, #fff)"/>',
-  template: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5V20"/>',
-  frame: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><rect x="7" y="7.5" width="10" height="9" rx="1.5"/>',
-  undo: '<path d="M9 7 4 12l5 5"/><path d="M4.5 12H15a4.5 4.5 0 1 1 0 9h-2"/>',
-  redo: '<path d="m15 7 5 5-5 5"/><path d="M19.5 12H9a4.5 4.5 0 1 0 0 9h2"/>',
-  rotateCw: '<path d="M20 4.5v5h-5"/><path d="M19.5 9.5a8 8 0 1 0 1.4 6.1"/>',
-  rotateCcw: '<path d="M4 4.5v5h5"/><path d="M4.5 9.5a8 8 0 1 1-1.4 6.1"/>',
-  flipH: '<path d="M12 4v16"/><path d="M8.5 7.5 4 12l4.5 4.5z"/><path d="M15.5 7.5 20 12l-4.5 4.5z"/>',
-  flipV: '<path d="M4 12h16"/><path d="M7.5 8.5 12 4l4.5 4.5z"/><path d="M7.5 15.5 12 20l4.5-4.5z"/>',
-  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
-  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 4"/><path d="M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/>',
-  unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/>',
-  duplicate: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
-  moveUp: '<path d="m7 14 5-5 5 5"/>',
-  moveDown: '<path d="m7 10 5 5 5-5"/>',
-  share: '<path d="M12 4v11"/><path d="m8 8 4-4 4 4"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
-  focus: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-  upload: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 19.5h14"/>',
+  cursor: '<path class="p-tip" d="M5 4l6.5 16 2.6-6.1L20 11.3z"/>',
+  pen: '<path class="p-line" d="M12.5 20H21"/><path class="p-pen" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  highlighter: '<g class="p-pen"><path d="m14.5 4.5 5 5-9.5 9.5H5v-5z"/><path d="M11 8l5 5"/></g><path class="p-line" d="M4 20h16"/>',
+  rect: '<rect class="p-shape" x="4" y="5.5" width="16" height="13" rx="2.5"/>',
+  ellipse: '<ellipse class="p-shape" cx="12" cy="12" rx="8.5" ry="6.5"/>',
+  spotlight: '<circle class="p-core" cx="12" cy="12" r="4"/><path class="p-rays" d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>',
+  counter: '<circle cx="12" cy="12" r="8.5"/><path class="p-num" d="M10.7 9.5 12.2 8v8M10.5 16h3.5"/>',
+  blur: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path class="p-grid" d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
+  text: '<path class="p-bar" d="M5 6.5V5h14v1.5"/><path class="p-stem" d="M12 5v14M9 19h6"/>',
+  callout: '<path class="p-bubble" d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path class="p-line" d="M8.5 9h7M8.5 12.5h4.5"/>',
+  crop: '<path class="p-c1" d="M6.5 3.5v14h14"/><path class="p-c3" d="M3.5 6.5h14v14"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle class="p-sun" cx="9" cy="9.5" r="1.5"/><path class="p-hills" d="m4.5 17 4.5-4.5 3.2 3.2 2.8-2.8 4.5 4.1"/>',
+  layers: '<path class="p-l1" d="M12 3.5 3.5 8 12 12.5 20.5 8z"/><path class="p-l2" d="m3.5 12 8.5 4.5 8.5-4.5"/><path class="p-l3" d="m3.5 16 8.5 4.5 8.5-4.5"/>',
+  sliders: '<path d="M4 7h16M4 12h16M4 17h16"/><circle class="p-k1" cx="9" cy="7" r="2" fill="var(--bg, #fff)"/><circle class="p-k2" cx="15" cy="12" r="2" fill="var(--bg, #fff)"/><circle class="p-k3" cx="11" cy="17" r="2" fill="var(--bg, #fff)"/>',
+  template: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path class="p-row" d="M3.5 9.5h17"/><path class="p-col" d="M9.5 9.5V20"/>',
+  frame: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><rect class="p-inner" x="7" y="7.5" width="10" height="9" rx="1.5"/>',
+  undo: '<g class="p-spin"><path d="M9 7 4 12l5 5"/><path d="M4.5 12H15a4.5 4.5 0 1 1 0 9h-2"/></g>',
+  redo: '<g class="p-spin"><path d="m15 7 5 5-5 5"/><path d="M19.5 12H9a4.5 4.5 0 1 0 0 9h2"/></g>',
+  rotateCw: '<g class="p-spin"><path d="M20 4.5v5h-5"/><path d="M19.5 9.5a8 8 0 1 0 1.4 6.1"/></g>',
+  rotateCcw: '<g class="p-spin"><path d="M4 4.5v5h5"/><path d="M4.5 9.5a8 8 0 1 1-1.4 6.1"/></g>',
+  flipH: '<path d="M12 4v16"/><path class="p-left" d="M8.5 7.5 4 12l4.5 4.5z"/><path class="p-right" d="M15.5 7.5 20 12l-4.5 4.5z"/>',
+  flipV: '<path d="M4 12h16"/><path class="p-up" d="M7.5 8.5 12 4l4.5 4.5z"/><path class="p-down" d="M7.5 15.5 12 20l4.5-4.5z"/>',
+  eye: '<g class="p-lid"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>',
+  eyeOff: '<path class="p-slash" d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.1 4"/><path d="M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.4 4.1-1"/>',
+  unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path class="p-shackle" d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/>',
+  duplicate: '<rect class="p-front" x="9" y="9" width="11" height="11" rx="2"/><path class="p-back" d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
+  moveUp: '<path class="p-up" d="m7 14 5-5 5 5"/>',
+  moveDown: '<path class="p-down" d="m7 10 5 5 5-5"/>',
+  share: '<g class="p-arrow"><path d="M12 4v11"/><path d="m8 8 4-4 4 4"/></g><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
+  focus: '<path class="p-c1" d="M4 9V4h5"/><path class="p-c2" d="M20 9V4h-5"/><path class="p-c4" d="M4 15v5h5"/><path class="p-c3" d="M20 15v5h-5"/>',
+  upload: '<g class="p-arrow"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/></g><path class="p-base" d="M5 19.5h14"/>',
 };
 
 export function icon(name, className = "icon") {
@@ -164,7 +164,7 @@ export function mountPill(container, activeSelector) {
           morphAnim?.cancel();
           morphAnim = pill.animate(
             [{ scale: "1 1" }, { scale: `${sx} ${sy}`, offset: 0.4 }, { scale: "1 1" }],
-            { duration: 280, easing: "ease-out" },
+            motion(3, "out"),
           );
         } catch {}
       }
@@ -374,10 +374,24 @@ let _rail = null;
 // ─── Liquid motion helpers ───────────────────────────────────────────
 // The same spring the capture pill uses when progress turns into the
 // result. Shared so every morph in the pages moves alike.
-export const LIQUID =
-  "linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1)";
-export const LIQUID_BOUNCE =
-  "linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1)";
+/**
+ * Motion for scripts, read from the same tokens as the CSS (design/tokens.css),
+ * so a Web Animation and a CSS transition of the same kind always match.
+ *   motion(4, "out")  ->  { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+ * Durations are 1-6, easings: standard | out | in | in-out | snap | pop |
+ * spring | spring-bounce. Under prefers-reduced-motion the token durations
+ * are 1 ms, so every caller gets an instant animation for free.
+ */
+export function motion(step = 4, ease = "spring") {
+  const cs = getComputedStyle(document.documentElement);
+  const raw = cs.getPropertyValue(`--ss-dur-${step}`).trim();
+  const duration = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : 0;
+  const name = ease === "spring" || ease === "spring-bounce" ? `--ss-${ease}` : `--ss-ease-${ease}`;
+  return { duration: Number.isFinite(duration) ? duration : 0, easing: cs.getPropertyValue(name).trim() || "ease" };
+}
+/** The two springs, for callers that pick their own duration. */
+export const LIQUID = "linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1)";
+export const LIQUID_BOUNCE = "linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1)";
 
 function reducedMotion() {
   try {

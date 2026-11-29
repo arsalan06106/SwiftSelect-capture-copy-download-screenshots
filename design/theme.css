@@ -1,0 +1,399 @@
+/* ==========================================================================
+   SwiftSelect theme · extension pages (Gallery, Settings, Converter, Popup,
+   Annotate Studio)
+
+   One light definition, one dark definition. Palette and colour strength
+   are two small tables underneath. Every component in pages.css reads these
+   names; nothing else in the codebase defines them.
+
+     html[data-theme]    light | dark          (src/pageTheme.js)
+     html[data-palette]  balanced · ocean · aurora · sunset · forest · mono
+     html[data-tint]     full · hybrid · none  (how much colour panels wear)
+
+   Dark is deliberately palette-neutral: every palette and every colour
+   strength share the same graphite surfaces. The palette only picks the
+   accent, the section tiles and a faint ambient light in the background.
+   That is what keeps dark consistent and expensive-looking instead of
+   tinted and glowing.
+   ========================================================================== */
+
+@import url("tokens.css");
+
+/* ── Light ──────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  /* Material inputs */
+  --c-glass: #bbbbbc;
+  --c-light: #fff;
+  --c-dark: #000;
+  --c-content: var(--ss-ink);
+  --c-action: var(--ss-blue-700);
+  --c-bg: var(--ss-gray-50);
+  --c-danger: var(--ss-red-600);
+  --c-fav: #f2a20c;
+  --c-warn: var(--ss-amber-600);
+  --c-warn-tint: rgba(255, 176, 32, 0.16);
+  --c-warn-edge: rgba(230, 150, 20, 0.42);
+  --glass-reflex-dark: 1;
+  --glass-reflex-light: 1;
+  --saturation: 180%;
+  --blur: blur(22px) saturate(var(--saturation));
+
+  /* Text */
+  --text: var(--c-content);
+  --text-2: color-mix(in srgb, var(--c-content) 66%, transparent);
+  --text-3: color-mix(in srgb, var(--c-content) 44%, transparent);
+  --hairline: color-mix(in srgb, var(--c-content) 9%, transparent);
+
+  /* Surfaces: white glass on a near-white field */
+  --tint-panel: color-mix(in srgb, #fff 56%, transparent);
+  --tint-control: color-mix(in srgb, #fff 84%, transparent);
+  --tint-hover: #fff;
+  --tint-well: color-mix(in srgb, var(--c-content) 5%, transparent);
+  --tint-dense: color-mix(in srgb, #fff 88%, transparent);
+  --glass-base: color-mix(in srgb, #fff 56%, transparent);
+  --solid: color-mix(in srgb, var(--c-bg) 96%, var(--c-glass));
+  --dark-sheen: none;
+
+  /* Light on controls (hover sheen and top lip) */
+  --sheen-a: 0.9;
+  --rim-a: 1;
+  --lift: 0 10px 28px -10px rgba(30, 40, 80, 0.22);
+  /* Coloured shadows under tiles, on-states and tinted cards. Dark turns
+     them off: deep surfaces do not glow. */
+  --glow-k: 1;
+
+  /* Reflex stacks: the glass edge. Light keeps the full liquid recipe. */
+  --reflex-panel:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+    inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+  --reflex-control:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 2px 1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -1.5px -1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -2px -6px 1px -5px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -1px 2px 3px -1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px -4px 1px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 3px 6px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+  --reflex-pressed:
+    inset 0 1px 0 0 color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 40%), transparent),
+    inset -1px -1px 0 0 color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 30%), transparent),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+  --reflex-well:
+    inset 0 1px 2px 0 color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 5%), transparent),
+    0 1px 0 0 color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 50%), transparent);
+
+  /* The canvas: a soft four-corner colour field behind the glass */
+  --canvas:
+    radial-gradient(60% 60% at 0% 0%, rgba(110, 150, 255, 0.42), transparent 70%),
+    radial-gradient(48% 52% at 100% 0%, rgba(255, 150, 200, 0.34), transparent 70%),
+    radial-gradient(42% 46% at 55% 42%, rgba(186, 160, 255, 0.16), transparent 72%),
+    radial-gradient(58% 62% at 100% 100%, rgba(100, 220, 200, 0.36), transparent 70%),
+    radial-gradient(52% 54% at 0% 100%, rgba(255, 196, 120, 0.32), transparent 70%),
+    #f5f6fa;
+
+  /* Studio tool accent */
+  --tool-fill: var(--ss-tool-fill);
+  --tool-solid: var(--ss-tool-solid);
+  --tool-shadow: 0 6px 16px -5px rgba(36, 92, 245, 0.55);
+
+  /* Shape and type (aliases of the shared tokens) */
+  --font: var(--ss-font);
+  --mono: var(--ss-mono);
+  --r-panel: var(--ss-radius-xl);
+  --r-card: var(--ss-radius-lg);
+  --r-inner: 16px;
+  --r-pill: 99em;
+
+  /* Motion (aliases of the shared tokens; older rules use these names) */
+  --ease: var(--ss-ease-standard);
+  --liquid: var(--ss-spring);
+  --liquid-bounce: var(--ss-spring-bounce);
+  --liquid-snap: var(--ss-ease-snap);
+  --spring: var(--ss-spring);
+  --release: var(--ss-spring);
+  --glide: var(--ss-spring);
+  --bounce: var(--ss-spring-bounce);
+  --pop-in: var(--ss-spring);
+  --pop-out: var(--ss-ease-in);
+}
+
+/* ── Dark ───────────────────────────────────────────────────────────────── */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-content: #ececf1;
+  --c-action: #6ea8ff;
+  --c-bg: var(--ss-gray-950);
+  --c-danger: var(--ss-red-400);
+  --c-fav: var(--ss-amber-400);
+  --c-warn: #ffc45a;
+  --c-warn-tint: rgba(255, 176, 32, 0.12);
+  --c-warn-edge: rgba(255, 190, 70, 0.28);
+  --glass-reflex-dark: 1.7;
+  --glass-reflex-light: 0.3;
+  --saturation: 140%;
+  --blur: blur(24px) saturate(var(--saturation));
+
+  --text-2: color-mix(in srgb, var(--c-content) 76%, transparent);
+  --text-3: color-mix(in srgb, var(--c-content) 54%, transparent);
+  --hairline: var(--ss-dark-hairline);
+
+  /* Graphite surfaces. Height is shown by lightness: canvas < panel <
+     floating layer, and controls are a faint white film on top. */
+  --ink: 23 24 29;
+  --tint-panel: rgb(var(--ink) / 0.9);
+  --glass-base: rgb(var(--ink) / 0.9);
+  --tint-dense: rgb(28 29 35 / 0.97);
+  --tint-control: var(--ss-dark-control);
+  --tint-hover: var(--ss-dark-control-hover);
+  --tint-well: var(--ss-dark-well);
+  --solid: var(--ss-gray-900);
+  /* Surfaces are lit from above, very slightly */
+  --dark-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 42%);
+
+  --sheen-a: 0.06;
+  --rim-a: 0.35;
+  --lift: var(--ss-dark-shadow-2);
+  --glow-k: 0;
+
+  /* Edges: one hairline, one top highlight, a soft deep shadow */
+  --reflex-panel: var(--ss-dark-edge), var(--ss-dark-shadow-2);
+  --reflex-control:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+  --reflex-pressed:
+    inset 0 1px 2px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --reflex-well:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+
+  /* A still background: graphite with a whisper of the palette's light */
+  --canvas:
+    radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--accent-2) 7%, transparent), transparent 70%),
+    var(--c-bg);
+
+  --tool-fill: var(--ss-tool-fill-dark);
+  --tool-solid: var(--ss-tool-solid-dark);
+  --tool-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Palettes ───────────────────────────────────────────────────────────
+   Four section hues (a light and a deep stop each), an accent pair. */
+
+:root,
+html[data-palette="balanced"] {
+  --h1a: #9db4e0; --h1b: #5674c2;
+  --h2a: #dcc5a4; --h2b: #ad8757;
+  --h3a: #a9cdb8; --h3b: #5b977a;
+  --h4a: #c4b4e4; --h4b: #8670c4;
+  --accent: #5068c8;
+  --accent-2: #8a6fc8;
+}
+html[data-palette="ocean"] {
+  --h1a: #6cc4ff; --h1b: #1f7fe0;
+  --h2a: #5fdccc; --h2b: #13a08f;
+  --h3a: #8f9dff; --h3b: #4b5be6;
+  --h4a: #84e2f2; --h4b: #1aa1c2;
+  --accent: #1f7fe0;
+  --accent-2: #13a08f;
+}
+html[data-palette="aurora"] {
+  --h1a: #b48bff; --h1b: #7a45f0;
+  --h2a: #ff8ac0; --h2b: #df3f7e;
+  --h3a: #63dcc7; --h3b: #16a08c;
+  --h4a: #93abff; --h4b: #4a62f0;
+  --accent: #7a45f0;
+  --accent-2: #df3f7e;
+}
+html[data-palette="sunset"] {
+  --h1a: #ffc04d; --h1b: #ee8600;
+  --h2a: #ff9b6b; --h2b: #ee4a2a;
+  --h3a: #ff7aa8; --h3b: #e3357a;
+  --h4a: #b38eff; --h4b: #7a4ef0;
+  --accent: #ec5a2c;
+  --accent-2: #e3357a;
+}
+html[data-palette="forest"] {
+  --h1a: #82d6a3; --h1b: #2b9a66;
+  --h2a: #bbd97c; --h2b: #6b9a26;
+  --h3a: #6ec9bd; --h3b: #1d8c7d;
+  --h4a: #e5cf8c; --h4b: #ad8728;
+  --accent: #2b9a66;
+  --accent-2: #1d8c7d;
+}
+html[data-palette="mono"] {
+  --h1a: #c4c8d1; --h1b: #747b8c;
+  --h2a: #babec8; --h2b: #6a7080;
+  --h3a: #cdd0d8; --h3b: #808696;
+  --h4a: #bdc0c9; --h4b: #666c7c;
+  --accent: #3d4352;
+  --accent-2: #5d6474;
+}
+html[data-theme="dark"][data-palette="mono"] {
+  --accent: #c9cdd8;
+  --accent-2: #9ca2b2;
+}
+
+:root {
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ── How much colour the glass wears (light only) ───────────────────────
+   Dark keeps every strength at zero: panels stay graphite whatever the
+   setting, and colour lives in tiles, accents and states. */
+
+:root,
+html[data-tint="full"] {
+  --k-panel: 16%;
+  --k-pool: 28%;
+  --k-edge: 30%;
+  --k-frame: 18%;
+  --k-fpool: 30%;
+  --k-ctrl: 14%;
+  --k-card: 14%;
+  --k-meta: 30%;
+}
+html[data-tint="hybrid"] {
+  --k-panel: 0%;
+  --k-pool: 7%;
+  --k-edge: 16%;
+  --k-frame: 18%;
+  --k-fpool: 30%;
+  --k-ctrl: 14%;
+  --k-card: 3%;
+  --k-meta: 10%;
+}
+html[data-tint="none"] {
+  --k-panel: 0%;
+  --k-pool: 0%;
+  --k-edge: 0%;
+  --k-frame: 0%;
+  --k-fpool: 0%;
+  --k-ctrl: 0%;
+  --k-card: 0%;
+  --k-meta: 0%;
+  --canvas:
+    radial-gradient(60% 60% at 0% 0%, rgba(150, 160, 180, 0.16), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, rgba(150, 160, 180, 0.14), transparent 70%),
+    #f4f5f7;
+}
+html[data-theme="dark"][data-tint] {
+  --k-panel: 0%;
+  --k-pool: 0%;
+  --k-edge: 0%;
+  --k-frame: 0%;
+  --k-fpool: 0%;
+  --k-ctrl: 0%;
+  --k-card: 0%;
+  --k-meta: 0%;
+}
+html[data-theme="dark"][data-tint="none"] {
+  --canvas:
+    radial-gradient(70% 60% at 0% 0%, rgba(140, 150, 170, 0.07), transparent 70%),
+    var(--c-bg);
+}
+
+/* ── Annotate Studio ────────────────────────────────────────────────────
+   The studio floats its chrome (bar, wings, drawers, pills) over the
+   image, so it has its own surface names. Same rules as the pages: light
+   is liquid glass, dark is graphite with one hairline and a deep shadow. */
+
+:root {
+  --studio-veil:
+    radial-gradient(circle at 14% 16%, rgba(210, 224, 255, 0.58), transparent 44%),
+    radial-gradient(circle at 86% 84%, rgba(252, 220, 238, 0.48), transparent 46%),
+    radial-gradient(circle at 82% 16%, rgba(204, 240, 236, 0.38), transparent 42%),
+    rgba(241, 244, 250, 0.8);
+
+  /* Floating capsules: the bar, wings, drawers, caption and zoom pills */
+  --studio-capsule-bg: linear-gradient(115deg, rgba(220, 234, 255, 0.62) 0%, rgba(255, 255, 255, 0.72) 48%, rgba(252, 228, 242, 0.64) 100%);
+  --studio-capsule-border: rgba(255, 255, 255, 0.82);
+  --studio-capsule-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.08),
+    inset 1.5px 0 2px rgba(255, 255, 255, 0.7),
+    0 14px 36px -14px rgba(24, 34, 68, 0.26),
+    0 2px 8px -2px rgba(15, 23, 42, 0.1);
+  /* Popovers and dialogs: denser */
+  --studio-surface-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.8) 0%, rgba(246, 248, 254, 0.74) 55%, rgba(252, 242, 248, 0.76) 100%);
+  --studio-surface-border: rgba(255, 255, 255, 0.85);
+  --studio-surface-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.06),
+    0 24px 54px -18px rgba(18, 28, 60, 0.28),
+    0 4px 12px -4px rgba(15, 23, 42, 0.1);
+
+  /* Controls: orbs, pills, chips, cards inside drawers */
+  --studio-ctl-bg: rgba(255, 255, 255, 0.5);
+  --studio-ctl-bg-hover: rgba(255, 255, 255, 0.86);
+  --studio-ctl-border: rgba(255, 255, 255, 0.76);
+  --studio-ctl-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(15, 23, 42, 0.07),
+    0 1px 3px rgba(15, 23, 42, 0.07);
+  --studio-ctl-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 4px 10px -3px rgba(15, 23, 42, 0.16);
+  --studio-field-bg: rgba(255, 255, 255, 0.72);
+  --studio-field-border: rgba(15, 23, 42, 0.14);
+  --studio-swatch-border: rgba(15, 23, 42, 0.16);
+  --studio-checker-bg: rgba(255, 255, 255, 0.72);
+  --studio-well-bg: rgba(15, 23, 42, 0.055);
+  --studio-well-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  --studio-hair: rgba(15, 23, 42, 0.08);
+  --studio-label: rgba(22, 26, 40, 0.5);
+  --studio-text: #161a28;
+  --studio-text-2: rgba(22, 26, 40, 0.72);
+
+  /* The selected tool */
+  --tool-bevel: inset 0 1.5px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 2px rgba(10, 32, 110, 0.3);
+  --tool-border: rgba(176, 212, 255, 0.85);
+}
+
+html[data-theme="dark"] {
+  --studio-veil:
+    radial-gradient(70% 60% at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    rgb(12 13 16 / 0.9);
+
+  --studio-capsule-bg: rgb(28 29 35 / 0.86);
+  --studio-capsule-border: var(--ss-dark-hairline);
+  --studio-capsule-shadow: inset 0 1px 0 var(--ss-dark-highlight), var(--ss-dark-shadow-2);
+  --studio-surface-bg: rgb(30 31 37 / 0.97);
+  --studio-surface-border: var(--ss-dark-hairline);
+  --studio-surface-shadow: inset 0 1px 0 var(--ss-dark-highlight), var(--ss-dark-shadow-3);
+
+  --studio-ctl-bg: var(--ss-dark-control);
+  --studio-ctl-bg-hover: var(--ss-dark-control-hover);
+  --studio-ctl-border: rgba(255, 255, 255, 0.06);
+  --studio-ctl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --studio-ctl-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --studio-field-bg: rgba(0, 0, 0, 0.22);
+  --studio-field-border: var(--ss-dark-hairline);
+  --studio-swatch-border: rgba(255, 255, 255, 0.16);
+  --studio-checker-bg: rgba(24, 26, 32, 0.9);
+  --studio-well-bg: var(--ss-dark-well);
+  --studio-well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --studio-hair: var(--ss-dark-hairline);
+  --studio-label: rgba(236, 236, 241, 0.46);
+  --studio-text: #ececf1;
+  --studio-text-2: rgba(236, 236, 241, 0.72);
+
+  --tool-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --tool-border: transparent;
+}

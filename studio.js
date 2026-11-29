@@ -23,6 +23,7 @@ import {
   WINDOW_FRAMES,
   addLayer,
   applyTemplateToDoc,
+  buildFilterString,
   clamp,
   computeCanvasLayout,
   createDocument,
@@ -406,8 +407,17 @@ function startBlankCanvas(width, height, title) {
 function computeFitScale(canvasW, canvasH) {
   if (!stageWrapEl) return 1;
   const rect = stageWrapEl.getBoundingClientRect();
-  const padX = rect.width < 760 ? 36 : 176;
-  const padY = rect.height < 640 ? 148 : 178;
+  const scrollEl = qs("#st-canvas-scroll");
+  let padX = rect.width < 760 ? 36 : 176;
+  let padY = rect.height < 640 ? 148 : 178;
+  if (scrollEl) {
+    // The scroll area's padding already reserves room for the bar, wings,
+    // bottom pills and any open drawer, so the fitted canvas never hides
+    // under a panel.
+    const cs = getComputedStyle(scrollEl);
+    padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 8;
+    padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 8;
+  }
   const availW = Math.max(180, rect.width - padX);
   const availH = Math.max(180, rect.height - padY);
   return Math.min(1, availW / Math.max(1, canvasW), availH / Math.max(1, canvasH));
@@ -1318,6 +1328,15 @@ function syncDrawers() {
     rightDrawer.classList.toggle("is-open", rightOpen);
   }
 
+  const shell = qs("#st-shell");
+  if (shell) {
+    const changed =
+      shell.classList.contains("has-left-drawer") !== leftOpen || shell.classList.contains("has-right-drawer") !== rightOpen;
+    shell.classList.toggle("has-left-drawer", leftOpen);
+    shell.classList.toggle("has-right-drawer", rightOpen);
+    if (changed && hasWorkspaceContent() && ui.zoomMode === "fit") renderCanvas();
+  }
+
   qsa("[data-left-drawer]").forEach((btn) => {
     const on = btn.dataset.leftDrawer === ui.leftDrawer;
     btn.classList.toggle("is-active", on);
@@ -1327,12 +1346,12 @@ function syncDrawers() {
   qsa("[data-right-drawer]").forEach((btn) => {
     const on = btn.dataset.rightDrawer === ui.rightDrawer;
     btn.classList.toggle("is-active", on);
-    btn.setAttribute("aria-pressed", String(on));
+    if (btn.getAttribute("role") === "tab") btn.setAttribute("aria-selected", String(on));
+    else btn.setAttribute("aria-pressed", String(on));
   });
 
-  const rightTitle = qs("#st-right-drawer-title");
-  if (rightTitle && ui.rightDrawer) {
-    rightTitle.textContent = RIGHT_DRAWER_TITLES[ui.rightDrawer] || "Inspector";
+  if (rightDrawer && ui.rightDrawer) {
+    rightDrawer.setAttribute("aria-label", RIGHT_DRAWER_TITLES[ui.rightDrawer] || "Inspector");
   }
 
   qsa("#st-drawer-right .st-pane").forEach((p) => {
@@ -1435,7 +1454,10 @@ function syncFramePane() {
   const setSlider = (id, val, suffix) => {
     const el = qs(`#${id}`);
     const out = qs(`#${id}-out`);
-    if (el) el.value = String(val);
+    if (el) {
+      el.value = String(val);
+      paintRange(el);
+    }
     if (out) out.textContent = `${val}${suffix}`;
   };
   setSlider("st-padding", Number(f.padding ?? 4.5).toFixed(1), "%");
@@ -1451,8 +1473,8 @@ function syncFiltersPane() {
   if (targetBadge) {
     targetBadge.innerHTML =
       target.kind === "layer"
-        ? `<span>Adjusting layer: <b></b></span><button type="button" class="st-link-btn" id="st-target-base">Switch to Base</button>`
-        : `<span>Adjusting: <b>Base Canvas</b></span>`;
+        ? `<span class="st-target-dot is-layer" aria-hidden="true"></span><span class="st-target-txt">Layer <b></b></span><button type="button" class="st-link-btn" id="st-target-base">Edit base</button>`
+        : `<span class="st-target-dot" aria-hidden="true"></span><span class="st-target-txt">Editing <b>Base canvas</b></span>`;
     if (target.kind === "layer") {
       targetBadge.querySelector("b").textContent = target.label;
       targetBadge.querySelector("#st-target-base")?.addEventListener("click", () => {
@@ -1466,6 +1488,20 @@ function syncFiltersPane() {
   const transformCard = qs("#st-transform-card");
   if (transformCard) transformCard.hidden = target.kind === "layer";
 
+  // Preset tiles preview the real image (selected layer, else first base image).
+  const thumbAsset = target.kind === "layer" ? target.layer.assetId : doc.baseImages[0]?.assetId;
+  const thumbUrl = thumbAsset ? assetThumbs.get(thumbAsset) : "";
+  const baseThumb = doc.baseImages[0]?.assetId ? assetThumbs.get(doc.baseImages[0].assetId) : "";
+  const setThumb = (el, url) => {
+    if (!el) return;
+    if (url) el.style.setProperty("--thumb-img", `url("${url}")`);
+    else el.style.removeProperty("--thumb-img");
+    el.classList.toggle("has-thumb", !!url);
+  };
+  setThumb(qs(".st-filter-grid"), thumbUrl);
+  // Template cards preview the base image inside each look.
+  setThumb(qs(".st-tpl-grid"), baseThumb);
+
   qsa("[data-filter-preset]").forEach((b) => {
     const on = b.dataset.filterPreset === (f.preset || "original");
     b.classList.toggle("is-active", on);
@@ -1478,6 +1514,7 @@ function syncFiltersPane() {
     const v = f[key] ?? DEFAULT_FILTERS[key];
     if (el) el.value = String(v);
     if (out) out.textContent = `${v}${suffix}`;
+    if (el) paintRange(el);
   };
   bindVal("brightness", "%");
   bindVal("contrast", "%");
@@ -1603,6 +1640,20 @@ function syncInspector() {
   syncLayersPane();
   syncStyleBar();
   syncClearButton();
+  paintRanges();
+}
+
+/** Keep every slider's filled track in step with its value (pages.css reads --fill-pct). */
+function paintRange(el) {
+  const min = Number(el.min || 0);
+  const max = Number(el.max || 100);
+  const pct = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0;
+  el.style.setProperty("--fill-pct", `${clamp(pct, 0, 100)}%`);
+}
+
+function paintRanges() {
+  if (!rootEl) return;
+  rootEl.querySelectorAll("input.range").forEach(paintRange);
 }
 
 // ─── Popovers (Style / Add Image / Wing Device / Export) ─────────────
@@ -1915,8 +1966,8 @@ function buildStudioMarkup() {
   const filterPresetHtml = FILTER_PRESETS.map(
     (p) => `
       <button type="button" class="st-filter-card" data-filter-preset="${p.id}" aria-pressed="false">
-        <span class="st-filter-swatch" style="background:${p.swatch}" aria-hidden="true"></span>
-        <span>${p.name}</span>
+        <span class="st-filter-thumb" style="--fx:${buildFilterString(p.values)};--vig:${(p.values.vignette || 0) / 100}" aria-hidden="true"></span>
+        <span class="st-filter-name">${p.name}</span>
       </button>`,
   ).join("");
 
@@ -2113,7 +2164,7 @@ function buildStudioMarkup() {
       </aside>
 
       <!-- Floating Collapsible Left Liquid Glass Drawer (Layers) -->
-      <aside class="lg-drawer lg-drawer-left lg-glass-surface" id="st-drawer-left" aria-label="Layers drawer" hidden>
+      <aside class="lg-drawer lg-drawer-left lg-glass-capsule" id="st-drawer-left" aria-label="Layers drawer" hidden>
         <div class="lg-drawer-head">
           <div class="lg-drawer-title">
             <i data-icon="layers"></i>
@@ -2185,12 +2236,14 @@ function buildStudioMarkup() {
       </aside>
 
       <!-- Floating Collapsible Right Liquid Glass Drawer (Frame / Filters / Templates) -->
-      <aside class="lg-drawer lg-drawer-right lg-glass-surface" id="st-drawer-right" aria-label="Creative properties" hidden>
+      <aside class="lg-drawer lg-drawer-right lg-glass-capsule" id="st-drawer-right" aria-label="Creative properties" hidden>
         <div class="lg-drawer-head">
-          <div class="lg-drawer-title">
-            <b id="st-right-drawer-title">Frame &amp; Beautify</b>
+          <div class="lg-seg" role="tablist" aria-label="Studio panels">
+            <button type="button" class="lg-seg-btn" role="tab" data-right-drawer="frame" aria-selected="false"><i data-icon="frame"></i><span>Frame</span></button>
+            <button type="button" class="lg-seg-btn" role="tab" data-right-drawer="filters" aria-selected="false"><i data-icon="sliders"></i><span>Adjust</span></button>
+            <button type="button" class="lg-seg-btn" role="tab" data-right-drawer="templates" aria-selected="false"><i data-icon="template"></i><span>Templates</span></button>
           </div>
-          <button type="button" class="lg-orb lg-orb-sm" id="st-close-right-drawer" aria-label="Close panel"><i data-icon="close"></i></button>
+          <button type="button" class="lg-orb lg-orb-sm" id="st-close-right-drawer" aria-label="Close panel" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
         </div>
 
         <div class="lg-drawer-scroll">
@@ -2294,24 +2347,25 @@ function buildStudioMarkup() {
 
             <div class="st-sec" id="st-transform-card">
               <div class="st-sec-head"><b>Transform</b></div>
-              <div class="st-transform-row">
-                <button type="button" class="btn" id="st-rot-ccw" data-need-doc title="Rotate 90° counter-clockwise"><i data-icon="rotateCcw"></i><span>-90°</span></button>
-                <button type="button" class="btn" id="st-rot-cw" data-need-doc title="Rotate 90° clockwise"><i data-icon="rotateCw"></i><span>+90°</span></button>
-                <button type="button" class="btn btn-icon" id="st-flip-h" data-need-doc aria-label="Flip horizontal" data-tip="Flip horizontal"><i data-icon="flipH"></i></button>
-                <button type="button" class="btn btn-icon" id="st-flip-v" data-need-doc aria-label="Flip vertical" data-tip="Flip vertical"><i data-icon="flipV"></i></button>
+              <div class="st-orb-row" role="group" aria-label="Rotate and flip">
+                <button type="button" class="lg-orb" id="st-rot-ccw" data-need-doc aria-label="Rotate left 90°" data-tip="Rotate left 90°" data-tip-pos="top"><i data-icon="rotateCcw"></i></button>
+                <button type="button" class="lg-orb" id="st-rot-cw" data-need-doc aria-label="Rotate right 90°" data-tip="Rotate right 90°" data-tip-pos="top"><i data-icon="rotateCw"></i></button>
+                <span class="lg-sep" aria-hidden="true"></span>
+                <button type="button" class="lg-orb" id="st-flip-h" data-need-doc aria-label="Flip horizontal" data-tip="Flip horizontal" data-tip-pos="top"><i data-icon="flipH"></i></button>
+                <button type="button" class="lg-orb" id="st-flip-v" data-need-doc aria-label="Flip vertical" data-tip="Flip vertical" data-tip-pos="top"><i data-icon="flipV"></i></button>
               </div>
             </div>
 
             <div class="st-sec">
               <div class="st-sec-head">
-                <b>Filter Presets</b>
-                <button type="button" class="st-xs-btn" id="st-filter-reset">Reset</button>
+                <b>Looks</b>
+                <button type="button" class="st-link-btn" id="st-filter-reset"><i data-icon="undo"></i>Reset all</button>
               </div>
               <div class="st-filter-grid">${filterPresetHtml}</div>
             </div>
 
             <div class="st-sec">
-              <div class="st-sec-head"><b>Fine-Tune</b></div>
+              <div class="st-sec-head"><b>Fine-tune</b><small class="st-sec-hint">Double-click a slider to reset</small></div>
               <div class="st-slider-row"><span>Brightness</span><input type="range" class="range" id="st-f-brightness" data-fkey="brightness" min="50" max="150" step="1" value="100" /><output class="st-num" id="st-f-brightness-out">100%</output></div>
               <div class="st-slider-row"><span>Contrast</span><input type="range" class="range" id="st-f-contrast" data-fkey="contrast" min="50" max="150" step="1" value="100" /><output class="st-num" id="st-f-contrast-out">100%</output></div>
               <div class="st-slider-row"><span>Saturation</span><input type="range" class="range" id="st-f-saturation" data-fkey="saturation" min="0" max="200" step="1" value="100" /><output class="st-num" id="st-f-saturation-out">100%</output></div>
@@ -2376,7 +2430,7 @@ function buildStudioMarkup() {
       </section>
 
       <!-- 5. BOTTOM CENTER IRIDESCENT LIQUID GLASS CAPTION PILL -->
-      <div class="lg-caption-pill lg-iridescent-pill" id="st-caption-pill" hidden>
+      <div class="lg-caption-pill lg-glass-capsule" id="st-caption-pill" hidden>
         <input type="text" class="lg-title-input" id="st-title" value="Untitled" aria-label="Document title" spellcheck="false" size="12" />
         <span class="lg-dims" id="st-dims"></span>
       </div>
@@ -2392,7 +2446,7 @@ function buildStudioMarkup() {
       </div>
 
       <!-- 6. BOTTOM RIGHT IRIDESCENT LIQUID GLASS ZOOM PILL -->
-      <div class="lg-zoom-pill lg-iridescent-pill" id="st-zoom-pill" role="group" aria-label="Canvas zoom" hidden>
+      <div class="lg-zoom-pill lg-glass-capsule" id="st-zoom-pill" role="group" aria-label="Canvas zoom" hidden>
         <button type="button" class="lg-zoom-btn" id="st-zoom-out" data-need-doc aria-label="Zoom out">−</button>
         <button type="button" class="lg-zoom-val" id="st-zoom-val" data-need-doc title="Reset zoom to 100%">100%</button>
         <button type="button" class="lg-zoom-btn" id="st-zoom-in" data-need-doc aria-label="Zoom in">+</button>
@@ -2444,7 +2498,27 @@ function wireStudioEvents() {
     btn.addEventListener("click", () => toggleLeftDrawer(btn.dataset.leftDrawer));
   });
   qsa("[data-right-drawer]").forEach((btn) => {
-    btn.addEventListener("click", () => toggleRightDrawer(btn.dataset.rightDrawer));
+    btn.addEventListener("click", () => {
+      if (btn.closest(".lg-drawer")) {
+        // Header tabs switch panes; they never close the drawer.
+        ui.rightDrawer = btn.dataset.rightDrawer;
+        syncDrawers();
+      } else {
+        toggleRightDrawer(btn.dataset.rightDrawer);
+      }
+    });
+  });
+
+  // Every slider keeps its filled track live; double-click snaps it back to default.
+  rootEl.addEventListener("input", (e) => {
+    if (e.target?.matches?.("input.range")) paintRange(e.target);
+  });
+  rootEl.addEventListener("dblclick", (e) => {
+    const el = e.target?.closest?.(".lg-drawer input.range");
+    if (!el || el.disabled || el.value === el.defaultValue) return;
+    el.value = el.defaultValue;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
   });
   qs("#st-close-left-drawer").addEventListener("click", () => {
     ui.leftDrawer = null;
@@ -2945,7 +3019,8 @@ function wireStudioEvents() {
     }
     if (document.querySelector(".modal-root.is-open")) return;
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
-    if (typing) return;
+    const onSlider = document.activeElement?.type === "range";
+    if (typing && !(onSlider && e.key === "Escape")) return;
 
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();

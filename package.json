@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build:css": "esbuild styles.css --minify --outfile=src/styles.min.css",
+    "build:css": "esbuild styles.css --bundle --minify --outfile=src/styles.min.css",
     "build:editor": "esbuild src/editor/unified.js --bundle --minify --format=esm --target=chrome100 --outfile=unified-editor.js",
     "build:content": "esbuild src/contentScript.js --bundle --minify --format=iife --loader:.css=text --target=chrome100 --outfile=contentScript.js",
     "build:annotate": "esbuild src/annotatePage.js --bundle --minify --format=iife --loader:.css=text --target=chrome100 --outfile=annotatePage.js",
