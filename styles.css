@@ -7996,6 +7996,9 @@
   box-sizing: border-box;
   font-family: inherit;
 }
+#swiftselect-annotate-root [hidden] {
+  display: none !important;
+}
 
 /* Stage Viewport & Framed Canvas */
 #swiftselect-annotate-root #qs-annotate-viewport {
@@ -8357,6 +8360,9 @@
     transform 460ms linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1),
     opacity 160ms ease-out,
     visibility 0ms linear 0ms;
+}
+#swiftselect-annotate-root.qs-wings-wrapped .qs-add-popover {
+  top: 136px;
 }
 #swiftselect-annotate-root .qs-add-actions {
   display: flex;
@@ -8864,6 +8870,115 @@
   flex: none;
   background: rgba(0, 0, 0, 0.12);
 }
+#swiftselect-annotate-root .qs-stack-glyph {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--lc, var(--tba2)) 15%, transparent);
+  color: var(--lc, var(--lg-ink));
+}
+#swiftselect-annotate-root .qs-stack-glyph svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+}
+#swiftselect-annotate-root .qs-stack-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+#swiftselect-annotate-root .qs-stack-sub {
+  font-size: 10px;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+#swiftselect-annotate-root .qs-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#swiftselect-annotate-root .qs-inline-row > select {
+  width: auto;
+  min-width: 130px;
+}
+#swiftselect-annotate-root .qs-pane-note,
+#swiftselect-annotate-root .qs-empty-mini {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0.68;
+}
+#swiftselect-annotate-root .qs-empty-mini {
+  padding: 12px 10px;
+  text-align: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lg-ink) 5%, transparent);
+}
+#swiftselect-annotate-root .qs-switch-pill {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 99em;
+  border: 0;
+  padding: 2px;
+  background: color-mix(in srgb, var(--lg-ink) 18%, transparent);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+  flex: none;
+}
+#swiftselect-annotate-root .qs-switch-pill[aria-checked="true"] {
+  background: linear-gradient(160deg, #4f93ff, #1f5bf0);
+}
+#swiftselect-annotate-root .qs-switch-pill i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#swiftselect-annotate-root .qs-switch-pill[aria-checked="true"] i {
+  transform: translateX(14px);
+}
+#swiftselect-annotate-root .qs-empty-blank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  opacity: 0.88;
+}
+#swiftselect-annotate-root .qs-empty-blank span {
+  opacity: 0.72;
+  margin-right: 2px;
+}
+#swiftselect-annotate-root .qs-stage-title-input {
+  all: unset;
+  display: block;
+  min-width: 48px;
+  max-width: 260px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: inherit;
+  cursor: text;
+}
+#swiftselect-annotate-root .qs-stage-title-input:focus {
+  outline: none;
+  border-bottom: 1.5px solid var(--tba2);
+}
 #swiftselect-annotate-root .qs-stack-name {
   flex: 1;
   min-width: 0;
@@ -9063,7 +9178,7 @@
   height: 104px;
   object-fit: cover;
 }
-#swiftselect-annotate-root .qs-gp-card span {
+#swiftselect-annotate-root .qs-gp-card .qs-gp-name {
   display: block;
   padding: 6px 8px;
   font-size: 11px;
