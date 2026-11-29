@@ -58,7 +58,6 @@ export const CHROME_STORE_FILES = [
   "src/converter/engine.js",
   "src/editor/model.js",
   "src/editor/renderer.js",
-  "src/editor/unified.js",
   "src/pdf.js",
 
   // Icons
