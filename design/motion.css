@@ -1,0 +1,258 @@
+/* ==========================================================================
+   SwiftSelect motion · extension pages
+
+   Three layers, all driven by the tokens in design/tokens.css:
+
+     1. Controls   every pressable thing hovers, presses and releases the
+                   same way (colour in dur-2, press in dur-1, release on the
+                   spring).
+     2. Icons      one engine. Any interactive element sets --icon-hot: 1
+                   while hovered or keyboard-focused; icons inside it read
+                   that through a style query and move their named parts.
+                   Adding motion to an icon never needs a parent selector.
+     3. Reduced    prefers-reduced-motion collapses everything.
+
+   Icon parts are the p-* classes in src/pageKit.js. Every icon that a
+   person can click has parts and a motion that says what it does: lids
+   lift, arrows travel the way they point, corners breathe outward, pens
+   write, knobs slide. Motion is small (1–3 px, under a quarter turn) and
+   returns on its own, except sweeps (clock hands, rotate) which make one
+   full turn so they land where they started.
+   ========================================================================== */
+
+/* ── 1. Controls ────────────────────────────────────────────────────────── */
+
+/* The studio's controls share the pages' press physics */
+#st-shell :is(.lg-orb, .lg-orb-caret, .lg-tune-pill, .lg-seg-btn, .lg-pop-item, .lg-zoom-btn, .lg-zoom-val, .lg-zoom-fit, .st-chip-btn, .st-xs-btn, .st-link-btn, .st-mini-btn, .st-win-card, .st-tpl-card, .st-bg-swatch, .st-swatch, .chip) {
+  transition:
+    background-color var(--ss-dur-2) var(--ss-ease-standard),
+    border-color var(--ss-dur-2) var(--ss-ease-standard),
+    color var(--ss-dur-2) var(--ss-ease-standard),
+    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
+    opacity var(--ss-dur-2) var(--ss-ease-standard),
+    transform var(--ss-dur-4) var(--ss-spring);
+}
+#st-shell :is(.lg-orb, .lg-orb-caret, .lg-tune-pill, .lg-seg-btn, .lg-pop-item, .lg-zoom-btn, .lg-zoom-val, .lg-zoom-fit, .st-chip-btn, .st-xs-btn, .st-link-btn, .st-mini-btn, .st-win-card, .st-tpl-card, .st-bg-swatch, .st-swatch, .chip):active:not(:disabled) {
+  transform: scale(var(--ss-press-scale));
+  transition-duration: var(--ss-dur-1);
+}
+
+/* ── 2. Icon engine ─────────────────────────────────────────────────────── */
+
+:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .notice-link, .tool-link, .cv-drop) {
+  --icon-hot: 0;
+}
+:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .notice-link, .tool-link, .cv-drop):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]),
+.is-over {
+  --icon-hot: 1;
+}
+
+/* Every part travels on the bouncy spring and fades on the standard curve */
+.icon > *,
+.icon > g > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform var(--ss-dur-5) var(--ss-spring-bounce),
+    opacity var(--ss-dur-3) var(--ss-ease-standard);
+}
+/* Sweeps take the long duration so a full turn reads as one motion */
+:is(.icon-recent, .icon-timer) .p-hand,
+.icon-settings .p-gear,
+:is(.icon-restore, .icon-rotateCw, .icon-rotateCcw) .p-spin {
+  transition-duration: var(--ss-dur-6);
+}
+/* Pivots */
+.icon-recent .p-hand { transform-box: view-box; transform-origin: 12px 12px; }
+.icon-timer .p-hand { transform-box: view-box; transform-origin: 12px 13.5px; }
+:is(.icon-earlier, .icon-trash) .p-lid,
+.icon-annotated .p-pen,
+.icon-pen .p-pen,
+.icon-highlighter .p-pen { transform-origin: 0% 100%; }
+.icon-all .p-front { transform-origin: 50% 100%; }
+.icon-callout .p-bubble { transform-origin: 20% 100%; }
+.icon-unlock .p-shackle { transform-origin: 0% 100%; }
+:is(.icon-rotateCw, .icon-rotateCcw, .icon-undo, .icon-redo) .p-spin { transform-box: view-box; transform-origin: 12px 12px; }
+.icon-visible .p-scan { opacity: 0; }
+
+/* Shown-on-arrival: the check draws itself in */
+.icon-check .p-check,
+.icon-select .p-check {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 0;
+}
+.toast .icon-check .p-check,
+.is-copied .icon-check .p-check {
+  --ss-dash: 22;
+  animation: ss-draw var(--ss-dur-4) var(--ss-spring) var(--ss-stagger) both;
+}
+/* The search glass tilts while the field is active */
+.search:focus-within .icon-search .p-mag {
+  transform: rotate(-14deg) scale(1.06);
+}
+
+@keyframes icon-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(6px); opacity: 0; }
+}
+@keyframes icon-write {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-10deg) translate(-1px, 0); }
+  60% { transform: rotate(6deg) translate(1px, 0); }
+}
+@keyframes icon-key {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.15; }
+}
+@keyframes icon-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); opacity: 1; }
+  50% { transform: scale(0.4) rotate(45deg); opacity: 0.4; }
+}
+@keyframes icon-sweep {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(-3.5px); }
+  70% { transform: translateX(3.5px); }
+}
+@keyframes icon-click {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(1.6px, 1.6px) scale(0.92); }
+}
+@keyframes icon-blink {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.12); }
+}
+
+@container style(--icon-hot: 1) {
+  /* Library and navigation */
+  .icon-all .p-front { transform: skewX(-12deg) translateX(1.5px) scaleY(0.9); }
+  :is(.icon-favorites, .icon-star) .p-star { transform: rotate(72deg) scale(1.12); }
+  :is(.icon-recent, .icon-timer) .p-hand { transform: rotate(360deg); }
+  .icon-timer .p-knob { transform: translateY(1.2px); }
+  .icon-earlier .p-lid { transform: translateY(-2.5px) rotate(-7deg); }
+  .icon-gallery .p-sun,
+  .icon-image .p-sun { transform: translate(1.2px, -1.6px) scale(1.2); }
+  .icon-gallery .p-hills,
+  .icon-image .p-hills { transform: translateX(-1px); }
+  .icon-grid :is(.p-q1, .p-q2, .p-q3, .p-q4) { animation: ss-pop var(--ss-dur-4) var(--ss-spring-bounce) both; }
+  .icon-grid .p-q2 { animation-delay: calc(var(--ss-stagger) * 1.5); }
+  .icon-grid .p-q4 { animation-delay: calc(var(--ss-stagger) * 3); }
+  .icon-grid .p-q3 { animation-delay: calc(var(--ss-stagger) * 6); }
+  .icon-list :is(.p-l1, .p-l2, .p-l3) { transform: translateX(2px); }
+  .icon-list .p-l2 { transition-delay: calc(var(--ss-stagger) * 1.25); }
+  .icon-list .p-l3 { transition-delay: calc(var(--ss-stagger) * 2.5); }
+  .icon-settings .p-gear { transform: rotate(90deg); }
+  .icon-close .p-x,
+  .icon-plus .p-x { transform: rotate(90deg); }
+  .icon-prev .p-chev { transform: translateX(-2px); }
+  .icon-next .p-chev { transform: translateX(2px); }
+  .icon-chevron .p-chev { transform: translateY(1.5px); }
+  :is(.icon-arrow, .icon-tab) .p-arr { transform: translateX(2.5px); }
+  .icon-external .p-arr { transform: translate(1.6px, -1.6px); }
+
+  /* Capture modes */
+  :is(.icon-region, .icon-fit, .icon-focus) .p-c1 { transform: translate(-1.6px, -1.6px); }
+  :is(.icon-region, .icon-fit, .icon-focus) .p-c2 { transform: translate(1.6px, -1.6px); }
+  :is(.icon-region, .icon-fit, .icon-focus) .p-c3 { transform: translate(1.6px, 1.6px); }
+  :is(.icon-region, .icon-fit, .icon-focus) .p-c4 { transform: translate(-1.6px, 1.6px); }
+  .icon-region .p-dot { transform: scale(1.7); }
+  .icon-visible .p-scan { animation: icon-scan var(--ss-dur-6) var(--ss-ease-standard); }
+  .icon-fullpage .p-up { transform: translateY(-1.8px); }
+  .icon-fullpage .p-down { transform: translateY(1.8px); }
+  .icon-fullpage .p-mid { transform: scaleY(1.3); }
+  .icon-horizontal .p-left { transform: translateX(-1.8px); }
+  .icon-horizontal .p-right { transform: translateX(1.8px); }
+  .icon-horizontal .p-mid { transform: scaleX(1.3); }
+
+  /* Files and output */
+  .icon-copy .p-back,
+  .icon-duplicate .p-back { transform: translate(-1.4px, -1.4px); }
+  .icon-copy .p-front,
+  .icon-duplicate .p-front { transform: translate(1px, 1px); }
+  :is(.icon-download, .icon-pdf, .icon-zip) .p-arrow { animation: ss-nudge-down var(--ss-dur-5) var(--ss-spring); }
+  .icon-download .p-base { transform: scaleX(1.12); }
+  :is(.icon-upload, .icon-share) .p-arrow { animation: ss-nudge-up var(--ss-dur-5) var(--ss-spring); }
+  .icon-upload .p-base { transform: scaleX(1.12); }
+  .icon-trash .p-lid { transform: translate(-0.5px, -2.4px) rotate(-14deg); }
+  .icon-restore .p-spin { transform: rotate(-360deg); }
+  .icon-convert .p-right { transform: translateX(1.8px); }
+  .icon-convert .p-left { transform: translateX(-1.8px); }
+  .icon-invert .p-half { transform: scaleX(0.4); }
+  .icon-drag .p-hand { transform: translateY(-1.5px) rotate(-6deg); }
+
+  /* Status and settings glyphs */
+  .icon-keyboard :is(.p-k1, .p-k2, .p-k3, .p-k4) { animation: icon-key var(--ss-dur-4) var(--ss-ease-standard) both; }
+  .icon-keyboard .p-k2 { animation-delay: calc(var(--ss-stagger) * 2); }
+  .icon-keyboard .p-k3 { animation-delay: calc(var(--ss-stagger) * 6); }
+  .icon-keyboard .p-k4 { animation-delay: calc(var(--ss-stagger) * 9); }
+  .icon-keyboard .p-space { transform: scaleX(0.8); }
+  .icon-sun .p-rays { transform: rotate(45deg) scale(1.08); }
+  .icon-moon .p-moon { transform: rotate(-18deg); }
+  .icon-moon .p-twinkle { animation: icon-twinkle var(--ss-dur-5) var(--ss-ease-standard); }
+  .icon-system .p-half { animation: icon-sweep var(--ss-dur-5) var(--ss-spring); }
+  .icon-lock .p-shackle { transform: translateY(-2px); }
+  .icon-unlock .p-shackle { transform: rotate(-12deg) translateY(-1px); }
+  :is(.icon-warn, .icon-alert) .p-shake,
+  .icon-bell .p-bell { animation: ss-wiggle var(--ss-dur-4) var(--ss-ease-standard); }
+  .icon-info .p-dot { transform: translateY(-1px); }
+  .icon-sparkle .p-star { transform: rotate(90deg) scale(1.15); }
+  .icon-eye .p-lid { animation: icon-blink var(--ss-dur-4) var(--ss-ease-standard); }
+  .icon-eyeOff .p-slash { --ss-dash: 26; stroke-dasharray: 26; animation: ss-draw var(--ss-dur-4) var(--ss-ease-out); }
+
+  /* Annotate tools: each one does its job in miniature */
+  .icon-cursor .p-tip { animation: icon-click var(--ss-dur-4) var(--ss-ease-standard); }
+  :is(.icon-pen, .icon-annotated) .p-pen { animation: icon-write var(--ss-dur-5) var(--ss-spring); }
+  :is(.icon-pen, .icon-annotated, .icon-highlighter, .icon-callout) .p-line { --ss-dash: 18; stroke-dasharray: 18; animation: ss-draw var(--ss-dur-5) var(--ss-ease-out); }
+  .icon-highlighter .p-pen { transform: rotate(-8deg) translate(-0.5px, -0.5px); }
+  .icon-rect .p-shape { transform: scale(1.1); }
+  .icon-ellipse .p-shape { transform: scaleX(1.1) scaleY(0.9); }
+  .icon-spotlight .p-rays { transform: rotate(45deg) scale(1.08); }
+  .icon-spotlight .p-core { transform: scale(1.18); }
+  .icon-counter .p-num { animation: ss-pop var(--ss-dur-4) var(--ss-spring-bounce); }
+  .icon-blur .p-grid { animation: ss-pulse var(--ss-dur-5) var(--ss-ease-standard); }
+  .icon-text .p-bar { transform: scaleX(1.14); }
+  .icon-text .p-stem { transform: translateY(0.8px); }
+  .icon-callout .p-bubble { transform: rotate(-6deg); }
+  .icon-crop .p-c1 { transform: translate(-1.4px, -1.4px); }
+  .icon-crop .p-c3 { transform: translate(1.4px, 1.4px); }
+  .icon-layers .p-l1 { transform: translateY(-2px); }
+  .icon-layers .p-l3 { transform: translateY(2px); }
+  .icon-sliders .p-k1 { transform: translateX(4px); }
+  .icon-sliders .p-k2 { transform: translateX(-4px); }
+  .icon-sliders .p-k3 { transform: translateX(3px); }
+  .icon-template .p-row { transform: translateY(1.5px); }
+  .icon-template .p-col { transform: translateX(1.5px); }
+  .icon-frame .p-inner { transform: scale(0.84); }
+  .icon-undo .p-spin { transform: rotate(-28deg); }
+  .icon-redo .p-spin { transform: rotate(28deg); }
+  .icon-rotateCw .p-spin { transform: rotate(360deg); }
+  .icon-rotateCcw .p-spin { transform: rotate(-360deg); }
+  .icon-flipH .p-left { transform: translateX(-1.5px); }
+  .icon-flipH .p-right { transform: translateX(1.5px); }
+  .icon-flipV .p-up,
+  .icon-moveUp .p-up { transform: translateY(-1.8px); }
+  .icon-flipV .p-down,
+  .icon-moveDown .p-down { transform: translateY(1.8px); }
+
+  /* Brand marks have no parts: the whole glyph lifts a touch */
+  :is(.icon-github, .icon-behance, .icon-x) { transform: translateY(-1px) scale(1.06); }
+}
+:is(.icon-github, .icon-behance, .icon-x) {
+  transition: transform var(--ss-dur-4) var(--ss-spring-bounce);
+}
+
+/* ── 3. Reduced motion ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    /* 0s, not 1ms: every element transitions "all" by default, so a 1 ms
+       duration turned every style change into an animation and scripts that
+       measure right after a change (the studio's canvas fit) read stale
+       sizes. Scripts listen for animationend only, which still fires. */
+    transition-duration: 0s !important;
+  }
+}

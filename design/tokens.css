@@ -1,0 +1,203 @@
+/* ==========================================================================
+   SwiftSelect design tokens · the one source of truth
+
+   Shared by every surface:
+     · extension pages  (pages.css imports it through design/theme.css)
+     · in-page UI       (styles.css imports it; esbuild inlines it into the
+                         content script bundle)
+
+   Rules
+     1. Only custom properties and @keyframes live here. No selectors that
+        style anything, so it is safe inside a website's page.
+     2. Components never hard-code a colour, shadow, duration or easing
+        that exists here. Add a token instead of a literal.
+     3. Theme-dependent meaning (what "panel" or "text" is in light vs dark)
+        lives in design/theme.css for pages and in styles.css for the
+        in-page UI. Both read the raw values below.
+
+   The selector list covers the page root, every shadow root the content
+   script creates (:host) and the annotate editor, which is injected into
+   the page's light DOM.
+   ========================================================================== */
+
+:root,
+:host,
+#swiftselect-annotate-root {
+  /* ── Neutrals ────────────────────────────────────────────────────────
+     A cool graphite ramp for dark surfaces and a paper ramp for light.
+     Dark surfaces step up in lightness as they rise; they never get a
+     glowing outline to look raised. */
+  --ss-gray-950: #0b0c0f;
+  --ss-gray-925: #0f1014;
+  --ss-gray-900: #131418;
+  --ss-gray-850: #17181d;
+  --ss-gray-800: #1c1d23;
+  --ss-gray-750: #222329;
+  --ss-gray-700: #2a2b32;
+  --ss-gray-600: #3a3b44;
+  --ss-gray-400: #8a8c98;
+  --ss-gray-200: #d4d6de;
+  --ss-gray-100: #eceef3;
+  --ss-gray-50: #f6f7fa;
+  --ss-ink: #1b1c2a;
+  --ss-paper: #f5f6fa;
+  --ss-white: #ffffff;
+  --ss-black: #000000;
+
+  /* ── Brand and status ───────────────────────────────────────────────── */
+  --ss-blue-300: #8db8ff;
+  --ss-blue-400: #5c98ff;
+  --ss-blue-500: #3a7bff;
+  --ss-blue-600: #245cf5;
+  --ss-blue-700: #0052f5;
+  --ss-green-400: #4cd98a;
+  --ss-green-600: #11a65a;
+  --ss-red-400: #ff6b78;
+  --ss-red-600: #d23447;
+  --ss-amber-400: #ffc247;
+  --ss-amber-600: #b36b00;
+
+  /* The tool accent: the selected annotate tool, wing buttons, sliders.
+     A flat fill with a lit top edge, never a glow. */
+  --ss-tool-fill: linear-gradient(180deg, #4b86ff 0%, #245cf5 100%);
+  --ss-tool-fill-dark: linear-gradient(180deg, #4f8cff 0%, #2a62f0 100%);
+  --ss-tool-solid: #2f6bff;
+  --ss-tool-solid-dark: #6aa2ff;
+
+  /* ── Dark elevation kit ───────────────────────────────────────────────
+     Professional dark UI separates layers with lightness and soft, deep
+     shadow, plus one hairline. No coloured rims, no outer glow. */
+  --ss-dark-hairline: rgba(255, 255, 255, 0.07);
+  --ss-dark-hairline-strong: rgba(255, 255, 255, 0.12);
+  --ss-dark-highlight: rgba(255, 255, 255, 0.05);
+  --ss-dark-control: rgba(255, 255, 255, 0.055);
+  --ss-dark-control-hover: rgba(255, 255, 255, 0.09);
+  --ss-dark-control-active: rgba(255, 255, 255, 0.13);
+  --ss-dark-well: rgba(0, 0, 0, 0.28);
+  --ss-dark-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --ss-dark-shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -10px rgba(0, 0, 0, 0.6);
+  --ss-dark-shadow-3: 0 2px 6px rgba(0, 0, 0, 0.35), 0 28px 64px -18px rgba(0, 0, 0, 0.75);
+  /* Edge of a dark surface: an inner hairline and a 1 px top highlight. */
+  --ss-dark-edge: inset 0 1px 0 var(--ss-dark-highlight), inset 0 0 0 1px var(--ss-dark-hairline);
+
+  /* ── Shape and type ─────────────────────────────────────────────────── */
+  --ss-radius-xs: 6px;
+  --ss-radius-sm: 10px;
+  --ss-radius-md: 14px;
+  --ss-radius-lg: 22px;
+  --ss-radius-xl: 28px;
+  --ss-radius-pill: 999px;
+  --ss-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
+  --ss-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* ── Motion ───────────────────────────────────────────────────────────
+     Six durations and six curves. Every transition and animation in the
+     product picks from these, so things that feel alike move alike.
+
+       dur-1  100 ms  instant   press-in, colour flick
+       dur-2  160 ms  fast      hover colour and light
+       dur-3  240 ms  base      surfaces, toggles, small layout
+       dur-4  360 ms  enter     panels, popovers, dialogs, views
+       dur-5  560 ms  express   icon motion, spring release
+       dur-6  840 ms  long      one-shot sweeps (clock hands, scans)
+
+       ease-standard  colour, opacity, anything that does not travel
+       ease-out       entrances: fast start, long gentle settle
+       ease-in        exits: leave quickly and quietly
+       ease-in-out    things that travel and stop (sliders, scrolls)
+       ease-pop       small things appearing, with a little overshoot
+       spring         surfaces that travel: a damped spring, ~2 % over
+       spring-bounce  icon parts and knobs: ~10 % over */
+  --ss-dur-1: 100ms;
+  --ss-dur-2: 160ms;
+  --ss-dur-3: 240ms;
+  --ss-dur-4: 360ms;
+  --ss-dur-5: 560ms;
+  --ss-dur-6: 840ms;
+  --ss-stagger: 40ms;
+
+  --ss-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ss-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ss-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ss-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --ss-ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
+  --ss-ease-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ss-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
+  --ss-spring-bounce: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1);
+
+  /* Interaction physics, shared by every pressable control */
+  --ss-press-scale: 0.955;
+  --ss-hover-lift: -1px;
+}
+
+/* Reduced motion: every token-driven duration collapses. The global rule in
+   each stylesheet catches the few literal ones that remain. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :host,
+  #swiftselect-annotate-root {
+    --ss-dur-1: 1ms;
+    --ss-dur-2: 1ms;
+    --ss-dur-3: 1ms;
+    --ss-dur-4: 1ms;
+    --ss-dur-5: 1ms;
+    --ss-dur-6: 1ms;
+    --ss-stagger: 0ms;
+  }
+}
+
+/* ── Keyframe library ──────────────────────────────────────────────────
+   Generic motions any component can reuse by name. Component-specific
+   choreography keeps its own keyframes next to the component. */
+@keyframes ss-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ss-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes ss-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ss-drop-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ss-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ss-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.82); }
+  100% { transform: scale(1); }
+}
+@keyframes ss-nudge-down {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(2.6px); }
+  65% { transform: translateY(-0.8px); }
+}
+@keyframes ss-nudge-up {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-2.6px); }
+  65% { transform: translateY(0.8px); }
+}
+@keyframes ss-wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-9deg); }
+  45% { transform: rotate(7deg); }
+  70% { transform: rotate(-4deg); }
+}
+@keyframes ss-draw {
+  from { stroke-dashoffset: var(--ss-dash, 24); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ss-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes ss-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}

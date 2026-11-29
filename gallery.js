@@ -40,6 +40,7 @@ import {
   formatRelative,
   send,
   confirmButton,
+  motion,
 } from "./src/pageKit.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1227,9 +1228,9 @@ function transition(update, direction = "down") {
       { opacity: 0, transform: `translateY(${dy}px) scale(0.99)`, filter: "blur(6px)" },
       { opacity: 1, transform: "none", filter: "none" },
     ],
-    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    motion(4, "out"),
   );
-  document.querySelector(".topbar")?.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+  document.querySelector(".topbar")?.animate([{ opacity: 0.55 }, { opacity: 1 }], motion(3, "out"));
   return Promise.resolve(result);
 }
 

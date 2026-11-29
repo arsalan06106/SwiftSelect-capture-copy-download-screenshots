@@ -30,6 +30,9 @@ export const CHROME_STORE_FILES = [
   // Stylesheets (styles.css is also in web_accessible_resources)
   "styles.css",
   "pages.css",
+  "design/tokens.css",
+  "design/theme.css",
+  "design/motion.css",
 
   // Extension HTML pages & top-level page scripts
   "popup.html",
