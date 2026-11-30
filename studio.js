@@ -53,18 +53,18 @@ import { confirmButton, formatNumber, hydrateIcons, icon, toast } from "./src/pa
 const IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif|bmp|avif|svg\+xml)$/i;
 
 const TOOLS = [
-  { id: "select", label: "Select & Move", key: "V", icon: "cursor" },
-  { id: "pen", label: "Freehand Pen", key: "P", icon: "pen" },
-  { id: "highlighter", label: "Highlighter", key: "H", icon: "highlighter" },
-  { id: "arrow", label: "Arrow", key: "A", icon: "arrow" },
-  { id: "rect", label: "Rectangle", key: "R", icon: "rect" },
-  { id: "ellipse", label: "Ellipse", key: "O", icon: "ellipse" },
-  { id: "spotlight", label: "Spotlight Focus", key: "L", icon: "spotlight" },
-  { id: "counter", label: "Step Counter", key: "S", icon: "counter" },
-  { id: "blur", label: "Redact / Mosaic", key: "B", icon: "blur" },
-  { id: "text", label: "Text Label", key: "T", icon: "text" },
-  { id: "callout", label: "Callout Bubble", key: "Q", icon: "callout" },
-  { id: "crop", label: "Crop Canvas", key: "C", icon: "crop" },
+  { id: "select", label: "Select & Move", key: "V", icon: "cursor", group: "pick", desc: "Click a mark to move, resize or restyle it." },
+  { id: "pen", label: "Pen", key: "P", icon: "pen", group: "draw", desc: "Draw freely. Hold Shift for a straight line." },
+  { id: "highlighter", label: "Highlighter", key: "H", icon: "highlighter", group: "draw", desc: "A see-through marker that never hides text." },
+  { id: "arrow", label: "Arrow", key: "A", icon: "arrow", group: "shape", desc: "Point at something. Shift snaps to 45°." },
+  { id: "rect", label: "Rectangle", key: "R", icon: "rect", group: "shape", desc: "Frame an area. Shift makes a square." },
+  { id: "ellipse", label: "Ellipse", key: "O", icon: "ellipse", group: "shape", desc: "Circle an area. Shift makes a circle." },
+  { id: "text", label: "Text", key: "T", icon: "text", group: "note", desc: "Click anywhere to type a label." },
+  { id: "callout", label: "Callout", key: "Q", icon: "callout", group: "note", desc: "A speech bubble with a pointer." },
+  { id: "counter", label: "Step Counter", key: "S", icon: "counter", group: "note", desc: "Numbered markers that count up for steps." },
+  { id: "spotlight", label: "Spotlight", key: "L", icon: "spotlight", group: "focus", desc: "Dim everything except the area you draw." },
+  { id: "blur", label: "Redact", key: "B", icon: "blur", group: "focus", desc: "Pixelate private details like emails or faces." },
+  { id: "crop", label: "Crop", key: "C", icon: "crop", group: "crop", desc: "Trim the canvas. Pick a ratio or drag freely." },
 ];
 
 // Original Annotate bar SVGs, including the CSS hooks for their hover motion.
@@ -1245,7 +1245,7 @@ async function exportStudio(format = ui.exportFormat) {
       const pngBlob = await canvasToBlob(out, "image/png");
       const pdfBlob = await imageToPdf(pngBlob, { title: doc.title || "SwiftSelect Annotate" });
       await downloadBlobFile(pdfBlob, `${stem}.pdf`);
-      confirmButton(qs("#st-export-btn"), "");
+      confirmButton(qs("#st-export-btn"), "Done");
       toast(`Exported PDF (${formatBytes(pdfBlob.size)})`);
       return;
     }
@@ -1265,7 +1265,7 @@ async function exportStudio(format = ui.exportFormat) {
       const icoBytes = encodePngToIco(new Uint8Array(await pngBlob.arrayBuffer()), size, size);
       const icoBlob = new Blob([icoBytes], { type: "image/x-icon" });
       await downloadBlobFile(icoBlob, `${stem}.ico`);
-      confirmButton(qs("#st-export-btn"), "");
+      confirmButton(qs("#st-export-btn"), "Done");
       toast(`Exported ICO (${formatBytes(icoBlob.size)})`);
       return;
     }
@@ -1274,7 +1274,7 @@ async function exportStudio(format = ui.exportFormat) {
     const out = await renderCleanExportCanvas(format === "jpg");
     const blob = await canvasToBlob(out, mime, ui.exportQuality);
     await downloadBlobFile(blob, `${stem}.${format}`);
-    confirmButton(qs("#st-export-btn"), "");
+    confirmButton(qs("#st-export-btn"), "Done");
     toast(`Exported ${format.toUpperCase()} (${formatBytes(blob.size)})`);
   } catch (err) {
     console.warn("SwiftSelect Annotate: export failed", err);
@@ -1935,10 +1935,12 @@ function buildGalleryPickerModal() {
 // ─── DOM Scaffolding (Authentic Liquid Glass Floating Bar + Wings) ────
 
 function buildStudioMarkup() {
-  const toolOrbsHtml = TOOLS.filter((t) => t.id !== "crop").map(
-    (t) => `
-      <button type="button" class="qs-guide-btn circle${t.id === ui.tool ? " active" : ""}" data-tool="${t.id}" aria-label="${t.label}" aria-pressed="${t.id === ui.tool}" data-tip="${t.label} · ${t.key}" data-tip-pos="bottom">
-        ${ORIGINAL_TOOL_SVGS[t.id] || icon(t.icon)}
+  // Tools are grouped by job; a small gap between groups does the work a
+  // divider line would, without adding visual weight.
+  const toolOrbsHtml = TOOLS.map(
+    (t, i) => `${i && TOOLS[i - 1].group !== t.group ? '<span class="lg-gap" aria-hidden="true"></span>' : ""}
+      <button type="button" class="lg-orb lg-tool${t.id === ui.tool ? " is-active" : ""}" data-tool="${t.id}" aria-label="${t.label}" aria-pressed="${t.id === ui.tool}" data-tip="${t.label} · ${t.key}" data-tip-desc="${t.desc}" data-tip-pos="bottom">
+        <i data-icon="${t.icon}"></i>
       </button>`,
   ).join("");
 
@@ -2102,9 +2104,9 @@ function buildStudioMarkup() {
         <span class="qs-annotate-sep" aria-hidden="true"></span>
 
         <!-- Output & Close Orbs -->
-        <div class="qs-annotate-actions" role="group" aria-label="Actions">
+        <div class="lg-group" role="group" aria-label="Actions">
           <div class="st-pop-wrap">
-            <button type="button" class="qs-guide-btn circle" id="st-add-image-btn" data-pop-trigger="add-image" aria-expanded="false" aria-label="Add image from device or gallery" data-tip="Add Image (Device / Gallery)" data-tip-pos="bottom">
+            <button type="button" class="lg-orb" id="st-add-image-btn" data-pop-trigger="add-image" aria-expanded="false" aria-label="Add image from device or gallery" data-tip="Add Image (Device / Gallery)" data-tip-pos="bottom">
               <i data-icon="image"></i>
             </button>
             <div class="lg-pop lg-pop-right lg-glass-surface" data-pop="add-image" hidden>
@@ -2119,10 +2121,13 @@ function buildStudioMarkup() {
             </div>
           </div>
 
-          <button type="button" class="qs-guide-btn circle" id="st-copy" data-need-doc aria-label="Copy to clipboard" data-tip="Copy PNG · Ctrl C" data-tip-pos="bottom"><i data-icon="copy"></i></button>
+          <button type="button" class="lg-orb" id="st-copy" data-need-doc aria-label="Copy to clipboard" data-tip="Copy PNG · Ctrl C" data-tip-pos="bottom"><i data-icon="copy"></i></button>
 
+          <button type="button" class="lg-orb" id="st-save" data-need-doc aria-label="Save to Swift Gallery" data-tip="Save to Gallery · Ctrl G" data-tip-pos="bottom"><i data-icon="gallery"></i></button>
+
+          <!-- The one primary action: export, with the format menu beside it -->
           <div class="st-pop-wrap lg-export-split">
-            <button type="button" class="qs-guide-btn circle" id="st-export-btn" data-need-doc aria-label="Download image" data-tip="Download PNG · Ctrl S" data-tip-pos="bottom"><i data-icon="download"></i></button>
+            <button type="button" class="lg-orb lg-export-main" id="st-export-btn" data-need-doc aria-label="Download image" data-tip="Download PNG · Ctrl S" data-tip-pos="bottom"><i data-icon="download"></i><span>Export</span></button>
             <button type="button" class="lg-orb-caret" id="st-export-menu-btn" data-need-doc data-pop-trigger="export" aria-expanded="false" aria-label="Export format"><i data-icon="chevron"></i></button>
             <div class="lg-pop lg-pop-right lg-glass-surface" data-pop="export" hidden>
               <div class="lg-pop-head">Download Format</div>
@@ -2131,9 +2136,12 @@ function buildStudioMarkup() {
               <button type="button" class="lg-pop-item" id="st-share-btn"><b>Share…</b><small>System share sheet</small></button>
             </div>
           </div>
+        </div>
 
-          <button type="button" class="qs-guide-btn circle" id="st-save" data-need-doc aria-label="Save to Swift Gallery" data-tip="Save to Gallery · Ctrl G" data-tip-pos="bottom"><i data-icon="gallery"></i></button>
-          <button type="button" class="qs-guide-btn circle" id="st-close" aria-label="Close Annotate" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
+        <span class="lg-sep" aria-hidden="true"></span>
+
+        <div class="lg-group" role="group" aria-label="Close">
+          <button type="button" class="lg-orb lg-orb-close" id="st-close" aria-label="Close Annotate" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
         </div>
       </header>
 

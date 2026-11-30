@@ -32,21 +32,28 @@ The in-page UI decides its tone per element from the page underneath (`src/theme
 
 **Light** is liquid glass: white glass on a soft four-corner colour field, ten-layer reflex edges, colour mixed into panels according to `data-tint`.
 
-**Dark** is graphite, and it is the same in every palette and every colour strength:
+**Dark** is liquid glass, tuned for reading:
 
 | Layer | Token | Value |
 | :--- | :--- | :--- |
-| Canvas | `--c-bg` | `#0b0c0f` with a faint ambient light from the palette accent |
-| Panels and frame | `--tint-panel` | `rgb(23 24 29 / 0.9)` |
-| Floating layers | `--tint-dense` | `rgb(28 29 35 / 0.97)` |
-| Controls | `--tint-control`, `--tint-hover` | white film at 5.5 % and 9 % |
-| Wells (inputs, tracks) | `--tint-well` | black at 28 % |
-| Edge | `--ss-dark-edge` | one inner hairline + one 1 px top highlight |
-| Elevation | `--ss-dark-shadow-1/2/3` | soft, deep, neutral shadows |
+| Field | `--canvas` | `#0a0b10` with deep jewel-tone light from the palette (accent, accent-2, h3b) |
+| Panels and frame | `--tint-panel` | translucent graphite `rgb(20 21 28 / 0.66)` with the accent mixed into the glass at `--glass-k` |
+| Floating layers | `--tint-dense` | denser glass, `0.88`, less accent |
+| Light | `--dark-sheen` | a top-left falling sheen plus a soft accent pool in that corner |
+| Edge | `--ss-dark-rim` | directional rim: bright top lip, faint left edge, almost nothing right and bottom |
+| Elevation | `--ss-dark-lift` | soft, deep, neutral shadow. Never coloured |
 
-Height is shown by lightness and shadow, never by a coloured outline or glow. The palette only reaches dark through the accent (on-states, sliders, focus), the section tiles and the ambient light behind everything. `--glow-k` is `1` in light and `0` in dark; every coloured outer shadow is multiplied by it, so tiles and on-states glow in light and sit flat in dark.
+`--glass-k` is how much colour the glass carries: 9 % for Dynamic and Calm, 6 % for hybrid strength, 0 % for Plain, where the field also turns neutral grey. Readability comes from the body never dropping below 66 % opacity over a field that is never brighter than a deep jewel tone. Light only lives on the rim, so there is no glow. `--glow-k` is `0` in dark, so coloured outer shadows from light mode switch off.
 
-The in-page UI uses the same dark kit through its own token set (`--lg-body`, `--lg-dense`, `--lg-edge`, `--lg-ctl`… in the last section of `styles.css`), so the capture toolbar, the editor and the status pill match the extension pages.
+The studio (`--studio-*`) and the in-page UI (`--lg-*` in `styles.css`) use the same recipe and the same `--ss-dark-rim` and `--ss-dark-lift` primitives.
+
+### Tooltips
+
+One bubble for every page (`.ss-tip`, drawn by `enableTooltips()` in `src/pageKit.js`). Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light pages and a paper bubble on dark ones, so it never blends into the glass under it.
+
+### Toolbars
+
+Both annotate bars (the studio's and the in-page editor's) use flat icon buttons: no fill at rest, a soft fill on hover, and only the selected tool is filled with the tool accent. Tools are grouped by job with a small gap. In the studio, Export is the single solid button (`--studio-primary-*`).
 
 ### Where dark rules live
 

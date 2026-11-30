@@ -739,54 +739,108 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   transform: translate(-50%, -4px) scale(0.96);
 }
 
-/* Body-level portal tooltip: immune to backdrop-filter stacking contexts & overflow clipping */
+/* Tooltip: one bubble for every page. A rounded card with a tail that
+   points at the control, the label, its shortcut as keycaps and an optional
+   second line that explains what the control does. It is drawn in the
+   opposite tone of the page (ink on light, paper on dark) so it never
+   blends into the glass under it. Tokens: --tip-* in design/theme.css. */
 .ss-tip {
   position: fixed;
   z-index: 9999;
   left: 0;
   top: 0;
-  max-width: min(290px, calc(100vw - 20px));
-  padding: 6px 11px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.3;
+  --tail-x: 50%;
+  --tail-y: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: max-content;
+  max-width: min(268px, calc(100vw - 20px));
+  padding: 8px 12px 8px;
+  border-radius: 14px;
+  color: var(--tip-text);
+  background: var(--tip-bg);
+  box-shadow: var(--tip-shadow);
+  font-size: 12.5px;
+  line-height: 1.35;
   letter-spacing: -0.005em;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.94);
+  transform-origin: var(--tail-x) calc(100% + 8px);
+  transition:
+    opacity var(--ss-dur-2) var(--ss-ease-standard),
+    transform var(--ss-dur-4) var(--ss-spring);
+  will-change: opacity, transform;
+}
+.ss-tip.has-desc {
+  padding: 10px 14px 11px;
+  gap: 4px;
+}
+.ss-tip[data-side="bottom"] { transform-origin: var(--tail-x) -8px; }
+.ss-tip[data-side="left"] { transform-origin: calc(100% + 8px) var(--tail-y); }
+.ss-tip[data-side="right"] { transform-origin: -8px var(--tail-y); }
+.ss-tip.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+/* The tail: a small rounded diamond in the bubble's colour */
+.ss-tip::before {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 2.5px;
+  background: inherit;
+  left: calc(var(--tail-x) - 5.5px);
+  bottom: -4.5px;
+  transform: rotate(45deg);
+}
+.ss-tip[data-side="bottom"]::before { top: -4.5px; bottom: auto; }
+.ss-tip[data-side="left"]::before { left: auto; right: -4.5px; top: calc(var(--tail-y) - 5.5px); bottom: auto; }
+.ss-tip[data-side="right"]::before { left: -4.5px; top: calc(var(--tail-y) - 5.5px); bottom: auto; }
+
+.ss-tip-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ss-tip-label {
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--c-bg);
-  background: color-mix(in srgb, var(--c-content) 94%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--c-light) 18%, transparent),
-    0 10px 26px -8px rgba(0, 0, 0, 0.42),
-    0 2px 6px rgba(0, 0, 0, 0.16);
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(0, 4px, 0) scale(0.96);
-  transition: opacity var(--ss-dur-1) var(--ss-ease-standard),
-    transform var(--ss-dur-2) var(--spring);
-  will-change: opacity, transform;
+}
+.ss-tip-keys {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ss-tip-keys kbd {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 6px;
+  font: 600 10.5px/1 var(--font);
+  color: var(--tip-muted);
+  background: var(--tip-key-bg);
+  box-shadow: inset 0 0 0 1px var(--tip-key-edge), inset 0 -1px 0 var(--tip-key-edge);
+}
+.ss-tip-desc {
+  position: relative;
+  color: var(--tip-muted);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.4;
+  white-space: normal;
 }
 
-.ss-tip[data-side="bottom"] {
-  transform: translate3d(0, -4px, 0) scale(0.96);
-}
-
-.ss-tip[data-side="left"] {
-  transform: translate3d(4px, 0, 0) scale(0.96);
-}
-
-.ss-tip[data-side="right"] {
-  transform: translate3d(-4px, 0, 0) scale(0.96);
-}
-
-.ss-tip.is-open {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
 /* 4. ICON MOTION lives in design/motion.css (one engine for every icon). */
 
 /* 5. OVERLAYS ───────────────────────────────────────────────────────────── */
@@ -10455,7 +10509,7 @@ body.popup .action-keys .kbd {
   --st-label: var(--studio-label);
   --st-text: var(--studio-text);
   --st-text-2: var(--studio-text-2);
-  --st-wing-w: 52px;
+  --st-wing-w: 50px;
   --st-edge: 18px;
   --st-drawer-gap: 12px;
   --st-drawer-l-w: 300px;
@@ -11058,6 +11112,162 @@ body.popup .action-keys .kbd {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   STUDIO BAR · flat, grouped, one primary action
+   Tools are plain icons on the glass; a soft fill answers the pointer and
+   the selected tool is the only filled button. Groups are separated by a
+   little space, actions by one hairline. Export is the single solid
+   button, so the eye finds "done" without reading.
+   ══════════════════════════════════════════════════════════════════════════ */
+#st-shell .lg-bar {
+  height: 48px;
+  padding: 5px 6px;
+  gap: 3px;
+}
+#st-shell .lg-bar .lg-group {
+  gap: 1px;
+}
+#st-shell .lg-gap {
+  flex: none;
+  width: 6px;
+}
+#st-shell .lg-bar .lg-sep {
+  height: 22px;
+  margin: 0 5px;
+  background: var(--studio-hair);
+}
+#st-shell .lg-grip {
+  padding: 0 4px 0 6px;
+  opacity: 0.3;
+}
+#st-shell .lg-wing {
+  padding: 6px;
+  gap: 2px;
+}
+
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb:not(.lg-export-main) {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 11px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--studio-icon);
+}
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb .icon {
+  width: 18px;
+  height: 18px;
+}
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb:not(.lg-export-main):hover:not(:disabled) {
+  background: var(--studio-flat-hover);
+  color: var(--text);
+  box-shadow: none;
+  transform: none;
+}
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb:is(.is-active, .is-pop-open):not(.lg-export-main),
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb:is(.is-active, .is-pop-open):not(.lg-export-main):hover:not(:disabled) {
+  background: var(--tool-fill);
+  color: #fff;
+  box-shadow: var(--tool-bevel), var(--tool-shadow);
+}
+#st-shell :is(.lg-bar, .lg-wing) .lg-orb:disabled {
+  opacity: 0.3;
+}
+#st-shell .lg-bar .lg-orb-close:hover:not(:disabled) {
+  color: var(--c-danger);
+  background: color-mix(in srgb, var(--c-danger) 12%, transparent);
+}
+#st-shell .lg-wing .lg-wing-sep {
+  width: 20px;
+  margin: 3px 0;
+  background: var(--studio-hair);
+}
+
+/* Colour and stroke: a quiet pill like the icons */
+#st-shell .lg-bar .lg-tune-pill {
+  height: 36px;
+  padding: 0 8px 0 9px;
+  border-radius: 12px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+#st-shell .lg-bar .lg-tune-pill:hover,
+#st-shell .lg-bar .lg-tune-pill.is-pop-open {
+  background: var(--studio-flat-hover);
+  transform: none;
+}
+
+/* Export: the one solid button, with its format menu as a split */
+#st-shell .lg-export-split {
+  margin-left: 4px;
+  height: 36px;
+  gap: 0;
+  border-radius: 12px;
+  color: var(--studio-primary-text);
+  background: var(--studio-primary-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 14px -8px rgba(0, 0, 0, 0.45);
+  transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
+}
+#st-shell .lg-export-split:has(:disabled) {
+  opacity: 0.38;
+}
+#st-shell .lg-export-main {
+  width: auto;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 11px 0 0 11px;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: 600 13px/1 var(--font);
+  letter-spacing: -0.005em;
+}
+#st-shell .lg-export-main .icon {
+  width: 17px;
+  height: 17px;
+}
+#st-shell .lg-export-split .lg-orb-caret {
+  width: 26px;
+  height: 36px;
+  border-radius: 0 11px 11px 0;
+  color: inherit;
+  opacity: 0.72;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 16%, transparent);
+}
+#st-shell .lg-export-main:hover:not(:disabled),
+#st-shell .lg-export-split .lg-orb-caret:hover:not(:disabled),
+#st-shell .lg-export-split .lg-orb-caret.is-pop-open {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  transform: none;
+  opacity: 1;
+}
+#st-shell .lg-export-main.is-confirmed {
+  border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+  #st-shell :is(.lg-bar, .lg-wing) .lg-orb:not(.lg-export-main) {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 10px;
+  }
+  #st-shell .lg-export-main span {
+    display: none;
+  }
+  #st-shell .lg-gap {
+    width: 4px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
    DARK · every dark surface rule for the extension pages lives here
 
    Tokens (design/theme.css) do most of the work: graphite panels, a white
@@ -11200,13 +11410,6 @@ html[data-theme="dark"] .group .row:hover {
 }
 
 /* Component-specific dark values (semantic colours, inverted tooltip) */
-html[data-theme="dark"] .ss-tip {
-  color: #10121b;
-  background: rgba(244, 246, 252, 0.94);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 12px 30px -8px rgba(0, 0, 0, 0.65);
-}
 html[data-theme="dark"] .notice-cta {
   --sheen-a: 0;
   --rim-a: 0.5;

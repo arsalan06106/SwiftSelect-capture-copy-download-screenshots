@@ -7329,26 +7329,24 @@
 }
 :where(.qs-guide, .qs-status, .qs-hud, .qs-key-guide, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip).qs-theme-glass-dark,
 :where(#swiftselect-annotate-root)[data-tone="dark"] {
-  /* Dark is the same graphite as the extension pages (design/tokens.css):
-     a solid-enough body that any website behind turns into soft shade,
-     one hairline, one top highlight, a deep shadow. No colour wash and
-     no lit rims, so it looks the same over white, black or a photo. */
-  --lg-body: rgb(24 25 30 / 0.86);
-  --lg-dense: rgb(28 29 35 / 0.95);
-  --lg-wash: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 45%);
-  --lg-blur: blur(28px) saturate(140%) brightness(0.55);
+  /* Dark liquid glass, the same recipe as the extension pages: translucent
+     graphite with the toolbar look's accent mixed into the glass, a dimmed
+     lens so any website behind turns into soft colour, light only on the
+     rim (brightest at the top lip), a deep neutral shadow. No glow. */
+  --lg-body: color-mix(in srgb, var(--tba2, #5b8cff) 9%, rgb(20 21 28 / 0.68));
+  --lg-dense: color-mix(in srgb, var(--tba2, #5b8cff) 6%, rgb(24 25 32 / 0.9));
+  --lg-wash:
+    linear-gradient(168deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.012) 38%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tba1, #7aa2ff) 14%, transparent), transparent 60%);
+  --lg-blur: blur(30px) saturate(170%) brightness(0.58);
   --lg-ink: #ececf1;
-  --lg-edge:
-    inset 0 1px 0 var(--ss-dark-highlight),
-    inset 0 0 0 1px var(--ss-dark-hairline),
-    0 0 0 1px rgba(0, 0, 0, 0.3),
-    var(--ss-dark-shadow-2);
-  --lg-ctl: var(--ss-dark-control);
-  --lg-ctl-hover: var(--ss-dark-control-hover);
+  --lg-edge: var(--ss-dark-rim), var(--ss-dark-lift);
+  --lg-ctl: rgba(255, 255, 255, 0.07);
+  --lg-ctl-hover: rgba(255, 255, 255, 0.12);
   --lg-ctl-edge:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.4);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* Bars */
@@ -9166,4 +9164,22 @@
     background: Highlight !important;
     outline: 1px solid Highlight;
   }
+}
+
+/* ==========================================================================
+   13. EDITOR BAR · flat, like the Annotate Studio bar
+   Tools and actions are plain icons on the glass; a soft fill answers the
+   pointer and the selected tool is the only filled button. Fewer raised
+   pills means the bar reads as one calm strip instead of a row of beads.
+   ========================================================================== */
+.qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-guide-btn.circle:not(.active),
+.qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-dl-split {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-guide-btn.circle:not(.active):not(:disabled):hover,
+.qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-guide-btn.circle.qs-style-chip.is-open,
+.qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-dl-split:hover {
+  background-color: var(--lg-ctl-hover) !important;
 }
