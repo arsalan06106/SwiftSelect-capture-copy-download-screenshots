@@ -11,6 +11,7 @@
 import { addCapture, getCapture, formatBytes } from "./src/storage.js";
 import { getSettings, DEFAULTS as SETTINGS_DEFAULTS } from "./src/settings.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
+import { rangeFill } from "./src/shared.js";
 import { icon, hydrateIcons, enableSheen, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton } from "./src/pageKit.js";
 import {
   DEFAULT_PREFS,
@@ -58,12 +59,7 @@ function savePrefs() {
   } catch {}
 }
 
-function setRangeFill(input) {
-  const min = Number(input.min);
-  const max = Number(input.max);
-  const pct = max > min ? ((Number(input.value) - min) / (max - min)) * 100 : 0;
-  input.style.setProperty("--fill-pct", `${Math.max(0, Math.min(100, pct))}%`);
-}
+const setRangeFill = rangeFill;
 
 function syncControls() {
   for (const seg of view().querySelectorAll(".seg[data-key]")) {

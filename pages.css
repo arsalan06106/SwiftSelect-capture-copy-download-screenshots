@@ -7985,108 +7985,131 @@ body.popup .action-keys .kbd {
 }
 
 /* ==========================================================================
-   LIGHT KEYS · crisp glass you want to press
-   Light keys were soft, blurry-edged and read as stickers. A key is now a
-   pane of white glass with a lit top lip, a hairline edge, a contact
-   shadow and a gloss that falls from the top. Hover lifts it a pixel into
-   brighter light, press sinks it into the page. The palette tint (--k-ctrl)
-   still colours the glass. Dark keeps its own recipe.
+   KEYS · one raised-glass material for every pressable control
+   Light and dark share the rules; the material comes from --key-*
+   (design/theme.css → design/tokens.css). The primary action and every
+   "selected" state wear the accent key. :not(#_) outranks older rules.
    ========================================================================== */
-html:not([data-theme="dark"]) {
-  --key-edge: rgb(22 26 52 / 0.1);
-  --key-edge-hot: rgb(22 26 52 / 0.16);
-  --key-lip: inset 0 1px 0 rgb(255 255 255 / 0.96);
-  --key-foot: inset 0 -1px 0 rgb(22 26 52 / 0.045);
-  --key-rest: 0 1px 1.5px rgb(22 26 52 / 0.07), 0 3px 8px -5px rgb(22 26 52 / 0.16);
-  --key-hot: 0 1px 2px rgb(22 26 52 / 0.08), 0 10px 22px -10px rgb(22 26 52 / 0.3);
-  --key-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 62%);
-}
-html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act):not(#_) {
-  --b: var(--g, var(--h1a));
-  background-color: color-mix(in srgb, var(--b) calc(var(--k-ctrl, 0%) * 0.7), rgb(255 255 255 / 0.74));
-  box-shadow: var(--key-lip), var(--key-foot), 0 0 0 1px var(--key-edge), var(--key-rest);
+:is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.btn-quiet):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act, .lb-nav):not(#_) {
+  color: var(--key-ink);
+  background-color: transparent;
+  background-image:
+    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.35)), transparent 72%),
+    var(--key-fill);
+  box-shadow: var(--key-edge);
   transition:
     translate var(--ss-dur-4) var(--ss-spring),
     scale var(--ss-dur-4) var(--ss-spring),
-    background-color var(--ss-dur-2) var(--ss-ease-standard),
     box-shadow var(--ss-dur-3) var(--ss-ease-standard),
     color var(--ss-dur-2) var(--ss-ease-standard),
     opacity var(--ss-dur-2) var(--ss-ease-standard),
     --glow var(--ss-dur-2) var(--ss-ease-standard);
 }
-html:not([data-theme="dark"]) .btn-quiet:not(#_) {
-  background-color: rgb(255 255 255 / 0.5);
-  box-shadow: var(--key-lip), 0 0 0 1px rgb(22 26 52 / 0.07);
-}
-html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act):not(:disabled):not([disabled]):hover:not(#_) {
-  background-color: color-mix(in srgb, var(--b) calc(var(--k-ctrl, 0%) * 1.1), rgb(255 255 255 / 0.94));
-  box-shadow: var(--key-lip), var(--key-foot), 0 0 0 1px var(--key-edge-hot), var(--key-hot);
+:is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.btn-quiet):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act, .lb-nav):not(:disabled):not([disabled]):hover:not(#_) {
+  background-image:
+    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.35)), transparent 72%),
+    var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
   translate: 0 -1px;
 }
-html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act):not(:disabled):not([disabled]):active:not(#_) {
-  background-color: color-mix(in srgb, var(--b) calc(var(--k-ctrl, 0%) * 1.1), rgb(240 242 248 / 0.92));
-  box-shadow:
-    inset 0 1px 2.5px rgb(22 26 52 / 0.14),
-    inset 0 0 0 1px var(--key-edge-hot),
-    0 1px 0 rgb(255 255 255 / 0.7);
+:is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.btn-quiet):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act, .lb-nav):not(:disabled):not([disabled]):active:not(#_) {
+  box-shadow: var(--key-pressed);
   translate: 0 0;
   scale: 0.97;
   transition-duration: var(--ss-dur-1);
 }
-html:not([data-theme="dark"]) .btn-primary:not(.is-confirmed):not(#_) {
-  background-color: #1d1f2c;
+.btn-danger:not(#_) {
+  color: var(--c-danger);
+}
+
+/* Quiet keys sit lighter: a glass outline until the pointer arrives */
+.btn-quiet:not(#_) {
+  color: var(--key-ink);
+  background-color: transparent;
+  background-image: none;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 16%, transparent);
+  transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard), translate var(--ss-dur-4) var(--ss-spring), scale var(--ss-dur-4) var(--ss-spring);
+}
+.btn-quiet:not([disabled]):hover:not(#_) {
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+
+/* The one primary action: the accent key, in both themes */
+.btn-primary:not(.is-confirmed):not(#_) {
+  color: var(--ss-key-accent-ink);
+  background-color: transparent;
   background-image:
-    radial-gradient(90px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / calc(var(--glow) * 0.16)), transparent 70%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 -1px 0 rgb(0 0 0 / 0.25),
-    0 0 0 1px rgb(10 12 24 / 0.9),
-    0 1px 2px rgb(10 12 24 / 0.2),
-    0 6px 14px -6px rgb(10 12 24 / 0.5);
+    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.22)), transparent 72%),
+    var(--ss-key-accent-fill);
+  box-shadow: var(--ss-key-accent-edge);
   transition:
     translate var(--ss-dur-4) var(--ss-spring),
     scale var(--ss-dur-4) var(--ss-spring),
     box-shadow var(--ss-dur-3) var(--ss-ease-standard),
     --glow var(--ss-dur-2) var(--ss-ease-standard);
 }
-html:not([data-theme="dark"]) .btn-primary:not([disabled]):hover:not(#_) {
-  background-color: #1d1f2c;
+.btn-primary:not(.is-confirmed):not([disabled]):hover:not(#_) {
+  background-image:
+    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.22)), transparent 72%),
+    var(--ss-key-accent-fill-hot);
+  box-shadow: var(--ss-key-accent-edge-hot);
   translate: 0 -1px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 0 -1px 0 rgb(0 0 0 / 0.25),
-    0 0 0 1px rgb(10 12 24 / 0.9),
-    0 2px 4px rgb(10 12 24 / 0.18),
-    0 14px 26px -10px rgb(10 12 24 / 0.55);
 }
-html:not([data-theme="dark"]) .btn-primary:not([disabled]):active:not(#_) {
+.btn-primary:not(.is-confirmed):not([disabled]):active:not(#_) {
+  box-shadow: var(--ss-key-accent-pressed);
   translate: 0 0;
   scale: 0.97;
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(10 12 24 / 0.9);
   transition-duration: var(--ss-dur-1);
 }
-
-/* Segmented wells: an engraved channel; the sliding key is the brightest
-   glass on the page. */
-html:not([data-theme="dark"]) .seg:not(#_) {
-  background-color: color-mix(in srgb, var(--g, var(--h1a)) calc(var(--k-ctrl, 0%) * 0.8), rgb(22 26 52 / 0.05));
-  box-shadow: inset 0 1px 2px rgb(22 26 52 / 0.08), inset 0 0 0 1px rgb(22 26 52 / 0.05), 0 1px 0 rgb(255 255 255 / 0.75);
+.btn-primary .icon:not(#_) {
+  color: currentColor;
 }
-html:not([data-theme="dark"]) :is(.seg > .liquid-pill, #nav > .liquid-pill):not(#_) {
-  background-color: rgb(255 255 255 / 0.96);
-  box-shadow: var(--key-lip), 0 0 0 1px rgb(22 26 52 / 0.08), 0 1px 2px rgb(22 26 52 / 0.08), 0 4px 10px -4px rgb(22 26 52 / 0.18);
+
+/* Wells: an engraved channel. The key that slides inside a well (and the
+   current sidebar item) is a raised key, not a flat grey fill. */
+.seg:not(#_) {
+  background-color: color-mix(in srgb, var(--key-ink) 6%, transparent);
+  background-image: none;
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, #000 12%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 10%, transparent);
+}
+:is(.seg > .liquid-pill, #nav > .liquid-pill, .nav .liquid-pill):not(#_) {
+  background-color: transparent;
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge);
+}
+.seg > button[aria-checked="true"]:not(#_),
+.seg > button.is-active:not(#_) {
+  color: var(--key-ink);
 }
 
 /* Fields: a recessed pane that lights its edge with the accent on focus */
-html:not([data-theme="dark"]) .input:not(#_) {
-  background-color: rgb(255 255 255 / 0.62);
-  box-shadow: inset 0 1px 2px rgb(22 26 52 / 0.07), inset 0 0 0 1px rgb(22 26 52 / 0.1), 0 1px 0 rgb(255 255 255 / 0.8);
+.input:not(#_) {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--key-ink) 4%, transparent);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, #000 10%, transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 16%, transparent);
   transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard), background-color var(--ss-dur-2) var(--ss-ease-standard);
 }
-html:not([data-theme="dark"]) .input:focus:not(#_) {
-  background-color: rgb(255 255 255 / 0.9);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent, #3a7bff) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent, #3a7bff) 16%, transparent);
+.input:focus:not(#_) {
+  background-color: color-mix(in srgb, var(--key-ink) 2%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent, #3a7bff) 70%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent, #3a7bff) 18%, transparent);
+}
+
+/* Chips: small keys */
+.chip:not(.is-active):not([aria-pressed="true"]):not(#_) {
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.chip:is(.is-active, [aria-pressed="true"]):not(#_) {
+  color: var(--ss-key-accent-ink);
+  background-image: var(--ss-key-accent-fill);
+  box-shadow: var(--ss-key-accent-edge);
 }
 
 /* Keyboard focus: one clear ring, offset from the key, on every page */
@@ -8096,20 +8119,46 @@ html:not([data-theme="dark"]) .input:focus:not(#_) {
 }
 
 /* ==========================================================================
-   SPECULAR LIGHT · the glass catches the pointer
-   enableSheen() (src/pageKit.js) writes --mx / --my on the key under the
-   pointer, once per frame. A soft highlight sits there while hovered, on
-   top of the falling gloss.
+   SLIDERS · a groove filled to the value and a glass knob
+   --fill is kept current by rangeFill() (src/shared.js). Old names
+   (--fill-pct) still work.
    ========================================================================== */
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]) {
-  background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * var(--sheen-a) * 0.6)), transparent 72%),
-    linear-gradient(180deg, rgb(255 255 255 / calc(var(--glow) * var(--sheen-a) * 0.7)) 0%, rgb(255 255 255 / 0) 60%);
+.range:not(#_) {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 26px;
+  background: transparent;
 }
-html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act):not(#_) {
-  background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.9)), transparent 72%),
-    var(--key-gloss);
+.range:not(#_)::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background:
+    var(--ss-slider-fill) 0 0 / var(--fill, var(--fill-pct, 50%)) 100% no-repeat,
+    var(--slider-groove);
+  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.12);
+}
+.range:not(#_)::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #eef0f5);
+  box-shadow: var(--ss-slider-knob);
+  transition: transform var(--ss-dur-4) var(--ss-spring-bounce), box-shadow var(--ss-dur-2) var(--ss-ease-standard);
+}
+.range:not(:disabled):hover:not(#_)::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+.range:not(:disabled):active:not(#_)::-webkit-slider-thumb {
+  transform: scale(1.18);
+  box-shadow: var(--ss-slider-knob), 0 0 0 6px color-mix(in srgb, var(--accent, #3a7bff) 18%, transparent);
+}
+.range:focus-visible:not(#_) {
+  outline: none;
+}
+.range:focus-visible:not(#_)::-webkit-slider-thumb {
+  box-shadow: var(--ss-slider-knob), 0 0 0 3px color-mix(in srgb, var(--accent, #3a7bff) 45%, transparent);
 }
 
 /* ==========================================================================
@@ -8117,19 +8166,19 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
    Replaces eight layered generations of .toast rules. Geometry matches the
    status message on web pages at gallery scale. Motion is not here: the
    arrival (a drop of glass that opens into a lens) and the departure (the
-   lens closes and evaporates) are choreographed in src/liquid.js so the
+   lens closes and evaporates) are choreographed in src/motion.js so the
    gallery and web pages move identically.
    ========================================================================== */
 .toast-rail {
   position: fixed;
   z-index: 200;
   left: 50%;
-  bottom: 28px;
+  bottom: 32px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   pointer-events: none;
 }
 .toast {
@@ -8138,17 +8187,18 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 0 18px 0 10px;
+  gap: 14px;
+  min-height: 68px;
+  min-width: 300px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 0 26px 0 12px;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 560;
   letter-spacing: -0.01em;
   color: var(--text);
-  background-color: color-mix(in srgb, var(--tone-a) 12%, rgb(252 252 255 / 0.8));
+  background-color: color-mix(in srgb, var(--tone-a) 12%, rgb(252 252 255 / 0.82));
   background-image:
     linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 55%),
     linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 24%, transparent), transparent 58%);
@@ -8159,7 +8209,7 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
     inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 20%, transparent),
     0 0 0 1px rgb(22 26 52 / 0.06),
     0 2px 4px rgb(22 26 52 / 0.06),
-    0 18px 40px -14px color-mix(in srgb, var(--tone-b) 32%, rgb(22 26 52 / 0.3));
+    0 20px 44px -14px color-mix(in srgb, var(--tone-b) 32%, rgb(22 26 52 / 0.32));
   pointer-events: auto;
   will-change: transform, opacity;
 }
@@ -8168,14 +8218,14 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
   --tone-b: #e5323b;
 }
 .toast:has(button) {
-  padding-right: 8px;
+  padding-right: 12px;
 }
 .toast .icon {
   flex-shrink: 0;
   box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  padding: 8.5px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
   stroke-width: 2.2;
   color: #fff !important;
   background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
@@ -8191,10 +8241,10 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
 }
 .toast button {
   flex-shrink: 0;
-  height: 38px;
-  margin-left: 6px;
-  padding: 0 16px;
-  font-size: 13.5px;
+  height: 44px;
+  margin-left: 8px;
+  padding: 0 20px;
+  font-size: 14px;
   font-weight: 650;
   color: var(--text);
   background-color: rgb(255 255 255 / 0.66);
@@ -8215,25 +8265,15 @@ html:not([data-theme="dark"]) :is(.btn:not(.btn-primary):not(.btn-danger-solid):
 /* The time an Undo has left, as a hairline along the bottom edge */
 .toast-life {
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 16px;
+  right: 16px;
   bottom: 0;
-  height: 2px;
+  height: 2.5px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--tone-a), var(--tone-b));
   opacity: 0.75;
   transform-origin: left center;
   pointer-events: none;
-}
-/* The band of light that crosses the glass as it settles (src/liquid.js) */
-.lq-glint {
-  position: absolute;
-  inset: -20% auto -20% 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7) 50%, transparent);
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-  z-index: 2;
 }
 html[data-theme="dark"] .toast {
   background-color: color-mix(in srgb, var(--tone-a) 8%, var(--tint-dense));
@@ -8250,10 +8290,6 @@ html[data-theme="dark"] .toast button {
 }
 html[data-theme="dark"] .toast button:hover {
   background-color: var(--tint-hover);
-}
-html[data-theme="dark"] .lq-glint {
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22) 50%, transparent);
-  mix-blend-mode: screen;
 }
 
 /* ==========================================================================

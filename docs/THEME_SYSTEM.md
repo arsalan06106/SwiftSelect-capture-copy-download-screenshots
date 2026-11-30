@@ -24,7 +24,7 @@ The preference is one value, `userTheme` in `chrome.storage.local`: `system` (de
 | `html[data-palette]` | `balanced`, `ocean`, `aurora`, `sunset`, `forest`, `mono` |
 | `html[data-tint]` | `full`, `hybrid`, `none` (how much colour light panels wear) |
 
-The in-page UI decides its tone per element from the page underneath (`src/theme.js`) and marks it with `.qs-theme-glass-dark`, or `data-tone="dark"` on the editor root.
+On web pages, **System means the operating system's setting** for every surface SwiftSelect draws (toolbar, status message, tooltips, editor). It no longer samples each page's brightness, which used to put dark toasts on dark sites while the OS was light. `src/theme.js` marks dark surfaces with `.qs-theme-glass-dark`, and the editor root with `data-tone="dark"`.
 
 <br>
 
@@ -49,11 +49,11 @@ The in-page UI and the editor (`--lg-*` in `styles.css`) use the same recipe and
 
 ### Tooltips
 
-One bubble for every page (`.ss-tip`, drawn by `enableTooltips()` in `src/pageKit.js`). Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light pages and a paper bubble on dark ones, so it never blends into the glass under it.
+One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor (`styles.css` section 18), both from the `--ss-tip-*` tokens. Both are placed by `placeTip()` in `src/shared.js`. Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light surfaces and a paper bubble on dark ones. This inversion is deliberate (macOS, Windows and Material do the same): a tooltip the same colour as the glass under it disappears into it.
 
 ### Toolbars
 
-The annotate bar uses flat icon keys: no fill at rest, a soft fill on hover, and only the selected tool is filled with the tool accent. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
+The annotate bar's tools rest flat so a dozen of them read as one strip; hovering raises a key under the pointer and the chosen tool is the accent key. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
 
 ### Shape
 
@@ -77,9 +77,12 @@ Controls are **round**: a text button is a pill and an icon button is a circle (
 
 To switch the whole product to square keys, change six values in `tokens.css` (key 6px, key-sm 4px, tile 6px, tile-lg 8px, well 10px, bar 14px). Nothing else needs to change.
 
-### Light keys
+### Keys, sliders, floating glass
 
-A light key is a pane of white glass: a lit top lip, a hairline edge, a contact shadow and a gloss falling from the top. Hover lifts it 1 px into brighter light and a specular highlight follows the pointer (`enableSheen()` writes `--mx`/`--my` once per frame, only on the hovered key). Press sinks it into the page. The palette tint still colours the glass through `--k-ctrl`.
+* **Keys** are raised glass in three materials from `design/tokens.css`: `--ss-key-light-*`, `--ss-key-dark-*` and `--ss-key-accent-*` (the primary action, the selected tool, the active chip). Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
+* **Segmented controls** get one raised key that glides to the chosen option (`slidePill()` in `src/shared.js`, `mountPill()` on pages).
+* **Sliders** are a 6 px groove filled to the value in the accent, with a glass knob. The fill is `--fill`, kept current by `rangeFill()` / `wireRangeFill()`.
+* **Floating glass** (toolbars, editor bar, wings, drawers, popovers, the gallery picker, caption and zoom pills) is one material per tone: `--ss-glass-light-*` keeps the palette's faint wash, `--ss-glass-dark-*` is neutral graphite for all of them.
 
 ### Where dark rules live
 
@@ -128,8 +131,10 @@ Every pressable control changes colour and light in `dur-2`, presses in `dur-1` 
 
 Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography in `src/motion.js`, the module every script animates through (springs, `morph`, `flip`, `reducedMotion()`, `motionToken()`):
 
-* **Arrive:** a drop of glass rises out of a blur and overshoots on the bouncy spring, then stretches sideways into its full width on the damped spring while one band of light crosses it. Contents surface in reading order: the icon tile springs in, the words come up out of soft focus, buttons pop.
-* **Leave:** contents sink, the lens pulls back into a drop, and the drop evaporates. Other toasts glide into the gap.
+* **Arrive:** the glass rises a little, lands slightly squashed and springs round; the icon, words and buttons follow in reading order.
+* **Leave:** the whole piece lifts, shrinks and fades at once. Other toasts glide into the gap.
+* Only transform and opacity animate. Animating `filter: blur()` or the width of a glass element makes its frosted backdrop drop out and flicker, and staggering the exit made icons blink out ahead of their panel.
+* Full-page captures show their progress in the status tile as a ring filling to the real percentage around a scroll glyph, then a spinning arc while the parts are stitched.
 * Hovering holds a toast open. A toast with an action (Undo) shows a hairline counting down its time, which pauses on hover.
 
 `.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/motion.js`.

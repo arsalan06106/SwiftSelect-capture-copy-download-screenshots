@@ -6,6 +6,7 @@
  */
 import { getSettings, setSettings, wantsCopy, wantsDownload, destinationFromToggles } from "./settings.js";
 import { pickToolbarLook } from "./capture/utils.js";
+import { rangeFill, slidePill } from "./shared.js";
 
 function field(label, key, options) {
   return `<div class="qs-ps-field"><span class="qs-ps-label">${label}</span>
@@ -52,12 +53,13 @@ export function mountSettingsTab(root) {
     root.querySelectorAll(".qs-ps-seg").forEach((group) => {
       const value = String(settings[group.dataset.key]);
       group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.value === value)));
+      slidePill(group, group.querySelector('button[aria-checked="true"]'));
     });
     const lossless = settings.outputFormat === "png";
     const q = root.querySelector('[data-range="outputQuality"]');
     q.value = String(Math.round(settings.outputQuality * 100));
     q.disabled = lossless;
-    q.style.setProperty("--fill", `${((q.value - 50) / 50) * 100}%`);
+    rangeFill(q);
     root.querySelector(".qs-ps-quality").classList.toggle("is-off", lossless);
     root.querySelector(".qs-ps-q").textContent = lossless ? "Lossless" : q.value;
     const on = {
@@ -103,7 +105,7 @@ export function mountSettingsTab(root) {
   const range = root.querySelector('[data-range="outputQuality"]');
   range.addEventListener("input", () => {
     root.querySelector(".qs-ps-q").textContent = range.value;
-    range.style.setProperty("--fill", `${((range.value - 50) / 50) * 100}%`);
+    rangeFill(range);
   });
   range.addEventListener("change", () => save({ outputQuality: Number(range.value) / 100 }));
 

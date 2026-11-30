@@ -10,6 +10,10 @@ import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
 import { liquidEnter, liquidLeave, liquidReset, reducedMotion, SPRING_BOUNCE } from "./motion.js";
+import { placeTip, wirePointerLight } from "./shared.js";
+
+/** Keys that catch the pointer's light (styles.css section 25). */
+export const POINTER_LIGHT_KEYS = ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card";
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
 import stylesCss from "./styles.min.css";
 
@@ -144,6 +148,7 @@ export function makeShadowOverlay(
   if (qsSheet) {
     shadow.adoptedStyleSheets = [qsSheet];
   }
+  wirePointerLight(shadow, POINTER_LIGHT_KEYS);
   const el = document.createElement(tag);
   el.className = className;
   if (innerHTML) el.innerHTML = innerHTML;
@@ -735,24 +740,7 @@ export function showCustomTooltip(btn, title, desc = "", key = "", host = null) 
   }
   menuTooltipEl.style.display = "flex";
 
-  const btnRect = btn.getBoundingClientRect();
-  const actualRect = menuTooltipEl.getBoundingClientRect();
-  const tipWidth = actualRect.width || (isCompact ? 140 : 250);
-
-  let left = btnRect.left + btnRect.width / 2;
-  let top = btnRect.bottom + 10;
-
-  // Flip above button if near the bottom of viewport
-  if (top + (actualRect.height || 40) > window.innerHeight - 10) {
-    top = Math.max(10, btnRect.top - (actualRect.height || 40) - 10);
-  }
-
-  const minLeft = tipWidth / 2 + 12;
-  const maxLeft = window.innerWidth - tipWidth / 2 - 12;
-  left = Math.max(minLeft, Math.min(maxLeft, left));
-
-  menuTooltipEl.style.left = `${Math.round(left)}px`;
-  menuTooltipEl.style.top = `${Math.round(top)}px`;
+  placeTip(menuTooltipEl, btn.getBoundingClientRect());
 
   requestAnimationFrame(() => {
     if (menuTooltipEl) menuTooltipEl.classList.add("qs-tooltip-visible");
@@ -965,15 +953,14 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
 
   const iconEl = document.createElement("div");
   iconEl.className = "qs-status-icon";
-  // An hourglass: sand drains from the top bulb, grains fall, and when the
-  // top is empty the glass turns over on a spring and starts again.
+  // A ring that fills with the real progress around a "scrolling down"
+  // glyph; while the parts are stitched it turns into a spinning arc.
+  iconEl.style.setProperty("--p", "0");
   iconEl.innerHTML =
-    '<svg class="qs-hourglass" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path class="hg-sand hg-top" d="M8.6 5.6h6.8c-.5 2.2-3.1 3.9-3.4 5.7-.3-1.8-2.9-3.5-3.4-5.7z"/>' +
-    '<path class="hg-sand hg-bot" d="M8.7 19.4h6.6c-.2-1.9-1.9-3-3.3-3.7-1.4.7-3.1 1.8-3.3 3.7z"/>' +
-    '<path class="hg-stream" d="M12 11.6v7.2"/>' +
-    '<path class="hg-glass" d="M8 3.5c0 4.2 3.6 5.6 3.6 8.5S8 16.3 8 20.5M16 3.5c0 4.2-3.6 5.6-3.6 8.5S16 16.3 16 20.5"/>' +
-    '<path class="hg-cap" d="M6.5 3.5h11M6.5 20.5h11"/></svg>';
+    '<svg class="qs-pring" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle class="qs-pring-track" cx="20" cy="20" r="15"/>' +
+    '<circle class="qs-pring-arc" cx="20" cy="20" r="15" pathLength="100"/>' +
+    '<path class="qs-pring-glyph" d="M20 13.5v11M15.8 20.6 20 24.8l4.2-4.2"/></svg>';
   const text = document.createElement("span");
   text.className = "qs-status-text";
   const b = document.createElement("b");
@@ -984,10 +971,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   const pct = document.createElement("span");
   pct.className = "qs-status-pct";
   pct.textContent = "0%";
-  const bar = document.createElement("span");
-  bar.className = "qs-status-bar";
-  bar.innerHTML = "<i></i>";
-  statusEl.append(iconEl, text, pct, bar);
+  statusEl.append(iconEl, text, pct);
 
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
@@ -999,8 +983,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
 export function updateProgressStatus(done, total) {
   if (currentStatus !== "progress" || !statusEl) return;
   const pctVal = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
-  const fill = statusEl.querySelector(".qs-status-bar > i");
-  if (fill) fill.style.transform = `scaleX(${pctVal / 100})`;
+  statusEl.querySelector(".qs-status-icon")?.style.setProperty("--p", String(pctVal));
   const pct = statusEl.querySelector(".qs-status-pct");
   if (pct) pct.textContent = `${pctVal}%`;
   const small = statusEl.querySelector(".qs-status-text small");
@@ -1014,11 +997,9 @@ export function stitchingProgressStatus() {
   const b = statusEl.querySelector(".qs-status-text b");
   const small = statusEl.querySelector(".qs-status-text small");
   const pct = statusEl.querySelector(".qs-status-pct");
-  const fill = statusEl.querySelector(".qs-status-bar > i");
   if (b) b.textContent = "Putting it together";
   if (small) small.textContent = "Almost done";
   if (pct) pct.textContent = "";
-  if (fill) fill.style.transform = "scaleX(1)";
 }
 
 export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, options = {}) {

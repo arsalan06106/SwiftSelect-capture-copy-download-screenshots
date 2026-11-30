@@ -10,30 +10,23 @@ export const BACKGROUNDS = [
   { id: "solid-white", name: "Pure White", kind: "solid", color: "#ffffff", preview: "#ffffff" },
   { id: "transparent", name: "Transparent", kind: "transparent", preview: "transparent" },
   { id: "solid-mist", name: "Soft Mist", kind: "solid", color: "#f1f5f9", preview: "#f1f5f9" },
-  { id: "solid-paper", name: "Warm Paper", kind: "solid", color: "#f7f3ec", preview: "#f7f3ec" },
-  { id: "solid-slate", name: "Slate Ink", kind: "solid", color: "#1e293b", preview: "#1e293b" },
   { id: "solid-carbon", name: "Dark Carbon", kind: "solid", color: "#121318", preview: "#121318" },
   { id: "grad-lavender", name: "Lavender Sky", kind: "linear", angle: 135, stops: ["#e0c3fc", "#8ec5fc"], preview: "linear-gradient(135deg, #e0c3fc, #8ec5fc)" },
   { id: "grad-peach", name: "Warm Peach", kind: "linear", angle: 135, stops: ["#ffecd2", "#fcb69f"], preview: "linear-gradient(135deg, #ffecd2, #fcb69f)" },
   { id: "grad-breeze", name: "Cool Breeze", kind: "linear", angle: 135, stops: ["#a1c4fd", "#c2e9fb"], preview: "linear-gradient(135deg, #a1c4fd, #c2e9fb)" },
-  { id: "grad-mint", name: "Mint Aqua", kind: "linear", angle: 135, stops: ["#84fab0", "#8fd3f4"], preview: "linear-gradient(135deg, #84fab0, #8fd3f4)" },
   { id: "grad-sunset", name: "Sunset Glow", kind: "linear", angle: 135, stops: ["#fa709a", "#fee140"], preview: "linear-gradient(135deg, #fa709a, #fee140)" },
   { id: "grad-plum", name: "Deep Plum", kind: "linear", angle: 135, stops: ["#667eea", "#764ba2"], preview: "linear-gradient(135deg, #667eea, #764ba2)" },
   { id: "grad-obsidian", name: "Obsidian Indigo", kind: "linear", angle: 140, stops: ["#0f172a", "#1e1b4b", "#312e81"], preview: "linear-gradient(140deg, #0f172a, #1e1b4b, #312e81)" },
-  { id: "grad-aurora", name: "Northern Aurora", kind: "mesh", base: "#0b1120", orbs: [["#38bdf8", 0.15, 0.2, 0.7], ["#818cf8", 0.85, 0.25, 0.72], ["#34d399", 0.75, 0.88, 0.65]], preview: "radial-gradient(circle at 18% 22%, #38bdf8, transparent 58%), radial-gradient(circle at 84% 26%, #818cf8, transparent 62%), radial-gradient(circle at 74% 88%, #34d399, transparent 58%), #0b1120" },
-  { id: "grad-rose", name: "Rose Quartz", kind: "mesh", base: "#fdf2f8", orbs: [["#fbcfe8", 0.18, 0.18, 0.72], ["#ddd6fe", 0.84, 0.24, 0.72], ["#fed7aa", 0.55, 0.88, 0.68]], preview: "radial-gradient(circle at 18% 20%, #fbcfe8, transparent 60%), radial-gradient(circle at 84% 25%, #ddd6fe, transparent 60%), radial-gradient(circle at 55% 88%, #fed7aa, transparent 60%), #fdf2f8" },
-  { id: "grad-ember", name: "Citrus Ember", kind: "linear", angle: 135, stops: ["#f97316", "#ec4899", "#6366f1"], preview: "linear-gradient(135deg, #f97316, #ec4899, #6366f1)" },
   { id: "grad-ocean", name: "Ocean Dusk", kind: "linear", angle: 135, stops: ["#0f2027", "#203a43", "#2c5364"], preview: "linear-gradient(135deg, #0f2027, #203a43, #2c5364)" },
   { id: "grad-sand", name: "Studio Sand", kind: "linear", angle: 135, stops: ["#e6e9f0", "#eef1f5"], preview: "linear-gradient(135deg, #e6e9f0, #eef1f5)" },
 ];
 
 export const WINDOW_FRAMES = [
-  { id: "none", label: "Clean" },
-  { id: "macos-light", label: "macOS Light" },
-  { id: "macos-dark", label: "macOS Dark" },
+  { id: "none", label: "None" },
+  { id: "macos-light", label: "Light" },
+  { id: "macos-dark", label: "Dark" },
   { id: "browser", label: "Browser" },
-  { id: "glass", label: "Glass Bezel" },
-  { id: "polaroid", label: "Print Card" },
+  { id: "glass", label: "Glass" },
 ];
 
 export const ASPECT_RATIOS = [
@@ -52,36 +45,21 @@ export const STITCH_LAYOUTS = [
   { id: "grid", label: "Grid" },
 ];
 
-export const PATTERN_OVERLAYS = [
-  { id: "none", label: "None" },
-  { id: "dots", label: "Dots" },
-  { id: "grid", label: "Grid" },
-];
-
+/** Screenshot adjustments: tone only, never a "look". */
 export const DEFAULT_FILTERS = Object.freeze({
   preset: "original",
   brightness: 100, // 50..150
   contrast: 100, // 50..150
   saturation: 100, // 0..200
-  warmth: 0, // 0..100 (sepia-like warm shift)
-  hue: 0, // -180..180
-  blur: 0, // 0..12 px
   grayscale: 0, // 0..100
-  vignette: 0, // 0..100
-  grain: 0, // 0..50
 });
 
 export const FILTER_PRESETS = [
-  { id: "original", name: "Original", values: { ...DEFAULT_FILTERS, preset: "original" }, swatch: "linear-gradient(135deg, #e2e8f0, #94a3b8)" },
-  { id: "vivid", name: "Vivid", values: { brightness: 104, contrast: 112, saturation: 132, warmth: 6, hue: 0, blur: 0, grayscale: 0, vignette: 8, grain: 0 }, swatch: "linear-gradient(135deg, #38bdf8, #f43f5e)" },
-  { id: "crisp", name: "Studio Crisp", values: { brightness: 103, contrast: 116, saturation: 106, warmth: 0, hue: 0, blur: 0, grayscale: 0, vignette: 0, grain: 0 }, swatch: "linear-gradient(135deg, #ffffff, #cbd5e1)" },
-  { id: "warm-film", name: "Warm Film", values: { brightness: 104, contrast: 106, saturation: 110, warmth: 28, hue: -4, blur: 0, grayscale: 0, vignette: 24, grain: 14 }, swatch: "linear-gradient(135deg, #fde68a, #d97706)" },
-  { id: "nordic", name: "Nordic Cool", values: { brightness: 102, contrast: 108, saturation: 88, warmth: 0, hue: 12, blur: 0, grayscale: 12, vignette: 16, grain: 6 }, swatch: "linear-gradient(135deg, #bae6fd, #475569)" },
-  { id: "noir", name: "Mono Noir", values: { brightness: 98, contrast: 134, saturation: 0, warmth: 0, hue: 0, blur: 0, grayscale: 100, vignette: 35, grain: 16 }, swatch: "linear-gradient(135deg, #f8fafc, #0f172a)" },
-  { id: "matte", name: "Matte Fade", values: { brightness: 108, contrast: 88, saturation: 90, warmth: 14, hue: 0, blur: 0, grayscale: 6, vignette: 14, grain: 10 }, swatch: "linear-gradient(135deg, #e7e5e4, #a8a29e)" },
-  { id: "golden", name: "Golden Hour", values: { brightness: 106, contrast: 110, saturation: 124, warmth: 36, hue: -8, blur: 0, grayscale: 0, vignette: 20, grain: 6 }, swatch: "linear-gradient(135deg, #fed7aa, #ea580c)" },
-  { id: "punch", name: "High Contrast", values: { brightness: 100, contrast: 132, saturation: 118, warmth: 0, hue: 0, blur: 0, grayscale: 0, vignette: 12, grain: 0 }, swatch: "linear-gradient(135deg, #1e293b, #3b82f6)" },
-  { id: "blueprint", name: "Blueprint", values: { brightness: 100, contrast: 118, saturation: 145, warmth: 0, hue: 185, blur: 0, grayscale: 0, vignette: 18, grain: 0 }, swatch: "linear-gradient(135deg, #1d4ed8, #60a5fa)" },
+  { id: "original", name: "Original", values: { ...DEFAULT_FILTERS }, swatch: "linear-gradient(135deg, #e2e8f0, #94a3b8)" },
+  { id: "crisp", name: "Crisp", values: { brightness: 103, contrast: 114, saturation: 104, grayscale: 0 }, swatch: "linear-gradient(135deg, #ffffff, #cbd5e1)" },
+  { id: "vivid", name: "Vivid", values: { brightness: 103, contrast: 110, saturation: 130, grayscale: 0 }, swatch: "linear-gradient(135deg, #38bdf8, #f43f5e)" },
+  { id: "punch", name: "High Contrast", values: { brightness: 100, contrast: 132, saturation: 110, grayscale: 0 }, swatch: "linear-gradient(135deg, #1e293b, #3b82f6)" },
+  { id: "noir", name: "Mono", values: { brightness: 100, contrast: 118, saturation: 0, grayscale: 100 }, swatch: "linear-gradient(135deg, #f8fafc, #0f172a)" },
 ];
 
 export const DEFAULT_FRAME = Object.freeze({
@@ -90,14 +68,13 @@ export const DEFAULT_FRAME = Object.freeze({
   customColor2: "#8b5cf6",
   customMode: "preset", // preset | solid | linear
   customAngle: 135,
-  pattern: "none", // none | dots | grid
   aspectRatio: "auto",
   padding: 4.5, // percent of base dim (0..24)
   radius: 4.2, // percent of base dim (0..14)
   shadow: 35, // 0..100
   border: 1, // 0..3
-  windowStyle: "none", // none | macos-light | macos-dark | browser | glass | polaroid
-  windowTitle: "swiftselect.app",
+  windowStyle: "none", // none | macos-light | macos-dark | browser | glass
+  windowTitle: "", // the window bar shows the captured page's host (see hostOf)
   stitchLayout: "side-by-side", // side-by-side | stacked | grid
   stitchGap: 0.4, // percent of base dim (0..6)
   stitchDivider: true,
@@ -119,18 +96,26 @@ export const DEFAULT_TRANSFORM = Object.freeze({
   flipV: false,
 });
 
+/**
+ * Starting points for presenting a screenshot. Rules every template keeps:
+ *   - it never changes the screenshot's colours (filters are the user's
+ *     choice, in the Filters drawer),
+ *   - it never stamps text the user did not write, except labels a layout
+ *     needs to make sense (Before / After),
+ *   - window bars show the captured page's own address, never ours.
+ * `minImages` marks layouts that only make sense with several images.
+ */
 export const TEMPLATES = [
   {
     id: "clean-studio",
-    name: "Clean Studio",
-    subtitle: "Pure white card, soft shadow",
+    name: "Clean",
+    subtitle: "White card, soft shadow",
     previewBg: "#ffffff",
     previewCard: "#f8fafc",
     chrome: "none",
     frame: {
       bgId: "solid-white",
       customMode: "preset",
-      pattern: "none",
       aspectRatio: "auto",
       padding: 4.5,
       radius: 4.2,
@@ -138,42 +123,75 @@ export const TEMPLATES = [
       border: 1,
       windowStyle: "none",
     },
-    filters: { ...DEFAULT_FILTERS },
+    layers: [],
+  },
+  {
+    id: "transparent-float",
+    name: "Transparent",
+    subtitle: "Alpha PNG for slides and docs",
+    previewBg: "transparent",
+    previewCard: "#ffffff",
+    chrome: "none",
+    frame: {
+      bgId: "transparent",
+      customMode: "preset",
+      aspectRatio: "auto",
+      padding: 5.5,
+      radius: 4.5,
+      shadow: 42,
+      border: 1,
+      windowStyle: "none",
+    },
+    layers: [],
+  },
+  {
+    id: "browser-window",
+    name: "Browser Window",
+    subtitle: "Your page in a browser frame",
+    previewBg: "linear-gradient(135deg, #e6e9f0, #eef1f5)",
+    previewCard: "#ffffff",
+    chrome: "browser",
+    frame: {
+      bgId: "grad-sand",
+      customMode: "preset",
+      aspectRatio: "auto",
+      padding: 7,
+      radius: 3.4,
+      shadow: 44,
+      border: 1,
+      windowStyle: "browser",
+    },
     layers: [],
   },
   {
     id: "macos-spotlight",
-    name: "macOS Spotlight",
-    subtitle: "Obsidian backdrop & dark window",
+    name: "Dark Window",
+    subtitle: "Dark window on a deep backdrop",
     previewBg: "linear-gradient(140deg, #0f172a, #1e1b4b, #312e81)",
     previewCard: "#111827",
     chrome: "macos-dark",
     frame: {
       bgId: "grad-obsidian",
       customMode: "preset",
-      pattern: "dots",
       aspectRatio: "16:10",
       padding: 9,
       radius: 3.2,
       shadow: 72,
       border: 1,
       windowStyle: "macos-dark",
-      windowTitle: "SwiftSelect Studio",
     },
-    filters: { preset: "crisp", brightness: 103, contrast: 112, saturation: 106, warmth: 0, hue: 0, blur: 0, grayscale: 0, vignette: 0, grain: 0 },
     layers: [],
   },
   {
     id: "glass-showcase",
-    name: "Glass Showcase",
-    subtitle: "Lavender sky & frosted bezel",
+    name: "Glass",
+    subtitle: "Frosted bezel on a soft gradient",
     previewBg: "linear-gradient(135deg, #e0c3fc, #8ec5fc)",
     previewCard: "rgba(255,255,255,0.68)",
     chrome: "glass",
     frame: {
       bgId: "grad-lavender",
       customMode: "preset",
-      pattern: "none",
       aspectRatio: "16:9",
       padding: 10,
       radius: 4.5,
@@ -181,79 +199,38 @@ export const TEMPLATES = [
       border: 1,
       windowStyle: "glass",
     },
-    filters: { ...DEFAULT_FILTERS },
     layers: [],
-  },
-  {
-    id: "changelog-card",
-    name: "Product Launch",
-    subtitle: "16:9 hero with editable headline",
-    previewBg: "linear-gradient(135deg, #ffecd2, #fcb69f)",
-    previewCard: "#ffffff",
-    chrome: "browser",
-    frame: {
-      bgId: "grad-peach",
-      customMode: "preset",
-      pattern: "grid",
-      aspectRatio: "16:9",
-      padding: 13,
-      radius: 3.4,
-      shadow: 48,
-      border: 1,
-      windowStyle: "browser",
-      windowTitle: "release-notes.app",
-    },
-    filters: { ...DEFAULT_FILTERS },
-    templateLayers: [
-      {
-        type: "text",
-        name: "Release Badge",
-        relX: 0.5,
-        relY: 0.055,
-        text: "NEW RELEASE · WHAT'S NEW",
-        color: "#1e1b4b",
-        font: "sans",
-        fontSizeScale: 0.019,
-        bold: true,
-        italic: false,
-        fill: true,
-        opacity: 0.96,
-      },
-    ],
   },
   {
     id: "social-square",
     name: "Social Square",
-    subtitle: "1:1 Sunset card for feeds",
+    subtitle: "1:1 for feeds and posts",
     previewBg: "linear-gradient(135deg, #fa709a, #fee140)",
     previewCard: "#ffffff",
     chrome: "macos-light",
     frame: {
       bgId: "grad-sunset",
       customMode: "preset",
-      pattern: "none",
       aspectRatio: "1:1",
       padding: 10,
       radius: 4.0,
       shadow: 56,
       border: 1,
       windowStyle: "macos-light",
-      windowTitle: "preview.app",
     },
-    filters: { preset: "vivid", brightness: 104, contrast: 110, saturation: 122, warmth: 6, hue: 0, blur: 0, grayscale: 0, vignette: 6, grain: 0 },
     layers: [],
   },
   {
     id: "before-after",
     name: "Before / After",
-    subtitle: "Comparison slate with callout tags",
+    subtitle: "Two captures side by side, labelled",
+    minImages: 2,
     previewBg: "linear-gradient(135deg, #0f2027, #203a43, #2c5364)",
     previewCard: "#1e293b",
     chrome: "none",
     frame: {
       bgId: "grad-ocean",
       customMode: "preset",
-      pattern: "dots",
       aspectRatio: "auto",
       padding: 8,
       radius: 3.2,
@@ -264,7 +241,6 @@ export const TEMPLATES = [
       stitchGap: 1.4,
       stitchDivider: true,
     },
-    filters: { ...DEFAULT_FILTERS },
     templateLayers: [
       {
         type: "text",
@@ -295,49 +271,6 @@ export const TEMPLATES = [
         opacity: 0.96,
       },
     ],
-  },
-  {
-    id: "editorial-print",
-    name: "Editorial Print",
-    subtitle: "Warm paper & matte film look",
-    previewBg: "#f7f3ec",
-    previewCard: "#ffffff",
-    chrome: "polaroid",
-    frame: {
-      bgId: "solid-paper",
-      customMode: "preset",
-      pattern: "none",
-      aspectRatio: "4:3",
-      padding: 10,
-      radius: 1.6,
-      shadow: 30,
-      border: 1,
-      windowStyle: "polaroid",
-      windowTitle: "Captured with SwiftSelect",
-    },
-    filters: { preset: "warm-film", brightness: 104, contrast: 104, saturation: 106, warmth: 24, hue: -3, blur: 0, grayscale: 0, vignette: 18, grain: 10 },
-    layers: [],
-  },
-  {
-    id: "transparent-float",
-    name: "Transparent Float",
-    subtitle: "Alpha PNG ready for decks & docs",
-    previewBg: "transparent",
-    previewCard: "#ffffff",
-    chrome: "none",
-    frame: {
-      bgId: "transparent",
-      customMode: "preset",
-      pattern: "none",
-      aspectRatio: "auto",
-      padding: 5.5,
-      radius: 4.5,
-      shadow: 42,
-      border: 1,
-      windowStyle: "none",
-    },
-    filters: { ...DEFAULT_FILTERS },
-    layers: [],
   },
 ];
 
@@ -380,13 +313,23 @@ export function deepClone(obj) {
  * Note: actual HTMLImageElement instances live in a separate runtime Map keyed by
  * `assetId` so snapshots for undo/redo remain lightweight pure JSON objects!
  */
+/** "https://www.example.com/a" -> "example.com"; "" when there is no web address. */
+export function hostOf(url) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) ? u.hostname.replace(/^www\./, "") : "";
+  } catch {
+    return "";
+  }
+}
+
 export function createDocument({ title = "Untitled Studio", url = "", rawFrame = false } = {}) {
   return {
     title,
     url,
     baseImages: [], // [{ assetId, name, width, height, crop?: { x, y, width, height } }]
     blankSize: null, // { width, height } when starting from a blank canvas
-    frame: { ...(rawFrame ? RAW_FRAME : DEFAULT_FRAME) },
+    frame: { ...(rawFrame ? RAW_FRAME : DEFAULT_FRAME), windowTitle: hostOf(url) },
     filters: { ...DEFAULT_FILTERS },
     transform: { ...DEFAULT_TRANSFORM },
     layers: [], // Ordered bottom-to-top: [{ id, type, name, visible, locked, opacity, blendMode, ... }]
@@ -444,18 +387,12 @@ export function buildFilterString(f = DEFAULT_FILTERS) {
   const brightness = clamp(f.brightness ?? 100, 50, 150);
   const contrast = clamp(f.contrast ?? 100, 50, 150);
   const saturation = clamp(f.saturation ?? 100, 0, 200);
-  const warmth = clamp(f.warmth ?? 0, 0, 100);
-  const hue = clamp(f.hue ?? 0, -180, 180);
-  const blur = clamp(f.blur ?? 0, 0, 12);
   const grayscale = clamp(f.grayscale ?? 0, 0, 100);
 
   if (brightness !== 100) parts.push(`brightness(${brightness}%)`);
   if (contrast !== 100) parts.push(`contrast(${contrast}%)`);
   if (saturation !== 100) parts.push(`saturate(${saturation}%)`);
-  if (warmth > 0) parts.push(`sepia(${warmth}%)`);
-  if (hue !== 0) parts.push(`hue-rotate(${hue}deg)`);
   if (grayscale > 0) parts.push(`grayscale(${grayscale}%)`);
-  if (blur > 0) parts.push(`blur(${blur.toFixed(1)}px)`);
 
   return parts.length ? parts.join(" ") : "none";
 }
@@ -465,12 +402,7 @@ export function isDefaultFilters(f = DEFAULT_FILTERS) {
     (f.brightness ?? 100) === 100 &&
     (f.contrast ?? 100) === 100 &&
     (f.saturation ?? 100) === 100 &&
-    (f.warmth ?? 0) === 0 &&
-    (f.hue ?? 0) === 0 &&
-    (f.blur ?? 0) === 0 &&
-    (f.grayscale ?? 0) === 0 &&
-    (f.vignette ?? 0) === 0 &&
-    (f.grain ?? 0) === 0
+    (f.grayscale ?? 0) === 0
   );
 }
 
@@ -581,7 +513,7 @@ export function computeCanvasLayout(doc) {
   const winStyle = frame.windowStyle || "none";
 
   let chromeTop = 0;
-  let chromeBottom = 0;
+  const chromeBottom = 0; // no frame style adds a bottom band any more
   let bezel = 0;
   if (winStyle === "macos-light" || winStyle === "macos-dark") {
     chromeTop = Math.max(28, Math.round(baseDim * 0.044));
@@ -589,9 +521,6 @@ export function computeCanvasLayout(doc) {
     chromeTop = Math.max(36, Math.round(baseDim * 0.056));
   } else if (winStyle === "glass") {
     bezel = Math.max(12, Math.round(baseDim * 0.024));
-  } else if (winStyle === "polaroid") {
-    bezel = Math.max(14, Math.round(baseDim * 0.026));
-    chromeBottom = Math.max(44, Math.round(baseDim * 0.088));
   }
 
   const cardW = innerW + bezel * 2;
@@ -768,6 +697,64 @@ export function moveLayerBy(layer, dx, dy) {
   if (typeof layer.x === "number") {
     layer.x += dx;
     layer.y += dy;
+  }
+}
+
+/**
+ * Keep annotations on the same pixels when the screenshot is rotated or
+ * flipped. `op` is "cw" | "ccw" | "flipH" | "flipV"; `before` / `after` are
+ * computeCanvasLayout() results around the change. Points are mapped
+ * through the content rectangle; boxes are rebuilt from their mapped
+ * corners (so width and height swap on a quarter turn); point-anchored
+ * marks (text, callouts, step badges) move with their anchor; image
+ * layers keep their size and turn with the canvas.
+ */
+export function transformAnnotations(doc, op, before, after) {
+  if (!doc || !before?.contentRect || !after?.contentRect) return;
+  const a = before.contentRect;
+  const b = after.contentRect;
+  const W = a.width;
+  const H = a.height;
+  const map = (x, y) => {
+    const u = x - a.x;
+    const v = y - a.y;
+    let nu = u;
+    let nv = v;
+    if (op === "cw") [nu, nv] = [H - v, u];
+    else if (op === "ccw") [nu, nv] = [v, W - u];
+    else if (op === "flipH") nu = W - u;
+    else if (op === "flipV") nv = H - v;
+    return { x: b.x + nu, y: b.y + nv };
+  };
+  const turn = op === "cw" ? 90 : op === "ccw" ? -90 : 0;
+  for (const layer of doc.layers || []) {
+    if (layer.fromTemplate) continue;
+    if (Array.isArray(layer.points)) {
+      for (const p of layer.points) Object.assign(p, map(p.x, p.y));
+    }
+    if (typeof layer.x1 === "number") {
+      const p1 = map(layer.x1, layer.y1);
+      const p2 = map(layer.x2, layer.y2);
+      layer.x1 = p1.x;
+      layer.y1 = p1.y;
+      layer.x2 = p2.x;
+      layer.y2 = p2.y;
+    }
+    if (typeof layer.x === "number" && typeof layer.width === "number" && layer.type !== "image") {
+      const c1 = map(layer.x, layer.y);
+      const c2 = map(layer.x + layer.width, layer.y + layer.height);
+      layer.x = Math.min(c1.x, c2.x);
+      layer.y = Math.min(c1.y, c2.y);
+      layer.width = Math.abs(c2.x - c1.x);
+      layer.height = Math.abs(c2.y - c1.y);
+    } else if (layer.type === "image" && typeof layer.width === "number") {
+      const c = map(layer.x + layer.width / 2, layer.y + layer.height / 2);
+      layer.x = c.x - layer.width / 2;
+      layer.y = c.y - layer.height / 2;
+      if (turn) layer.rotation = (((Number(layer.rotation) || 0) + turn + 540) % 360) - 180;
+    } else if (typeof layer.x === "number") {
+      Object.assign(layer, map(layer.x, layer.y));
+    }
   }
 }
 
@@ -988,9 +975,8 @@ export function applyTemplateToDoc(doc, templateId) {
   if (!tpl) return false;
   const beforeLayout = computeCanvasLayout(doc);
   doc.frame = { ...doc.frame, ...tpl.frame };
-  if (tpl.filters) {
-    doc.filters = { ...DEFAULT_FILTERS, ...tpl.filters };
-  }
+  // A window bar names the page that was captured, unless the user typed a title.
+  if (!String(doc.frame.windowTitle || "").trim()) doc.frame.windowTitle = hostOf(doc.url);
   const afterLayout = computeCanvasLayout(doc);
   reanchorLayersForLayout(doc, beforeLayout, afterLayout);
   // Remove only layers created by a previous template switch

@@ -72,16 +72,15 @@ test("buildFilterString generates exact CSS filters and detects defaults", () =>
   assert.equal(buildFilterString(DEFAULT_FILTERS), "none");
   assert.equal(isDefaultFilters(DEFAULT_FILTERS), true);
 
-  const custom = { ...DEFAULT_FILTERS, brightness: 112, contrast: 120, saturation: 80, warmth: 25, hue: -10, grayscale: 50, blur: 2 };
+  const custom = { ...DEFAULT_FILTERS, brightness: 112, contrast: 120, saturation: 80, grayscale: 50 };
   assert.equal(isDefaultFilters(custom), false);
   const str = buildFilterString(custom);
   assert.match(str, /brightness\(112%\)/);
   assert.match(str, /contrast\(120%\)/);
   assert.match(str, /saturate\(80%\)/);
-  assert.match(str, /sepia\(25%\)/);
-  assert.match(str, /hue-rotate\(-10deg\)/);
   assert.match(str, /grayscale\(50%\)/);
-  assert.match(str, /blur\(2\.0px\)/);
+  // Screenshot adjustments are tone only: no colour casts or blur
+  assert.doesNotMatch(buildFilterString({ ...custom, warmth: 40, hue: 20, blur: 3 }), /sepia|hue-rotate|blur/);
 });
 
 test("layer stack supports add, reorder, visibility, lock, duplicate, hit-test, and delete", () => {
@@ -132,12 +131,13 @@ test("templates apply cleanly without erasing user annotations and history undoe
 
   const history = createHistory(doc);
 
-  // Apply template that injects template typography layers
-  assert.equal(applyTemplateToDoc(doc, "changelog-card"), true);
+  // A window template frames the page and adds nothing the user did not write
+  doc.url = "https://www.example.com/pricing";
+  assert.equal(applyTemplateToDoc(doc, "browser-window"), true);
   assert.equal(doc.frame.windowStyle, "browser");
-  assert.equal(doc.frame.aspectRatio, "16:9");
+  assert.equal(doc.frame.windowTitle, "example.com");
   assert.ok(doc.layers.some((l) => l.id === userLayer.id));
-  assert.ok(doc.layers.some((l) => l.fromTemplate));
+  assert.equal(doc.layers.some((l) => l.fromTemplate), false);
   history.push(doc, "template");
 
   // Switching template replaces previous template layers only
@@ -159,7 +159,11 @@ test("templates apply cleanly without erasing user annotations and history undoe
   assert.equal(afterUndo.frame.padding, 8); // back to before-after template default
   const afterRedo = history.redo();
   assert.equal(afterRedo.frame.padding, 18);
-  assert.ok(TEMPLATES.length >= 8);
+  // No template recolours the screenshot or carries our name
+  for (const t of TEMPLATES) {
+    assert.equal(t.filters, undefined, `${t.id} must not apply filters`);
+    assert.ok(!/swiftselect/i.test(JSON.stringify(t)), `${t.id} must not brand the image`);
+  }
 });
 
 test("RAW_FRAME keeps native 1:1 dimensions, reanchorLayersForLayout tracks frame padding, and text/callout resize cleanly", () => {
@@ -192,4 +196,26 @@ test("RAW_FRAME keeps native 1:1 dimensions, reanchorLayersForLayout tracks fram
 
   const clamped = clampCropRect({ x: -20, y: 50, width: 1400, height: 800 }, 1280, 720);
   assert.deepEqual(clamped, { x: 0, y: 0, width: 1280, height: 720 });
+});
+
+test("rotating or flipping the screenshot carries annotations with it", async () => {
+  const { transformAnnotations } = await import("./model.js");
+  const doc = createDocument({ rawFrame: true });
+  doc.baseImages.push({ assetId: "a", name: "A", width: 400, height: 200 });
+  const box = addLayer(doc, { type: "rect", x: 10, y: 20, width: 100, height: 40 });
+  const pen = addLayer(doc, { type: "pen", points: [{ x: 0, y: 0 }, { x: 400, y: 200 }] });
+  const snap = JSON.stringify(doc.layers);
+  const turn = (op, mutate) => {
+    const before = computeCanvasLayout(doc);
+    mutate(doc.transform);
+    transformAnnotations(doc, op, before, computeCanvasLayout(doc));
+  };
+  turn("cw", (t) => (t.rotation = 90));
+  // 400×200 becomes 200×400; the box's top-left (10,20) lands at (200-20-40, 10)
+  assert.deepEqual([box.x, box.y, box.width, box.height], [140, 10, 40, 100]);
+  turn("ccw", (t) => (t.rotation = 0));
+  assert.equal(JSON.stringify(doc.layers), snap, "a turn and back restores every mark exactly");
+  turn("flipH", (t) => (t.flipH = true));
+  assert.deepEqual([box.x, box.width], [290, 100]);
+  assert.deepEqual(pen.points[0], { x: 400, y: 0 });
 });

@@ -92,3 +92,136 @@ export function computeGridPoints(totalSize, viewportSize, overlap = 2) {
   if (points.length === 0 || points[points.length - 1] < maxPos) points.push(maxPos);
   return points;
 }
+
+/**
+ * Place a tooltip bubble under its anchor (or above, when there is no room
+ * below), kept inside the window. Marks which side it opened on
+ * (data-side="bottom" means below the anchor) and where its tail must sit
+ * (--tail-x, px from the bubble's left edge) so the tail always points at
+ * the control even when the bubble is pushed in from the edge.
+ * The bubble is centred on `left` with translateX(-50%) in CSS.
+ */
+export function placeTip(tip, anchor, { gap = 10, margin = 12 } = {}) {
+  const w = tip.offsetWidth || 160;
+  const h = tip.offsetHeight || 36;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let side = "bottom";
+  let top = anchor.bottom + gap;
+  if (top + h > vh - margin) {
+    side = "top";
+    top = Math.max(margin, anchor.top - h - gap);
+  }
+  const cx = anchor.left + anchor.width / 2;
+  const center = Math.max(w / 2 + margin, Math.min(vw - w / 2 - margin, cx));
+  const tail = Math.max(14, Math.min(w - 14, cx - (center - w / 2)));
+  tip.style.left = `${Math.round(center)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+  tip.dataset.side = side;
+  tip.style.setProperty("--tail-x", `${Math.round(tail)}px`);
+}
+
+/** Paint a range input's groove up to its value (sets --fill). */
+export function rangeFill(input) {
+  if (!input || input.type !== "range") return;
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 100);
+  const pct = max > min ? ((Number(input.value) - min) / (max - min)) * 100 : 0;
+  input.style.setProperty("--fill", `${Math.max(0, Math.min(100, pct))}%`);
+}
+
+/** Keep every range inside `root` filled, now and whenever one moves. */
+export function wireRangeFill(root = document) {
+  const fillAll = () => root.querySelectorAll?.('input[type="range"]').forEach(rangeFill);
+  fillAll();
+  if (!root.__ssRangeFill) {
+    root.__ssRangeFill = true;
+    root.addEventListener("input", (e) => rangeFill(e.target), true);
+  }
+  return fillAll;
+}
+
+/**
+ * A raised key that glides between the options of a segmented control
+ * instead of the highlight jumping. Call after the active option changes;
+ * the group gets one `.qs-seg-pill` and the class `has-pill`. A
+ * ResizeObserver re-places it when the group is shown or resized.
+ */
+const _pillSeen = new WeakMap();
+export function slidePill(group, active) {
+  if (!group) return;
+  let pill = group.querySelector(":scope > .qs-seg-pill");
+  if (!pill) {
+    pill = document.createElement("i");
+    pill.className = "qs-seg-pill";
+    pill.setAttribute("aria-hidden", "true");
+    group.prepend(pill);
+    group.classList.add("has-pill");
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(() => place(false)).observe(group);
+    }
+  }
+  const place = (animate) => {
+    const on = group.__pillActive;
+    if (!on || !on.isConnected || !on.offsetWidth) {
+      pill.style.opacity = on ? pill.style.opacity : "0";
+      return;
+    }
+    const x = on.offsetLeft;
+    const w = on.offsetWidth;
+    const prev = _pillSeen.get(group);
+    pill.style.opacity = "1";
+    pill.style.width = `${w}px`;
+    pill.style.transform = `translateX(${x}px)`;
+    if (animate && prev && Math.abs(prev - x) > 2 && typeof pill.animate === "function") {
+      const reduce = matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      if (!reduce) {
+        pill.animate([{ scale: "1 1" }, { scale: "1.06 0.9", offset: 0.4 }, { scale: "1 1" }], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      }
+    }
+    _pillSeen.set(group, x);
+  };
+  group.__pillActive = active || null;
+  place(true);
+}
+
+/**
+ * A soft light that follows the pointer across glass keys inside `root`
+ * (a shadow root or the editor). Writes --mx/--my on the key under the
+ * pointer, at most once per frame; CSS paints the highlight there.
+ */
+export function wirePointerLight(root, selector) {
+  if (!root || root.__ssPointerLight) return;
+  root.__ssPointerLight = true;
+  try {
+    if (!matchMedia("(hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  } catch {}
+  let key = null;
+  let box = null;
+  let x = 0;
+  let y = 0;
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    if (!key || !key.isConnected) return;
+    box ||= key.getBoundingClientRect();
+    key.style.setProperty("--mx", `${Math.round(x - box.left)}px`);
+    key.style.setProperty("--my", `${Math.round(y - box.top)}px`);
+  };
+  root.addEventListener(
+    "pointermove",
+    (e) => {
+      const hit = e.composedPath?.()[0];
+      const next = hit instanceof Element ? hit.closest(selector) : null;
+      if (next !== key) {
+        key = next;
+        box = null;
+      }
+      if (!key) return;
+      x = e.clientX;
+      y = e.clientY;
+      frame ||= requestAnimationFrame(paint);
+    },
+    { passive: true },
+  );
+}

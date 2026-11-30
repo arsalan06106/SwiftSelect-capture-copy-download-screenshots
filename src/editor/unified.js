@@ -19,7 +19,6 @@ import {
   DEFAULT_FRAME,
   DEFAULT_TRANSFORM,
   FILTER_PRESETS,
-  PATTERN_OVERLAYS,
   STITCH_LAYOUTS,
   TEMPLATES,
   TEXT_FONTS,
@@ -42,13 +41,13 @@ import {
   moveLayerBy,
   nextLayerId,
   reanchorLayersForLayout,
+  transformAnnotations,
   removeLayer,
-  reorderLayer,
   toggleLayerLock,
   toggleLayerVisibility,
 } from "./model.js";
 import { renderStudioCanvas, luminance } from "./renderer.js";
-import { canvasToBlob, formatBytes } from "../shared.js";
+import { canvasToBlob, formatBytes, placeTip, wireRangeFill, slidePill, wirePointerLight } from "../shared.js";
 import { encodePngToIco, ICO_MAX_EDGE } from "../converter/rules.js";
 import { imageToPdf } from "../pdf.js";
 
@@ -196,6 +195,7 @@ const LAYER_SVGS = {
 };
 
 const MINI_SVGS = {
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="7" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17" r="1.5"/><circle cx="15" cy="17" r="1.5"/></svg>',
   up: '<svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 14 5-5 5 5"/></svg>',
   down: '<svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg>',
   prev: '<svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>',
@@ -413,21 +413,14 @@ function createTooltipHelper() {
     tipEl.dataset.look = _root?.dataset?.look || "clear";
     tipEl.style.display = "flex";
 
-    const br = btn.getBoundingClientRect();
-    const ar = tipEl.getBoundingClientRect();
-    const w = ar.width || (isCompact ? 140 : 250);
-    let left = br.left + br.width / 2;
-    let top = br.bottom + 10;
-    if (top + (ar.height || 40) > window.innerHeight - 10) {
-      top = Math.max(10, br.top - (ar.height || 40) - 10);
-    }
-    left = Math.max(w / 2 + 12, Math.min(window.innerWidth - w / 2 - 12, left));
-    tipEl.style.left = `${Math.round(left)}px`;
-    tipEl.style.top = `${Math.round(top)}px`;
+    placeTip(tipEl, btn.getBoundingClientRect());
     requestAnimationFrame(() => tipEl?.classList.add("qs-tooltip-visible"));
   };
 
   const attach = (btn, title, desc = "", key = "", delayMs = 350, host = null) => {
+    // The tooltip's title is also the button's name for assistive tech;
+    // icon-only buttons had none.
+    if (btn && title && !btn.hasAttribute("aria-label")) btn.setAttribute("aria-label", key ? `${title} (${key})` : title);
     if (!btn) return;
     btn.addEventListener("pointerenter", () => {
       hide();
@@ -2159,7 +2152,7 @@ function syncWingsAndDrawers() {
     const open = !!_rightDrawer;
     _rightDrawerEl.classList.toggle("is-open", open);
     _rightDrawerEl.setAttribute("aria-hidden", String(!open));
-    const titles = { frame: "Frame & Beautify", filters: "Filters & Adjust", templates: "Templates" };
+    const titles = { frame: "Frame", filters: "Adjust", templates: "Templates" };
     const titleEl = _rightDrawerEl.querySelector(".qs-drawer-title");
     if (titleEl && _rightDrawer) titleEl.textContent = titles[_rightDrawer] || "Studio";
     _rightDrawerEl.querySelectorAll("[data-pane]").forEach((pane) => {
@@ -2188,6 +2181,12 @@ function syncAllPanels() {
   syncFramePane();
   syncFiltersPane();
   updateHistoryUI();
+  // Panels set slider values directly; repaint every groove to match, and
+  // glide each segmented control's key to its current option.
+  if (_root) {
+    wireRangeFill(_root);
+    _root.querySelectorAll(".qs-seg").forEach((g) => slidePill(g, g.querySelector(":scope > button.is-active")));
+  }
 }
 
 function syncLayersPane() {
@@ -2202,31 +2201,35 @@ function syncLayersPane() {
       const empty = document.createElement("div");
       empty.className = "qs-empty-mini";
       empty.textContent = hasWorkspaceContent()
-        ? "No overlay layers yet. Add text or use Device / Gallery in the side rail."
+        ? "No marks yet. Draw with the tools above, or use Add image to place a picture."
         : "Open an image or start a blank canvas before adding layers.";
       frag.appendChild(empty);
     } else {
       for (let i = _doc.layers.length - 1; i >= 0; i--) {
         const l = _doc.layers[i];
         const row = document.createElement("div");
-        row.className = `qs-stack-row${l.id === _doc.selectedLayerId ? " is-selected" : ""}${!l.visible ? " is-hidden-layer" : ""}`;
+        row.className = `qs-stack-row${l.id === _doc.selectedLayerId ? " is-selected" : ""}${!l.visible ? " is-hidden-layer" : ""}${l.locked ? " is-locked" : ""}`;
         row.dataset.layerId = l.id;
+        row.draggable = true;
 
         const thumbUrl = l.type === "image" ? _assetThumbs.get(l.assetId) : "";
         const lead = thumbUrl
           ? `<img class="qs-stack-thumb" src="${thumbUrl}" alt="" />`
           : `<span class="qs-stack-glyph" style="${l.color ? `--lc:${escapeHtml(l.color)}` : ""}">${LAYER_SVGS[l.type] || LAYER_SVGS.rect}</span>`;
 
+        // A row is: grip (drag to reorder), what it is, its name (double-click
+        // to rename), then the one control people use constantly (show/hide).
+        // Lock, duplicate and delete appear on hover or when selected; lock
+        // stays visible while a layer is locked so its state is never hidden.
         row.innerHTML = `
+          <span class="qs-stack-grip" aria-hidden="true">${MINI_SVGS.grip}</span>
           ${lead}
-          <span class="qs-stack-name"></span>
+          <span class="qs-stack-name" title="Double-click to rename"></span>
           <span class="qs-stack-ctrls">
-            <button type="button" class="qs-mini-btn" data-act="up" ${i === _doc.layers.length - 1 ? "disabled" : ""} title="Bring forward">${MINI_SVGS.up}</button>
-            <button type="button" class="qs-mini-btn" data-act="down" ${i === 0 ? "disabled" : ""} title="Send backward">${MINI_SVGS.down}</button>
-            <button type="button" class="qs-mini-btn" data-act="dup" title="Duplicate">${MINI_SVGS.dup}</button>
-            <button type="button" class="qs-mini-btn" data-act="lock" title="${l.locked ? "Unlock" : "Lock"}">${l.locked ? MINI_SVGS.lock : MINI_SVGS.unlock}</button>
-            <button type="button" class="qs-mini-btn" data-act="vis" title="${l.visible ? "Hide" : "Show"}">${l.visible ? MINI_SVGS.eye : MINI_SVGS.eyeOff}</button>
-            <button type="button" class="qs-mini-btn is-danger" data-act="del" title="Delete">${MINI_SVGS.trash}</button>
+            <button type="button" class="qs-mini-btn qs-stack-more" data-act="dup" aria-label="Duplicate" title="Duplicate">${MINI_SVGS.dup}</button>
+            <button type="button" class="qs-mini-btn qs-stack-more is-danger" data-act="del" aria-label="Delete" title="Delete">${MINI_SVGS.trash}</button>
+            <button type="button" class="qs-mini-btn qs-stack-lock" data-act="lock" aria-pressed="${l.locked}" aria-label="${l.locked ? "Unlock" : "Lock"}" title="${l.locked ? "Unlock" : "Lock"}">${l.locked ? MINI_SVGS.lock : MINI_SVGS.unlock}</button>
+            <button type="button" class="qs-mini-btn qs-stack-eye" data-act="vis" aria-pressed="${!l.visible}" aria-label="${l.visible ? "Hide" : "Show"}" title="${l.visible ? "Hide" : "Show"}">${l.visible ? MINI_SVGS.eye : MINI_SVGS.eyeOff}</button>
           </span>`;
         row.querySelector(".qs-stack-name").textContent = l.name || l.type;
         frag.appendChild(row);
@@ -2234,10 +2237,12 @@ function syncLayersPane() {
     }
 
     const baseRow = document.createElement("div");
-    baseRow.className = "qs-stack-row";
+    baseRow.className = "qs-stack-row is-base";
     baseRow.innerHTML = `
+      <span class="qs-stack-grip" aria-hidden="true"></span>
       <span class="qs-stack-glyph">${LAYER_SVGS.frame}</span>
-      <span class="qs-stack-name">Base Canvas (${_doc.baseImages.length ? `${_doc.baseImages.length} image${_doc.baseImages.length === 1 ? "" : "s"}` : _doc.blankSize ? "Blank" : "Empty"})</span>`;
+      <span class="qs-stack-name">${_doc.baseImages.length > 1 ? `Screenshots · ${_doc.baseImages.length}` : _doc.baseImages.length ? "Screenshot" : _doc.blankSize ? "Blank canvas" : "Empty"}</span>
+      <span class="qs-stack-ctrls"><span class="qs-mini-btn qs-stack-lock is-static" aria-label="Background is locked" title="The background stays put">${MINI_SVGS.lock}</span></span>`;
     frag.appendChild(baseRow);
     list.replaceChildren(frag);
   }
@@ -2247,12 +2252,9 @@ function syncLayersPane() {
   if (props) {
     props.hidden = !sel;
     if (sel) {
-      const nameIn = props.querySelector("#qs-lp-name");
-      if (nameIn && document.activeElement !== nameIn) nameIn.value = sel.name || "";
       const opPct = Math.round((sel.opacity ?? 1) * 100);
       props.querySelector("#qs-lp-opacity").value = String(opPct);
       props.querySelector("#qs-lp-opacity-out").textContent = `${opPct}%`;
-      props.querySelector("#qs-lp-blend").value = sel.blendMode || "source-over";
 
       const imgOnly = props.querySelector("#qs-lp-image-only");
       const isImg = sel.type === "image";
@@ -2267,8 +2269,6 @@ function syncLayersPane() {
       }
     }
   }
-  const addTextButton = _leftDrawerEl.querySelector("#qs-l-add-text");
-  if (addTextButton) addTextButton.disabled = !hasWorkspaceContent();
 }
 
 function syncFramePane() {
@@ -2282,7 +2282,7 @@ function syncFramePane() {
       baseList.replaceChildren(
         ..._doc.baseImages.map((img, i) => {
           const row = document.createElement("div");
-          row.className = "qs-stack-row";
+          row.className = "qs-stack-row qs-base-row";
           const thumb = _assetThumbs.get(img.assetId) || "";
           row.innerHTML = `
             ${thumb ? `<img class="qs-stack-thumb" src="${thumb}" alt="" />` : `<span class="qs-stack-glyph">${LAYER_SVGS.image}</span>`}
@@ -2319,12 +2319,12 @@ function syncFramePane() {
     b.classList.toggle("is-active", b.dataset.winStyle === f.windowStyle);
   });
   const winTitleWrap = _rightDrawerEl.querySelector("#qs-win-title-wrap");
-  const supportsTitle = ["macos-light", "macos-dark", "browser", "polaroid"].includes(f.windowStyle);
+  const supportsTitle = ["macos-light", "macos-dark", "browser"].includes(f.windowStyle);
   if (winTitleWrap) winTitleWrap.hidden = !supportsTitle;
   const winTitleIn = _rightDrawerEl.querySelector("#qs-win-title");
   if (winTitleIn && document.activeElement !== winTitleIn) {
     winTitleIn.value = f.windowTitle || "";
-    winTitleIn.placeholder = f.windowStyle === "polaroid" ? "Print caption…" : "Window title or URL…";
+    winTitleIn.placeholder = "Window title (defaults to the page's address)";
   }
 
   const bgMode = f.customMode || "preset";
@@ -2341,9 +2341,6 @@ function syncFramePane() {
   _rightDrawerEl.querySelector("#qs-bg-angle").value = String(f.customAngle ?? 135);
   _rightDrawerEl.querySelector("#qs-bg-angle-out").textContent = `${f.customAngle ?? 135}°`;
 
-  _rightDrawerEl.querySelectorAll("[data-pattern]").forEach((b) => {
-    b.classList.toggle("is-active", b.dataset.pattern === (f.pattern || "none"));
-  });
   _rightDrawerEl.querySelectorAll("[data-aspect]").forEach((b) => {
     b.classList.toggle("is-active", b.dataset.aspect === f.aspectRatio);
   });
@@ -2405,12 +2402,7 @@ function syncFiltersPane() {
   bindVal("brightness", "%");
   bindVal("contrast", "%");
   bindVal("saturation", "%");
-  bindVal("warmth", "%");
-  bindVal("hue", "°");
   bindVal("grayscale", "%");
-  bindVal("blur", "px");
-  bindVal("vignette", "%");
-  bindVal("grain", "%");
 
   const resetBtn = _rightDrawerEl.querySelector("#qs-filter-reset");
   if (resetBtn) resetBtn.disabled = isDefaultFilters(f);
@@ -2475,11 +2467,14 @@ function renderPickerGrid() {
     card.type = "button";
     card.className = `qs-gp-card${sel ? " is-selected" : ""}`;
     card.dataset.id = String(r.id);
+    card.setAttribute("aria-pressed", String(sel));
+    const meta = [r.width && r.height ? `${r.width} × ${r.height}` : "", r.type ? String(r.type).replace(/-/g, " ") : ""].filter(Boolean).join(" · ");
     card.innerHTML = `
-      ${url ? `<img src="${url}" alt="" loading="lazy" />` : `<div style="height:104px;background:rgba(128,128,128,0.12)"></div>`}
-      <span class="qs-gp-check">${sel ? "✓" : ""}</span>
-      <span class="qs-gp-name"></span>`;
+      <span class="qs-gp-thumb">${url ? `<img src="${url}" alt="" loading="lazy" />` : ""}</span>
+      <span class="qs-gp-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg></span>
+      <span class="qs-gp-text"><span class="qs-gp-name"></span><span class="qs-gp-meta"></span></span>`;
     card.querySelector(".qs-gp-name").textContent = r.title || "Capture";
+    card.querySelector(".qs-gp-meta").textContent = meta;
     frag.appendChild(card);
   }
   grid.replaceChildren(frag);
@@ -2769,6 +2764,7 @@ function buildUI() {
 
   _root = document.createElement("div");
   _root.id = "swiftselect-annotate-root";
+  wirePointerLight(_root, ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card");
   _root.className = _inlineHost ? "qs-annotate-root qs-inline" : "qs-annotate-root";
   _root.dataset.look = typeof _adapter?.getLook === "function" ? _adapter.getLook() : _adapter?.look || "clear";
 
@@ -3573,7 +3569,7 @@ function buildUI() {
     return true;
   });
 
-  // ── 2. Left Liquid Glass Wing (Layers · Add from Device · Add from Gallery) ──
+  // ── 2. Left wing (Layers · Add image) ────────────────────────────────
   _leftWingEl = document.createElement("aside");
   _leftWingEl.className = "qs-wing qs-wing-left";
   _leftWingEl.setAttribute("aria-label", "Layers and image sources");
@@ -3583,41 +3579,35 @@ function buildUI() {
       <span class="qs-wing-label">Layers</span>
       <span class="qs-wing-badge" hidden>0</span>
     </button>
-    <button type="button" class="qs-wing-btn" id="qs-wing-device-btn" aria-label="Add image from device" aria-controls="qs-add-popover" aria-expanded="false">
-      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 19.5h14"/></svg>
-      <span class="qs-wing-label">Device</span>
-    </button>
-    <button type="button" class="qs-wing-btn" id="qs-wing-gallery-btn" aria-label="Add image from Swift Gallery" aria-haspopup="dialog">
+    <button type="button" class="qs-wing-btn" id="qs-wing-add-btn" aria-label="Add image" aria-controls="qs-add-popover" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3.5 3L16 12l4.5 4.5"/></svg>
-      <span class="qs-wing-label">Gallery</span>
+      <span class="qs-wing-label">Add image</span>
     </button>`;
   _leftWingEl.addEventListener("pointerdown", (e) => e.stopPropagation());
   _root.appendChild(_leftWingEl);
 
   const layersBtn = _leftWingEl.querySelector('[data-wing-left="layers"]');
-  const deviceBtn = _leftWingEl.querySelector("#qs-wing-device-btn");
-  const gallerySourceBtn = _leftWingEl.querySelector("#qs-wing-gallery-btn");
-  _tip.attach(layersBtn, "Layers", "Reorder, lock, blend & inspect layers", "", 250, _root);
-  _tip.attach(deviceBtn, "Add from Device", "Open, stitch, or place local image layers", "", 250, _root);
-  _tip.attach(gallerySourceBtn, "Add from Gallery", "Pick saved captures to open, stitch, or overlay", "", 250, _root);
+  const addBtn = _leftWingEl.querySelector("#qs-wing-add-btn");
+  _tip.attach(layersBtn, "Layers", "Reorder, hide, lock and fine-tune your marks", "", 250, _root);
+  _tip.attach(addBtn, "Add image", "From this device or Swift Gallery", "", 250, _root);
 
   layersBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     _tip.hide();
     toggleLeftDrawer("layers");
   });
-  gallerySourceBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    _tip.hide();
-    openGalleryPicker(hasWorkspaceContent() ? "layer" : "open");
-  });
-
-  // Add from Device Popover
+  // Add image: one popover, a source (device or Swift Gallery) and what to do
+  // with the image. Replaces separate Device and Gallery buttons plus the
+  // Frame drawer's own "+ Device / + Gallery" links.
   _addPopoverEl = document.createElement("div");
   _addPopoverEl.className = "qs-add-popover";
   _addPopoverEl.id = "qs-add-popover";
   _addPopoverEl.setAttribute("aria-hidden", "true");
   _addPopoverEl.innerHTML = `
+    <div class="qs-seg qs-add-source" role="radiogroup" aria-label="Image source">
+      <button type="button" class="is-active" data-add-source="device" role="radio" aria-checked="true">This device</button>
+      <button type="button" data-add-source="gallery" role="radio" aria-checked="false">Swift Gallery</button>
+    </div>
     <div class="qs-add-actions">
       <button type="button" class="qs-add-action-btn" data-add-mode="open">
         <span class="qs-add-action-ic">${LAYER_SVGS.image}</span>
@@ -3632,13 +3622,25 @@ function buildUI() {
         <span class="qs-add-action-meta"><strong>Add image layer</strong><small>Place a movable overlay on the canvas</small></span>
       </button>
     </div>
-    <div class="qs-add-hint">Tip: drag &amp; drop files anywhere or paste with Ctrl+V</div>`;
+    <div class="qs-add-hint">Or drop files anywhere, or paste with Ctrl+V</div>`;
+  let addSource = "device";
   _addPopoverEl.addEventListener("pointerdown", (e) => e.stopPropagation());
   _addPopoverEl.addEventListener("click", (e) => {
+    const src = e.target.closest("[data-add-source]");
+    if (src) {
+      addSource = src.dataset.addSource;
+      _addPopoverEl.querySelectorAll("[data-add-source]").forEach((b) => {
+        const on = b === src;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-checked", String(on));
+      });
+      return;
+    }
     const btn = e.target.closest("[data-add-mode]");
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
     _setAddPopoverOpen(false);
-    triggerFilePicker(btn.dataset.addMode);
+    if (addSource === "gallery") openGalleryPicker(btn.dataset.addMode);
+    else triggerFilePicker(btn.dataset.addMode);
   });
   _root.appendChild(_addPopoverEl);
 
@@ -3646,29 +3648,28 @@ function buildUI() {
     if (open) {
       closePopovers("add");
       _tip.hide();
+      // Stitch and layer need something to add to.
+      const has = hasWorkspaceContent();
+      _addPopoverEl.querySelectorAll('[data-add-mode="stitch"], [data-add-mode="layer"]').forEach((b) => (b.disabled = !has));
       _addPopoverEl.classList.add("is-open");
       _addPopoverEl.setAttribute("aria-hidden", "false");
-      deviceBtn.setAttribute("aria-expanded", "true");
+      addBtn.setAttribute("aria-expanded", "true");
     } else {
       _addPopoverEl.classList.remove("is-open");
       _addPopoverEl.setAttribute("aria-hidden", "true");
-      deviceBtn.setAttribute("aria-expanded", "false");
+      addBtn.setAttribute("aria-expanded", "false");
     }
   };
-  deviceBtn.addEventListener("click", (e) => {
+  addBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     _tip.hide();
-    if (!hasWorkspaceContent()) {
-      triggerFilePicker("open");
-    } else {
-      const open = !_addPopoverEl.classList.contains("is-open");
-      if (open) {
-        _leftDrawer = null;
-        _rightDrawer = null;
-        syncWingsAndDrawers();
-      }
-      _setAddPopoverOpen(open);
+    const open = !_addPopoverEl.classList.contains("is-open");
+    if (open) {
+      _leftDrawer = null;
+      _rightDrawer = null;
+      syncWingsAndDrawers();
     }
+    _setAddPopoverOpen(open);
   });
 
   // ── 3. Left Wing Drawer (Layers) ──────────────────────────────────────
@@ -3684,27 +3685,14 @@ function buildUI() {
     </div>
     <div class="qs-drawer-body">
       <div class="qs-sec">
-        <button type="button" class="qs-studio-btn" id="qs-l-add-text">+ Add Text Layer</button>
-      </div>
-      <div class="qs-sec">
         <div class="qs-sec-head"><span>Stack</span></div>
         <div class="qs-stack-list" id="qs-layer-list"></div>
       </div>
       <div class="qs-sec" id="qs-layer-props" hidden>
         <div class="qs-sec-head"><span>Selected Layer</span></div>
-        <input type="text" class="qs-studio-input" id="qs-lp-name" placeholder="Layer name" aria-label="Layer name" />
         <div class="qs-range-row">
           <div class="qs-range-head"><span>Opacity</span><span id="qs-lp-opacity-out">100%</span></div>
           <input type="range" class="qs-range" id="qs-lp-opacity" min="5" max="100" step="1" value="100" />
-        </div>
-        <div class="qs-inline-row">
-          <span>Blend</span>
-          <select class="qs-studio-input" id="qs-lp-blend" aria-label="Blend mode">
-            <option value="source-over">Normal</option>
-            <option value="multiply">Multiply</option>
-            <option value="screen">Screen</option>
-            <option value="overlay">Overlay</option>
-          </select>
         </div>
         <div id="qs-lp-image-only" class="qs-sec" hidden>
           <div class="qs-range-row">
@@ -3729,39 +3717,86 @@ function buildUI() {
     _leftDrawer = null;
     syncWingsAndDrawers();
   });
-  _leftDrawerEl.querySelector("#qs-l-add-text").addEventListener("click", () => {
-    if (!hasWorkspaceContent()) return;
-    const layout = computeCanvasLayout(_doc);
-    const layer = addLayer(_doc, {
-      type: "text",
-      name: "Heading",
-      x: Math.round(layout.totalWidth * 0.5),
-      y: Math.round(layout.totalHeight * 0.14),
-      text: "Double-click to edit",
-      color: _currentColor,
-      font: _textFont,
-      fontSize: Math.max(24, Math.round(layout.baseDim * 0.04)),
-      bold: true,
-      italic: false,
-      fill: true,
-      align: "center",
-      opacity: 1,
+
+  const layerList = _leftDrawerEl.querySelector("#qs-layer-list");
+
+  // Rename in place: double-click a name, Enter keeps it, Escape cancels.
+  layerList.addEventListener("dblclick", (e) => {
+    const name = e.target.closest(".qs-stack-row[data-layer-id] .qs-stack-name");
+    if (!name) return;
+    const layer = findLayer(_doc, name.closest("[data-layer-id]").dataset.layerId);
+    if (!layer) return;
+    const before = layer.name || "";
+    name.contentEditable = "plaintext-only";
+    name.focus();
+    getSelection()?.selectAllChildren(name);
+    const finish = (keep) => {
+      name.contentEditable = "false";
+      const next = name.textContent.trim();
+      if (keep && next && next !== before) {
+        layer.name = next.slice(0, 60);
+        commit("layer-name");
+      } else {
+        name.textContent = before;
+      }
+    };
+    name.addEventListener("keydown", function onKey(ev) {
+      ev.stopPropagation();
+      if (ev.key === "Enter" || ev.key === "Escape") {
+        ev.preventDefault();
+        name.removeEventListener("keydown", onKey);
+        finish(ev.key === "Enter");
+        name.blur();
+      }
     });
-    selectTool("select");
-    commit("add-text-layer");
-    spawnInlineTextInput(layer.x, layer.y, layer);
+    name.addEventListener("blur", () => name.isContentEditable && finish(true), { once: true });
   });
 
-  _leftDrawerEl.querySelector("#qs-layer-list").addEventListener("click", (e) => {
+  // Drag a row to restack. The list shows the top layer first, so the new
+  // order is the rows read bottom-up.
+  let draggingId = null;
+  layerList.addEventListener("dragstart", (e) => {
+    const row = e.target.closest?.(".qs-stack-row[data-layer-id]");
+    if (!row || findLayer(_doc, row.dataset.layerId)?.locked) return e.preventDefault();
+    draggingId = row.dataset.layerId;
+    row.classList.add("is-dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", draggingId);
+  });
+  layerList.addEventListener("dragover", (e) => {
+    if (!draggingId) return;
+    const row = e.target.closest(".qs-stack-row[data-layer-id]");
+    if (!row || row.dataset.layerId === draggingId) return;
+    e.preventDefault();
+    const r = row.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    layerList.querySelectorAll(".is-drop-before, .is-drop-after").forEach((x) => x.classList.remove("is-drop-before", "is-drop-after"));
+    row.classList.add(after ? "is-drop-after" : "is-drop-before");
+  });
+  const endDrag = () => {
+    draggingId = null;
+    layerList.querySelectorAll(".is-dragging, .is-drop-before, .is-drop-after").forEach((x) => x.classList.remove("is-dragging", "is-drop-before", "is-drop-after"));
+  };
+  layerList.addEventListener("drop", (e) => {
+    const target = layerList.querySelector(".is-drop-before, .is-drop-after");
+    if (!draggingId || !target) return endDrag();
+    e.preventDefault();
+    const shown = [...layerList.querySelectorAll(".qs-stack-row[data-layer-id]")].map((r) => r.dataset.layerId).filter((id) => id !== draggingId);
+    let at = shown.indexOf(target.dataset.layerId) + (target.classList.contains("is-drop-after") ? 1 : 0);
+    shown.splice(at, 0, draggingId);
+    const byId = new Map(_doc.layers.map((l) => [l.id, l]));
+    _doc.layers = shown.reverse().map((id) => byId.get(id)).filter(Boolean);
+    endDrag();
+    commit("layer-reorder");
+  });
+  layerList.addEventListener("dragend", endDrag);
+
+  layerList.addEventListener("click", (e) => {
     const row = e.target.closest(".qs-stack-row[data-layer-id]");
     if (!row) return;
     const id = row.dataset.layerId;
     const act = e.target.closest("[data-act]")?.dataset.act;
-    if (act === "up") {
-      if (reorderLayer(_doc, id, "up")) commit("layer-up");
-    } else if (act === "down") {
-      if (reorderLayer(_doc, id, "down")) commit("layer-down");
-    } else if (act === "dup") {
+    if (act === "dup") {
       if (duplicateLayer(_doc, id)) commit("layer-dup");
     } else if (act === "lock") {
       if (toggleLayerLock(_doc, id)) commit("layer-lock");
@@ -3779,23 +3814,11 @@ function buildUI() {
     }
   });
 
-  _leftDrawerEl.querySelector("#qs-lp-name").addEventListener("input", (e) => {
-    const sel = findLayer(_doc, _doc.selectedLayerId);
-    if (!sel) return;
-    sel.name = e.target.value;
-    commit("layer-name");
-  });
   _leftDrawerEl.querySelector("#qs-lp-opacity").addEventListener("input", (e) => {
     const sel = findLayer(_doc, _doc.selectedLayerId);
     if (!sel) return;
     sel.opacity = clamp(Number(e.target.value) / 100, 0.05, 1);
     commit("layer-opacity");
-  });
-  _leftDrawerEl.querySelector("#qs-lp-blend").addEventListener("change", (e) => {
-    const sel = findLayer(_doc, _doc.selectedLayerId);
-    if (!sel) return;
-    sel.blendMode = e.target.value;
-    commit("layer-blend");
   });
   _leftDrawerEl.querySelector("#qs-lp-rot").addEventListener("input", (e) => {
     const sel = findLayer(_doc, _doc.selectedLayerId);
@@ -3821,13 +3844,13 @@ function buildUI() {
   _rightWingEl.className = "qs-wing qs-wing-right";
   _rightWingEl.setAttribute("aria-label", "Studio inspector");
   _rightWingEl.innerHTML = `
-    <button type="button" class="qs-wing-btn" data-wing-right="frame" aria-label="Frame & Beautify" aria-controls="qs-right-drawer" aria-expanded="false">
+    <button type="button" class="qs-wing-btn" data-wing-right="frame" aria-label="Frame" aria-controls="qs-right-drawer" aria-expanded="false">
       ${LAYER_SVGS.frame}
       <span class="qs-wing-label">Frame</span>
     </button>
-    <button type="button" class="qs-wing-btn" data-wing-right="filters" aria-label="Filters & Adjust" aria-controls="qs-right-drawer" aria-expanded="false">
+    <button type="button" class="qs-wing-btn" data-wing-right="filters" aria-label="Adjust" aria-controls="qs-right-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="17" r="2" fill="currentColor"/></svg>
-      <span class="qs-wing-label">Filters</span>
+      <span class="qs-wing-label">Adjust</span>
     </button>
     <button type="button" class="qs-wing-btn" data-wing-right="templates" aria-label="Templates" aria-controls="qs-right-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M9.5 9.5V20"/></svg>
@@ -3839,9 +3862,9 @@ function buildUI() {
   _rightWingEl.querySelectorAll("[data-wing-right]").forEach((btn) => {
     const tab = btn.dataset.wingRight;
     const tips = {
-      frame: ["Frame & Beautify", "Stitch images, window chrome, backdrop & padding"],
-      filters: ["Filters & Adjust", "Transform, color grades, vignette & grain"],
-      templates: ["Templates", "One-click studio styles"],
+      frame: ["Frame", "Window, backdrop, padding and stitched images"],
+      filters: ["Adjust", "Rotate, flip, brightness and contrast"],
+      templates: ["Templates", "A finished look in one click"],
     };
     _tip.attach(btn, tips[tab][0], tips[tab][1], "", 250, _root);
     btn.addEventListener("click", (e) => {
@@ -3875,7 +3898,7 @@ function buildUI() {
           </div>
         </div>
         <strong>${t.name}</strong>
-        <small>${t.subtitle}</small>
+        <small>${t.subtitle}</small>${t.minImages ? `<em class="qs-tpl-need">Needs ${t.minImages} images</em>` : ""}
       </button>`,
   ).join("");
 
@@ -3886,20 +3909,14 @@ function buildUI() {
   _rightDrawerEl.setAttribute("aria-hidden", "true");
   _rightDrawerEl.innerHTML = `
     <div class="qs-drawer-head">
-      <span class="qs-drawer-title">Frame &amp; Beautify</span>
+      <span class="qs-drawer-title">Frame</span>
       <button type="button" class="qs-drawer-close" id="qs-close-right" aria-label="Close inspector">${MINI_SVGS.close}</button>
     </div>
     <div class="qs-drawer-body">
       <!-- PANE: FRAME & BEAUTIFY -->
       <div class="qs-sec" data-pane="frame">
         <div class="qs-sec">
-          <div class="qs-sec-head">
-            <span>Canvas Images</span>
-            <span style="display:flex;gap:8px">
-              <button type="button" class="qs-sec-link" id="qs-stitch-dev">+ Device</button>
-              <button type="button" class="qs-sec-link" id="qs-stitch-gal">+ Gallery</button>
-            </span>
-          </div>
+          <div class="qs-sec-head"><span>Images</span></div>
           <div class="qs-stack-list" id="qs-base-list"></div>
           <div id="qs-stitch-controls" class="qs-sec" hidden>
             <div class="qs-seg">
@@ -3917,7 +3934,7 @@ function buildUI() {
         </div>
 
         <div class="qs-sec">
-          <div class="qs-sec-head"><span>Window Chrome</span></div>
+          <div class="qs-sec-head"><span>Window</span></div>
           <div class="qs-pill-grid">${winFrameHtml}</div>
           <div id="qs-win-title-wrap" hidden>
             <input type="text" class="qs-studio-input" id="qs-win-title" placeholder="Window title or URL…" spellcheck="false" />
@@ -3944,12 +3961,6 @@ function buildUI() {
               </div>
             </div>
           </div>
-          <div class="qs-inline-row">
-            <span>Pattern</span>
-            <div class="qs-seg" style="width:170px">
-              ${PATTERN_OVERLAYS.map((p) => `<button type="button" data-pattern="${p.id}">${p.label}</button>`).join("")}
-            </div>
-          </div>
         </div>
 
         <div class="qs-sec">
@@ -3958,7 +3969,7 @@ function buildUI() {
         </div>
 
         <div class="qs-sec">
-          <div class="qs-sec-head"><span>Geometry &amp; Depth</span></div>
+          <div class="qs-sec-head"><span>Spacing &amp; Depth</span></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Padding</span><span id="qs-padding-out">0.0%</span></div><input type="range" class="qs-range" id="qs-padding" min="0" max="24" step="0.5" value="0" /></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Corners</span><span id="qs-radius-out">0.0%</span></div><input type="range" class="qs-range" id="qs-radius" min="0" max="14" step="0.5" value="0" /></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Shadow</span><span id="qs-shadow-out">0%</span></div><input type="range" class="qs-range" id="qs-shadow" min="0" max="100" step="1" value="0" /></div>
@@ -3986,22 +3997,17 @@ function buildUI() {
           <div class="qs-filter-grid">${filterPresetHtml}</div>
         </div>
         <div class="qs-sec">
-          <div class="qs-sec-head"><span>Fine-Tune</span></div>
+          <div class="qs-sec-head"><span>Tone</span></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Brightness</span><span id="qs-f-brightness-out">100%</span></div><input type="range" class="qs-range" id="qs-f-brightness" data-fkey="brightness" min="50" max="150" step="1" value="100" /></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Contrast</span><span id="qs-f-contrast-out">100%</span></div><input type="range" class="qs-range" id="qs-f-contrast" data-fkey="contrast" min="50" max="150" step="1" value="100" /></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Saturation</span><span id="qs-f-saturation-out">100%</span></div><input type="range" class="qs-range" id="qs-f-saturation" data-fkey="saturation" min="0" max="200" step="1" value="100" /></div>
-          <div class="qs-range-row"><div class="qs-range-head"><span>Warmth</span><span id="qs-f-warmth-out">0%</span></div><input type="range" class="qs-range" id="qs-f-warmth" data-fkey="warmth" min="0" max="100" step="1" value="0" /></div>
-          <div class="qs-range-row"><div class="qs-range-head"><span>Hue</span><span id="qs-f-hue-out">0°</span></div><input type="range" class="qs-range" id="qs-f-hue" data-fkey="hue" min="-180" max="180" step="2" value="0" /></div>
           <div class="qs-range-row"><div class="qs-range-head"><span>Grayscale</span><span id="qs-f-grayscale-out">0%</span></div><input type="range" class="qs-range" id="qs-f-grayscale" data-fkey="grayscale" min="0" max="100" step="1" value="0" /></div>
-          <div class="qs-range-row"><div class="qs-range-head"><span>Soft Blur</span><span id="qs-f-blur-out">0px</span></div><input type="range" class="qs-range" id="qs-f-blur" data-fkey="blur" min="0" max="12" step="0.5" value="0" /></div>
-          <div class="qs-range-row"><div class="qs-range-head"><span>Vignette</span><span id="qs-f-vignette-out">0%</span></div><input type="range" class="qs-range" id="qs-f-vignette" data-fkey="vignette" min="0" max="100" step="1" value="0" /></div>
-          <div class="qs-range-row"><div class="qs-range-head"><span>Film Grain</span><span id="qs-f-grain-out">0%</span></div><input type="range" class="qs-range" id="qs-f-grain" data-fkey="grain" min="0" max="50" step="1" value="0" /></div>
         </div>
       </div>
 
       <!-- PANE: TEMPLATES -->
       <div class="qs-sec" data-pane="templates" hidden>
-        <p class="qs-pane-note">Applies backdrop, window chrome, aspect ratio, and color grade in one click while keeping your annotations.</p>
+        <p class="qs-pane-note">Sets the backdrop, window and shape in one click. Your marks and colours stay as they are.</p>
         <div class="qs-tpl-grid">${templateHtml}</div>
       </div>
     </div>`;
@@ -4013,12 +4019,6 @@ function buildUI() {
     syncWingsAndDrawers();
   });
   // Wire Frame & Beautify controls
-  _rightDrawerEl.querySelector("#qs-stitch-dev").addEventListener("click", () =>
-    triggerFilePicker(hasWorkspaceContent() ? "stitch" : "open"),
-  );
-  _rightDrawerEl.querySelector("#qs-stitch-gal").addEventListener("click", () =>
-    openGalleryPicker(hasWorkspaceContent() ? "stitch" : "open"),
-  );
   _rightDrawerEl.querySelector("#qs-base-list").addEventListener("click", (e) => {
     const rm = e.target.closest("[data-base-remove]");
     if (rm) {
@@ -4103,12 +4103,6 @@ function buildUI() {
     _doc.frame.customAngle = Number(e.target.value);
     commit("bg-angle");
   });
-  _rightDrawerEl.querySelectorAll("[data-pattern]").forEach((b) => {
-    b.addEventListener("click", () => {
-      _doc.frame.pattern = b.dataset.pattern;
-      commit("pattern");
-    });
-  });
   _rightDrawerEl.querySelectorAll("[data-aspect]").forEach((b) => {
     b.addEventListener("click", () => {
       mutateFramePreservingAnnotations(() => {
@@ -4136,24 +4130,27 @@ function buildUI() {
   }
 
   // Wire Filters & Transform
-  _rightDrawerEl.querySelector("#qs-rot-ccw").addEventListener("click", () => {
-    _doc.transform.rotation = (_doc.transform.rotation + 270) % 360;
-    _zoom = null;
-    commit("rot");
-  });
-  _rightDrawerEl.querySelector("#qs-rot-cw").addEventListener("click", () => {
-    _doc.transform.rotation = (_doc.transform.rotation + 90) % 360;
-    _zoom = null;
-    commit("rot");
-  });
-  _rightDrawerEl.querySelector("#qs-flip-h").addEventListener("click", () => {
-    _doc.transform.flipH = !_doc.transform.flipH;
-    commit("flip-h");
-  });
-  _rightDrawerEl.querySelector("#qs-flip-v").addEventListener("click", () => {
-    _doc.transform.flipV = !_doc.transform.flipV;
-    commit("flip-v");
-  });
+  // Rotate / flip the screenshot and carry every mark with it.
+  const turnBase = (op, mutate, key) => {
+    const before = computeCanvasLayout(_doc);
+    mutate(_doc.transform);
+    const after = computeCanvasLayout(_doc);
+    transformAnnotations(_doc, op, before, after);
+    if (op === "cw" || op === "ccw") _zoom = null;
+    commit(key);
+  };
+  _rightDrawerEl.querySelector("#qs-rot-ccw").addEventListener("click", () =>
+    turnBase("ccw", (t) => (t.rotation = (t.rotation + 270) % 360), "rot"));
+  _rightDrawerEl.querySelector("#qs-rot-cw").addEventListener("click", () =>
+    turnBase("cw", (t) => (t.rotation = (t.rotation + 90) % 360), "rot"));
+  // The renderer flips in the image's own axes, after rotating; on a
+  // quarter turn those axes are swapped, so flip the other one to keep
+  // "Flip H" horizontal on screen.
+  const quarter = () => _doc.transform.rotation % 180 === 90;
+  _rightDrawerEl.querySelector("#qs-flip-h").addEventListener("click", () =>
+    turnBase("flipH", (t) => (quarter() ? (t.flipV = !t.flipV) : (t.flipH = !t.flipH)), "flip-h"));
+  _rightDrawerEl.querySelector("#qs-flip-v").addEventListener("click", () =>
+    turnBase("flipV", (t) => (quarter() ? (t.flipH = !t.flipH) : (t.flipV = !t.flipV)), "flip-v"));
   _rightDrawerEl.querySelector("#qs-filter-reset").addEventListener("click", () => {
     const t = getFilterTarget();
     Object.assign(t.filters, DEFAULT_FILTERS);
@@ -4180,6 +4177,12 @@ function buildUI() {
   // Wire Templates
   _rightDrawerEl.querySelectorAll("[data-template-id]").forEach((b) => {
     b.addEventListener("click", () => {
+      const pick = TEMPLATES.find((t) => t.id === b.dataset.templateId);
+      // A two-image layout on one image only floats its labels over nothing.
+      if (pick?.minImages && (_doc.baseImages?.length || 0) < pick.minImages) {
+        notify(`${pick.name} needs ${pick.minImages} images`, "info", "Add another image from Device or Gallery first");
+        return;
+      }
       if (!hasWorkspaceContent()) startBlankCanvas(1440, 900, "Template Canvas");
       if (applyTemplateToDoc(_doc, b.dataset.templateId)) {
         _zoom = null;

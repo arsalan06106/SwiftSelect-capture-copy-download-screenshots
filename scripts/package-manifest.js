@@ -93,6 +93,9 @@ export const FORBIDDEN_PATTERNS = [
   /^chrome-shim\.js$/,
   /^package\.json$/,
   /^package-lock\.json$/,
+  // Chrome refuses to load an extension holding any name that starts with
+  // "_" (reserved for its own _metadata / _locales handling).
+  /(^|\/)_(?!locales\/)/,
   /^node_modules\//,
   /^dist\//,
   /^docs\//,

@@ -2,9 +2,9 @@
  * SwiftSelect Annotate Studio — Pure Canvas 2D Compositor.
  *
  * Renders the full non-destructive scene:
- *   1. Canvas backdrop (transparent, solid, linear gradient, multi-orb mesh, custom, dot/grid pattern)
+ *   1. Canvas backdrop (transparent, solid, linear gradient, multi-orb mesh, custom)
  *   2. Multi-pass studio drop shadow & device/window chrome (macOS Light/Dark, Browser, Frosted Glass, Polaroid)
- *   3. Base screenshot(s) (with stitch layout, rotation/flip, non-destructive filter string, vignette & film grain)
+ *   3. Base screenshot(s) (with stitch layout, rotation/flip, non-destructive tone filter)
  *   4. Spotlight focus masks (dimming everything outside highlighted regions)
  *   5. Ordered annotation & overlay image layers (with opacity, blend modes, per-layer filters, corner radius)
  *   6. Interactive selection handles & crop reticle (only in live preview mode, never in export)
@@ -97,42 +97,6 @@ function drawBackground(ctx, w, h, frame, forceOpaqueWhite = false) {
     }
   }
 
-  // Optional subtle studio dot / grid pattern
-  const pattern = frame.pattern || "none";
-  if (pattern !== "none") {
-    const preset = BACKGROUNDS.find((b) => b.id === frame.bgId);
-    const isDarkBg =
-      (mode === "preset" && (preset?.id?.includes("carbon") || preset?.id?.includes("slate") || preset?.id?.includes("obsidian") || preset?.id?.includes("aurora") || preset?.id?.includes("ocean") || preset?.id?.includes("plum"))) ||
-      (mode !== "preset" && !isLightHex(frame.customColor || "#ffffff"));
-    const stroke = isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.09)";
-    const step = Math.max(24, Math.round(Math.min(w, h) * 0.032));
-    ctx.save();
-    if (pattern === "dots") {
-      ctx.fillStyle = stroke;
-      const r = Math.max(1.2, step * 0.055);
-      for (let y = step / 2; y < h; y += step) {
-        for (let x = step / 2; x < w; x += step) {
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (pattern === "grid") {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = Math.max(1, step * 0.03);
-      ctx.beginPath();
-      for (let x = 0; x <= w; x += step) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-      }
-      for (let y = 0; y <= h; y += step) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
 }
 
 function drawTransformedImage(ctx, imgEl, crop, x, y, w, h, transform, cover = false) {
@@ -173,47 +137,10 @@ function drawTransformedImage(ctx, imgEl, crop, x, y, w, h, transform, cover = f
   ctx.restore();
 }
 
-function drawVignetteAndGrain(ctx, rect, filters) {
-  const vig = filters?.vignette || 0;
-  if (vig > 0) {
-    ctx.save();
-    const cx = rect.x + rect.width / 2;
-    const cy = rect.y + rect.height / 2;
-    const innerR = Math.min(rect.width, rect.height) * 0.25;
-    const outerR = Math.hypot(rect.width / 2, rect.height / 2);
-    const rg = ctx.createRadialGradient(cx, cy, innerR, cx, cy, outerR);
-    rg.addColorStop(0, "rgba(0,0,0,0)");
-    rg.addColorStop(1, `rgba(0,0,0,${(vig / 100) * 0.72})`);
-    ctx.fillStyle = rg;
-    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-    ctx.restore();
-  }
-  const grain = filters?.grain || 0;
-  if (grain > 0) {
-    ctx.save();
-    const density = Math.min(4500, Math.round((rect.width * rect.height) / 180));
-    const alpha = (grain / 100) * 0.28;
-    // Deterministic pseudo-random grain so frames don't flicker while drawing
-    let seed = 1337;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    const dotSize = Math.max(1.5, Math.min(rect.width, rect.height) * 0.0022);
-    for (let i = 0; i < density; i++) {
-      const gx = rect.x + rand() * rect.width;
-      const gy = rect.y + rand() * rect.height;
-      ctx.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
-      ctx.fillRect(gx, gy, dotSize, dotSize);
-    }
-    ctx.restore();
-  }
-}
-
 function drawWindowChrome(ctx, layout, frame) {
   const style = frame.windowStyle || "none";
   if (style === "none") return;
-  const { cardRect, chromeTop, chromeBottom, bezel, radiusPx } = layout;
+  const { cardRect, chromeTop, bezel, radiusPx } = layout;
 
   if (style === "macos-light" || style === "macos-dark" || style === "browser") {
     const dark = style === "macos-dark";
@@ -274,20 +201,6 @@ function drawWindowChrome(ctx, layout, frame) {
     ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
     ctx.lineWidth = Math.max(1.5, bezel * 0.08);
     ctx.stroke();
-    ctx.restore();
-  } else if (style === "polaroid") {
-    ctx.save();
-    roundedRectPath(ctx, cardRect.x, cardRect.y, cardRect.width, cardRect.height, Math.max(6, radiusPx));
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    const caption = String(frame.windowTitle || "").trim();
-    if (caption) {
-      ctx.fillStyle = "#334155";
-      ctx.font = `500 ${Math.max(14, Math.round(chromeBottom * 0.32))}px ${TEXT_FONTS.serif}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(caption, cardRect.x + cardRect.width / 2, cardRect.y + cardRect.height - chromeBottom / 2, cardRect.width - bezel * 2);
-    }
     ctx.restore();
   }
 }
@@ -782,7 +695,7 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   const frame = doc.frame || {};
   const { cardRect, contentRect, radiusPx, baseDim } = layout;
 
-  // 1. Canvas Background + optional pattern
+  // 1. Canvas background
   drawBackground(ctx, layout.totalWidth, layout.totalHeight, frame, forceOpaqueWhite);
 
   // 2. Multi-pass studio drop shadow behind the card
@@ -802,13 +715,13 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
     ctx.restore();
   }
 
-  // 3. Window Chrome outer shell (for glass / polaroid)
-  if (frame.windowStyle === "glass" || frame.windowStyle === "polaroid") {
+  // 3. Window chrome outer shell (the glass bezel)
+  if (frame.windowStyle === "glass") {
     drawWindowChrome(ctx, layout, frame);
   }
 
   // 4. Card body clipped cleanly
-  const isBezelStyle = frame.windowStyle === "glass" || frame.windowStyle === "polaroid";
+  const isBezelStyle = frame.windowStyle === "glass";
   const clipRect = isBezelStyle ? contentRect : cardRect;
   const clipRadius = isBezelStyle ? Math.max(4, radiusPx - Math.round(layout.bezel * 0.45)) : radiusPx;
 
@@ -855,8 +768,6 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
       ctx.restore();
     }
 
-    // Vignette & film grain
-    drawVignetteAndGrain(ctx, contentRect, doc.filters);
   }
   ctx.restore();
 

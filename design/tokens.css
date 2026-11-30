@@ -116,6 +116,122 @@
   --ss-r-card: 18px;     /* cards and tall rows that hold content         */
   --ss-r-surface: 26px;  /* panels, dialogs, drawers                      */
 
+  /* ── Keys: one material for every pressable control ──────────────────
+     A key is a raised pane of glass, not a flat fill: a lit top lip, a
+     faint edge, a darker foot and a soft contact shadow. Hover brings it
+     a step into the light; press sinks it. Three materials, used the same
+     way on extension pages, web pages and in the editor:
+       light   on light surfaces        dark   on dark surfaces
+       accent  the one primary action and the selected tool, in both    */
+  --ss-key-light-fill: linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(255 255 255 / 0.74) 100%);
+  --ss-key-light-fill-hot: linear-gradient(180deg, #ffffff 0%, rgb(255 255 255 / 0.9) 100%);
+  --ss-key-light-ink: #1b1c2a;
+  --ss-key-light-edge:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 -1px 0 rgb(22 26 52 / 0.06),
+    0 0 0 0.5px rgb(22 26 52 / 0.14),
+    0 1px 2px rgb(22 26 52 / 0.1),
+    0 4px 10px -4px rgb(22 26 52 / 0.18);
+  --ss-key-light-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 -1px 0 rgb(22 26 52 / 0.06),
+    0 0 0 0.5px rgb(22 26 52 / 0.18),
+    0 2px 4px rgb(22 26 52 / 0.1),
+    0 10px 20px -8px rgb(22 26 52 / 0.28);
+  --ss-key-light-pressed:
+    inset 0 1px 2px rgb(22 26 52 / 0.16),
+    inset 0 0 0 0.5px rgb(22 26 52 / 0.16),
+    0 1px 0 rgb(255 255 255 / 0.8);
+
+  --ss-key-dark-fill: linear-gradient(180deg, rgb(255 255 255 / 0.15) 0%, rgb(255 255 255 / 0.06) 100%);
+  --ss-key-dark-fill-hot: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.1) 100%);
+  --ss-key-dark-ink: #f2f3f7;
+  --ss-key-dark-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 0 0 0.5px rgb(255 255 255 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.45),
+    0 6px 14px -6px rgb(0 0 0 / 0.65);
+  --ss-key-dark-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 0 0 0.5px rgb(255 255 255 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.45),
+    0 10px 22px -8px rgb(0 0 0 / 0.75);
+  --ss-key-dark-pressed:
+    inset 0 1px 3px rgb(0 0 0 / 0.5),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.06);
+
+  --ss-key-accent-fill: linear-gradient(180deg, #5a95ff 0%, #2c63f6 100%);
+  --ss-key-accent-fill-hot: linear-gradient(180deg, #6aa0ff 0%, #3a6ff8 100%);
+  --ss-key-accent-ink: #ffffff;
+  --ss-key-accent-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.38),
+    inset 0 -1px 0 rgb(8 24 90 / 0.3),
+    0 0 0 0.5px rgb(20 50 170 / 0.45),
+    0 1px 2px rgb(20 50 170 / 0.25),
+    0 6px 14px -5px rgb(44 99 246 / 0.55);
+  --ss-key-accent-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(8 24 90 / 0.3),
+    0 0 0 0.5px rgb(20 50 170 / 0.5),
+    0 2px 4px rgb(20 50 170 / 0.25),
+    0 12px 24px -8px rgb(44 99 246 / 0.65);
+  --ss-key-accent-pressed:
+    inset 0 1px 3px rgb(8 24 90 / 0.45),
+    inset 0 0 0 0.5px rgb(20 50 170 / 0.5);
+
+  /* ── Floating glass: toolbars, wings, drawers, popovers, dialogs ─────
+     One material per tone for everything that floats over a page or the
+     editor stage. Light keeps the palette's faint wash (the toolbar look);
+     dark is neutral graphite, never tinted, so no two dark panels differ. */
+  --ss-glass-light-body: rgb(252 252 255 / 0.76);
+  --ss-glass-light-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 60%);
+  --ss-glass-light-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.6),
+    0 0 0 0.5px rgb(22 26 52 / 0.1),
+    0 2px 6px rgb(22 26 52 / 0.06),
+    0 18px 44px -16px rgb(22 26 52 / 0.3);
+  --ss-glass-light-blur: blur(30px) saturate(180%);
+  --ss-glass-dark-body: rgb(24 25 32 / 0.9);
+  --ss-glass-dark-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%);
+  --ss-glass-dark-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.07),
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    0 2px 6px rgb(0 0 0 / 0.35),
+    0 22px 50px -18px rgb(0 0 0 / 0.7);
+  --ss-glass-dark-blur: blur(30px) saturate(140%);
+
+  /* ── Tooltip bubble ───────────────────────────────────────────────────
+     Ink on light surfaces, paper on dark, so it never melts into the
+     glass under it. Every tooltip in the product uses these. */
+  --ss-tip-ink-bg: rgb(28 29 38 / 0.97);
+  --ss-tip-ink-text: #f6f7fb;
+  --ss-tip-ink-muted: rgb(246 247 251 / 0.66);
+  --ss-tip-ink-key-bg: rgb(255 255 255 / 0.1);
+  --ss-tip-ink-key-edge: rgb(255 255 255 / 0.14);
+  --ss-tip-ink-shadow: 0 1px 2px rgb(15 18 40 / 0.18), 0 14px 32px -10px rgb(15 18 40 / 0.4);
+  --ss-tip-paper-bg: rgb(244 245 249 / 0.98);
+  --ss-tip-paper-text: #14151c;
+  --ss-tip-paper-muted: rgb(20 21 28 / 0.62);
+  --ss-tip-paper-key-bg: rgb(20 21 28 / 0.06);
+  --ss-tip-paper-key-edge: rgb(20 21 28 / 0.12);
+  --ss-tip-paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -10px rgb(0 0 0 / 0.6);
+
+  /* ── Slider ───────────────────────────────────────────────────────────
+     A 6 px groove, filled to the value in the accent (--fill, set by
+     rangeFill() in src/shared.js), with a glass knob. */
+  --ss-slider-fill: linear-gradient(90deg, #6aa0ff, #2c63f6);
+  --ss-slider-groove-light: rgb(22 26 52 / 0.12);
+  --ss-slider-groove-dark: rgb(255 255 255 / 0.14);
+  --ss-slider-knob:
+    inset 0 -1px 0 rgb(22 26 52 / 0.08),
+    0 0 0 0.5px rgb(22 26 52 / 0.18),
+    0 1px 3px rgb(22 26 52 / 0.3),
+    0 4px 10px -2px rgb(22 26 52 / 0.25);
+
   /* ── Type ──────────────────────────────────────────────────────────── */
   --ss-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
   --ss-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;

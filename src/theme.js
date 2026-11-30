@@ -127,7 +127,7 @@ export function applyTheme(theme = currentUserTheme) {
   });
 
   const isDarkSite =
-    theme === "dark" ? true : theme === "light" ? false : isPageDark();
+    theme === "dark" ? true : theme === "light" ? false : prefersDarkScheme();
 
   if (theme === "standard") {
     _applyStandardPalette(decorative, isDarkSite);
@@ -145,36 +145,13 @@ export function applyTheme(theme = currentUserTheme) {
   }
 }
 
-export function applyElementTheme(
-  el,
-  theme = currentUserTheme,
-  targetRect = null,
-) {
+export function applyElementTheme(el, theme = currentUserTheme) {
   if (!el) return false;
 
-  let rect = targetRect;
-  if (!rect) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) {
-      rect = r;
-    } else {
-      rect = _getFallbackRectForElement(el);
-    }
-  }
-
-  const isToolbar =
-    el.classList?.contains("qs-guide") ||
-    el.classList?.contains("qs-annotate-toolbar") ||
-    el.classList?.contains("qs-crop-controls");
-
-  const isDark =
-    theme === "dark"
-      ? true
-      : theme === "light"
-        ? false
-        : isToolbar
-          ? isPageDark()
-          : isAreaDark(rect);
+  // System means the operating system's choice, for every surface we draw
+  // on a page. (It used to re-sample each page's brightness, which put dark
+  // toasts on dark sites while the OS was light.)
+  const isDark = theme === "dark" ? true : theme === "light" ? false : prefersDarkScheme();
 
   el.classList.remove(
     "qs-theme-dark",
@@ -737,122 +714,13 @@ export function samplePointTheme(x, y) {
   return finalLuma < 128 ? "dark" : "light";
 }
 
-export function isAreaDark(rect) {
-  if (!rect || rect.width <= 0 || rect.height <= 0) {
-    return isPageDark();
+/** The operating system's light/dark preference. */
+export function prefersDarkScheme() {
+  try {
+    return matchMedia("(prefers-color-scheme: dark)").matches;
+  } catch {
+    return false;
   }
-
-  const vw = window.innerWidth || document.documentElement.clientWidth || 1;
-  const vh = window.innerHeight || document.documentElement.clientHeight || 1;
-
-  const samplePoints = [];
-  const xFracs = [0.2, 0.5, 0.8];
-  const yFracs = [0.25, 0.5, 0.75];
-
-  for (const fx of xFracs) {
-    for (const fy of yFracs) {
-      const px = Math.max(
-        0,
-        Math.min(vw - 1, Math.round(rect.left + rect.width * fx)),
-      );
-      const py = Math.max(
-        0,
-        Math.min(vh - 1, Math.round(rect.top + rect.height * fy)),
-      );
-      samplePoints.push([px, py]);
-    }
-  }
-
-  let darkVotes = 0;
-  let lightVotes = 0;
-
-  for (const [x, y] of samplePoints) {
-    const vote = samplePointTheme(x, y);
-    if (vote === "dark") darkVotes++;
-    else if (vote === "light") lightVotes++;
-  }
-
-  if (darkVotes + lightVotes > 0) {
-    return darkVotes > lightVotes;
-  }
-
-  return isPageDark();
-}
-
-function _getFallbackRectForElement(el) {
-  const vw = window.innerWidth || document.documentElement.clientWidth || 800;
-  const vh = window.innerHeight || document.documentElement.clientHeight || 600;
-
-  const ui = window.SwiftSelect?.ui;
-  if (ui) {
-    if (el === ui.guideEl) {
-      return {
-        left: Math.max(0, vw - 24 - 320),
-        top: 24,
-        width: 320,
-        height: 56,
-      };
-    }
-    if (el === ui.statusEl) {
-      return {
-        left: Math.max(0, (vw - 260) / 2),
-        top: Math.max(0, vh - 40 - 76),
-        width: 260,
-        height: 76,
-      };
-    }
-    if (el === ui.hudEl) {
-      return {
-        left: Math.max(0, (vw - 100) / 2),
-        top: Math.max(0, (vh - 30) / 2),
-        width: 100,
-        height: 30,
-      };
-    }
-  }
-
-  if (el?.classList?.contains("qs-annotate-toolbar")) {
-    return {
-      left: Math.max(0, (vw - 600) / 2),
-      top: 20,
-      width: 600,
-      height: 50,
-    };
-  }
-  if (el?.classList?.contains("qs-crop-controls")) {
-    return {
-      left: Math.max(0, (vw - 500) / 2),
-      top: Math.max(0, vh - 24 - 50),
-      width: 500,
-      height: 50,
-    };
-  }
-  if (el?.classList?.contains("qs-guide")) {
-    return {
-      left: Math.max(0, vw - 24 - 320),
-      top: 24,
-      width: 320,
-      height: 56,
-    };
-  }
-  if (el?.classList?.contains("qs-status")) {
-    return {
-      left: Math.max(0, (vw - 260) / 2),
-      top: Math.max(0, vh - 40 - 76),
-      width: 260,
-      height: 76,
-    };
-  }
-  if (el?.classList?.contains("qs-hud")) {
-    return {
-      left: Math.max(0, (vw - 100) / 2),
-      top: Math.max(0, (vh - 30) / 2),
-      width: 100,
-      height: 30,
-    };
-  }
-
-  return null;
 }
 
 export function isPageDark() {
@@ -1019,23 +887,6 @@ function _parseColor(colorStr) {
   if (a < 0.1) return null;
 
   return { r, g, b, a };
-}
-
-function _classifySurfaceColor(color) {
-  const luma = _luma(color);
-  const chroma =
-    Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b);
-
-  if (luma > 180) return "light";
-  if (luma < 70 && chroma < 70) return "dark";
-
-  // Saturated brand colors, such as Facebook blue buttons, are accents rather
-  // than page theme surfaces. Treat them as neutral so they cannot dominate.
-  if (chroma > 70) return null;
-
-  if (luma < 105) return "dark";
-  if (luma > 155) return "light";
-  return null;
 }
 
 function _luma({ r, g, b }) {

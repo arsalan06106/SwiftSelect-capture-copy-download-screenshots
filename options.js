@@ -16,7 +16,7 @@ import {
 } from "./src/settings.js";
 import { getStats, formatBytes, onGalleryChange, emptyTrash } from "./src/storage.js";
 import { hydrateIcons, mountPill, enableSheen, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
-import { keysToHtml } from "./src/shared.js";
+import { keysToHtml, rangeFill } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -85,7 +85,7 @@ function renderQuality() {
   input.disabled = lossless;
   input.value = String(settings.outputQuality);
   $("quality-value").textContent = lossless ? "Lossless" : `${Math.round(settings.outputQuality * 100)}%`;
-  input.style.setProperty("--fill-pct", `${((settings.outputQuality - 0.5) / 0.5) * 100}%`);
+  rangeFill(input);
   $("quality-wrap").classList.toggle("is-off", lossless);
   $("quality-note").textContent = lossless
     ? "PNG is lossless, so quality does not apply."

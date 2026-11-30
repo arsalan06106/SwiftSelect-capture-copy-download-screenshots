@@ -104,12 +104,21 @@
     #f5f6fa;
 
   /* Tooltip: ink bubble on light pages */
-  --tip-bg: rgb(28 29 38 / 0.97);
-  --tip-text: #f6f7fb;
-  --tip-muted: rgba(246, 247, 251, 0.66);
-  --tip-key-bg: rgba(255, 255, 255, 0.1);
-  --tip-key-edge: rgba(255, 255, 255, 0.12);
-  --tip-shadow: 0 1px 2px rgba(15, 18, 40, 0.18), 0 14px 32px -10px rgba(15, 18, 40, 0.4);
+  --tip-bg: var(--ss-tip-ink-bg);
+  --tip-text: var(--ss-tip-ink-text);
+  --tip-muted: var(--ss-tip-ink-muted);
+  --tip-key-bg: var(--ss-tip-ink-key-bg);
+  --tip-key-edge: var(--ss-tip-ink-key-edge);
+  --tip-shadow: var(--ss-tip-ink-shadow);
+
+  /* Keys (see design/tokens.css) */
+  --key-fill: var(--ss-key-light-fill);
+  --key-fill-hot: var(--ss-key-light-fill-hot);
+  --key-ink: var(--ss-key-light-ink);
+  --key-edge: var(--ss-key-light-edge);
+  --key-edge-hot: var(--ss-key-light-edge-hot);
+  --key-pressed: var(--ss-key-light-pressed);
+  --slider-groove: var(--ss-slider-groove-light);
 
 
   /* Shape and type (aliases of the shared tokens) */
@@ -200,12 +209,20 @@ html[data-theme="dark"] {
     var(--c-bg);
 
   /* Tooltip: paper bubble on dark pages */
-  --tip-bg: rgb(244 245 249 / 0.98);
-  --tip-text: #14151c;
-  --tip-muted: rgba(20, 21, 28, 0.62);
-  --tip-key-bg: rgba(20, 21, 28, 0.06);
-  --tip-key-edge: rgba(20, 21, 28, 0.12);
-  --tip-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 36px -10px rgba(0, 0, 0, 0.6);
+  --tip-bg: var(--ss-tip-paper-bg);
+  --tip-text: var(--ss-tip-paper-text);
+  --tip-muted: var(--ss-tip-paper-muted);
+  --tip-key-bg: var(--ss-tip-paper-key-bg);
+  --tip-key-edge: var(--ss-tip-paper-key-edge);
+  --tip-shadow: var(--ss-tip-paper-shadow);
+
+  --key-fill: var(--ss-key-dark-fill);
+  --key-fill-hot: var(--ss-key-dark-fill-hot);
+  --key-ink: var(--ss-key-dark-ink);
+  --key-edge: var(--ss-key-dark-edge);
+  --key-edge-hot: var(--ss-key-dark-edge-hot);
+  --key-pressed: var(--ss-key-dark-pressed);
+  --slider-groove: var(--ss-slider-groove-dark);
 
 }
 
