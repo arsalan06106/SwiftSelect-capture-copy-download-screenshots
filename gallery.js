@@ -17,7 +17,6 @@ import {
   trashCaptures,
   restoreCaptures,
   deleteCaptures,
-  restoreCapture,
   setFavorite,
   updateCapture,
   applyRetention,
@@ -1307,7 +1306,8 @@ async function openAnnotateWith(ids = []) {
   try {
     history.replaceState(null, "", `${location.pathname}#annotate`);
   } catch {}
-  unifiedEditorModule ||= await import("./src/editor/unified.js");
+  // The editor ships once, as the bundle the content script also loads.
+  unifiedEditorModule ||= await import("./unified-editor.js");
   const list = (Array.isArray(ids) ? ids : ids ? [ids] : []).map(Number).filter((n) => n > 0);
   const initialItems = [];
   const transientIds = [];
@@ -1685,6 +1685,7 @@ function wireKeyboard() {
 
 async function init() {
   hydrateIcons();
+  enableSheen();
 
   state.settings = await getSettings();
   setLocale(state.settings.uiLanguage);

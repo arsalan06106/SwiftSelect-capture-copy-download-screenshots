@@ -1,41 +1,4 @@
-/* ==========================================================================
-   SwiftSelect motion · extension pages
 
-   Three layers, all driven by the tokens in design/tokens.css:
-
-     1. Controls   every pressable thing hovers, presses and releases the
-                   same way (colour in dur-2, press in dur-1, release on the
-                   spring).
-     2. Icons      one engine. Any interactive element sets --icon-hot: 1
-                   while hovered or keyboard-focused; icons inside it read
-                   that through a style query and move their named parts.
-                   Adding motion to an icon never needs a parent selector.
-     3. Reduced    prefers-reduced-motion collapses everything.
-
-   Icon parts are the p-* classes in src/pageKit.js. Every icon that a
-   person can click has parts and a motion that says what it does: lids
-   lift, arrows travel the way they point, corners breathe outward, pens
-   write, knobs slide. Motion is small (1–3 px, under a quarter turn) and
-   returns on its own, except sweeps (clock hands, rotate) which make one
-   full turn so they land where they started.
-   ========================================================================== */
-
-/* ── 1. Controls ────────────────────────────────────────────────────────── */
-
-/* The studio's controls share the pages' press physics */
-#st-shell :is(.lg-orb, .lg-orb-caret, .lg-tune-pill, .lg-seg-btn, .lg-pop-item, .lg-zoom-btn, .lg-zoom-val, .lg-zoom-fit, .st-chip-btn, .st-xs-btn, .st-link-btn, .st-mini-btn, .st-win-card, .st-tpl-card, .st-bg-swatch, .st-swatch, .chip) {
-  transition:
-    background-color var(--ss-dur-2) var(--ss-ease-standard),
-    border-color var(--ss-dur-2) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
-    opacity var(--ss-dur-2) var(--ss-ease-standard),
-    transform var(--ss-dur-4) var(--ss-spring);
-}
-#st-shell :is(.lg-orb, .lg-orb-caret, .lg-tune-pill, .lg-seg-btn, .lg-pop-item, .lg-zoom-btn, .lg-zoom-val, .lg-zoom-fit, .st-chip-btn, .st-xs-btn, .st-link-btn, .st-mini-btn, .st-win-card, .st-tpl-card, .st-bg-swatch, .st-swatch, .chip):active:not(:disabled) {
-  transform: scale(var(--ss-press-scale));
-  transition-duration: var(--ss-dur-1);
-}
 
 /* ── 2. Icon engine ─────────────────────────────────────────────────────── */
 

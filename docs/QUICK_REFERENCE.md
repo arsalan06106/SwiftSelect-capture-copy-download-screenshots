@@ -252,22 +252,9 @@ Retention (`applyRetention`) runs in the worker at start-up, a few seconds after
 
 | Function | Purpose |
 | :--- | :--- |
-| `openAnnotationEditor(source?, { standalone, onClose, title, url })` | `source`: `Blob`, `HTMLImageElement`, URL string, or nothing to capture the visible tab |
-| `closeAnnotationEditor()` | Tear down and call `onClose` |
-| `isAnnotationOpen()` | |
+| `openAnnotationEditor(source?, { standalone, title, url, fromGallery })` | Opens the unified editor (`unified-editor.js`, loaded on demand). `source`: `Blob`, `HTMLImageElement`, URL string, or nothing to capture the visible tab |
 
-Shape objects in the scene:
-
-| `type` | Fields |
-| :--- | :--- |
-| `pen` | `points[{ x, y, p }]`, `color`, `lineWidth`, `opacity`, `pressure?`, `blend?` (`multiply` or `screen` for the highlighter) |
-| `arrow` | `x1`, `y1`, `x2`, `y2`, `color`, `lineWidth`, `opacity` |
-| `rect`, `ellipse` | `x1`, `y1`, `x2`, `y2`, `color`, `lineWidth`, `opacity`, `fill?` |
-| `blur` | `x1`, `y1`, `x2`, `y2`, `fill?` (`true` for a solid bar) |
-| `counter` | `x`, `y`, `number`, `color`, `opacity` |
-| `text` | `x`, `y`, `text`, `fontSize`, `color`, `opacity`, `fill?` (background pill) |
-
-Undo stack entries: `add`, `delete`, `edit` (move, resize, restyle), `edit-text`, `clear`, `crop`.
+The editor itself lives in `src/editor/`: `model.js` (document, layers, history, layout), `renderer.js` (canvas drawing) and `unified.js` (the UI, exported as `openUnifiedEditor` / `closeUnifiedEditor`). The Gallery imports the same bundle.
 
 <br>
 

@@ -36,7 +36,6 @@ import {
   deepClone,
   duplicateLayer,
   findLayer,
-  getLayerBounds,
   hitTestHandle,
   hitTestLayers,
   isDefaultFilters,
@@ -4704,10 +4703,6 @@ function requestClose() {
   notify("Unsaved changes", "info", "Press again to close without saving");
 }
 
-export function isUnifiedEditorOpen() {
-  return !!_root && !_closing;
-}
-
 export function closeUnifiedEditor({ force = false } = {}) {
   if (!_root || _closing) return;
   if (!force) {
@@ -4809,14 +4804,6 @@ export function closeUnifiedEditor({ force = false } = {}) {
   } else {
     setTimeout(finishUnmount, 190);
   }
-}
-
-export async function openUnifiedItems(items, mode = "open", options = {}) {
-  if (!_root || _closing) {
-    await openUnifiedEditor({ ...options, initialItems: items, mode });
-    return;
-  }
-  await ingestItems(items, mode, { rawFrame: options.rawFrame !== false });
 }
 
 export async function openUnifiedEditor(options = {}) {

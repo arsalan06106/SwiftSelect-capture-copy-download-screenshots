@@ -118,10 +118,6 @@ export function mimeToExtension(mime = "") {
   return MIME_TO_EXT[clean] || clean.replace(/^image\//, "").split("+")[0] || "png";
 }
 
-export function isIcoMime(mime) {
-  return mime === "image/vnd.microsoft.icon" || mime === "image/x-icon";
-}
-
 /**
  * Resolve final output format and intermediate encoding MIME type.
  * For ICO output, we first encode an intermediate lossless PNG and then run

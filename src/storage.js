@@ -302,13 +302,6 @@ export function deleteCapture(id) {
   return deleteCaptures([id]);
 }
 
-export async function clearCaptures() {
-  await run("readwrite", (store) => {
-    store.clear();
-  });
-  announce({ kind: "clear" });
-}
-
 /** Permanently remove everything in Trash. Resolves with the count. */
 export async function emptyTrash() {
   const n = await run("readwrite", (store, done) => {
@@ -326,10 +319,6 @@ export async function emptyTrash() {
   });
   if (n) announce({ kind: "delete" });
   return n;
-}
-
-export function isTrashed(record) {
-  return !!record?.deletedAt;
 }
 
 /**

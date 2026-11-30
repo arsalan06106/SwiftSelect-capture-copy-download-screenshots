@@ -26,7 +26,6 @@ const HTML_PAGES = new Set([
   "settings.html",
   "convert.html",
   "options.html",
-  "menu.html",
   "offscreen.html",
 ]);
 
@@ -139,7 +138,7 @@ function handleRequest(req, res) {
     return sendShimmedHtml(res, path.join(__dirname, "gallery.html"), method);
   }
   if (pathname === "/store-assets-v2.html") {
-    return sendFile(res, path.join(__dirname, "store-assets-v2.html"), method);
+    return sendFile(res, path.join(__dirname, "tools", "store-assets-v2", "index.html"), method);
   }
 
   // Live Chrome Web Store v2 asset specification audit.

@@ -137,7 +137,7 @@ flowchart LR
     I -->|Save to Gallery| G
 ```
 
-Very long pages take a second route: when a page needs more than twelve viewport tiles, the stitching moves into an offscreen document that reads frames from a tab capture stream. [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md) covers both paths.
+Very long pages take a second route: when a page needs more than twelve viewport tiles, the stitching moves into an offscreen document that reads frames from a tab capture stream. [CAPTURE_ENGINE.md](docs/CAPTURE_ENGINE.md) covers both paths.
 
 <br>
 
@@ -337,8 +337,10 @@ SwiftSelect/
 ├── options.js               Settings view controller (mounted by the Gallery)
 ├── annotate.html            Redirect shell for older annotation links
 ├── options.html             Redirect to settings.html (kept for old links)
-├── pages.css                Liquid Glass design system for extension pages
-├── styles.css               In-page capture UI styles (bundled into contentScript.js)
+├── pages.css                Extension page components (imports design/theme.css and design/motion.css)
+├── styles.css               In-page capture UI and editor styles (bundled into contentScript.js)
+├── design/                  tokens.css (raw values), theme.css (light/dark), motion.css
+├── docs/                    Architecture, capture engine, theme system and reference docs
 ├── src/
 │   ├── contentScript.js     Content entry: namespace, message router, delay
 │   ├── annotatePage.js      Legacy annotation URL redirect entry
@@ -349,18 +351,21 @@ SwiftSelect/
 │   ├── panelSettings.js     Its Settings tab
 │   ├── issues.js            Notices kept for the Gallery
 │   ├── pageKit.js           Page toolkit: icons, pill, toast, dialog, locale
+│   ├── liquid.js            Shared toast / status-message arrival and departure motion
 │   ├── pageTheme.js         Pre-paint theme bootstrap for pages
 │   ├── ui.js                Shadow DOM hosts, toolbar, status pill, tooltips
 │   ├── events.js            Pointer and keyboard handling, element snapping
+│   ├── editor/              The unified Annotate editor (model, renderer, UI)
+│   ├── converter/           Batch converter rules and engine
 │   ├── theme.js             Adaptive in-page theming
 │   └── capture/
 │       ├── region.js        Region and visible capture
 │       ├── fullpage.js      Unroll, sticky mitigation, tile stitching
 │       ├── deliver.js       Clipboard, download and gallery fan-out
 │       ├── download.js      Download strategies
-│       ├── annotate.js      Annotation editor
+│       ├── annotate.js      Opens the unified editor on a web page
 │       └── utils.js         Shared helpers and cached settings
-├── menu.html / menu.js      Standalone design prototype (not loaded by the extension)
+├── tools/                   Chrome Web Store asset generators (not packaged)
 └── icons/
 ```
 
@@ -407,12 +412,12 @@ SwiftSelect makes no network requests and collects nothing.
 
 | Document | Read it for |
 | :--- | :--- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Contexts, lifecycles, message contracts, state ownership |
-| [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md) | Stitching, device pixel ratio, sticky mitigation, memory safety |
-| [THEME_SYSTEM.md](THEME_SYSTEM.md) | The Liquid Glass material, design rules, theme switching |
-| [ELEMENT_DETECTION.md](ELEMENT_DETECTION.md) | Region snapping, bounding boxes, hit testing |
-| [LOADING_SEQUENCE.md](LOADING_SEQUENCE.md) | Injection order, CSP strategy, iframes |
-| [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | Commands, messages, payloads, storage schemas |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Contexts, lifecycles, message contracts, state ownership |
+| [CAPTURE_ENGINE.md](docs/CAPTURE_ENGINE.md) | Stitching, device pixel ratio, sticky mitigation, memory safety |
+| [THEME_SYSTEM.md](docs/THEME_SYSTEM.md) | The Liquid Glass material, design rules, theme switching |
+| [ELEMENT_DETECTION.md](docs/ELEMENT_DETECTION.md) | Region snapping, bounding boxes, hit testing |
+| [LOADING_SEQUENCE.md](docs/LOADING_SEQUENCE.md) | Injection order, CSP strategy, iframes |
+| [QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md) | Commands, messages, payloads, storage schemas |
 
 <br>
 

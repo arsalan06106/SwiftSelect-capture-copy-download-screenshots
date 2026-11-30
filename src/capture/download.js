@@ -15,10 +15,6 @@ export function getLastBlob() {
   return lastBlob;
 }
 
-export function getLastExt() {
-  return lastExt;
-}
-
 export async function downloadBlob(blob, filename, options = {}) {
   if (!blob) return false;
   const safeFilename = sanitizeDownloadFilename(filename, extFromBlob(blob, "png"));

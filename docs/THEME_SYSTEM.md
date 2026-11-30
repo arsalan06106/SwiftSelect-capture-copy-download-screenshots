@@ -4,8 +4,8 @@ Everything about how SwiftSelect looks and moves is defined in three small files
 
 | File | What it owns | Used by |
 | :--- | :--- | :--- |
-| `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, a small keyframe library | Extension pages **and** the in-page UI (esbuild inlines it into the content script) |
-| `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the Annotate Studio surfaces | `pages.css` (imported first) |
+| `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (esbuild inlines it into the content script) |
+| `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
 | `design/motion.css` | How things move on the pages: control press physics, the icon motion engine, reduced motion | `pages.css` (imported second) |
 
 `tokens.css` only contains custom properties and `@keyframes`, so it is safe inside a website's page. Its selector list is `:root, :host, #swiftselect-annotate-root`: the page root, every shadow root the content script creates, and the annotate editor that lives in the page's light DOM.
@@ -45,7 +45,7 @@ The in-page UI decides its tone per element from the page underneath (`src/theme
 
 `--glass-k` is how much colour the glass carries: 9 % for Dynamic and Calm, 6 % for hybrid strength, 0 % for Plain, where the field also turns neutral grey. Readability comes from the body never dropping below 66 % opacity over a field that is never brighter than a deep jewel tone. Light only lives on the rim, so there is no glow. `--glow-k` is `0` in dark, so coloured outer shadows from light mode switch off.
 
-The studio (`--studio-*`) and the in-page UI (`--lg-*` in `styles.css`) use the same recipe and the same `--ss-dark-rim` and `--ss-dark-lift` primitives.
+The in-page UI and the editor (`--lg-*` in `styles.css`) use the same recipe and the same `--ss-dark-rim` and `--ss-dark-lift` primitives.
 
 ### Tooltips
 
@@ -53,12 +53,31 @@ One bubble for every page (`.ss-tip`, drawn by `enableTooltips()` in `src/pageKi
 
 ### Toolbars
 
-Both annotate bars (the studio's and the in-page editor's) use flat icon buttons: no fill at rest, a soft fill on hover, and only the selected tool is filled with the tool accent. Tools are grouped by job with a small gap. In the studio, Export is the single solid button (`--studio-primary-*`).
+The annotate bar uses flat icon keys: no fill at rest, a soft fill on hover, and only the selected tool is filled with the tool accent. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
+
+### Shape
+
+Controls are **square keys**: a small corner, never a pill or a circle. Surfaces that hold keys add their inset to the key's corner so corners stay concentric. Switches, slider knobs, colour dots and status dots stay round because they are not keys.
+
+| Token | Value | Use |
+| :--- | :--- | :--- |
+| `--ss-r-key-sm` | 4 px | keys under 28 px, keycaps, check boxes |
+| `--ss-r-key` | 6 px | buttons, fields, segments, chips, list rows |
+| `--ss-r-tile` / `--ss-r-tile-lg` | 6 / 8 px | coloured icon tiles |
+| `--ss-r-group` | 10 px | segmented wells and groups of keys |
+| `--ss-r-float` | 12 px | menus, popovers, tooltips, toasts |
+| `--ss-r-bar` | 14 px | toolbars, docks, editor bar and wings |
+| `--ss-r-surface` | 16 px | panels, dialogs, drawers |
+
+Corner radii for controls are owned by one **SHAPE** section in each stylesheet (`pages.css` before DARK, section 14 of `styles.css`). Change a token there, not a component rule.
+
+### Light keys
+
+A light key is a pane of white glass: a lit top lip, a hairline edge, a contact shadow and a gloss falling from the top. Hover lifts it 1 px into brighter light and a specular highlight follows the pointer (`enableSheen()` writes `--mx`/`--my` once per frame, only on the hovered key). Press sinks it into the page. The palette tint still colours the glass through `--k-ctrl`.
 
 ### Where dark rules live
 
 * Extension pages: every component rule that starts with `html[data-theme="dark"]` is in the single **DARK** section at the end of `pages.css`. It only assigns surfaces to families (panels, frame, floating, controls, states); the values come from tokens.
-* Annotate Studio: no dark rules at all. Its surfaces are `--studio-*` tokens in `design/theme.css`, defined once for light and once for dark.
 * In-page UI: dark values are the dark block of the `--lg-*` token set in `styles.css`.
 
 <br>
@@ -97,7 +116,21 @@ el.animate(frames, motion(4, "out")); // { duration: 360, easing: "cubic-bezier(
 
 ### Controls
 
-Every pressable control changes colour and light in `dur-2`, presses to `--ss-press-scale` in `dur-1` and springs back on `--ss-spring`. The studio's orbs, tabs, chips and cards follow the same rule (`design/motion.css`, section 1).
+Every pressable control changes colour and light in `dur-2`, presses in `dur-1` and springs back on `--ss-spring`. On web pages and in the editor the same physics is section 16 of `styles.css`.
+
+### Toasts and the status message
+
+Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography, `src/liquid.js`:
+
+* **Arrive:** a drop of glass rises out of a blur and overshoots on the bouncy spring, then stretches sideways into its full width on the damped spring while one band of light crosses it. Contents surface in reading order: the icon tile springs in, the words come up out of soft focus, buttons pop.
+* **Leave:** contents sink, the lens pulls back into a drop, and the drop evaporates. Other toasts glide into the gap.
+* Hovering holds a toast open. A toast with an action (Undo) shows a hairline counting down its time, which pauses on hover.
+
+`.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/liquid.js`.
+
+### Floating layers
+
+Menus, popovers, tooltips and dialogs open like a lens: they condense out of a soft blur from their anchor on the spring (`lq-lens-in`, `lq-dialog-in`). Only the open state animates, so each component's own close transition stays as it was.
 
 ### Icons
 
@@ -118,7 +151,7 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 
 ## 4. Adding or changing a component
 
-1. Pick surfaces from the theme: `--tint-panel`, `--tint-dense`, `--tint-control`, `--tint-well`, `--reflex-panel`, `--reflex-control`. In the studio, use the `--studio-*` names.
+1. Pick surfaces from the theme: `--tint-panel`, `--tint-dense`, `--tint-control`, `--tint-well`, `--reflex-panel`, `--reflex-control`.
 2. Text is `--text`, `--text-2` or `--text-3`.
 3. If it needs a dark variant that tokens do not already give, add it to the DARK section at the end of `pages.css`, nowhere else.
 4. Motion uses `--ss-dur-*` and the easing tokens. No literal `ms` or `cubic-bezier`.
@@ -127,4 +160,4 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 ## 5. Known leftovers
 
 * `styles.css` still carries the legacy flat theme (`qs-theme-dark`, `--qs-standard-*`), honoured only for installs that saved `userTheme: "standard"` before 2.0.
-* Light-mode component rules in `pages.css` and `styles.css` are still layered in places (a component restyled in several sections). Light renders exactly as before; collapsing those layers is the next cleanup.
+* Light-mode component rules in `pages.css` and `styles.css` are still layered in places (a component restyled in several sections). Toasts and corner radii are now consolidated; the rest is the next cleanup.

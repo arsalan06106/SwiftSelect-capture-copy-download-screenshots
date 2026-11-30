@@ -4,6 +4,8 @@
  * No framework, no dependencies.
  */
 
+import { liquidEnter, liquidLeave } from "./liquid.js";
+
 // Icons are drawn on a 24px grid. Parts that move on hover carry a `p-*`
 // class; pages.css animates them when any interactive parent is hovered.
 const ICONS = {
@@ -195,13 +197,50 @@ const SHEEN_HOSTS = ".btn, .act, .nav-item, .action, .link-row, .select-trigger,
  * writes --mx / --my on the control under the pointer; pages.css paints a
  * soft highlight there. Nothing is created or destroyed per frame.
  */
+let _sheenWired = false;
 export function enableSheen() {
-  // Retired: no rule reads --mx / --my, and writing them on every mouse move
-  // forced a layout and a style pass per event. Hover light is pure CSS.
+  // The earlier version measured and wrote on every mouse event, which cost
+  // a layout and a style pass each time. Now the key's box is read once
+  // when the pointer enters it, and the two properties are written at most
+  // once per frame, only on that one key.
+  if (_sheenWired || typeof document === "undefined") return;
+  _sheenWired = true;
+  if (reducedMotion() || !matchMedia("(hover: hover)").matches) return;
+  let target = null;
+  let rect = null;
+  let x = 0;
+  let y = 0;
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    if (!target || !target.isConnected) return;
+    rect ||= target.getBoundingClientRect();
+    target.style.setProperty("--mx", `${Math.round(x - rect.left)}px`);
+    target.style.setProperty("--my", `${Math.round(y - rect.top)}px`);
+  };
+  document.addEventListener(
+    "pointerover",
+    (e) => {
+      const next = e.target instanceof Element ? e.target.closest(SHEEN_HOSTS) : null;
+      if (next === target) return;
+      target = next;
+      rect = null;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!target) return;
+      x = e.clientX;
+      y = e.clientY;
+      frame ||= requestAnimationFrame(paint);
+    },
+    { passive: true },
+  );
+  // A scroll moves the key under a still pointer: measure again next time.
+  addEventListener("scroll", () => (rect = null), { passive: true, capture: true });
 }
-
-/** Kept for callers written against 2.0. */
-export const enableRipples = enableSheen;
 
 // ─── Portal tooltips ─────────────────────────────────────────────────
 // Rendered directly on <body> at z-index 9999 so glass panels (backdrop-filter),
@@ -528,14 +567,16 @@ export function flip(elements, mutate, { duration = 560 } = {}) {
 }
 
 export function toast(message, { action = "", onAction = null, error = false, duration = 2600 } = {}) {
-  if (!_rail) {
+  if (!_rail || !_rail.isConnected) {
     _rail = document.createElement("div");
     _rail.className = "toast-rail";
     _rail.setAttribute("role", "status");
     _rail.setAttribute("aria-live", "polite");
     document.body.appendChild(_rail);
   }
-  while (_rail.children.length >= 3) _rail.firstChild.remove();
+  // Three at most: the oldest steps aside properly instead of vanishing.
+  const live = [..._rail.children].filter((c) => !c.classList.contains("is-leaving"));
+  if (live.length >= 3) live[0]._dismiss?.();
 
   // The icon and its colour say what happened, not just that something did.
   const kind = error
@@ -559,21 +600,26 @@ export function toast(message, { action = "", onAction = null, error = false, du
   el.style.setProperty("--tone-b", kind[2]);
   el.innerHTML = icon(kind[0]);
   const text = document.createElement("span");
+  text.className = "toast-text";
   text.textContent = message;
   el.appendChild(text);
 
-  // Leaving, the others glide into the gap instead of jumping.
-  const removeNow = () => {
-    if (!el.isConnected) return;
-    const rest = [..._rail.children].filter((c) => c !== el);
-    flip(rest, () => el.remove());
-  };
+  let timer = 0;
+  let life = null;
+  // Leaving: the lens closes into a drop and evaporates; the others glide
+  // into the gap on the spring once it has gone.
   const dismiss = () => {
     if (el.classList.contains("is-leaving")) return;
     el.classList.add("is-leaving");
-    el.addEventListener("animationend", removeNow, { once: true });
-    setTimeout(removeNow, 400);
+    clearTimeout(timer);
+    life?.pause();
+    liquidLeave(el).then(() => {
+      if (!el.isConnected) return;
+      const rest = [..._rail.children].filter((c) => c !== el);
+      flip(rest, () => el.remove());
+    });
   };
+  el._dismiss = dismiss;
 
   if (action) {
     const btn = document.createElement("button");
@@ -586,17 +632,44 @@ export function toast(message, { action = "", onAction = null, error = false, du
     el.appendChild(btn);
   }
 
-  // Arriving, the ones already showing make room on the spring.
+  // Arriving, the ones already showing make room on the spring, then the
+  // new one condenses out of the glass.
   flip([..._rail.children], () => _rail.appendChild(el));
+  liquidEnter(el);
+
+  // How long it stays. With an action (Undo) a hairline shows the time
+  // running out, so nobody has to guess how long they have.
+  const span = action ? Math.max(duration, 5200) : duration;
+  if (action) {
+    const bar = document.createElement("i");
+    bar.className = "toast-life";
+    bar.setAttribute("aria-hidden", "true");
+    el.appendChild(bar);
+    life = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], {
+      duration: span,
+      delay: 300,
+      easing: "linear",
+      fill: "both",
+    });
+  }
+  timer = setTimeout(dismiss, span + 300);
 
   // The countdown pauses while the pointer rests on the toast, so an Undo
   // never slips away while someone is reaching for it.
-  const life = action ? Math.max(duration, 5200) : duration;
-  let timer = setTimeout(dismiss, life);
-  el.addEventListener("pointerenter", () => clearTimeout(timer));
-  el.addEventListener("pointerleave", () => {
+  el.addEventListener("pointerenter", () => {
     clearTimeout(timer);
-    timer = setTimeout(dismiss, 1600);
+    life?.pause();
+  });
+  el.addEventListener("pointerleave", () => {
+    if (el.classList.contains("is-leaving")) return;
+    clearTimeout(timer);
+    if (life) {
+      life.play();
+      const left = Math.max(1400, span - (Number(life.currentTime) || 0) + 300);
+      timer = setTimeout(dismiss, left);
+    } else {
+      timer = setTimeout(dismiss, 1600);
+    }
   });
   return dismiss;
 }

@@ -69,10 +69,6 @@ function toOutputSettings(raw) {
 }
 
 /** The full normalized settings (for the in-page settings tab). */
-export function getAllSettingsSync() {
-  return getOutputSettingsSync().raw || {};
-}
-
 // ─── Toolbar look ────────────────────────────────────────────────────
 // The in-page surfaces (capture toolbar, its panel, the editor, tooltips)
 // wear one of five glass looks. With Colour on Dynamic a different one is

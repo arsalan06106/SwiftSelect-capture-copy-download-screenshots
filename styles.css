@@ -166,10 +166,6 @@
   pointer-events: none !important;
 }
 
-.qs-guide-header {
-  display: none;
-}
-
 .qs-guide-buttons {
   display: flex;
   align-items: center;
@@ -222,52 +218,6 @@
   transform: scale(0.97) translateY(1px);
 }
 
-/* Segmented Group Layout */
-.qs-segmented {
-  display: flex;
-  border-radius: 999px;
-  padding: 0;
-  gap: 12px;
-  height: auto;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-/* Visible Area (Left) */
-.qs-segmented .qs-guide-btn:first-child {
-  border-radius: 999px;
-  padding: 0 20px;
-}
-
-/* Horizontal View Button (Middle) */
-.qs-segmented .qs-guide-btn[data-action="capture-horizontal"],
-.qs-segmented .qs-guide-btn:nth-child(2) {
-  border-radius: 50%;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  min-width: 48px;
-}
-.qs-segmented .qs-guide-btn[data-action="capture-horizontal"] svg,
-.qs-segmented .qs-guide-btn:nth-child(2) svg {
-  width: 22px;
-  height: 22px;
-}
-
-/* Download Button (Right) */
-.qs-segmented .qs-guide-btn:last-child {
-  border-radius: 50%;
-  margin-left: 0;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  min-width: 48px;
-}
-.qs-segmented .qs-guide-btn:last-child svg {
-  width: 24px;
-  height: 24px;
-}
-
 /* Full Page Button Layout (Standalone) */
 .qs-guide-buttons > .qs-guide-btn {
   border-radius: 999px;
@@ -304,24 +254,6 @@
 }
 .qs-guide-buttons > .qs-theme-toggle:hover svg {
   transform: rotate(180deg);
-}
-
-/* Force display states with !important to override .qs-guide-btn svg */
-.qs-icon-moon {
-  display: none !important;
-}
-.qs-icon-sun {
-  display: block !important;
-}
-
-.qs-theme-dark .qs-icon-moon,
-.qs-theme-glass-dark .qs-icon-moon {
-  display: block !important;
-}
-
-.qs-theme-dark .qs-icon-sun,
-.qs-theme-glass-dark .qs-icon-sun {
-  display: none !important;
 }
 
 /* Toast / Status Layout */
@@ -786,32 +718,6 @@
   transition: none !important;
 }
 
-/* Notice Card (Popup / Options) Liquid Glass */
-.qs-theme-glass .qs-notice-card,
-.qs-notice-card.qs-theme-glass {
-  border-radius: 26px !important;
-  background-color: color-mix(
-    in srgb,
-    var(--c-glass) 12%,
-    transparent
-  ) !important;
-  backdrop-filter: blur(16px) saturate(var(--saturation)) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(var(--saturation)) !important;
-  border: none !important;
-  color: var(--c-content) !important;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
-    inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
-    inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
-    inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
-    inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
-    inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
-    inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
-    inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
-    0px 2px 8px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
-    0px 14px 30px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 14%), transparent) !important;
-}
-
 /* Curtains for Glass Theme */
 .qs-theme-glass .qs-curtain {
   backdrop-filter: none !important;
@@ -1071,24 +977,6 @@
 .qs-theme-glass-dark .qs-guide-buttons > .qs-theme-toggle:hover,
 .qs-theme-glass.qs-theme-glass-dark .qs-guide-buttons > .qs-theme-toggle:hover {
   background-color: transparent !important; /* Force transparent on hover too for Dark Glass effect */
-}
-
-/* Theme Toggle Icons */
-.qs-icon-sun {
-  display: block !important;
-}
-.qs-icon-moon {
-  display: none !important;
-}
-.qs-theme-dark .qs-icon-moon,
-.qs-theme-glass-dark .qs-icon-moon,
-.qs-theme-glass.qs-theme-glass-dark .qs-icon-moon {
-  display: block !important;
-}
-.qs-theme-dark .qs-icon-sun,
-.qs-theme-glass-dark .qs-icon-sun,
-.qs-theme-glass.qs-theme-glass-dark .qs-icon-sun {
-  display: none !important;
 }
 
 /* Toast Specifics */
@@ -1484,47 +1372,6 @@
     transform: rotate(360deg);
   }
 }
-@keyframes expressiveExpand {
-  0% {
-    transform: translateY(-20px) scale(0.8);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-@keyframes expressiveCollapse {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-10px) scale(0.9);
-    opacity: 0;
-  }
-}
-@keyframes expressiveSlideUp {
-  0% {
-    transform: translate(-50%, 20px) scale(0.95);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, 0) scale(1);
-    opacity: 1;
-  }
-}
-@keyframes expressiveSlideDown {
-  0% {
-    transform: translate(-50%, 0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, 15px) scale(0.95);
-    opacity: 0;
-  }
-}
-
 /* Responsive */
 
 /* Tier 1: Mid Sizes (641px - 900px) */
@@ -1536,9 +1383,6 @@
     max-width: calc(100vw - 32px);
   }
   .qs-guide-buttons {
-    gap: 10px;
-  }
-  .qs-segmented {
     gap: 10px;
   }
   /* Harmonized 40px height across ALL action buttons */
@@ -1554,26 +1398,7 @@
     min-width: 40px;
     padding: 0 18px;
   }
-  .qs-segmented .qs-guide-btn {
-    height: 40px;
-  }
-  .qs-segmented .qs-guide-btn:first-child {
-    height: 40px;
-    padding: 0 16px;
-  }
-  .qs-segmented .qs-guide-btn[data-action="capture-horizontal"],
-  .qs-segmented .qs-guide-btn:nth-child(2),
-  .qs-segmented .qs-guide-btn:last-child {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    padding: 0;
-  }
   .qs-guide-btn:not(.qs-theme-toggle) svg {
-    width: 20px;
-    height: 20px;
-  }
-  .qs-segmented .qs-guide-btn:last-child svg {
     width: 20px;
     height: 20px;
   }
@@ -1625,9 +1450,6 @@
   .qs-guide-buttons {
     gap: 8px;
   }
-  .qs-segmented {
-    gap: 8px;
-  }
   /* Harmonized 36px height across ALL action buttons */
   .qs-guide-btn:not(.qs-theme-toggle) {
     height: 36px;
@@ -1641,26 +1463,7 @@
     min-width: 36px;
     padding: 0 14px;
   }
-  .qs-segmented .qs-guide-btn {
-    height: 36px;
-  }
-  .qs-segmented .qs-guide-btn:first-child {
-    height: 36px;
-    padding: 0 12px;
-  }
-  .qs-segmented .qs-guide-btn[data-action="capture-horizontal"],
-  .qs-segmented .qs-guide-btn:nth-child(2),
-  .qs-segmented .qs-guide-btn:last-child {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    padding: 0;
-  }
   .qs-guide-btn:not(.qs-theme-toggle) svg {
-    width: 18px;
-    height: 18px;
-  }
-  .qs-segmented .qs-guide-btn:last-child svg {
     width: 18px;
     height: 18px;
   }
@@ -1712,9 +1515,6 @@
   .qs-guide-buttons {
     gap: 6px;
   }
-  .qs-segmented {
-    gap: 6px;
-  }
   /* Hide text labels, convert action buttons into clean circular icon dock */
   .qs-guide-btn span {
     display: none !important;
@@ -1722,22 +1522,6 @@
   .qs-guide-btn:not(.qs-theme-toggle) {
     height: 32px;
     width: 32px;
-    min-width: 32px;
-    padding: 0 !important;
-    border-radius: 50% !important;
-  }
-  .qs-segmented .qs-guide-btn:first-child {
-    height: 32px;
-    width: 32px;
-    min-width: 32px;
-    padding: 0 !important;
-    border-radius: 50% !important;
-  }
-  .qs-segmented .qs-guide-btn[data-action="capture-horizontal"],
-  .qs-segmented .qs-guide-btn:nth-child(2),
-  .qs-segmented .qs-guide-btn:last-child {
-    width: 32px;
-    height: 32px;
     min-width: 32px;
     padding: 0 !important;
     border-radius: 50% !important;
@@ -1750,10 +1534,6 @@
     border-radius: 50% !important;
   }
   .qs-guide-btn:not(.qs-theme-toggle) svg {
-    width: 16px;
-    height: 16px;
-  }
-  .qs-segmented .qs-guide-btn:last-child svg {
     width: 16px;
     height: 16px;
   }
@@ -1861,40 +1641,6 @@
 }
 
 /* Horizontal Panoramic Expand Micro-Animation (Main Menu) */
-@keyframes hzArrowsExpand {
-  0%, 100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scaleX(1.2) scaleY(1.05);
-  }
-  75% {
-    transform: scaleX(0.96) scaleY(0.98);
-  }
-}
-
-@keyframes hzScreenExpand {
-  0%, 100% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scaleX(1.06) scaleY(0.98);
-  }
-  75% {
-    transform: scaleX(0.98) scaleY(1.01);
-  }
-}
-
-.qs-guide-btn:hover .hz-arrows {
-  animation: hzArrowsExpand var(--ss-dur-4) var(--ss-ease-in-out);
-  transform-origin: center;
-}
-
-.qs-guide-btn:hover .hz-screen {
-  animation: hzScreenExpand var(--ss-dur-4) var(--ss-ease-in-out);
-  transform-origin: center;
-}
-
 /* Annotate Pen & Writing Line Micro-Animation (Main Menu + Toast) */
 @keyframes annPenDrawDynamic {
   0%, 100% {
@@ -1977,17 +1723,6 @@
 .qs-annotate-toolbar .qs-guide-btn:hover .blur-b4 {
   animation: blurShift var(--ss-dur-4) var(--ss-ease-in-out);
   transform-origin: center;
-}
-
-@keyframes penScribble {
-  0%, 100% { transform: rotate(0deg); }
-  35% { transform: rotate(-12deg) translate(-1px, -1px); }
-  70% { transform: rotate(8deg) translate(1px, 0); }
-}
-.qs-annotate-toolbar .qs-guide-btn:hover .pen-body,
-.qs-annotate-toolbar .qs-guide-btn:hover .pen-tip {
-  animation: penScribble var(--ss-dur-5) var(--ss-ease-pop);
-  transform-origin: 3px 21px;
 }
 
 @keyframes brushSweep {
@@ -2210,7 +1945,9 @@
   color: rgba(255, 255, 255, 0.75);
   cursor: pointer;
   background: transparent;
-  transition: all var(--ss-dur-1) var(--ss-ease-pop);
+  transition-property: background-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--ss-dur-1);
+  transition-timing-function: var(--ss-ease-pop);
 }
 
 .qs-key-pill kbd {
@@ -2400,19 +2137,12 @@
   background: rgba(255, 255, 255, 0.1);
   font-size: 12px;
   font-weight: 700;
-  transition: all var(--ss-dur-1);
+  transition: background-color var(--ss-dur-1), color var(--ss-dur-1), transform var(--ss-dur-1), box-shadow var(--ss-dur-1);
 }
 
 .qs-countdown-cancel:hover {
   background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
-}
-
-/* =========================================
-   8. SHORTCUTS HELP MODAL & COLOR LOUPE
-   ========================================= */
-.qs-shortcuts-card kbd {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 @keyframes qsLoupeRipple {
@@ -2635,30 +2365,6 @@
   opacity: 0.45 !important;
 }
 
-/* Stroke Thickness Capsule */
-.qs-annotate-toolbar .qs-stroke-capsule {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 3px !important;
-  padding: 0 4px !important;
-  height: 36px !important;
-  border-radius: 99em !important;
-  box-sizing: border-box !important;
-  background-color: color-mix(
-    in srgb,
-    var(--c-glass) 24%,
-    transparent
-  ) !important;
-  color: var(--c-content) !important;
-  border: none !important;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
-    inset 1px 1px 1px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
-    0 1px 3px rgba(0, 0, 0, 0.15) !important;
-  flex-shrink: 0 !important;
-  position: relative !important;
-}
-
 /* Custom Stroke & Style Options Popover — High Density Liquid Glass Modal Card */
 .qs-stroke-popover {
   all: initial;
@@ -2763,18 +2469,6 @@
   overflow: visible;
 }
 
-.qs-pop-preview-path {
-  transition: stroke-width var(--ss-dur-1) var(--ss-ease-standard),
-    stroke var(--ss-dur-1) var(--ss-ease-standard),
-    stroke-opacity var(--ss-dur-1) var(--ss-ease-standard);
-}
-
-.qs-pop-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .qs-pop-label {
   display: flex;
   align-items: center;
@@ -2782,11 +2476,6 @@
   font-size: 12px;
   font-weight: 500;
   color: color-mix(in srgb, var(--c-content) 72%, transparent);
-}
-
-.qs-pop-hint {
-  font-size: 11px;
-  color: color-mix(in srgb, var(--c-content) 45%, transparent);
 }
 
 .qs-pop-slider {
@@ -2883,22 +2572,6 @@
     0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-/* Palette Row */
-.qs-annotate-toolbar .qs-palette-row {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 0 4px !important;
-  height: 36px !important;
-  flex-shrink: 0 !important;
-}
-
-/* Tool Separator - Hidden for Clean Breathing Spaces */
-.qs-annotate-toolbar .qs-tool-sep,
-.qs-crop-controls .qs-tool-sep {
-  display: none !important;
-}
-
 /* Crop Meta and Dimension Pill */
 .qs-crop-controls .qs-crop-dim {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace !important;
@@ -2973,9 +2646,6 @@
     padding: 0 10px !important;
     font-size: 12px !important;
   }
-  .qs-annotate-toolbar .qs-stroke-capsule {
-    height: 30px !important;
-  }
 }
 
 /* Tooltip inside SwiftSelect Annotation overlay: ensure high-contrast crisp white text */
@@ -3009,7 +2679,6 @@
   border-color: rgba(255, 255, 255, 0.22) !important;
   color: #ffffff !important;
 }
-
 
 
 /* =========================================
@@ -3060,14 +2729,6 @@
   transform: scale(0.92);
 }
 
-
-
-/* "Click again to confirm" state on the clear button */
-.qs-annotate-toolbar .qs-guide-btn.circle.qs-armed svg {
-  color: #e5484d !important;
-  stroke: #e5484d !important;
-}
-
 /* Icon micro-motion for the new tools */
 @keyframes qsHighlighterSwipe {
   0%,
@@ -3082,21 +2743,6 @@
 .qs-annotate-toolbar .qs-guide-btn:hover .tool-icon-highlighter {
   animation: qsHighlighterSwipe var(--ss-dur-5) var(--ss-ease-out);
   transform-origin: 50% 80%;
-}
-
-@keyframes qsFillPop {
-  0% {
-    transform: scale(0.6);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.qs-annotate-toolbar .qs-guide-btn:hover .tool-icon-fill rect:last-child {
-  animation: qsFillPop var(--ss-dur-4) var(--ss-ease-pop);
-  transform-origin: 50% 50%;
-  transform-box: fill-box;
 }
 
 .qs-annotate-toolbar .qs-guide-btn:hover .tool-icon-gallery circle {
@@ -3453,12 +3099,6 @@
 
 .qs-pop-preview {
   height: 58px;
-}
-
-.qs-pop-preview-box {
-  transition: fill var(--ss-dur-1) var(--ss-ease-standard),
-    stroke var(--ss-dur-1) var(--ss-ease-standard),
-    stroke-width var(--ss-dur-1) var(--ss-ease-standard);
 }
 
 .qs-pop-sec {
@@ -3912,10 +3552,6 @@
   stroke: currentColor !important;
   color: inherit !important;
   opacity: 0.7;
-}
-
-.qs-crop-controls .qs-tool-sep {
-  background: color-mix(in srgb, currentColor 16%, transparent) !important;
 }
 
 /* Style panel: option rows (line style, arrow heads, typeface) */
@@ -4801,29 +4437,12 @@
   outline-offset: 2px;
 }
 
-.qs-grow-up .qs-peek-close svg {
-  transform: rotate(180deg);
-}
-
 /* Head */
 .qs-peek-head {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 2px 0 8px;
-}
-
-.qs-peek-heading {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.qs-peek-heading b {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .qs-peek-sub {
@@ -4856,22 +4475,6 @@
 
 .qs-peek-open:hover {
   background: var(--pk-card-hover);
-}
-
-.qs-peek-close {
-  display: grid !important;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 8.5px !important;
-  border-radius: 50%;
-  color: var(--pk-soft);
-  transition: background-color var(--ss-dur-2) var(--ss-ease-standard), color var(--ss-dur-2) var(--ss-ease-standard);
-}
-
-.qs-peek-close:hover {
-  color: var(--pk-text);
-  background: var(--pk-well);
 }
 
 /* Strip */
@@ -5249,7 +4852,6 @@
 }
 
 
-
 @media (max-width: 640px) {
   .qs-peek-open span {
     display: none;
@@ -5271,7 +4873,6 @@
     animation: none !important;
   }
 }
-
 
 
 /* ==========================================================================
@@ -5408,7 +5009,6 @@
   --pk-card: rgba(255, 255, 255, 0.07);
   --pk-accent: var(--tba1);
 }
-
 
 
 /* ==========================================================================
@@ -7791,18 +7391,6 @@
   pointer-events: auto;
   user-select: none;
 }
-#swiftselect-annotate-root .qs-stage-title {
-  all: unset;
-  display: block;
-  min-width: 0;
-  flex: 0 1 auto;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 #swiftselect-annotate-root .qs-stage-meta {
   all: unset;
   display: flex;
@@ -8233,7 +7821,6 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 5px;
 }
-#swiftselect-annotate-root .qs-pill-grid-2 { grid-template-columns: repeat(2, 1fr); }
 #swiftselect-annotate-root .qs-pill-grid-4 { grid-template-columns: repeat(4, 1fr); }
 
 #swiftselect-annotate-root .qs-chip {
@@ -8664,23 +8251,6 @@
   height: 13px;
   fill: none;
   stroke: currentColor;
-}
-
-/* Inline Text Editor */
-#swiftselect-annotate-root .qs-text-editor {
-  position: fixed;
-  z-index: 2147483651;
-  min-width: 140px;
-  max-width: 440px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  border: 2px solid #2563eb;
-  background: rgba(255, 255, 255, 0.94);
-  color: #111827;
-  font-weight: 700;
-  outline: none;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-  resize: none;
 }
 
 /* Empty State Card (when launched from Gallery sidebar without image) */
@@ -9182,4 +8752,155 @@
 .qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-guide-btn.circle.qs-style-chip.is-open,
 .qs-annotate-toolbar:is(.qs-theme-glass, .qs-theme-glass-dark) .qs-dl-split:hover {
   background-color: var(--lg-ctl-hover) !important;
+}
+
+/* ==========================================================================
+   14. SHAPE · square keys, softly rounded surfaces (in-page UI + editor)
+   The same shape language as the extension pages: every pressable control
+   is a key with a small corner (--ss-r-* in design/tokens.css), and bars
+   that hold keys add their inset so corners stay concentric. Switches,
+   slider knobs, colour dots and status dots stay round.
+   Owns border-radius for everything below; :not(#_) adds one id of
+   specificity so it outranks the older !important radius rules.
+   ========================================================================== */
+
+/* Keys */
+:is(
+  .qs-guide-btn, .qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-dl-split, .qs-dl-opt,
+  .qs-stroke-capsule, .qs-crop-dim, .qs-pop-presets button, .qs-pop-toggles button,
+  .qs-pop-chip, .qs-pop-tool, .qs-peek-act, .qs-peek-close, .qs-peek-cta, .qs-peek-open,
+  .qs-ps-chip, .qs-countdown-cancel, .qs-key-pill, .qs-panel-tab-pill
+):not(#_),
+#swiftselect-annotate-root :is(
+  .qs-guide-btn, .qs-studio-btn, .qs-mini-btn, .qs-chip, .qs-seg button, .qs-drawer-close,
+  .qs-add-action-btn, .qs-wing-btn, .qs-studio-input, .qs-gp-search, .qs-drop-badge,
+  .qs-inline-status, .qs-color-pair input[type="color"]
+):not(#_) {
+  border-radius: var(--ss-r-key, 6px) !important;
+}
+.qs-annotate-toolbar .qs-dl-main:not(#_) {
+  border-radius: var(--ss-r-key, 6px) 0 0 var(--ss-r-key, 6px) !important;
+}
+.qs-annotate-toolbar .qs-dl-split > :last-child:not(#_) {
+  border-radius: 0 var(--ss-r-key, 6px) var(--ss-r-key, 6px) 0 !important;
+}
+
+/* Small keys and keycaps */
+:is(.qs-key-pill kbd, .qs-tooltip-key, .qs-custom-tooltip .qs-tooltip-key, .qs-pop-seg-ic):not(#_) {
+  border-radius: var(--ss-r-key-sm, 4px) !important;
+}
+
+/* Icon tiles inside keys */
+:is(
+  .qs-guide-buttons .qs-guide-btn > svg,
+  .qs-guide-buttons .qs-guide-btn:is([data-action^="capture-"], [data-action="annotate"], .qs-gallery-btn) > svg
+):not(#_),
+#swiftselect-annotate-root :is(.qs-add-action-ic, .qs-empty-icon, .qs-stack-glyph):not(#_) {
+  border-radius: var(--ss-r-tile, 6px) !important;
+}
+:is(.qs-status .qs-status-icon, .qs-status.qs-theme-glass[data-kind] .qs-status-icon):not(#_) {
+  border-radius: var(--ss-r-tile-lg, 8px) !important;
+}
+
+/* Wells and groups of keys */
+:is(.qs-segmented, .qs-crop-ratios, .qs-ps-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts):not(#_),
+#swiftselect-annotate-root .qs-seg:not(#_) {
+  border-radius: var(--ss-r-group, 10px) !important;
+}
+:is(.qs-pop-seg, .qs-pop-opts):not(#_)::before {
+  border-radius: var(--ss-r-key, 6px) !important;
+}
+
+/* Bars */
+:is(.qs-annotate-toolbar, .qs-crop-controls, .qs-theme-glass .qs-annotate-toolbar):not(#_),
+#swiftselect-annotate-root .qs-wing:not(#_) {
+  border-radius: var(--ss-r-bar, 14px) !important;
+}
+:is(.qs-guide, .qs-theme-glass.qs-guide, .qs-guide.qs-grow.qs-grow-in, .qs-status, .qs-theme-glass.qs-status, .qs-countdown-card):not(#_) {
+  border-radius: 18px !important;
+}
+:is(.qs-hud, .qs-theme-glass.qs-hud):not(#_) {
+  border-radius: var(--ss-r-group, 10px) !important;
+}
+.qs-key-guide:not(#_) {
+  border-radius: var(--ss-r-float, 12px) !important;
+}
+#swiftselect-annotate-root .qs-stage-info:not(#_) {
+  border-radius: var(--ss-r-group, 10px) !important;
+}
+
+/* Floating layers and surfaces */
+:is(.qs-custom-tooltip, .qs-dl-popover, .qs-stroke-popover):not(#_) {
+  border-radius: var(--ss-r-float, 12px) !important;
+}
+.qs-custom-tooltip.qs-tooltip-compact:not(#_) {
+  border-radius: 8px !important;
+}
+:is(.qs-notice-card, .qs-theme-glass .qs-notice-card, .qs-notice-card.qs-theme-glass, .qs-ps):not(#_),
+#swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-drop-veil):not(#_) {
+  border-radius: var(--ss-r-surface, 16px) !important;
+}
+#swiftselect-annotate-root :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card, .qs-stack-row, .qs-bg-swatch, .qs-empty-mini):not(#_) {
+  border-radius: 8px !important;
+}
+
+/* ==========================================================================
+   15. STATUS MESSAGE · liquid arrival and departure
+   The pill's CSS keyframes are retired: src/liquid.js choreographs the
+   arrival (a drop of glass that opens into a lens, contents surfacing in
+   order, one band of light) and the departure (contents sink, the lens
+   closes, the drop evaporates), shared with the gallery toasts.
+   ========================================================================== */
+.qs-status:not(#_),
+.qs-status.qs-hiding:not(#_),
+.qs-status:not(.qs-hiding):not(.no-anim):not(#_) > * {
+  animation: none !important;
+}
+.qs-status:not(#_) {
+  opacity: 1;
+}
+.qs-status .lq-glint,
+.lq-glint {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7) 50%, transparent);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  z-index: 2;
+}
+.qs-theme-glass-dark .lq-glint,
+.qs-theme-dark .lq-glint,
+.qs-status.qs-theme-glass-dark .lq-glint {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22) 50%, transparent);
+  mix-blend-mode: screen;
+}
+
+/* ==========================================================================
+   16. KEYS IN MOTION · one press physics for every in-page key
+   Hover lifts a key a pixel into the light, press sinks it, release
+   springs back. Individual translate/scale so existing transforms (icon
+   motion, centring) keep working.
+   ========================================================================== */
+:is(.qs-guide-btn, .qs-save-btn, .qs-peek-act, .qs-peek-cta, .qs-dl-opt):not(#_),
+#swiftselect-annotate-root :is(.qs-studio-btn, .qs-mini-btn, .qs-chip, .qs-wing-btn, .qs-add-action-btn):not(#_) {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform, translate, scale !important;
+  transition-duration: var(--ss-dur-2, 160ms), var(--ss-dur-2, 160ms), var(--ss-dur-2, 160ms), var(--ss-dur-3, 240ms), var(--ss-dur-2, 160ms), var(--ss-dur-3, 240ms), var(--ss-dur-4, 360ms), var(--ss-dur-4, 360ms) !important;
+  transition-timing-function: var(--ss-ease-standard), var(--ss-ease-standard), var(--ss-ease-standard), var(--ss-ease-standard), var(--ss-ease-standard), var(--ss-spring), var(--ss-spring), var(--ss-spring) !important;
+}
+:is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-peek-cta):not(:disabled):hover:not(#_),
+#swiftselect-annotate-root :is(.qs-studio-btn, .qs-wing-btn, .qs-add-action-btn):not(:disabled):hover:not(#_) {
+  translate: 0 -1px;
+}
+:is(.qs-guide-btn, .qs-save-btn, .qs-peek-act, .qs-peek-cta, .qs-dl-opt):not(:disabled):active:not(#_),
+#swiftselect-annotate-root :is(.qs-studio-btn, .qs-mini-btn, .qs-chip, .qs-wing-btn, .qs-add-action-btn):not(:disabled):active:not(#_) {
+  translate: 0 0;
+  scale: 0.95;
+  transition-duration: var(--ss-dur-1, 100ms) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.qs-guide-btn, .qs-save-btn, .qs-peek-cta):hover:not(#_),
+  #swiftselect-annotate-root :is(.qs-studio-btn, .qs-wing-btn, .qs-add-action-btn):hover:not(#_) {
+    translate: none;
+  }
 }

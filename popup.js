@@ -155,6 +155,7 @@ async function renderRecent() {
 
 async function init() {
   hydrateIcons();
+  enableSheen();
 
   // Lets the worker restore the per-tab action state when the popup closes.
   try {

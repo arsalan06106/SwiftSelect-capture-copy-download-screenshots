@@ -54,7 +54,7 @@ src/contentScript.js                 src/annotatePage.js
 └── capture/                         └── storage.js
     ├── region.js ── deliver.js
     ├── fullpage.js ── deliver.js
-    ├── annotate.js ── deliver.js
+    ├── annotate.js ── deliver.js, loads unified-editor.js on demand
     ├── download.js
     └── utils.js ── ../settings.js
 
@@ -197,7 +197,7 @@ There is no global store. Each kind of state has exactly one owner and one propa
 | Captures | IndexedDB `swiftselect_db` (`src/storage.js`) | worker, pages | `BroadcastChannel("swiftselect-gallery")` |
 | Last capturable tab | `chrome.storage.session` | worker | read on demand |
 | Capture session (selection rect, drag flags, freeze frame) | module variables in `events.js` and `ui.js` | content script | direct, reset by `cleanup()` |
-| Editor scene (shapes, undo and redo stacks) | module variables in `annotate.js` | editor | direct, reset on close |
+| Editor document (layers, frame, filters, history) | `src/editor/model.js` document held by `src/editor/unified.js` | editor | direct, reset on close |
 | Last captured blob | `download.js` | status pill, editor | direct |
 
 ### Settings flow

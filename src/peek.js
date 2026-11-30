@@ -221,10 +221,6 @@ export function isPeekOpen() {
   return s.open && !s.closing;
 }
 
-export function isPeekDetached() {
-  return s.open && s.detached;
-}
-
 function ui() {
   return window.SwiftSelect?.ui;
 }

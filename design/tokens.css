@@ -93,12 +93,18 @@
   --ss-dark-lift: 0 1px 2px rgba(0, 0, 0, 0.35), 0 20px 48px -18px rgba(0, 0, 0, 0.7);
 
   /* ── Shape and type ─────────────────────────────────────────────────── */
-  --ss-radius-xs: 6px;
-  --ss-radius-sm: 10px;
-  --ss-radius-md: 14px;
-  --ss-radius-lg: 22px;
-  --ss-radius-xl: 28px;
-  --ss-radius-pill: 999px;
+  /* Square keys, softly rounded surfaces. Every pressable control is a
+     key with a small corner; surfaces that hold keys add their inset to
+     it so corners stay concentric. Switches, slider knobs and status dots
+     stay round: they are not keys. */
+  --ss-r-key-sm: 4px;   /* keys under 28 px, keycaps, check boxes        */
+  --ss-r-key: 6px;      /* buttons, fields, segments, chips, list rows   */
+  --ss-r-tile: 6px;     /* coloured icon tiles inside keys and rows      */
+  --ss-r-tile-lg: 8px;  /* 32–46 px tiles (toasts, status message)       */
+  --ss-r-group: 10px;   /* a well or bar of keys: key + 4 px inset       */
+  --ss-r-float: 12px;   /* menus, popovers, tooltips, toasts             */
+  --ss-r-bar: 14px;     /* toolbars and docks: key + 8 px inset          */
+  --ss-r-surface: 16px; /* panels, dialogs, drawers                      */
   --ss-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
   --ss-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
@@ -137,9 +143,6 @@
   --ss-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
   --ss-spring-bounce: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1);
 
-  /* Interaction physics, shared by every pressable control */
-  --ss-press-scale: 0.955;
-  --ss-hover-lift: -1px;
 }
 
 /* Reduced motion: every token-driven duration collapses. The global rule in
@@ -161,26 +164,6 @@
 /* ── Keyframe library ──────────────────────────────────────────────────
    Generic motions any component can reuse by name. Component-specific
    choreography keeps its own keyframes next to the component. */
-@keyframes ss-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes ss-fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-@keyframes ss-rise-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes ss-drop-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes ss-scale-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
 @keyframes ss-pop {
   0% { transform: scale(1); }
   40% { transform: scale(0.82); }
@@ -205,9 +188,6 @@
 @keyframes ss-draw {
   from { stroke-dashoffset: var(--ss-dash, 24); }
   to { stroke-dashoffset: 0; }
-}
-@keyframes ss-spin {
-  to { transform: rotate(360deg); }
 }
 @keyframes ss-pulse {
   0%, 100% { opacity: 1; }

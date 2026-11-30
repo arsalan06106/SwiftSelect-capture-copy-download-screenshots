@@ -49,3 +49,4 @@ pnpm-debug.log*
 # Miscellaneous
 .DS_Store
 Icon?
+devharness/

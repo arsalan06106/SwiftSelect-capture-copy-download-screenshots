@@ -54,15 +54,13 @@ export const CHROME_STORE_FILES = [
   "src/downloadFile.js",
   "src/pageTheme.js",
   "src/pageKit.js",
+  "src/liquid.js",
   "src/issues.js",
   "src/peekData.js",
   "src/settingsRedirect.js",
   "src/convertRedirect.js",
   "src/converter/rules.js",
   "src/converter/engine.js",
-  "src/editor/model.js",
-  "src/editor/renderer.js",
-  "src/editor/unified.js",
   "src/pdf.js",
 
   // Icons
@@ -94,18 +92,17 @@ export const FORBIDDEN_PATTERNS = [
   /^chrome-shim\.js$/,
   /^package\.json$/,
   /^package-lock\.json$/,
-  /^bun\.lock$/,
-  /^metadata\.json$/,
-  /^menu\.(html|js)$/,
   /^node_modules\//,
   /^dist\//,
-  /^public\//,
+  /^docs\//,
+  /^tools\//,
   /^scripts\//,
   /^\./,
   /\.test\.js$/,
   /\.spec\.js$/,
   /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/,
   /^src\/capture\/(?!utils\.js$)/,
+  /^src\/editor\//,
   /^src\/styles\.min\.css$/,
 ];
 
@@ -117,17 +114,14 @@ export function explainExclusion(relPath) {
   if (norm === "server.js" || norm === "chrome-shim.js") {
     return "Local preview server / browser chrome.* shim (dev only)";
   }
-  if (norm === "menu.html" || norm === "menu.js") {
-    return "Unused legacy menu file (contains external Google Fonts link)";
-  }
-  if (norm === "package.json" || norm === "bun.lock" || norm === "package-lock.json" || norm === "metadata.json") {
+  if (norm === "package.json" || norm === "package-lock.json") {
     return "Build/package/workspace metadata";
   }
   if (norm.startsWith("scripts/")) {
     return "Build & Chrome Web Store packaging scripts";
   }
-  if (norm.startsWith("public/")) {
-    return "Workspace preview attachments (not part of extension)";
+  if (norm.startsWith("tools/")) {
+    return "Chrome Web Store asset tooling (dev only)";
   }
   if (norm.startsWith("dist/")) {
     return "Generated build output directory";
@@ -144,9 +138,10 @@ export function explainExclusion(relPath) {
   if (
     /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/.test(norm) ||
     (norm.startsWith("src/capture/") && norm !== "src/capture/utils.js") ||
+    norm.startsWith("src/editor/") ||
     norm === "src/styles.min.css"
   ) {
-    return "Already bundled into contentScript.js / annotatePage.js by esbuild";
+    return "Already bundled into contentScript.js / unified-editor.js / annotatePage.js by esbuild";
   }
   if (norm.endsWith(".md")) {
     return "Developer documentation";
@@ -309,7 +304,7 @@ function listWorkspaceFiles(rootDir, rel = "") {
   for (const entry of entries) {
     const childRel = rel ? `${rel}/${entry.name}` : entry.name;
     // Skip huge/transient top-level folders while still noting them at top level
-    if (!rel && (entry.name === "node_modules" || entry.name === "dist" || entry.name === ".git" || entry.name === ".playwright-cli" || entry.name === ".aistudio")) {
+    if (!rel && (entry.name === "node_modules" || entry.name === "dist" || entry.name === ".git" || entry.name === ".playwright-cli")) {
       out.push(`${childRel}/`);
       continue;
     }

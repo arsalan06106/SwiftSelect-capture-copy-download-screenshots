@@ -2,29 +2,14 @@
  * UI management for SwiftSelect
  */
 
-import {
-  handleCaptureVisible,
-  handleCaptureAndDownload,
-  handleTimedCapture,
-} from "./capture/region.js";
-import {
-  handleCaptureFullPage,
-  handleCaptureHorizontal,
-} from "./capture/fullpage.js";
-import {
-  handleThemeToggle,
-  applyTheme,
-  applyElementTheme,
-  setTabScreenshot,
-  shouldUseDarkMode,
-  currentUserTheme,
-  isPageDark,
-} from "./theme.js";
-import { removeListeners } from "./events.js";
+import { handleCaptureVisible } from "./capture/region.js";
+import { handleCaptureFullPage } from "./capture/fullpage.js";
+import { applyElementTheme, setTabScreenshot, currentUserTheme, isPageDark } from "./theme.js";
 import { getOutputSettingsSync, pickToolbarLook, currentToolbarLook, getSmartFilename } from "./capture/utils.js";
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
+import { liquidEnter, liquidLeave, liquidReset } from "./liquid.js";
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
 import stylesCss from "./styles.min.css";
 
@@ -62,14 +47,6 @@ export function releaseFreeze() {
 export let hideStatusTimer = null;
 export let hideGuideTimer = null;
 export let currentStatus = null;
-
-export function setHideStatusTimer(timer) {
-  hideStatusTimer = timer;
-}
-
-export function setCurrentStatus(status) {
-  currentStatus = status;
-}
 
 export function getFreezeFrameDataUrl() {
   return freezeFrameDataUrl;
@@ -473,7 +450,6 @@ export async function ensureUi() {
     guideEl.appendChild(buttonsSet);
     makeGuideDraggable(guideEl);
 
-
     // Visible Area
     const visibleBtn = document.createElement("button");
     visibleBtn.className = "qs-guide-btn";
@@ -692,12 +668,6 @@ export async function ensureUi() {
  * the pointer is, the way a real glass surface catches it. Writes two CSS
  * variables per move, nothing else.
  */
-export function trackSheen() {
-  // The pointer-tracked highlight was retired: nothing in the stylesheet read
-  // its variables any more, yet every mouse move still measured the button
-  // and rewrote two properties on it, which is what made hover stutter.
-}
-
 export let menuTooltipEl = null;
 let tooltipTimer = null;
 let tooltipGuard = null;
@@ -800,49 +770,6 @@ export function attachTooltip(btn, title, desc, key, delayMs = 1600, host = null
   btn.addEventListener("pointerleave", hideCustomTooltip);
   btn.addEventListener("pointerdown", hideCustomTooltip);
   btn.addEventListener("click", hideCustomTooltip);
-}
-
-export function ensureKeyGuide() {
-  if (keyGuideHost && keyGuideEl) {
-    keyGuideHost.style.display = "flex";
-    return;
-  }
-
-  const isMac =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPod|iPad/.test(navigator.platform || navigator.userAgent);
-  const snapKey = isMac ? "⌘" : "Ctrl";
-
-  const { host, el } = makeShadowOverlay("div", "qs-key-guide");
-  keyGuideHost = host;
-  keyGuideEl = el;
-
-  keyGuideEl.innerHTML = `
-    <div class="qs-key-pill" data-key="control"><kbd>${snapKey}</kbd><span>Snap</span></div>
-    <div class="qs-key-pill" data-key="space"><kbd>Space</kbd><span>Pan</span></div>
-    <div class="qs-key-pill" data-key="shift"><kbd>Shift</kbd><span>1:1</span></div>
-    <div class="qs-key-pill" data-key="t"><kbd>T</kbd><span>Timer</span></div>
-    <div class="qs-key-pill" data-key="c"><kbd>C</kbd><span>Color</span></div>
-    <div class="qs-key-pill" data-key="a"><kbd>A</kbd><span>Annotate</span></div>
-    <div class="qs-key-pill" data-key="escape"><kbd>Esc</kbd><span>Cancel</span></div>
-  `;
-
-  keyGuideEl.querySelectorAll(".qs-key-pill").forEach((pill) => {
-    pill.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const k = pill.dataset.key;
-      if (k === "t") {
-        handleTimedCapture(3);
-      } else if (k === "a") {
-        openAnnotationEditor();
-      } else if (k === "escape") {
-        cleanup();
-        setStatus("Canceled", 1200);
-      }
-    });
-  });
-
-  applyElementTheme(keyGuideEl, currentUserTheme);
 }
 
 export function updateKeyGuideKey(key, isPressed) {
@@ -1067,9 +994,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
   statusEl.style.display = "flex";
-  statusEl.style.animation = "none";
-  void statusEl.offsetWidth;
-  statusEl.style.animation = "";
+  liquidEnter(statusEl);
   currentStatus = "progress";
 }
 
@@ -1096,10 +1021,6 @@ export function stitchingProgressStatus() {
   if (small) small.textContent = "Almost done";
   if (pct) pct.textContent = "";
   if (fill) fill.style.transform = "scaleX(1)";
-}
-
-export function isProgressStatus() {
-  return currentStatus === "progress";
 }
 
 export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, options = {}) {
@@ -1268,11 +1189,10 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   currentStatus = type;
   statusTimeout = timeout;
   wireStatusHoverPause();
-  if (!isUpdating && !noAnim) {
-    statusEl.style.animation = "none";
-    void statusEl.offsetWidth;
-    statusEl.style.animation = "";
-  }
+  // A fresh message condenses out of the glass (src/liquid.js); an update
+  // keeps the surface and morphs it below.
+  if (noAnim) liquidReset(statusEl);
+  else if (!isUpdating) liquidEnter(statusEl);
 
   // An update keeps the pill and changes what is in it: stale motion is
   // dropped, the new text rises in, and the pill morphs to its new shape.
@@ -1363,14 +1283,17 @@ function armStatusHide(timeout) {
       if (!statusEl) return;
       if (menuTooltipEl && menuTooltipEl.getRootNode() === statusEl.getRootNode()) hideCustomTooltip();
       statusEl.classList.add("qs-hiding");
-      setTimeout(() => {
-        if (statusEl?.classList?.contains("qs-hiding")) {
-          statusEl.style.display = "none";
-          if (statusHost) statusHost.style.display = "none";
-          statusEl.classList.remove("qs-hiding");
-          currentStatus = null;
-        }
-      }, 180);
+      const leaving = statusEl;
+      // The lens closes into a drop and evaporates. A new message arriving
+      // meanwhile clears qs-hiding and takes the surface over.
+      liquidLeave(leaving).then(() => {
+        if (leaving !== statusEl || !leaving.classList.contains("qs-hiding")) return;
+        leaving.style.display = "none";
+        if (statusHost) statusHost.style.display = "none";
+        leaving.classList.remove("qs-hiding");
+        liquidReset(leaving);
+        currentStatus = null;
+      });
     }, timeout);
   }
 }
@@ -1552,20 +1475,6 @@ export function triggerFlash(targetRect = null) {
   }, 380);
 }
 
-export function setButtonLoading(action, loading) {
-  if (!guideShadow) return;
-  const btn = guideShadow.querySelector(`[data-action="${action}"]`);
-  if (btn) {
-    if (loading) {
-      btn.classList.add("qs-loading");
-      btn.disabled = true;
-    } else {
-      btn.classList.remove("qs-loading");
-      btn.disabled = false;
-    }
-  }
-}
-
 export async function hideUiForCapture() {
   removeFlash();
   hideCustomTooltip();
@@ -1578,7 +1487,7 @@ export async function hideUiForCapture() {
   if (statusHost && statusHost.style.display !== "none") {
     if (hideStatusTimer) clearTimeout(hideStatusTimer);
     if (statusEl) {
-      statusEl.classList.add("qs-hiding");
+      liquidReset(statusEl);
       statusEl.style.display = "none";
       statusEl.classList.remove("qs-hiding");
     }
