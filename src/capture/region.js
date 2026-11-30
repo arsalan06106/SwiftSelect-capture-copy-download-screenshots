@@ -125,10 +125,6 @@ export async function handleCaptureVisible(options = {}) {
   }
 }
 
-export async function handleCaptureAndDownload() {
-  return handleCaptureVisible({ forceDownload: true });
-}
-
 export async function captureAndCrop(viewRect, shouldFlash = false) {
   try {
     toggleCursor(true);

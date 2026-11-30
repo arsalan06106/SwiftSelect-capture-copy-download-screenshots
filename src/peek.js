@@ -23,6 +23,8 @@ import { writeImageBlobToClipboard } from "./capture/utils.js";
 import { downloadBlob } from "./capture/download.js";
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { mountSettingsTab } from "./panelSettings.js";
+import { reducedMotion, SPRING } from "./motion.js";
+import { sendMessage as send, toPng } from "./shared.js";
 
 const LIMIT = 14;
 const PREFETCH_BUDGET = 160 * 1024 * 1024;
@@ -120,21 +122,6 @@ function relayDrop(e) {
   } catch (err) {
     console.debug("SwiftSelect: drop relay failed", err);
   }
-}
-
-// ─── Messaging ───────────────────────────────────────────────────────
-
-function send(message) {
-  return new Promise((resolve) => {
-    try {
-      chrome.runtime.sendMessage(message, (resp) => {
-        if (chrome.runtime.lastError) return resolve({ success: false, error: chrome.runtime.lastError.message });
-        resolve(resp || { success: false });
-      });
-    } catch (err) {
-      resolve({ success: false, error: err?.message });
-    }
-  });
 }
 
 function base64ToBytes(b64) {
@@ -398,13 +385,13 @@ function showTab(tab, { instant = false } = {}) {
     if (tab === "settings") mountSettingsTab(p.settings);
   }
 
-  if (instant || prefersReducedMotion()) return;
+  if (instant || reducedMotion()) return;
   // Liquid switch: the drawer springs to the new pane's height, the pane
   // glides in from the side of the tab it came from, and the tab pill
   // stretches toward its target before settling.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
-    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 620, easing: LIQUID });
+    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 620, easing: SPRING });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
@@ -414,14 +401,11 @@ function showTab(tab, { instant = false } = {}) {
       { opacity: 0, transform: `translateX(${dir * 18}px) scale(0.985)` },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 560, easing: LIQUID },
+    { duration: 560, easing: SPRING },
   );
   const pill = p.tabs.querySelector(".qs-panel-tab-pill");
   pill?.animate([{ scale: "1 1" }, { scale: "1.08 0.92", offset: 0.35 }, { scale: "1 1" }], { duration: 420, easing: "ease-out" });
 }
-
-const LIQUID =
-  "linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1)";
 
 function placeTabPill() {
   const p = s.panes;
@@ -431,14 +415,6 @@ function placeTabPill() {
   if (!active || !pill) return;
   pill.style.setProperty("--x", `${active.offsetLeft}px`);
   pill.style.setProperty("--w", `${active.offsetWidth}px`);
-}
-
-function prefersReducedMotion() {
-  try {
-    return matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
 }
 
 function renderItems(resp) {
@@ -610,17 +586,6 @@ function detach() {
     if (U?.overlayHost) U.overlayHost.style.display = "none";
     U?.setTooltipGuard?.(null);
   }, 0);
-}
-
-async function toPng(blob) {
-  if (blob.type === "image/png") return blob;
-  const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext("2d").drawImage(bitmap, 0, 0);
-  bitmap.close?.();
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("PNG encode failed"))), "image/png"));
 }
 
 async function copyItem(item, card) {

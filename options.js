@@ -16,6 +16,7 @@ import {
 } from "./src/settings.js";
 import { getStats, formatBytes, onGalleryChange, emptyTrash } from "./src/storage.js";
 import { hydrateIcons, mountPill, enableSheen, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
+import { keysToHtml } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -124,13 +125,6 @@ function render() {
 }
 
 // ─── Shortcuts table ─────────────────────────────────────────────────
-
-function keysToHtml(shortcut) {
-  return shortcut
-    .split("+")
-    .map((k) => `<kbd class="kbd">${k.trim().replace(/[<>&]/g, "")}</kbd>`)
-    .join("");
-}
 
 async function renderShortcuts() {
   const body = $("global-shortcuts");

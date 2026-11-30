@@ -10,17 +10,9 @@
 import { getSettings } from "./src/settings.js";
 import { listCaptures } from "./src/storage.js";
 import { icon, hydrateIcons, enableSheen, formatNumber, send } from "./src/pageKit.js";
+import { isRestrictedUrl, keysToHtml } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
-
-function isRestrictedUrl(url) {
-  if (!url) return true;
-  return (
-    /^(chrome|edge|about|chrome-extension|view-source|devtools):/i.test(url) ||
-    url.startsWith("https://chrome.google.com/webstore") ||
-    url.startsWith("https://chromewebstore.google.com")
-  );
-}
 
 function pageName(url) {
   if (!url) return "This page";
@@ -79,24 +71,6 @@ function link(text, onClick) {
   b.textContent = text;
   b.onclick = onClick;
   return b;
-}
-
-function keysToHtml(shortcut) {
-  return shortcut
-    .split("+")
-    .map((k) => `<kbd class="kbd">${k.trim().replace(/[<>&]/g, "")}</kbd>`)
-    .join("");
-}
-
-async function toPng(blob) {
-  if (blob.type === "image/png") return blob;
-  const bmp = await createImageBitmap(blob);
-  const c = document.createElement("canvas");
-  c.width = bmp.width;
-  c.height = bmp.height;
-  c.getContext("2d").drawImage(bmp, 0, 0);
-  bmp.close();
-  return new Promise((r) => c.toBlob(r, "image/png"));
 }
 
 async function renderRecent() {

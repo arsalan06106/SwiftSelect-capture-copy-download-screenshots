@@ -173,6 +173,8 @@ async function getTabStream(streamId, width, height) {
  * Compute sequence of scroll offsets to cover totalSize with viewportSize.
  * Uses overlap to prevent black seams and ensures the final offset aligns with the edge.
  */
+// Copy of computeGridPoints in src/shared.js: this classic script cannot
+// import modules. Change both together.
 function computeGridPoints(totalSize, viewportSize, overlap = 2) {
   if (totalSize <= viewportSize + 5) {
     return [0];

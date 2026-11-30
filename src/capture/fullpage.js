@@ -17,6 +17,7 @@ import {
   setCaptureStitching,
   hideCaptureProgress,
 } from "./progress.js";
+import { computeGridPoints } from "../shared.js";
 
 let _unrollStyle = null;
 let _unrollScrollStyle = null;
@@ -603,27 +604,6 @@ export function handleUpdateUnroll(scrollTop, scrollLeft = 0) {
 export function handleRestoreUnroll() {
   toggleCursor(false);
   removeUnrollCSS();
-}
-
-function computeGridPoints(totalSize, viewportSize, overlap = 2) {
-  if (totalSize <= viewportSize + 5) {
-    return [0];
-  }
-  const points = [];
-  const step = Math.max(1, viewportSize - overlap);
-  let current = 0;
-  const maxPos = Math.max(0, Math.round(totalSize - viewportSize));
-
-  while (current < maxPos) {
-    points.push(current);
-    current += step;
-  }
-
-  if (points.length === 0 || points[points.length - 1] < maxPos) {
-    points.push(maxPos);
-  }
-
-  return points;
 }
 
 export async function captureStream({

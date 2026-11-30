@@ -47,7 +47,8 @@ import {
   toggleLayerLock,
   toggleLayerVisibility,
 } from "./model.js";
-import { renderStudioCanvas } from "./renderer.js";
+import { renderStudioCanvas, luminance } from "./renderer.js";
+import { canvasToBlob, formatBytes } from "../shared.js";
 import { encodePngToIco, ICO_MAX_EDGE } from "../converter/rules.js";
 import { imageToPdf } from "../pdf.js";
 
@@ -323,35 +324,12 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function luminance(hex) {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
-  if (!m) return 0;
-  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function formatBytes(n) {
-  if (!n || n < 1024) return `${n || 0} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 function isRecentRecord(r) {
   return Date.now() - (r?.createdAt || 0) < 24 * 60 * 60 * 1000;
 }
 
 function nextPaintFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
-function canvasToBlob(canvas, mime = "image/png", quality = 0.92) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("Canvas encoding failed"))),
-      mime,
-      mime === "image/png" ? undefined : quality,
-    );
-  });
 }
 
 function keyHint(key) {
@@ -2099,7 +2077,7 @@ async function handleSaveAnnotatedFormat(formatId, onProgress = () => {}) {
   } else {
     const mime = fmt === "jpg" ? "image/jpeg" : fmt === "webp" ? "image/webp" : "image/png";
     ext = fmt === "jpg" ? "jpg" : fmt === "webp" ? "webp" : "png";
-    blob = await canvasToBlob(out, mime, quality);
+    blob = await canvasToBlob(out, mime, quality ?? 0.92);
   }
 
   if (!blob) return { ok: false, bytes: 0 };

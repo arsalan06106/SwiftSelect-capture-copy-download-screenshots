@@ -21,6 +21,7 @@ import {
   shouldGuardSameFormatBloat,
   encodePngToIco,
 } from "./rules.js";
+import { canvasToBlob } from "../shared.js";
 
 const VENDOR_PATHS = Object.freeze({
   upng: "vendor/mazanoke/upng.js",
@@ -67,18 +68,6 @@ async function getUpngLib() {
   await loadScript("upng");
   if (!globalThis.UPNG) throw new Error("PNG optimizer failed to initialize");
   return globalThis.UPNG;
-}
-
-// ─── Canvas helpers ──────────────────────────────────────────────────
-
-function canvasToBlob(canvas, mime = "image/png", quality) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Canvas encoding failed"))),
-      mime,
-      quality,
-    );
-  });
 }
 
 function loadHtmlImage(blob) {

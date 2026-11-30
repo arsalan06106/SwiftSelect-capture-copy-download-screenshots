@@ -92,19 +92,31 @@
     inset 0 -12px 20px -16px rgba(255, 255, 255, 0.05);
   --ss-dark-lift: 0 1px 2px rgba(0, 0, 0, 0.35), 0 20px 48px -18px rgba(0, 0, 0, 0.7);
 
-  /* ── Shape and type ─────────────────────────────────────────────────── */
-  /* Square keys, softly rounded surfaces. Every pressable control is a
-     key with a small corner; surfaces that hold keys add their inset to
-     it so corners stay concentric. Switches, slider knobs and status dots
-     stay round: they are not keys. */
-  --ss-r-key-sm: 4px;   /* keys under 28 px, keycaps, check boxes        */
-  --ss-r-key: 6px;      /* buttons, fields, segments, chips, list rows   */
-  --ss-r-tile: 6px;     /* coloured icon tiles inside keys and rows      */
-  --ss-r-tile-lg: 8px;  /* 32–46 px tiles (toasts, status message)       */
-  --ss-r-group: 10px;   /* a well or bar of keys: key + 4 px inset       */
-  --ss-r-float: 12px;   /* menus, popovers, tooltips, toasts             */
-  --ss-r-bar: 14px;     /* toolbars and docks: key + 8 px inset          */
-  --ss-r-surface: 16px; /* panels, dialogs, drawers                      */
+  /* ── Shape ─────────────────────────────────────────────────────────────
+     The one switch for every corner in the product, on extension pages, on
+     web pages and in the editor. Components name a ROLE, never a size, and
+     each stylesheet's SHAPE section maps components to roles.
+
+     Controls are round: a text button is a pill and an icon button is a
+     circle (999px on a square box draws a circle). Things that hold
+     controls follow them. Things that hold content stay softly rounded.
+
+     Want square keys instead? Set key 6px, key-sm 4px, tile 6px,
+     tile-lg 8px, well 10px, bar 14px. Nothing else has to change. */
+  --ss-r-key: 999px;     /* buttons, segments, chips, fields, short rows  */
+  --ss-r-key-sm: 999px;  /* small keys, check boxes, colour dots          */
+  --ss-r-tile: 999px;    /* coloured icon tiles inside keys and rows      */
+  --ss-r-tile-lg: 999px; /* 32–46 px tiles (toasts, status message)       */
+  --ss-r-well: 999px;    /* segmented wells and groups of keys            */
+  --ss-r-bar: 999px;     /* toolbars, docks, toasts, the status message   */
+  --ss-r-cap: 6px;       /* keycaps: printed keys, not controls           */
+  --ss-r-tip: 14px;      /* tooltips                                      */
+  --ss-r-thumb: 12px;    /* image thumbnails that are clickable           */
+  --ss-r-float: 18px;    /* menus and popovers                            */
+  --ss-r-card: 18px;     /* cards and tall rows that hold content         */
+  --ss-r-surface: 26px;  /* panels, dialogs, drawers                      */
+
+  /* ── Type ──────────────────────────────────────────────────────────── */
   --ss-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
   --ss-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 

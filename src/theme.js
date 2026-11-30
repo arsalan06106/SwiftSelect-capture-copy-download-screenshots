@@ -95,13 +95,6 @@ export function init() {
   window.addEventListener("resize", onScrollOrResize, { passive: true });
 }
 
-export function handleThemeToggle() {
-  const order = ["light", "dark", "system"];
-  currentUserTheme = order[(order.indexOf(_normalizeTheme(currentUserTheme)) + 1) % order.length];
-  applyTheme(currentUserTheme);
-  chrome.storage.local.set({ userTheme: currentUserTheme });
-}
-
 export function applyTheme(theme = currentUserTheme) {
   const ui = window.SwiftSelect?.ui;
   if (!ui) return;
@@ -386,10 +379,6 @@ function _getPageAccentColor() {
   }
 
   return best;
-}
-
-export function shouldUseDarkMode() {
-  return isPageDark();
 }
 
 let _tabScreenshotCanvas = null;

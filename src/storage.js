@@ -12,6 +12,10 @@
  * page). Content scripts hand captures to the service worker instead.
  */
 
+import { formatBytes } from "./shared.js";
+
+export { formatBytes };
+
 export const DB_NAME = "swiftselect_db";
 export const DB_VERSION = 1;
 export const STORE = "screenshots";
@@ -185,14 +189,6 @@ export async function addCapture({ blob, title = "", url = "", type = "screensho
 }
 
 /** Put a full record back (used by undo-delete). */
-export async function restoreCapture(record) {
-  await run("readwrite", (store) => {
-    store.put(record);
-  });
-  announce({ kind: "add", id: record.id });
-  return record;
-}
-
 /** All captures, newest first. */
 export function listCaptures() {
   return run("readonly", (store, done) => {
@@ -379,10 +375,3 @@ export function isRecent(record, now = Date.now()) {
   return now - (record.createdAt || 0) < DAY_MS;
 }
 
-export function formatBytes(bytes) {
-  const n = Number(bytes) || 0;
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10 * 1024 ? 1 : 0)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(n < 100 * 1024 * 1024 ? 1 : 0)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}

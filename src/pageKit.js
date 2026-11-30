@@ -4,7 +4,12 @@
  * No framework, no dependencies.
  */
 
-import { liquidEnter, liquidLeave } from "./liquid.js";
+import { liquidEnter, liquidLeave, morph, flip, reducedMotion, motionToken } from "./motion.js";
+import { sendMessage } from "./shared.js";
+
+// Motion lives in src/motion.js; these names stay exported from the page
+// toolkit for the pages that already import them from here.
+export { morph, flip, reducedMotion, motionToken as motion };
 
 // Icons are drawn on a 24px grid. Parts that move on hover carry a `p-*`
 // class; pages.css animates them when any interactive parent is hovered.
@@ -118,9 +123,6 @@ export function mountPill(container, activeSelector) {
   let prevX = null;
   let prevY = null;
   let morphAnim = null;
-  const reducedMotion = () =>
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
   const sync = () => {
     const active = container.querySelector(activeSelector);
@@ -166,7 +168,7 @@ export function mountPill(container, activeSelector) {
           morphAnim?.cancel();
           morphAnim = pill.animate(
             [{ scale: "1 1" }, { scale: `${sx} ${sy}`, offset: 0.4 }, { scale: "1 1" }],
-            motion(3, "out"),
+            motionToken(3, "out"),
           );
         } catch {}
       }
@@ -449,72 +451,6 @@ let _rail = null;
 
 /** toast("Copied") or toast("Deleted", { action: "Undo", onAction, error }). */
 // ─── Liquid motion helpers ───────────────────────────────────────────
-// The same spring the capture pill uses when progress turns into the
-// result. Shared so every morph in the pages moves alike.
-/**
- * Motion for scripts, read from the same tokens as the CSS (design/tokens.css),
- * so a Web Animation and a CSS transition of the same kind always match.
- *   motion(4, "out")  ->  { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
- * Durations are 1-6, easings: standard | out | in | in-out | snap | pop |
- * spring | spring-bounce. Under prefers-reduced-motion the token durations
- * are 1 ms, so every caller gets an instant animation for free.
- */
-export function motion(step = 4, ease = "spring") {
-  const cs = getComputedStyle(document.documentElement);
-  const raw = cs.getPropertyValue(`--ss-dur-${step}`).trim();
-  const duration = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : 0;
-  const name = ease === "spring" || ease === "spring-bounce" ? `--ss-${ease}` : `--ss-ease-${ease}`;
-  return { duration: Number.isFinite(duration) ? duration : 0, easing: cs.getPropertyValue(name).trim() || "ease" };
-}
-/** The two springs, for callers that pick their own duration. */
-export const LIQUID = "linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1)";
-export const LIQUID_BOUNCE = "linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1)";
-
-function reducedMotion() {
-  try {
-    return matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Change an element's contents and let it spring to its new size: the box
- * goes from its old width/height to the new one on the liquid spring while
- * the new contents rise in. `mutate` makes the change synchronously.
- */
-export function morph(el, mutate, { duration = 600, contents = true } = {}) {
-  if (!el || !el.isConnected || reducedMotion() || el.offsetParent === null) {
-    mutate();
-    return;
-  }
-  const a = el.getBoundingClientRect();
-  mutate();
-  const b = el.getBoundingClientRect();
-  el.getAnimations().forEach((x) => x.id === "morph" && x.cancel());
-  if (Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1) {
-    const anim = el.animate(
-      [
-        { width: `${a.width}px`, height: `${a.height}px` },
-        { width: `${b.width}px`, height: `${b.height}px` },
-      ],
-      { duration, easing: LIQUID },
-    );
-    anim.id = "morph";
-  }
-  if (contents) {
-    for (const child of el.children) {
-      child.animate(
-        [
-          { opacity: 0, transform: "translateY(5px) scale(0.92)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: Math.round(duration * 0.75), easing: LIQUID_BOUNCE },
-      );
-    }
-  }
-}
-
 /**
  * The button itself says it worked: it morphs into a green "done" state
  * (check + label), holds for a beat, then morphs back. Text buttons show
@@ -541,29 +477,6 @@ export function confirmButton(btn, label = "Done", { hold = 1500 } = {}) {
       });
     }, hold),
   );
-}
-
-/**
- * Animate a set of elements from where they were to where they are after
- * `mutate` (FLIP), on the spring. Used where items appear, leave or reorder.
- */
-export function flip(elements, mutate, { duration = 560 } = {}) {
-  const list = [...elements].filter(Boolean);
-  if (reducedMotion()) {
-    mutate();
-    return;
-  }
-  const first = new Map(list.map((el) => [el, el.getBoundingClientRect()]));
-  mutate();
-  for (const el of list) {
-    if (!el.isConnected) continue;
-    const a = first.get(el);
-    const b = el.getBoundingClientRect();
-    const dx = a.left - b.left;
-    const dy = a.top - b.top;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing: LIQUID, composite: "add" });
-  }
 }
 
 export function toast(message, { action = "", onAction = null, error = false, duration = 2600 } = {}) {
@@ -763,14 +676,6 @@ export function formatRelative(ts, now = Date.now()) {
 }
 
 export function send(message) {
-  return new Promise((resolve) => {
-    try {
-      chrome.runtime.sendMessage(message, (resp) => {
-        if (chrome.runtime.lastError) return resolve({ success: false, error: chrome.runtime.lastError.message });
-        resolve(resp || { success: true });
-      });
-    } catch (err) {
-      resolve({ success: false, error: err?.message });
-    }
-  });
+  // Pages treat "no answer" as success (the worker had nothing to say).
+  return sendMessage(message, { success: true });
 }

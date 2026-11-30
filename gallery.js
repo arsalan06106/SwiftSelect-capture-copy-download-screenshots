@@ -43,6 +43,7 @@ import {
   send,
   confirmButton,
   motion,
+  reducedMotion,
 } from "./src/pageKit.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1134,7 +1135,7 @@ function fillLightbox(r) {
  */
 function openLightbox(r, { hero = null } = {}) {
   const img = $("lb-img");
-  if (!hero || !document.startViewTransition || prefersReducedMotion()) {
+  if (!hero || !document.startViewTransition || reducedMotion()) {
     fillLightbox(r);
     return;
   }
@@ -1173,7 +1174,7 @@ function closeLightbox() {
   // Shrink back into the card when it is on screen.
   const r = thumb?.getBoundingClientRect();
   const visible = r && r.bottom > 0 && r.top < innerHeight && r.width > 0;
-  if (!visible || !document.startViewTransition || prefersReducedMotion() || !lightbox.classList.contains("is-fit")) {
+  if (!visible || !document.startViewTransition || reducedMotion() || !lightbox.classList.contains("is-fit")) {
     finish();
     return;
   }
@@ -1209,7 +1210,6 @@ let settingsModule = null;
 let converterModule = null;
 let unifiedEditorModule = null;
 
-const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Swap sections with motion that never blocks input: the new stage glides
@@ -1221,7 +1221,7 @@ const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)"
 let stageAnim = null;
 function transition(update, direction = "down") {
   const result = update();
-  if (prefersReducedMotion() || document.hidden) return Promise.resolve(result);
+  if (reducedMotion() || document.hidden) return Promise.resolve(result);
   const stage = [$("canvas"), $("settings-view"), $("convert-view")].find((el) => el && !el.hidden);
   const dy = direction === "up" ? -18 : 18;
   stageAnim?.cancel();

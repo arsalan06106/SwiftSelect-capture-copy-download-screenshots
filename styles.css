@@ -73,7 +73,6 @@
   height: 0;
   border-width: 2px;
   border-style: solid;
-  border-radius: 8px;
   pointer-events: none;
   box-sizing: border-box;
   transform-origin: 0 0;
@@ -340,13 +339,6 @@
   flex-shrink: 0;
 }
 
-.qs-status-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* Variables for Standalone SVG Icons (No Container Background) */
 .qs-status {
   --qs-icon-fill: #1f1f1f;
@@ -378,7 +370,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
   cursor: pointer;
   margin-left: 8px;
   transition: transform var(--ss-dur-1) var(--ss-ease-standard),
@@ -1049,7 +1040,6 @@
   white-space: normal;
   line-height: 1.45;
 }
-
 
 .qs-custom-tooltip.qs-tooltip-visible {
   display: flex;
@@ -1741,7 +1731,6 @@
   transform-origin: 5px 19px;
 }
 
-
 @keyframes cropBracketSnap {
   0%, 100% { transform: translate(0, 0); }
   50% { transform: translate(1px, 1px); }
@@ -2322,7 +2311,6 @@
 
 .qs-annotate-toolbar .qs-guide-btn.circle.active::after {
   content: "" !important;
-  display: block !important;
   position: absolute !important;
   bottom: 2px !important;
   left: 50% !important;
@@ -2336,11 +2324,6 @@
 
 .qs-crop-controls .qs-guide-btn.pill.active::after {
   display: none !important;
-}
-
-.qs-annotate-toolbar .qs-guide-btn.active svg,
-.qs-crop-controls .qs-guide-btn.active svg {
-  color: var(--c-action) !important;
 }
 
 .qs-annotate-toolbar .qs-guide-btn.active svg.is-filled,
@@ -2372,16 +2355,11 @@
   top: 0;
   left: 0;
   z-index: 2147483650;
-  width: 280px;
-  padding: 16px 16px 14px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
   color: var(--c-content);
-  border-radius: 22px;
-  background-color: color-mix(in srgb, var(--c-bg) 72%, transparent);
   backdrop-filter: blur(28px) saturate(var(--saturation));
   -webkit-backdrop-filter: blur(28px) saturate(var(--saturation));
   box-shadow:
@@ -2391,10 +2369,7 @@
     inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
     0 18px 44px -12px rgba(0, 0, 0, 0.42),
     0 4px 12px rgba(0, 0, 0, 0.12);
-  transform: translateX(-50%);
   transform-origin: 50% 0;
-  animation: qsPopIn var(--ss-dur-5) var(--ss-spring) both;
-  pointer-events: auto;
   user-select: none;
 }
 
@@ -2433,7 +2408,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -2451,7 +2425,6 @@
 }
 
 .qs-pop-preview {
-  height: 64px;
   display: grid;
   place-items: center;
   border-radius: 14px;
@@ -2554,7 +2527,6 @@
     0 1px 3px rgba(0, 0, 0, 0.3),
     0 4px 10px rgba(0, 0, 0, 0.14);
   cursor: grab;
-  transition: transform var(--ss-dur-1) var(--ss-ease-pop);
 }
 
 .qs-stroke-popover input[type="range"]:hover::-webkit-slider-thumb {
@@ -2577,22 +2549,9 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace !important;
   font-size: 11.5px !important;
   font-weight: 700 !important;
-  height: 34px !important;
-  padding: 0 12px !important;
-  border-radius: 99em !important;
-  background-color: color-mix(
-    in srgb,
-    var(--c-glass) 24%,
-    transparent
-  ) !important;
-  color: var(--c-content) !important;
   border: none !important;
   letter-spacing: 0.3px !important;
   line-height: 1 !important;
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
-    inset 1px 1px 1px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
-    0 1px 3px rgba(0, 0, 0, 0.15) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2615,7 +2574,6 @@
 
 .qs-crop-controls .qs-crop-unit {
   font-size: 9.5px !important;
-  opacity: 0.65 !important;
   font-weight: 700 !important;
   margin-left: 2px !important;
   letter-spacing: 0.5px !important;
@@ -2679,7 +2637,6 @@
   border-color: rgba(255, 255, 255, 0.22) !important;
   color: #ffffff !important;
 }
-
 
 /* =========================================
    10. SWIFTSELECT 2.0 ADDITIONS
@@ -2785,9 +2742,6 @@
 }
 
 @media (max-width: 1180px) {
-  .qs-annotate-toolbar {
-    gap: 6px !important;
-  }
 
   .qs-annotate-tools,
   .qs-annotate-history,
@@ -2795,7 +2749,6 @@
     gap: 3px !important;
   }
 }
-
 
 /* =========================================
    11. SWIFTSELECT 2.1 · PRESS PHYSICS, SHEEN, ICON MOTION
@@ -3006,10 +2959,6 @@
   fill: #fff !important;
 }
 
-.qs-annotate-toolbar .qs-guide-btn.circle.active::after {
-  display: none !important;
-}
-
 .qs-annotate-toolbar.qs-theme-glass-dark .qs-guide-btn.circle.active {
   background: linear-gradient(160deg, #3fb7ff, #1673f0) !important;
 }
@@ -3065,9 +3014,7 @@
   width: 264px;
   padding: 14px;
   gap: 12px;
-  border-radius: 20px;
   background-color: color-mix(in srgb, var(--c-bg) 66%, transparent);
-  animation: qsPopIn var(--ss-dur-5) var(--ss-spring) both;
 }
 
 @keyframes qsPopIn {
@@ -3113,8 +3060,6 @@
 
 .qs-pop-swatches {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 6px;
 }
 
 .qs-pop-swatch {
@@ -3356,7 +3301,6 @@
   pointer-events: none !important;
 }
 
-
 /* Toolbar buttons settle rather than snap */
 .qs-guide-btn,
 .qs-save-btn,
@@ -3411,8 +3355,6 @@
 .qs-status .qs-status-icon {
   display: grid !important;
   place-items: center !important;
-  width: 28px !important;
-  height: 28px !important;
   flex-shrink: 0 !important;
   border-radius: 50% !important;
   background: linear-gradient(160deg, var(--qs-tone-a), var(--qs-tone-b)) !important;
@@ -3694,7 +3636,6 @@
   }
 }
 
-
 .qs-status .qs-status-icon {
   animation: qsTilePop var(--ss-dur-4) var(--ss-ease-pop) both;
 }
@@ -3797,7 +3738,6 @@
   display: flex !important;
   flex: 0 0 auto !important;
 }
-
 
 /* ═══ Capture toolbar: liquid glass all the way down ══════════════════════
    The shell's blur and tint live on .qs-glass-surface (its first child), not
@@ -3982,7 +3922,6 @@
   letter-spacing: -0.01em !important;
 }
 
-
 /* ═══ Status message: tinted liquid glass ═════════════════════════════════
    The outcome tints the glass (green copied, blue saved, red error, slate
    cancelled, indigo info, or the picked colour itself), the tile repeats it
@@ -3997,103 +3936,17 @@
 .qs-status[data-kind="color"] { --qs-tone-a: #a3abbd; --qs-tone-b: #5d6679; }
 
 .qs-status.qs-theme-glass[data-kind] {
-  height: 46px !important;
-  min-height: 0 !important;
-  padding: 0 18px 0 7px !important;
-  gap: 11px !important;
-  font-size: 14.5px !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em !important;
   color: #161725 !important;
-  background-color: color-mix(in srgb, var(--qs-tone-a) 16%, rgba(255, 255, 255, 0.46)) !important;
-  background-image: linear-gradient(
-    105deg,
-    color-mix(in srgb, var(--qs-tone-a) 22%, transparent),
-    transparent 60%
-  ) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
-  backdrop-filter: blur(24px) saturate(200%) !important;
-  box-shadow:
-    inset 0 0 0 1px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 10%),
-        transparent
-      ),
-    inset 1.8px 3px 0px -2px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 90%),
-        transparent
-      ),
-    inset -2px -2px 0px -2px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 80%),
-        transparent
-      ),
-    inset -3px -8px 1px -6px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 60%),
-        transparent
-      ),
-    inset -0.3px -1px 4px 0px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 12%),
-        transparent
-      ),
-    inset -1.5px 2.5px 0px -2px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 20%),
-        transparent
-      ),
-    inset 0px 3px 4px -2px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 20%),
-        transparent
-      ),
-    inset 2px -6.5px 1px -4px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 10%),
-        transparent
-      ),
-    0px 1px 5px 0px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 10%),
-        transparent
-      ),
-    0px 6px 16px 0px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 8%),
-        transparent
-      ),
-    inset 0 0 0 1px color-mix(in srgb, var(--qs-tone-b) 18%, transparent),
-    0 14px 30px -14px color-mix(in srgb, var(--qs-tone-b) 50%, transparent) !important;
 }
 
 .qs-status.qs-theme-glass.qs-theme-glass-dark[data-kind] {
   color: #fff !important;
-  background-color: color-mix(in srgb, var(--qs-tone-a) 14%, rgba(18, 20, 28, 0.58)) !important;
-}
-
-.qs-status.qs-theme-glass[data-kind]:has(.qs-save-btn) {
-  padding-right: 7px !important;
 }
 
 .qs-status.qs-theme-glass[data-kind] > span {
   padding-right: 2px;
-}
-
-.qs-status.qs-theme-glass[data-kind] .qs-status-icon {
-  width: 32px !important;
-  height: 32px !important;
 }
 
 .qs-status[data-kind="color"] .qs-status-icon {
@@ -4110,80 +3963,23 @@
 
 /* Action buttons on the status: glass circles with a hairline divider */
 .qs-status.qs-theme-glass[data-kind] .qs-save-btn {
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 50% !important;
   display: grid !important;
   place-items: center !important;
   color: #161725 !important;
-  background-color: color-mix(in srgb, #ffffff 46%, transparent) !important;
-  box-shadow: inset 0 0 0 1px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 10%),
-        transparent
-      ),
-    inset 2px 1px 0px -1px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 90%),
-        transparent
-      ),
-    inset -1.5px -1px 0px -1px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 80%),
-        transparent
-      ),
-    inset -2px -6px 1px -5px
-      color-mix(
-        in srgb,
-        var(--c-light) calc(var(--glass-reflex-light) * 60%),
-        transparent
-      ),
-    inset -1px 2px 3px -1px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 20%),
-        transparent
-      ),
-    inset 0px -4px 1px -2px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 10%),
-        transparent
-      ),
-    0px 3px 6px 0px
-      color-mix(
-        in srgb,
-        var(--c-dark) calc(var(--glass-reflex-dark) * 8%),
-        transparent
-      ) !important;
-  transition: background var(--ss-dur-3) var(--ss-ease-standard),
-    color var(--ss-dur-3) var(--ss-ease-standard),
-    transform var(--ss-dur-2) var(--ss-ease-standard) !important;
 }
 
 .qs-status.qs-theme-glass[data-kind] .qs-save-btn:first-of-type {
-  margin-left: 5px !important;
   position: relative;
 }
 
 .qs-status.qs-theme-glass[data-kind] .qs-save-btn:first-of-type::before {
   content: "";
   position: absolute;
-  left: -9px;
-  top: 8px;
-  bottom: 8px;
   width: 1px;
   background: color-mix(in srgb, currentColor 18%, transparent);
-}
-
-.qs-status.qs-theme-glass[data-kind] .qs-save-btn + .qs-save-btn {
-  margin-left: 2px !important;
 }
 
 .qs-status.qs-theme-glass.qs-theme-glass-dark[data-kind] .qs-save-btn {
@@ -4205,8 +4001,6 @@
 }
 
 .qs-status.qs-theme-glass[data-kind] .qs-save-btn svg {
-  width: 17px !important;
-  height: 17px !important;
   margin: 0 !important;
 }
 
@@ -4266,11 +4060,6 @@
     transform var(--ss-dur-3) var(--ss-ease-snap) !important;
 }
 
-.qs-status.qs-theme-glass[data-kind] .qs-save-btn svg {
-  width: 19px !important;
-  height: 19px !important;
-}
-
 .qs-status.qs-theme-glass[data-kind] .qs-save-btn:first-of-type {
   margin-left: 8px !important;
 }
@@ -4327,7 +4116,6 @@
   position: relative !important;
 }
 
-
 /* The toolbar grows: its pill reshapes into a panel and the drawer unfolds
    under the buttons (above them with .qs-peek-up). */
 .qs-guide.qs-grow {
@@ -4350,14 +4138,8 @@
 }
 
 .qs-peek-drawer {
-  --pk-text: #1b1c2a;
-  --pk-soft: rgba(27, 28, 42, 0.6);
-  --pk-card: rgba(255, 255, 255, 0.62);
-  --pk-card-hover: rgba(255, 255, 255, 0.92);
-  --pk-well: rgba(27, 28, 42, 0.06);
   --pk-line: rgba(20, 24, 40, 0.09);
   --pk-chip: rgba(255, 255, 255, 0.95);
-  --pk-accent: #ff6a3d;
 
   display: grid;
   grid-template-rows: 0fr;
@@ -4367,7 +4149,6 @@
   margin: 0 2px;
   opacity: 0;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  font-size: 13px;
   line-height: 1.35;
   font-weight: 400;
   color: var(--pk-text);
@@ -4382,12 +4163,6 @@
 .qs-grow-in > .qs-peek-drawer {
   grid-template-rows: 1fr;
   opacity: 1;
-  margin-top: 12px;
-}
-
-.qs-grow-up.qs-grow-in > .qs-peek-drawer {
-  margin-top: 0;
-  margin-bottom: 12px;
 }
 
 .qs-peek-inner {
@@ -4395,7 +4170,6 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 10px;
   padding: 0 0 12px;
 }
 
@@ -4404,14 +4178,8 @@
 }
 
 .qs-theme-glass-dark .qs-peek-drawer {
-  --pk-text: #f2f3f8;
-  --pk-soft: rgba(242, 243, 248, 0.6);
-  --pk-card: rgba(255, 255, 255, 0.07);
-  --pk-card-hover: rgba(255, 255, 255, 0.13);
-  --pk-well: rgba(255, 255, 255, 0.07);
   --pk-line: rgba(255, 255, 255, 0.1);
   --pk-chip: rgba(36, 38, 50, 0.95);
-  --pk-accent: #ff8a5c;
 }
 
 .qs-peek-drawer * {
@@ -4438,12 +4206,6 @@
 }
 
 /* Head */
-.qs-peek-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 2px 0 8px;
-}
 
 .qs-peek-sub {
   font-size: 12px;
@@ -4456,38 +4218,15 @@
 .qs-peek-open {
   display: inline-flex !important;
   align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 13px 0 11px !important;
   border-radius: 99em;
-  font-size: 12.5px !important;
   font-weight: 600 !important;
-  color: var(--pk-text);
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
-  transition: background-color var(--ss-dur-2) var(--ss-ease-standard), transform var(--ss-dur-2) var(--ss-ease-standard);
-}
-
-.qs-peek-open svg {
-  width: 15px;
-  height: 15px;
-}
-
-.qs-peek-open:hover {
-  background: var(--pk-card-hover);
 }
 
 /* Strip */
 .qs-peek-strip {
   display: flex;
-  gap: 12px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 4px 4px 6px;
-  margin: 0 -2px;
-  scroll-snap-type: x proximity;
-  scroll-padding: 4px;
-  scrollbar-width: thin;
   scrollbar-color: var(--pk-line) transparent;
   overscroll-behavior: contain;
 }
@@ -4541,20 +4280,14 @@
 }
 
 .qs-peek-thumb {
-  position: relative;
-  aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 12px;
   background: var(--pk-well);
   box-shadow: inset 0 0 0 1px var(--pk-line);
 }
 
 .qs-peek-thumb img {
   display: block;
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  object-position: top left;
   transition: transform var(--ss-dur-3) var(--ss-ease-out);
   -webkit-user-drag: none;
 }
@@ -4565,18 +4298,12 @@
 
 .qs-peek-badge {
   position: absolute;
-  left: 7px;
-  bottom: 7px;
-  height: 20px;
-  padding: 0 8px;
   display: inline-flex;
   align-items: center;
   border-radius: 99em;
-  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: #fff;
-  background: rgba(16, 18, 28, 0.58);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
@@ -4588,10 +4315,7 @@
 
 .qs-peek-acts {
   position: absolute;
-  top: 6px;
-  right: 6px;
   display: flex;
-  gap: 4px;
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity var(--ss-dur-2) var(--ss-ease-standard),
@@ -4607,12 +4331,7 @@
 .qs-peek-act {
   display: grid !important;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 6.5px !important;
   border-radius: 50%;
-  color: var(--pk-text);
-  background: var(--pk-chip);
   box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--pk-line);
   transition: transform var(--ss-dur-2) var(--ss-ease-standard), color var(--ss-dur-2) var(--ss-ease-standard);
 }
@@ -4630,7 +4349,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 12.5px;
   font-weight: 600;
   color: #fff;
   background: rgba(16, 120, 72, 0.78);
@@ -4698,22 +4416,16 @@
 .qs-peek-meta {
   display: flex;
   flex-direction: column;
-  gap: 1px;
   min-width: 0;
-  padding: 7px 4px 2px;
 }
 
 .qs-peek-meta b {
-  font-size: 12.5px;
-  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .qs-peek-meta span {
-  font-size: 11px;
-  color: var(--pk-soft);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -4722,7 +4434,6 @@
 
 /* Loading placeholders */
 .qs-peek-skeleton {
-  height: 150px;
   border-radius: 17px;
   background:
     linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%) 0 0 / 220% 100%,
@@ -4753,8 +4464,6 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  flex-basis: 132px !important;
-  border-radius: 17px;
   color: var(--pk-soft);
   box-shadow: inset 0 0 0 1.5px var(--pk-line);
   background: transparent;
@@ -4772,10 +4481,6 @@
 }
 
 .qs-peek-more-ic {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 6px;
-  padding: 8px;
   border-radius: 50%;
   color: var(--pk-accent);
   background: var(--pk-well);
@@ -4830,7 +4535,6 @@
 
 .qs-peek-empty-text span {
   font-size: 12.5px;
-  color: var(--pk-soft);
 }
 
 .qs-peek-cta {
@@ -4851,14 +4555,9 @@
   display: none !important;
 }
 
-
 @media (max-width: 640px) {
   .qs-peek-open span {
     display: none;
-  }
-  .qs-peek-card,
-  .qs-peek-skeleton {
-    flex-basis: 156px;
   }
 }
 
@@ -4873,7 +4572,6 @@
     animation: none !important;
   }
 }
-
 
 /* ==========================================================================
    TOOLBAR LOOKS · in-page surfaces
@@ -4931,24 +4629,11 @@
 }
 
 /* Light */
-.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass:not(.qs-theme-glass-dark) > .qs-glass-surface {
-  background-color: color-mix(in srgb, #ffffff 34%, transparent);
-  background-image: linear-gradient(110deg, var(--tb1), var(--tb2) 50%, var(--tb3));
-}
-.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass:not(.qs-theme-glass-dark).qs-grow > .qs-glass-surface {
-  background-image:
-    radial-gradient(120% 220px at 0% 0%, var(--tb1), transparent 70%),
-    radial-gradient(120% 220px at 100% 100%, var(--tb3), transparent 70%),
-    linear-gradient(110deg, color-mix(in srgb, var(--tb2) 60%, transparent), color-mix(in srgb, var(--tb2) 60%, transparent));
-}
 .qs-theme-glass.qs-annotate-toolbar:not(.qs-theme-glass-dark),
 .qs-theme-glass.qs-crop-controls:not(.qs-theme-glass-dark),
 .qs-theme-glass.qs-hud:not(.qs-theme-glass-dark),
 .qs-theme-glass.qs-key-guide:not(.qs-theme-glass-dark) {
-  background-color: color-mix(in srgb, #ffffff 44%, transparent) !important;
   background-image: linear-gradient(110deg, var(--tb1), var(--tb2) 50%, var(--tb3)) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-  backdrop-filter: blur(22px) saturate(190%) !important;
 }
 .qs-stroke-popover:not(.qs-theme-glass-dark) {
   background-color: color-mix(in srgb, #ffffff 74%, transparent) !important;
@@ -5002,14 +4687,11 @@
 }
 .qs-peek-drawer {
   --pk-line: color-mix(in srgb, var(--tbe) 90%, transparent);
-  --pk-card: rgba(255, 255, 255, 0.6);
   --pk-accent: var(--tba2);
 }
 .qs-theme-glass-dark .qs-peek-drawer {
-  --pk-card: rgba(255, 255, 255, 0.07);
   --pk-accent: var(--tba1);
 }
-
 
 /* ==========================================================================
    TOOLBAR v3 · tiles, expand chevron, tabbed panel
@@ -5060,24 +4742,13 @@
 
 /* The chevron: a small, quiet round button at the end of the row */
 .qs-guide-buttons > .qs-guide-btn.qs-expand-btn {
-  width: 36px !important;
-  min-width: 36px !important;
-  height: 36px !important;
   padding: 0 !important;
-  margin-left: -4px !important;
   border-radius: 50% !important;
   justify-content: center !important;
 }
 .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
   width: 18px !important;
   height: 18px !important;
-  transition: transform var(--ss-dur-4) var(--ss-ease-out) !important;
-}
-.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
-  transform: rotate(180deg);
-}
-.qs-grow-up.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
-  transform: none;
 }
 .qs-grow-up:not(.qs-grow-in) .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
   transform: rotate(180deg);
@@ -5102,31 +4773,19 @@
   transform: scale(0.6) !important;
   pointer-events: none !important;
 }
-.qs-guide.qs-grow > .qs-guide-buttons {
-  justify-content: center !important;
-}
 
 /* The panel is a little wider than the folded row */
-.qs-grow .qs-peek-drawer {
-  min-width: min(476px, calc(100vw - 48px));
-}
 
 /* Head: tabs and "open in a tab" */
 .qs-peek-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 2px;
 }
 .qs-panel-tabs {
   position: relative;
-  flex: 1;
   display: flex;
   gap: 2px;
-  padding: 3px;
   border-radius: 99em;
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
   isolation: isolate;
 }
 .qs-panel-tab-pill {
@@ -5142,21 +4801,13 @@
   box-shadow:
     0 1px 3px rgba(20, 24, 40, 0.12),
     inset 0 0 0 1px var(--pk-line);
-  transition: transform var(--ss-dur-4) var(--ss-ease-out),
-    width var(--ss-dur-4) var(--ss-ease-out);
 }
 .qs-theme-glass-dark .qs-panel-tab-pill {
   background: rgba(255, 255, 255, 0.16);
 }
 :where(.qs-peek-drawer) .qs-panel-tab {
-  flex: 1;
-  height: 30px;
-  display: grid;
   place-items: center;
   border-radius: 99em;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--pk-soft);
   transition: color var(--ss-dur-2) var(--ss-ease-standard);
 }
 .qs-panel-tab[aria-selected="true"] {
@@ -5167,9 +4818,7 @@
 }
 .qs-peek-open {
   flex-shrink: 0;
-  height: 32px;
   gap: 6px;
-  padding: 0 11px 0 12px !important;
 }
 .qs-peek-open svg {
   width: 14px;
@@ -5192,41 +4841,8 @@
 .qs-peek-more {
   flex-basis: 128px !important;
 }
-.qs-peek-skeleton {
-  height: 124px !important;
-}
-.qs-peek-meta {
-  padding: 6px 3px 1px;
-}
-.qs-peek-meta b {
-  font-size: 12px;
-}
-.qs-peek-meta span {
-  font-size: 10.5px;
-}
-.qs-peek-badge {
-  height: 18px;
-  padding: 0 7px;
-  font-size: 10px;
-}
-.qs-peek-acts {
-  top: 5px;
-  right: 5px;
-  gap: 3px;
-}
-.qs-peek-act {
-  width: 24px;
-  height: 24px;
-  padding: 5.5px !important;
-}
 .qs-peek-strip {
-  gap: 10px;
-  scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  padding-bottom: 8px;
-}
-.qs-peek-more {
-  flex-basis: 104px !important;
 }
 .qs-pane-gallery.is-empty .qs-peek-strip {
   overflow: visible;
@@ -5236,10 +4852,6 @@
 .qs-ps {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: min(320px, 46vh);
-  overflow: auto;
-  padding: 2px 2px 4px;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
@@ -5247,20 +4859,14 @@
   display: inline-flex;
   flex-shrink: 0;
   gap: 2px;
-  padding: 3px;
   border-radius: 99em;
   background: var(--pk-well);
   box-shadow: inset 0 0 0 1px var(--pk-line);
 }
 :where(.qs-peek-drawer) .qs-ps-seg button {
-  height: 26px;
   padding: 0 10px;
   border-radius: 99em;
-  font-size: 12px;
   font-weight: 600;
-  color: var(--pk-soft);
-  transition: background-color var(--ss-dur-2) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard);
 }
 .qs-ps-seg button:hover {
   color: var(--pk-text);
@@ -5276,8 +4882,6 @@
 .qs-ps-quality input {
   -webkit-appearance: none;
   appearance: none;
-  width: 160px;
-  height: 6px;
   border-radius: 6px;
   background: linear-gradient(90deg, var(--tba1), var(--tba2) var(--fill, 50%), var(--pk-well) var(--fill, 50%));
   outline: none;
@@ -5285,21 +4889,12 @@
 }
 .qs-ps-quality input::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
   border-radius: 50%;
   background: #fff;
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.3),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-.qs-ps-quality.is-off {
-  opacity: 0.55;
 }
 .qs-ps-quality.is-off input {
   cursor: default;
 }
-
 
 /* Visible Area stands alone now: a pill like Annotate */
 .qs-guide-buttons > .qs-guide-btn[data-action="capture-visible"] {
@@ -5308,7 +4903,6 @@
   width: auto !important;
   min-width: 0 !important;
 }
-
 
 /* ==========================================================================
    PANEL v4 · two tabs, small uniform thumbnails, settings without scrolling
@@ -5323,13 +4917,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 14px 0 11px;
-}
-.qs-panel-tab svg {
-  width: 15px;
-  height: 15px;
-  opacity: 0.8;
 }
 .qs-panel-tab[aria-selected="true"] svg {
   opacity: 1;
@@ -5338,47 +4925,24 @@
 .qs-theme-glass-dark .qs-panel-tab[aria-selected="true"] svg {
   color: var(--tba1);
 }
-.qs-peek-head {
-  gap: 8px;
-}
 .qs-peek-head .qs-peek-sub {
   flex: 1;
   min-width: 0;
   margin: 0;
   padding: 0 4px;
-  font-size: 11.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.qs-peek-open {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tba1) 22%, transparent), color-mix(in srgb, var(--tba2) 16%, transparent)) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tba2) 30%, transparent) !important;
-}
-.qs-peek-open:hover {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tba1) 34%, transparent), color-mix(in srgb, var(--tba2) 26%, transparent)) !important;
 }
 
 /* Gallery tab: small, identical cards; the thumbnail box never grows with
    its image (a tall capture used to stretch the whole row) */
 .qs-peek-strip {
   align-items: flex-start;
-  gap: 8px;
-}
-.qs-peek-card,
-.qs-peek-skeleton {
-  flex: 0 0 112px !important;
-  padding: 4px;
-  border-radius: 14px;
-}
-.qs-peek-skeleton {
-  height: 104px !important;
 }
 .qs-peek-thumb {
   position: relative;
   aspect-ratio: auto;
-  height: 66px;
-  border-radius: 10px;
 }
 .qs-peek-thumb img {
   position: absolute;
@@ -5386,21 +4950,9 @@
   width: 100%;
   height: 100%;
 }
-.qs-peek-meta {
-  padding: 5px 3px 1px;
-}
-.qs-peek-meta b {
-  font-size: 11.5px;
-}
-.qs-peek-meta span {
-  font-size: 10px;
-}
 .qs-peek-badge {
   left: 5px;
   bottom: 5px;
-  height: 16px;
-  padding: 0 6px;
-  font-size: 9.5px;
 }
 .qs-peek-acts {
   top: 4px;
@@ -5409,17 +4961,10 @@
   justify-content: center;
   gap: 3px;
 }
-.qs-peek-act {
-  width: 22px;
-  height: 22px;
-  padding: 5px !important;
-}
 .qs-peek-flag {
   font-size: 11px;
 }
 .qs-peek-more {
-  flex: 0 0 92px !important;
-  height: 104px;
   align-self: flex-start;
 }
 .qs-peek-more-ic {
@@ -5433,33 +4978,23 @@
 .qs-ps {
   max-height: none;
   overflow: visible;
-  gap: 10px;
-  padding: 2px 2px 2px;
 }
 .qs-ps-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 12px;
 }
 .qs-ps-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
   min-width: 0;
 }
 .qs-ps-label {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding-left: 4px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--pk-soft);
 }
 .qs-ps-label b {
-  font-size: 11.5px;
   letter-spacing: 0;
   text-transform: none;
   color: var(--pk-text);
@@ -5475,65 +5010,25 @@
 .qs-ps-quality {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 2px 0;
 }
 .qs-ps-quality .qs-ps-label {
   flex: 0 0 auto;
-  min-width: 132px;
 }
 .qs-ps-quality input {
   flex: 1;
   width: auto;
 }
-.qs-ps-chips {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-:where(.qs-peek-drawer) .qs-ps-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 8px;
-  border-radius: 99em;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pk-soft);
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
-  transition: background var(--ss-dur-2) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-2) var(--ss-ease-standard);
-}
 .qs-ps-chip i {
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  opacity: 0.6;
 }
 .qs-ps-chip i svg {
-  width: 10px;
-  height: 10px;
   opacity: 0;
   transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
 }
-.qs-ps-chip:hover {
-  color: var(--pk-text);
-}
-.qs-ps-chip[aria-checked="true"] {
-  color: #fff;
-  background: linear-gradient(160deg, var(--tba1), var(--tba2));
-  box-shadow: 0 4px 10px -5px color-mix(in srgb, var(--tba2) 70%, transparent);
-}
 .qs-ps-chip[aria-checked="true"] i {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.28);
   box-shadow: none;
 }
 .qs-ps-chip[aria-checked="true"] i svg {
@@ -5565,7 +5060,6 @@
   align-items: center;
   justify-content: center;
 }
-
 
 /* ==========================================================================
    13. FINAL POLISH · readable glass everywhere
@@ -5637,7 +5131,6 @@
 /* ── Panel tokens: text that holds on any page ─────────────────────────── */
 .qs-peek-drawer {
   --pk-text: #141522;
-  --pk-soft: rgba(20, 21, 34, 0.7);
   --pk-faint: rgba(20, 21, 34, 0.52);
   --pk-card: rgba(255, 255, 255, 0.7);
   --pk-card-hover: #fff;
@@ -5648,7 +5141,6 @@
 }
 .qs-theme-glass-dark .qs-peek-drawer {
   --pk-text: #f5f6fb;
-  --pk-soft: rgba(245, 246, 251, 0.72);
   --pk-faint: rgba(245, 246, 251, 0.5);
   --pk-card: rgba(255, 255, 255, 0.08);
   --pk-card-hover: rgba(255, 255, 255, 0.15);
@@ -5690,7 +5182,6 @@
 /* ── Head ──────────────────────────────────────────────────────────────── */
 .qs-peek-head {
   gap: 10px;
-  padding: 0;
 }
 .qs-panel-tabs {
   padding: 3px;
@@ -5818,7 +5309,6 @@
   height: 18px;
   padding: 0 7px;
   font-size: 10px;
-  background: rgba(14, 16, 26, 0.68);
 }
 .qs-peek-act {
   width: 24px;
@@ -5866,21 +5356,9 @@
 }
 
 /* ── Settings tab ──────────────────────────────────────────────────────── */
-.qs-ps {
-  gap: 12px;
-  padding: 0;
-}
-.qs-ps-grid {
-  gap: 12px 12px;
-}
-.qs-ps-field {
-  gap: 6px;
-}
 .qs-ps-label {
   padding-left: 2px;
-  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
   color: var(--pk-soft);
 }
 .qs-ps-label b {
@@ -5916,8 +5394,6 @@
 /* Quality: label · track · value, on one well so it reads as one control */
 .qs-ps-quality {
   gap: 12px;
-  min-height: 36px;
-  padding: 0 14px 0 12px;
   border-radius: 99em;
   background: var(--pk-well);
   box-shadow: inset 0 0 0 1px var(--pk-line);
@@ -5930,9 +5406,7 @@
 .qs-ps-quality .qs-ps-q {
   order: 3;
   flex: 0 0 auto;
-  min-width: 26px;
   text-align: right;
-  font-size: 12.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--pk-text);
@@ -5971,23 +5445,8 @@
 
 /* After a capture: switches. Off is a quiet well, on is a raised pill with
    the accent in its check; never white text on a saturated fill. */
-.qs-ps-chips {
-  gap: 8px;
-}
 :where(.qs-peek-drawer) .qs-ps-chip {
-  justify-content: flex-start;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px 0 9px;
-  font-size: 12.5px;
-  color: var(--pk-soft);
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
   white-space: nowrap;
-  transition: background var(--ss-dur-2) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
-    transform var(--ss-dur-1) var(--ss-ease-standard);
 }
 .qs-ps-chip:hover {
   color: var(--pk-text);
@@ -6023,9 +5482,6 @@
 }
 
 @media (max-width: 560px) {
-  .qs-ps-chips {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .qs-peek-head .qs-peek-sub {
     display: none;
   }
@@ -6664,7 +6120,6 @@
   }
 }
 
-
 /* ==========================================================================
    FULL-PAGE CAPTURE PROGRESS, INSIDE THE STATUS PILL
    Same pill, same place, same size as the result it turns into. While
@@ -7044,9 +6499,6 @@
     var(--lg-edge),
     inset 0 0 0 1px color-mix(in srgb, var(--qs-tone-a) 18%, transparent) !important;
 }
-.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass.qs-theme-glass-dark.qs-grow > .qs-glass-surface {
-  background-image: var(--lg-wash) !important;
-}
 
 /* Dark text on the glass: secondary lines stay clearly readable */
 .qs-theme-glass-dark .qs-status-text small,
@@ -7113,11 +6565,6 @@
 .qs-ps-quality .qs-ps-q {
   min-width: 30px !important;
   font-size: 13px !important;
-}
-.qs-ps-chips {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px !important;
 }
 
 /* After a capture: labelled mini switches. The whole button toggles; the
@@ -7496,23 +6943,14 @@
   height: 50px;
   min-height: 50px;
   max-height: 50px;
-  padding: 7px 8px;
-  border-radius: 99em;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   z-index: 2147483648;
   box-sizing: border-box;
   white-space: nowrap;
   user-select: none;
   pointer-events: auto;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
-  color: var(--lg-ink);
-  background-color: var(--lg-body);
-  background-image: var(--lg-wash);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  box-shadow: var(--lg-edge);
   transition: top 220ms cubic-bezier(0.22, 1, 0.36, 1), left 220ms cubic-bezier(0.22, 1, 0.36, 1), right 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
 }
 #swiftselect-annotate-root .qs-wing-left { left: 20px; right: auto; }
@@ -7533,14 +6971,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
   padding: 0 12px;
-  border-radius: 99em;
   box-sizing: border-box;
   cursor: pointer;
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
   color: var(--lg-ink);
   background-color: var(--lg-ctl);
   box-shadow: var(--lg-ctl-edge);
@@ -7554,8 +6988,6 @@
   transform: scale(0.95);
 }
 #swiftselect-annotate-root .qs-wing-btn.active {
-  color: #fff;
-  background: linear-gradient(160deg, #4f93ff, #1f5bf0);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     inset 0 -1px 0 rgba(0, 0, 0, 0.12),
@@ -7585,10 +7017,6 @@
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--lg-ink) 12%, transparent);
   color: inherit;
-}
-#swiftselect-annotate-root .qs-wing-btn.active .qs-wing-badge {
-  background: rgba(255, 255, 255, 0.24);
-  color: #fff;
 }
 
 /* ── Add Image Popover (direct child of root, same grammar as stroke/dl popovers) ─ */
@@ -7667,8 +7095,6 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: #fff;
-  background: linear-gradient(155deg, var(--tba1), var(--tba2));
 }
 #swiftselect-annotate-root .qs-add-action-ic svg {
   width: 16px;
@@ -7747,13 +7173,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--lg-ink) 10%, transparent);
   flex: none;
 }
 #swiftselect-annotate-root .qs-drawer-title {
-  font-size: 13px;
-  font-weight: 700;
   letter-spacing: -0.01em;
 }
 #swiftselect-annotate-root .qs-drawer-close {
@@ -7781,27 +7204,19 @@
 #swiftselect-annotate-root .qs-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   scrollbar-width: thin;
 }
 
 #swiftselect-annotate-root .qs-sec {
   display: flex;
   flex-direction: column;
-  gap: 7px;
 }
 #swiftselect-annotate-root .qs-sec-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  opacity: 0.65;
 }
 #swiftselect-annotate-root .qs-sec-link {
   border: 0;
@@ -7824,15 +7239,11 @@
 #swiftselect-annotate-root .qs-pill-grid-4 { grid-template-columns: repeat(4, 1fr); }
 
 #swiftselect-annotate-root .qs-chip {
-  height: 30px;
   padding: 0 8px;
-  border-radius: 10px;
   border: 0;
   background: var(--lg-ctl);
   box-shadow: var(--lg-ctl-edge);
   color: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -7849,20 +7260,12 @@
 
 #swiftselect-annotate-root .qs-seg {
   display: flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--lg-ink) 8%, transparent);
 }
 #swiftselect-annotate-root .qs-seg button {
   flex: 1;
-  height: 28px;
   border: 0;
-  border-radius: 9px;
   background: transparent;
   color: inherit;
-  font-size: 11px;
-  font-weight: 600;
   cursor: pointer;
   opacity: 0.72;
   transition: background-color 140ms ease, opacity 140ms ease;
@@ -7870,8 +7273,6 @@
 #swiftselect-annotate-root .qs-seg button:hover { opacity: 1; }
 #swiftselect-annotate-root .qs-seg button.is-active {
   opacity: 1;
-  background: var(--lg-ctl-hover);
-  box-shadow: var(--lg-ctl-edge);
 }
 
 #swiftselect-annotate-root .qs-bg-grid {
@@ -7937,11 +7338,9 @@
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--lg-ink) 14%, transparent);
   background: var(--lg-ctl);
   color: inherit;
-  font-size: 12px;
   font-weight: 500;
   outline: none;
 }
@@ -7980,7 +7379,6 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
-  font-size: 11.5px;
   font-weight: 600;
 }
 #swiftselect-annotate-root .qs-filter-card:hover { background: var(--lg-ctl-hover); }
@@ -8044,20 +7442,16 @@
 }
 #swiftselect-annotate-root .qs-tpl-mini-win i:nth-child(2) { background: #fbbf24; }
 #swiftselect-annotate-root .qs-tpl-mini-win i:nth-child(3) { background: #34d399; }
-#swiftselect-annotate-root .qs-tpl-card strong { display: block; font-size: 11.5px; font-weight: 700; }
+#swiftselect-annotate-root .qs-tpl-card strong { display: block;   }
 #swiftselect-annotate-root .qs-tpl-card small { display: block; font-size: 10px; opacity: 0.68; line-height: 1.25; }
 
 /* Base images & Layers stack rows */
 #swiftselect-annotate-root .qs-studio-btn {
-  height: 32px;
   padding: 0 10px;
-  border-radius: 10px;
   border: 0;
   background: var(--lg-ctl);
   box-shadow: var(--lg-ctl-edge);
   color: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8091,10 +7485,6 @@
   background: var(--lg-ctl);
   box-shadow: var(--lg-ctl-edge);
   cursor: pointer;
-}
-#swiftselect-annotate-root .qs-stack-row.is-selected {
-  box-shadow: inset 0 0 0 1.5px var(--tba2), var(--lg-ctl-edge);
-  background: color-mix(in srgb, var(--tba1) 14%, var(--lg-ctl));
 }
 #swiftselect-annotate-root .qs-stack-row.is-hidden-layer { opacity: 0.5; }
 #swiftselect-annotate-root .qs-stack-thumb {
@@ -8496,14 +7886,11 @@
     height: 44px;
     min-height: 44px;
     max-height: 44px;
-    padding: 5px 7px;
   }
   #swiftselect-annotate-root .qs-wing-left { left: 10px; }
   #swiftselect-annotate-root .qs-wing-right { right: 10px; }
   #swiftselect-annotate-root .qs-wing-btn {
-    height: 32px;
     padding: 0 9px;
-    font-size: 11.5px;
   }
   #swiftselect-annotate-root .qs-wing-label { display: none; }
   #swiftselect-annotate-root .qs-wing-drawer {
@@ -8558,20 +7945,6 @@
 }
 
 @media (forced-colors: active) {
-  #swiftselect-annotate-root :is(.qs-wing, .qs-wing-drawer, .qs-add-popover) {
-    color: CanvasText;
-    background: Canvas;
-    background-image: none;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  #swiftselect-annotate-root .qs-wing-btn.active {
-    color: HighlightText;
-    background: Highlight;
-    outline: 1px solid Highlight;
-  }
 }
 
 /* New panels share the Annotate bar's exact glass tokens and palette. */
@@ -8755,93 +8128,81 @@
 }
 
 /* ==========================================================================
-   14. SHAPE · square keys, softly rounded surfaces (in-page UI + editor)
-   The same shape language as the extension pages: every pressable control
-   is a key with a small corner (--ss-r-* in design/tokens.css), and bars
-   that hold keys add their inset so corners stay concentric. Switches,
-   slider knobs, colour dots and status dots stay round.
-   Owns border-radius for everything below; :not(#_) adds one id of
-   specificity so it outranks the older !important radius rules.
+   14. SHAPE · every corner on web pages and in the editor, by role
+   Same roles as the extension pages (--ss-r-* in design/tokens.css); this
+   section only says which component plays which role. :not(#_) adds one
+   id of specificity so it outranks the older !important radius rules.
    ========================================================================== */
 
-/* Keys */
+/* Keys: pills for text, circles for icons */
 :is(
   .qs-guide-btn, .qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-dl-split, .qs-dl-opt,
-  .qs-stroke-capsule, .qs-crop-dim, .qs-pop-presets button, .qs-pop-toggles button,
-  .qs-pop-chip, .qs-pop-tool, .qs-peek-act, .qs-peek-close, .qs-peek-cta, .qs-peek-open,
+  .qs-crop-dim, .qs-pop-presets button, .qs-pop-toggles button,
+  .qs-pop-chip, .qs-pop-tool, .qs-peek-act, .qs-peek-cta, .qs-peek-open,
   .qs-ps-chip, .qs-countdown-cancel, .qs-key-pill, .qs-panel-tab-pill
 ):not(#_),
 #swiftselect-annotate-root :is(
   .qs-guide-btn, .qs-studio-btn, .qs-mini-btn, .qs-chip, .qs-seg button, .qs-drawer-close,
   .qs-add-action-btn, .qs-wing-btn, .qs-studio-input, .qs-gp-search, .qs-drop-badge,
-  .qs-inline-status, .qs-color-pair input[type="color"]
+  .qs-inline-status
 ):not(#_) {
-  border-radius: var(--ss-r-key, 6px) !important;
+  border-radius: var(--ss-r-key) !important;
 }
 .qs-annotate-toolbar .qs-dl-main:not(#_) {
-  border-radius: var(--ss-r-key, 6px) 0 0 var(--ss-r-key, 6px) !important;
+  border-radius: var(--ss-r-key) 0 0 var(--ss-r-key) !important;
 }
 .qs-annotate-toolbar .qs-dl-split > :last-child:not(#_) {
-  border-radius: 0 var(--ss-r-key, 6px) var(--ss-r-key, 6px) 0 !important;
+  border-radius: 0 var(--ss-r-key) var(--ss-r-key) 0 !important;
 }
-
-/* Small keys and keycaps */
-:is(.qs-key-pill kbd, .qs-tooltip-key, .qs-custom-tooltip .qs-tooltip-key, .qs-pop-seg-ic):not(#_) {
-  border-radius: var(--ss-r-key-sm, 4px) !important;
+#swiftselect-annotate-root .qs-color-pair input[type="color"]:not(#_),
+.qs-pop-seg-ic:not(#_) {
+  border-radius: var(--ss-r-key-sm) !important;
 }
 
 /* Icon tiles inside keys */
-:is(
-  .qs-guide-buttons .qs-guide-btn > svg,
-  .qs-guide-buttons .qs-guide-btn:is([data-action^="capture-"], [data-action="annotate"], .qs-gallery-btn) > svg
-):not(#_),
+.qs-guide-buttons .qs-guide-btn > svg:not(#_),
 #swiftselect-annotate-root :is(.qs-add-action-ic, .qs-empty-icon, .qs-stack-glyph):not(#_) {
-  border-radius: var(--ss-r-tile, 6px) !important;
+  border-radius: var(--ss-r-tile) !important;
 }
 :is(.qs-status .qs-status-icon, .qs-status.qs-theme-glass[data-kind] .qs-status-icon):not(#_) {
-  border-radius: var(--ss-r-tile-lg, 8px) !important;
+  border-radius: var(--ss-r-tile-lg) !important;
 }
 
 /* Wells and groups of keys */
-:is(.qs-segmented, .qs-crop-ratios, .qs-ps-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts):not(#_),
+:is(.qs-crop-ratios, .qs-ps-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-hud, .qs-theme-glass.qs-hud):not(#_),
 #swiftselect-annotate-root .qs-seg:not(#_) {
-  border-radius: var(--ss-r-group, 10px) !important;
+  border-radius: var(--ss-r-well) !important;
 }
 :is(.qs-pop-seg, .qs-pop-opts):not(#_)::before {
-  border-radius: var(--ss-r-key, 6px) !important;
+  border-radius: var(--ss-r-key) !important;
 }
 
-/* Bars */
-:is(.qs-annotate-toolbar, .qs-crop-controls, .qs-theme-glass .qs-annotate-toolbar):not(#_),
-#swiftselect-annotate-root .qs-wing:not(#_) {
-  border-radius: var(--ss-r-bar, 14px) !important;
-}
-:is(.qs-guide, .qs-theme-glass.qs-guide, .qs-guide.qs-grow.qs-grow-in, .qs-status, .qs-theme-glass.qs-status, .qs-countdown-card):not(#_) {
-  border-radius: 18px !important;
-}
-:is(.qs-hud, .qs-theme-glass.qs-hud):not(#_) {
-  border-radius: var(--ss-r-group, 10px) !important;
-}
-.qs-key-guide:not(#_) {
-  border-radius: var(--ss-r-float, 12px) !important;
-}
-#swiftselect-annotate-root .qs-stage-info:not(#_) {
-  border-radius: var(--ss-r-group, 10px) !important;
+/* Bars: strips of keys that float */
+:is(
+  .qs-guide, .qs-theme-glass.qs-guide, .qs-guide.qs-grow.qs-grow-in,
+  .qs-annotate-toolbar, .qs-crop-controls, .qs-theme-glass .qs-annotate-toolbar,
+  .qs-status, .qs-theme-glass.qs-status, .qs-countdown-card, .qs-key-guide
+):not(#_),
+#swiftselect-annotate-root :is(.qs-wing, .qs-stage-info):not(#_) {
+  border-radius: var(--ss-r-bar) !important;
 }
 
-/* Floating layers and surfaces */
-:is(.qs-custom-tooltip, .qs-dl-popover, .qs-stroke-popover):not(#_) {
-  border-radius: var(--ss-r-float, 12px) !important;
+/* Things that are not controls */
+:is(.qs-key-pill kbd, .qs-tooltip-key, .qs-custom-tooltip .qs-tooltip-key):not(#_) {
+  border-radius: var(--ss-r-cap) !important;
 }
-.qs-custom-tooltip.qs-tooltip-compact:not(#_) {
-  border-radius: 8px !important;
+:is(.qs-custom-tooltip, .qs-custom-tooltip.qs-tooltip-compact):not(#_) {
+  border-radius: var(--ss-r-tip) !important;
 }
-:is(.qs-notice-card, .qs-theme-glass .qs-notice-card, .qs-notice-card.qs-theme-glass, .qs-ps):not(#_),
-#swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-drop-veil):not(#_) {
-  border-radius: var(--ss-r-surface, 16px) !important;
+:is(.qs-dl-popover, .qs-stroke-popover):not(#_) {
+  border-radius: var(--ss-r-float) !important;
 }
 #swiftselect-annotate-root :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card, .qs-stack-row, .qs-bg-swatch, .qs-empty-mini):not(#_) {
-  border-radius: 8px !important;
+  border-radius: var(--ss-r-card) !important;
+}
+.qs-ps:not(#_),
+#swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-drop-veil):not(#_) {
+  border-radius: var(--ss-r-surface) !important;
 }
 
 /* ==========================================================================

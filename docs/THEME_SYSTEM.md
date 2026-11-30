@@ -57,19 +57,25 @@ The annotate bar uses flat icon keys: no fill at rest, a soft fill on hover, and
 
 ### Shape
 
-Controls are **square keys**: a small corner, never a pill or a circle. Surfaces that hold keys add their inset to the key's corner so corners stay concentric. Switches, slider knobs, colour dots and status dots stay round because they are not keys.
+Every corner in the product comes from one block of **role** tokens in `design/tokens.css`. Components never name a size; each stylesheet's **SHAPE** section (`pages.css` before DARK, section 14 of `styles.css`) only says which component plays which role.
 
-| Token | Value | Use |
+Controls are **round**: a text button is a pill and an icon button is a circle (`999px` on a square box draws a circle). Things that hold controls follow them; things that hold content stay softly rounded.
+
+| Role | Value | Who |
 | :--- | :--- | :--- |
-| `--ss-r-key-sm` | 4 px | keys under 28 px, keycaps, check boxes |
-| `--ss-r-key` | 6 px | buttons, fields, segments, chips, list rows |
-| `--ss-r-tile` / `--ss-r-tile-lg` | 6 / 8 px | coloured icon tiles |
-| `--ss-r-group` | 10 px | segmented wells and groups of keys |
-| `--ss-r-float` | 12 px | menus, popovers, tooltips, toasts |
-| `--ss-r-bar` | 14 px | toolbars, docks, editor bar and wings |
-| `--ss-r-surface` | 16 px | panels, dialogs, drawers |
+| `--ss-r-key` | pill / circle | buttons, segments, chips, fields, short list rows |
+| `--ss-r-key-sm` | pill / circle | small keys, check boxes, colour dots |
+| `--ss-r-tile`, `--ss-r-tile-lg` | circle | coloured icon tiles in keys, rows, toasts and the status message |
+| `--ss-r-well` | pill | segmented wells and groups of keys |
+| `--ss-r-bar` | pill | toolbars, docks, the editor bar and wings, toasts, the status message |
+| `--ss-r-cap` | 6 px | keycaps (printed keys, not controls) |
+| `--ss-r-tip` | 14 px | tooltips |
+| `--ss-r-thumb` | 12 px | clickable thumbnails |
+| `--ss-r-float` | 18 px | menus and popovers |
+| `--ss-r-card` | 18 px | cards and tall rows that hold content |
+| `--ss-r-surface` | 26 px | panels, dialogs, drawers |
 
-Corner radii for controls are owned by one **SHAPE** section in each stylesheet (`pages.css` before DARK, section 14 of `styles.css`). Change a token there, not a component rule.
+To switch the whole product to square keys, change six values in `tokens.css` (key 6px, key-sm 4px, tile 6px, tile-lg 8px, well 10px, bar 14px). Nothing else needs to change.
 
 ### Light keys
 
@@ -120,13 +126,13 @@ Every pressable control changes colour and light in `dur-2`, presses in `dur-1` 
 
 ### Toasts and the status message
 
-Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography, `src/liquid.js`:
+Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography in `src/motion.js`, the module every script animates through (springs, `morph`, `flip`, `reducedMotion()`, `motionToken()`):
 
 * **Arrive:** a drop of glass rises out of a blur and overshoots on the bouncy spring, then stretches sideways into its full width on the damped spring while one band of light crosses it. Contents surface in reading order: the icon tile springs in, the words come up out of soft focus, buttons pop.
 * **Leave:** contents sink, the lens pulls back into a drop, and the drop evaporates. Other toasts glide into the gap.
 * Hovering holds a toast open. A toast with an action (Undo) shows a hairline counting down its time, which pauses on hover.
 
-`.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/liquid.js`.
+`.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/motion.js`.
 
 ### Floating layers
 
@@ -160,4 +166,4 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 ## 5. Known leftovers
 
 * `styles.css` still carries the legacy flat theme (`qs-theme-dark`, `--qs-standard-*`), honoured only for installs that saved `userTheme: "standard"` before 2.0.
-* Light-mode component rules in `pages.css` and `styles.css` are still layered in places (a component restyled in several sections). Toasts and corner radii are now consolidated; the rest is the next cleanup.
+* Component rules in `pages.css` and `styles.css` were layered by many passes. Declarations that a later rule with the same selector always overrides have been removed (verified by comparing the computed style of every element before and after). What remains are overrides through *different* selectors for the same element, which need a person to merge.

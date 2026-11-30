@@ -31,11 +31,12 @@ function roundedRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function luminance(hex) {
+/** Perceived brightness of a #rrggbb colour, 0 (black) to 1 (white). */
+export function luminance(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
   if (!m) return 0;
   const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.722 * b * 0.1;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 function isLightHex(hex) {

@@ -351,7 +351,8 @@ SwiftSelect/
 │   ├── panelSettings.js     Its Settings tab
 │   ├── issues.js            Notices kept for the Gallery
 │   ├── pageKit.js           Page toolkit: icons, pill, toast, dialog, locale
-│   ├── liquid.js            Shared toast / status-message arrival and departure motion
+│   ├── motion.js            The one motion module: springs, morph, FLIP, toast arrivals
+│   ├── shared.js            Helpers for every context: messaging, canvas/PNG, bytes, URLs
 │   ├── pageTheme.js         Pre-paint theme bootstrap for pages
 │   ├── ui.js                Shadow DOM hosts, toolbar, status pill, tooltips
 │   ├── events.js            Pointer and keyboard handling, element snapping

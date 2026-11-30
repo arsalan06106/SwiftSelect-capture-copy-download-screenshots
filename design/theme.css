@@ -115,9 +115,9 @@
   /* Shape and type (aliases of the shared tokens) */
   --font: var(--ss-font);
   --mono: var(--ss-mono);
-  --r-panel: 18px;
-  --r-card: 14px;
-  --r-inner: 10px;
+  --r-panel: var(--ss-r-surface);
+  --r-card: var(--ss-r-card);
+  --r-inner: 16px;
   --r-pill: 99em;
 
   /* Motion (aliases of the shared tokens; older rules use these names) */

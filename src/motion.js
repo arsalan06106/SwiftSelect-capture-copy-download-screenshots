@@ -1,20 +1,28 @@
 /**
- * Liquid arrivals and departures, shared by every transient glass surface:
- * the gallery toasts (src/pageKit.js) and the status message on web pages
- * (src/ui.js, bundled into the content script).
+ * SwiftSelect motion · the one module every script animates through.
+ *
+ * Used by the extension pages (src/pageKit.js, gallery, converter), the
+ * capture UI on web pages (src/ui.js, src/peek.js, bundled into the
+ * content script) and anything else that moves. The CSS side of the same
+ * system is design/tokens.css; the curves here are the same curves.
+ *
+ *   SPRING, SPRING_BOUNCE   the two springs (--ss-spring, --ss-spring-bounce)
+ *   reducedMotion()         prefers-reduced-motion, safe anywhere
+ *   motionToken(4, "out")   a duration + easing read from the CSS tokens
+ *   morph(el, mutate)       spring an element to its new size after a change
+ *   flip(els, mutate)       FLIP a set of elements to their new places
+ *   liquidEnter(el)         a transient glass surface arrives (toasts, status)
+ *   liquidLeave(el)         …and leaves
  *
  * Arriving, a surface is a drop of glass first: it rises out of nothing,
  * overshoots a touch like surface tension catching it, then stretches
  * sideways into its full shape while a band of light crosses the glass.
- * Its contents surface one after another as the lens opens.
+ * Its contents surface one after another as the lens opens. Leaving is the
+ * same idea in reverse and much faster.
  *
- * Leaving is the same idea in reverse and much faster: the contents sink
- * away, the lens pulls back into a drop, and the drop evaporates.
- *
- * Only transform, opacity, filter and the width of one small fixed
- * element are animated. Individual `translate` / `scale` properties are
- * used so callers can keep their own `transform` (the status pill centres
- * itself with translate(-50%)).
+ * Only transform, opacity, filter and the size of small elements animate.
+ * Individual `translate` / `scale` properties are used so callers keep
+ * their own `transform` (the status pill centres itself with it).
  */
 
 export const SPRING =
@@ -27,11 +35,87 @@ const SNAP = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 const ID = "lq";
 
-function reduced() {
+export function reducedMotion() {
   try {
     return matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return false;
+  }
+}
+const reduced = reducedMotion;
+
+/**
+ * Motion for scripts, read from the same tokens as the CSS, so a Web
+ * Animation and a CSS transition of the same kind always match.
+ *   motionToken(4, "out")  ->  { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+ * Durations are 1-6, easings: standard | out | in | in-out | snap | pop |
+ * spring | spring-bounce. Under reduced motion the token durations are 1 ms.
+ */
+export function motionToken(step = 4, ease = "spring") {
+  const cs = getComputedStyle(document.documentElement);
+  const raw = cs.getPropertyValue(`--ss-dur-${step}`).trim();
+  const duration = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : 0;
+  const name = ease === "spring" || ease === "spring-bounce" ? `--ss-${ease}` : `--ss-ease-${ease}`;
+  return { duration: Number.isFinite(duration) ? duration : 0, easing: cs.getPropertyValue(name).trim() || "ease" };
+}
+
+/**
+ * Change an element's contents and let it spring to its new size: the box
+ * goes from its old width/height to the new one while the new contents
+ * rise in. `mutate` makes the change synchronously.
+ */
+export function morph(el, mutate, { duration = 600, contents = true } = {}) {
+  if (!el || !el.isConnected || reducedMotion() || el.offsetParent === null) {
+    mutate();
+    return;
+  }
+  const a = el.getBoundingClientRect();
+  mutate();
+  const b = el.getBoundingClientRect();
+  el.getAnimations().forEach((x) => x.id === "morph" && x.cancel());
+  if (Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1) {
+    const anim = el.animate(
+      [
+        { width: `${a.width}px`, height: `${a.height}px` },
+        { width: `${b.width}px`, height: `${b.height}px` },
+      ],
+      { duration, easing: SPRING },
+    );
+    anim.id = "morph";
+  }
+  if (contents) {
+    for (const child of el.children) {
+      child.animate(
+        [
+          { opacity: 0, transform: "translateY(5px) scale(0.92)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: Math.round(duration * 0.75), easing: SPRING_BOUNCE },
+      );
+    }
+  }
+}
+
+/**
+ * Animate a set of elements from where they were to where they are after
+ * `mutate` (FLIP), on the spring. Used where items appear, leave or reorder.
+ */
+export function flip(elements, mutate, { duration = 560 } = {}) {
+  const list = [...elements].filter(Boolean);
+  if (reducedMotion()) {
+    mutate();
+    return;
+  }
+  const first = new Map(list.map((el) => [el, el.getBoundingClientRect()]));
+  mutate();
+  for (const el of list) {
+    if (!el.isConnected) continue;
+    const a = first.get(el);
+    const b = el.getBoundingClientRect();
+    const dx = a.left - b.left;
+    const dy = a.top - b.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing: SPRING, composite: "add" });
   }
 }
 

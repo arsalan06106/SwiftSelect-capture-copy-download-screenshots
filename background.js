@@ -11,6 +11,7 @@ import { DEFAULTS, getSettings, normalizeTheme } from "./src/settings.js";
 import { handlePeekMessage } from "./src/peekData.js";
 import { recordIssue } from "./src/issues.js";
 import { sanitizeDownloadFilename } from "./src/downloadFile.js";
+import { isRestrictedUrl } from "./src/shared.js";
 
 const QUICK_MENU = "popup.html";
 
@@ -187,20 +188,6 @@ chrome.commands.onCommand.addListener((command, tab) => {
     });
   }
 });
-
-function isRestrictedUrl(url) {
-  if (!url) return true;
-  return (
-    url.startsWith("chrome://") ||
-    url.startsWith("edge://") ||
-    url.startsWith("about:") ||
-    url.startsWith("chrome-extension://") ||
-    url.startsWith("view-source:") ||
-    url.startsWith("devtools://") ||
-    url.startsWith("https://chrome.google.com/webstore") ||
-    url.startsWith("https://chromewebstore.google.com")
-  );
-}
 
 function updateTabBadge(tab) {
   if (!tab || !tab.id) return;

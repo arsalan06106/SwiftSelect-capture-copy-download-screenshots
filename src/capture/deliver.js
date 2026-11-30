@@ -7,30 +7,9 @@
 import { getOutputSettings, writeImageBlobToClipboard, blobToDataUrl } from "./utils.js";
 import { setLastBlob, handleSaveAction } from "./download.js";
 import { wantsCopy, wantsDownload } from "../settings.js";
+import { sendMessage as send, canvasToBlob } from "../shared.js";
 
 const CHUNK_CHARS = 8 * 1024 * 1024;
-
-function canvasToBlob(canvas, mime, quality) {
-  return new Promise((res, rej) =>
-    canvas.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), mime, quality),
-  );
-}
-
-function send(message) {
-  return new Promise((resolve) => {
-    try {
-      chrome.runtime.sendMessage(message, (resp) => {
-        if (chrome.runtime.lastError) {
-          resolve({ success: false, error: chrome.runtime.lastError.message });
-          return;
-        }
-        resolve(resp || { success: false, error: "No response" });
-      });
-    } catch (err) {
-      resolve({ success: false, error: err?.message });
-    }
-  });
-}
 
 /**
  * Hand a capture to the service worker, which owns the gallery database.

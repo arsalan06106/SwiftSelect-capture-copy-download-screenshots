@@ -9,7 +9,7 @@ import { getOutputSettingsSync, pickToolbarLook, currentToolbarLook, getSmartFil
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
-import { liquidEnter, liquidLeave, liquidReset } from "./liquid.js";
+import { liquidEnter, liquidLeave, liquidReset, reducedMotion, SPRING_BOUNCE } from "./motion.js";
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
 import stylesCss from "./styles.min.css";
 
@@ -916,15 +916,13 @@ function ensureStatusEl() {
   pinStatusHost(host);
 }
 
-const LIQUID_EASE = "linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1)";
-
 /**
  * One surface, new contents: the pill springs from its old width to the
  * new one, the icon tile turns into the new one, and anything new on the
  * right (buttons) pops in one after another.
  */
 function morphStatus(fromWidth, fromProgress) {
-  if (!statusEl || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!statusEl || reducedMotion()) return;
   const toWidth = statusEl.getBoundingClientRect().width;
   statusEl.getAnimations().forEach((a) => {
     if (a.id === "qs-morph") a.cancel();
@@ -932,7 +930,7 @@ function morphStatus(fromWidth, fromProgress) {
   if (Math.abs(toWidth - fromWidth) > 1) {
     const w = statusEl.animate(
       [{ width: `${fromWidth}px` }, { width: `${toWidth}px` }],
-      { duration: 620, easing: LIQUID_EASE },
+      { duration: 620, easing: SPRING_BOUNCE },
     );
     w.id = "qs-morph";
   }
@@ -942,7 +940,7 @@ function morphStatus(fromWidth, fromProgress) {
       { transform: "scale(0.6) rotate(-35deg)", opacity: 0.2 },
       { transform: "scale(1) rotate(0deg)", opacity: 1 },
     ],
-    { duration: 560, easing: LIQUID_EASE },
+    { duration: 560, easing: SPRING_BOUNCE },
   );
   statusEl.querySelectorAll(".qs-save-btn").forEach((b, i) => {
     b.animate(
@@ -950,7 +948,7 @@ function morphStatus(fromWidth, fromProgress) {
         { transform: "scale(0.4)", opacity: 0 },
         { transform: "scale(1)", opacity: 1 },
       ],
-      { duration: 520, delay: (fromProgress ? 140 : 60) + i * 70, easing: LIQUID_EASE, fill: "backwards" },
+      { duration: 520, delay: (fromProgress ? 140 : 60) + i * 70, easing: SPRING_BOUNCE, fill: "backwards" },
     );
   });
 }
@@ -1189,7 +1187,7 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   currentStatus = type;
   statusTimeout = timeout;
   wireStatusHoverPause();
-  // A fresh message condenses out of the glass (src/liquid.js); an update
+  // A fresh message condenses out of the glass (src/motion.js); an update
   // keeps the surface and morphs it below.
   if (noAnim) liquidReset(statusEl);
   else if (!isUpdating) liquidEnter(statusEl);
