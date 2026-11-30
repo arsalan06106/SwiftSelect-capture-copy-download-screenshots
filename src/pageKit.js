@@ -238,18 +238,48 @@ function ensureTipEl() {
   return _tipEl;
 }
 
+// A tip reads "Label · Shortcut" or "Label · extra words". The part after the
+// dot becomes keycaps when it looks like keys, otherwise a second line.
+// data-tip-desc adds (or replaces) that second line.
+const TIP_KEY = /^(?:Ctrl|Cmd|⌘|⌥|⇧|Shift|Alt|Option|Esc|Del|Delete|Enter|Return|Tab|Space|Home|End|PgUp|PgDn|[A-Z0-9]|F\d{1,2}|[←→↑↓+−\-\[\]=,./])$/;
+function parseTip(text) {
+  const raw = String(text || "").trim();
+  const at = raw.lastIndexOf(" · ");
+  let label = raw;
+  let keys = [];
+  let note = "";
+  if (at > 0) {
+    const tail = raw.slice(at + 3).trim();
+    const parts = tail.split(/\s+/);
+    if (parts.length <= 3 && parts.every((k) => TIP_KEY.test(k))) keys = parts;
+    else note = tail;
+    label = raw.slice(0, at).trim();
+  }
+  return { label, keys, note };
+}
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+function renderTip(tip, target) {
+  const { label, keys, note } = parseTip(target.getAttribute("data-tip"));
+  const desc = target.getAttribute("data-tip-desc") || note;
+  const keyHtml = keys.length ? `<span class="ss-tip-keys">${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</span>` : "";
+  tip.classList.toggle("has-desc", !!desc);
+  tip.innerHTML = `<span class="ss-tip-row"><b class="ss-tip-label">${esc(label)}</b>${keyHtml}</span>${desc ? `<span class="ss-tip-desc">${esc(desc)}</span>` : ""}`;
+}
+
 function placeTooltip(target) {
   const tip = ensureTipEl();
   const text = target.getAttribute("data-tip");
   if (!text) return false;
-  tip.textContent = text;
+  renderTip(tip, target);
 
   const rect = target.getBoundingClientRect();
   if (!rect.width && !rect.height) return false;
 
   const vw = document.documentElement.clientWidth;
   const vh = document.documentElement.clientHeight;
-  const gap = 9;
+  const gap = 12; // room for the tail
   const pad = 10;
 
   // Measure at natural size before applying final coordinates.
@@ -288,6 +318,14 @@ function placeTooltip(target) {
 
   left = Math.max(pad, Math.min(vw - tw - pad, left));
   top = Math.max(pad, Math.min(vh - th - pad, top));
+
+  // The tail keeps pointing at the target even when the bubble is pushed
+  // back inside the window.
+  const inset = 16;
+  const tailX = Math.max(inset, Math.min(tw - inset, rect.left + rect.width / 2 - left));
+  const tailY = Math.max(inset, Math.min(th - inset, rect.top + rect.height / 2 - top));
+  tip.style.setProperty("--tail-x", `${Math.round(tailX)}px`);
+  tip.style.setProperty("--tail-y", `${Math.round(tailY)}px`);
 
   tip.dataset.side = side;
   tip.style.left = `${Math.round(left)}px`;
