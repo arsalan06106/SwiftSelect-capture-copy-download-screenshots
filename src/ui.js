@@ -11,6 +11,7 @@ import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.
 import { imageToPdf } from "./pdf.js";
 import { liquidEnter, liquidLeave, liquidReset, reducedMotion, SPRING_BOUNCE } from "./motion.js";
 import { placeTip, wirePointerLight } from "./shared.js";
+import { liquidGlassAll, GLASS_BAR, INPAGE_BARS } from "./glass.js";
 
 /** Keys that catch the pointer's light (styles.css section 25). */
 export const POINTER_LIGHT_KEYS = ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card";
@@ -149,6 +150,7 @@ export function makeShadowOverlay(
     shadow.adoptedStyleSheets = [qsSheet];
   }
   wirePointerLight(shadow, POINTER_LIGHT_KEYS);
+  liquidGlassAll(shadow, INPAGE_BARS, GLASS_BAR);
   const el = document.createElement(tag);
   el.className = className;
   if (innerHTML) el.innerHTML = innerHTML;
@@ -953,14 +955,16 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
 
   const iconEl = document.createElement("div");
   iconEl.className = "qs-status-icon";
-  // A ring that fills with the real progress around a "scrolling down"
-  // glyph; while the parts are stitched it turns into a spinning arc.
-  iconEl.style.setProperty("--p", "0");
+  // The tile says what is happening: a little page whose lines scroll by
+  // while it is being captured, then a turning arc while the parts are
+  // stitched. How far along it is lives in the liquid line below.
   iconEl.innerHTML =
     '<svg class="qs-pring" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<circle class="qs-pring-track" cx="20" cy="20" r="15"/>' +
-    '<circle class="qs-pring-arc" cx="20" cy="20" r="15" pathLength="100"/>' +
-    '<path class="qs-pring-glyph" d="M20 13.5v11M15.8 20.6 20 24.8l4.2-4.2"/></svg>';
+    '<defs><clipPath id="qs-pring-page"><rect x="13" y="10" width="14" height="20" rx="2.5"/></clipPath></defs>' +
+    '<rect class="qs-pring-page" x="13" y="10" width="14" height="20" rx="2.5"/>' +
+    '<g clip-path="url(#qs-pring-page)"><g class="qs-pring-lines">' +
+    '<path d="M16 14h8M16 18h6M16 22h8M16 26h5M16 30h8M16 34h6M16 38h8M16 42h5"/></g></g>' +
+    '<circle class="qs-pring-arc" cx="20" cy="20" r="16" pathLength="100"/></svg>';
   const text = document.createElement("span");
   text.className = "qs-status-text";
   const b = document.createElement("b");
@@ -971,7 +975,11 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   const pct = document.createElement("span");
   pct.className = "qs-status-pct";
   pct.textContent = "0%";
-  statusEl.append(iconEl, text, pct);
+  const line = document.createElement("span");
+  line.className = "qs-pline";
+  line.innerHTML = "<i></i>";
+  statusEl.style.setProperty("--pp", "0%");
+  statusEl.append(iconEl, text, pct, line);
 
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
@@ -983,7 +991,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
 export function updateProgressStatus(done, total) {
   if (currentStatus !== "progress" || !statusEl) return;
   const pctVal = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
-  statusEl.querySelector(".qs-status-icon")?.style.setProperty("--p", String(pctVal));
+  statusEl.style.setProperty("--pp", `${pctVal}%`);
   const pct = statusEl.querySelector(".qs-status-pct");
   if (pct) pct.textContent = `${pctVal}%`;
   const small = statusEl.querySelector(".qs-status-text small");
@@ -997,6 +1005,7 @@ export function stitchingProgressStatus() {
   const b = statusEl.querySelector(".qs-status-text b");
   const small = statusEl.querySelector(".qs-status-text small");
   const pct = statusEl.querySelector(".qs-status-pct");
+  statusEl.style.setProperty("--pp", "100%");
   if (b) b.textContent = "Putting it together";
   if (small) small.textContent = "Almost done";
   if (pct) pct.textContent = "";

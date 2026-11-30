@@ -168,9 +168,9 @@ export function liquidEnter(el, { from = "below" } = {}) {
 
 /**
  * Take a surface away. Resolves when it is gone. The contents and the
- * glass leave together as one piece (staggering them made icons appear to
- * blink out ahead of their panel): a short lift, a slight shrink toward
- * where it came from, and a fade.
+ * glass leave together as one piece, in one continuous motion: a fade, a
+ * slight shrink and a short drift toward where it came from, decelerating
+ * to rest. (A lift-then-fall made a visible blink just before it went.)
  */
 export function liquidLeave(el, { to = "below" } = {}) {
   return new Promise((resolve) => {
@@ -182,10 +182,9 @@ export function liquidLeave(el, { to = "below" } = {}) {
       : el.animate(
           [
             { opacity: 1, translate: "0 0", scale: "1 1" },
-            { opacity: 1, translate: "0 -2px", scale: "1.01 1.01", offset: 0.2 },
-            { opacity: 0, translate: `0 ${dy}px`, scale: "0.92 0.86" },
+            { opacity: 0, translate: `0 ${dy}px`, scale: "0.94 0.9" },
           ],
-          { duration: 280, easing: "cubic-bezier(0.4, 0, 0.7, 0.2)", fill: "forwards" },
+          { duration: 260, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
         );
     out.id = ID;
     let done = false;

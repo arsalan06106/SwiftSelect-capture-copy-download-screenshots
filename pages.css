@@ -8293,6 +8293,152 @@ html[data-theme="dark"] .toast button:hover {
 }
 
 /* ==========================================================================
+   LIQUID GLASS · the pages' material
+   The page keeps its palette colours; the glass adds what makes it glass:
+   a thick lit rim, a specular dome, a light frost, and refraction at the
+   rim (src/glass.js, enableLiquidGlass in src/pageKit.js, puts an SVG lens
+   in front of --lg-frost). Bars are clearer; panels hold text.
+   ========================================================================== */
+:is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .toast):not(#_) {
+  --lg-frost: var(--ss-lg-light-frost);
+    --lg-blur: var(--ss-lg-light-blur);
+    --lg-sat: var(--ss-lg-light-sat);
+    --lg-bright: var(--ss-lg-light-bright);
+}
+:is(.sidebar.glass, .actions.glass, .recent.glass, .modal):not(#_) {
+  --lg-frost: var(--ss-lg-light-frost-panel);
+    --lg-blur: var(--ss-lg-light-blur-panel);
+    --lg-sat: var(--ss-lg-light-sat-panel);
+    --lg-bright: var(--ss-lg-light-bright-panel);
+}
+:is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .modal):not(#_) {
+  -webkit-backdrop-filter: var(--lg-frost);
+  backdrop-filter: var(--lg-frost);
+  box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift);
+}
+.toast:not(#_) {
+  -webkit-backdrop-filter: var(--lg-frost);
+  backdrop-filter: var(--lg-frost);
+  background-color: color-mix(in srgb, var(--tone-a) 12%, rgb(255 255 255 / 0.5));
+  box-shadow:
+    var(--ss-lg-light-rim),
+    0 0 0 1px color-mix(in srgb, var(--tone-b) 14%, transparent),
+    0 20px 44px -14px color-mix(in srgb, var(--tone-b) 32%, rgb(22 26 52 / 0.32));
+}
+/* The specular dome: light falling on the glass from above */
+:is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .toast):not(#_) {
+  isolation: isolate;
+}
+:is(.sidebar.glass, .lightbox-bar, .actions.glass, .recent.glass):not(#_) {
+  position: relative;
+}
+:is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .toast):not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ss-lg-light-dome);
+  pointer-events: none;
+}
+.sidebar.glass:not(#_)::after {
+  background: radial-gradient(160% 30% at 50% -6%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 70%);
+}
+
+html[data-theme="dark"] :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .toast):not(#_) {
+  --lg-frost: var(--ss-lg-dark-frost);
+    --lg-blur: var(--ss-lg-dark-blur);
+    --lg-sat: var(--ss-lg-dark-sat);
+    --lg-bright: var(--ss-lg-dark-bright);
+}
+html[data-theme="dark"] :is(.sidebar.glass, .actions.glass, .recent.glass, .modal):not(#_) {
+  --lg-frost: var(--ss-lg-dark-frost-panel);
+    --lg-blur: var(--ss-lg-dark-blur-panel);
+    --lg-sat: var(--ss-lg-dark-sat-panel);
+    --lg-bright: var(--ss-lg-dark-bright-panel);
+}
+html[data-theme="dark"] :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .modal):not(#_) {
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+html[data-theme="dark"] .toast:not(#_) {
+  background-color: color-mix(in srgb, var(--tone-a) 8%, rgb(18 19 26 / 0.62));
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+html[data-theme="dark"] :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .toast):not(#_)::after {
+  background: var(--ss-lg-dark-dome);
+}
+
+/* Keys on the glass are glass too: translucent, the thick rim, the dome */
+:is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.btn-quiet):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act, .lb-nav, .seg > .liquid-pill, #nav > .liquid-pill):not(#_) {
+  -webkit-backdrop-filter: blur(6px) saturate(160%);
+  backdrop-filter: blur(6px) saturate(160%);
+}
+
+/* ==========================================================================
+   LIQUID GLASS · labels and small controls
+   The small things get the material too. Over thumbnails, a label is
+   smoked glass (white text reads on any image) and the round buttons are
+   clear lenses; on the page, chips and the search field are glass wells.
+   ========================================================================== */
+/* Card type label: smoked glass with a lit lip */
+.chip-over:not(#_) {
+  color: #fff !important;
+  background: rgb(14 16 26 / 0.34) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(0.92);
+  backdrop-filter: blur(14px) saturate(190%) brightness(0.92);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.38),
+    inset 1px 0 0 rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    0 2px 8px -2px rgb(0 0 0 / 0.35) !important;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+/* Round buttons over thumbnails: clear lenses */
+:is(.card-fav, .card-select, .card .act):not(#_) {
+  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
+}
+:is(.card-fav, .card-select):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on):not(#_) {
+  background: rgb(255 255 255 / 0.42) !important;
+  box-shadow: var(--ss-key-light-edge) !important;
+}
+html[data-theme="dark"] :is(.card-fav, .card-select):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on):not(#_) {
+  background: rgb(18 19 26 / 0.42) !important;
+  box-shadow: var(--ss-key-dark-edge) !important;
+}
+/* The saved-state chip */
+.sync:not(#_) {
+  background: var(--key-fill) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  backdrop-filter: blur(10px) saturate(170%);
+  box-shadow: var(--key-edge) !important;
+}
+/* Fields: a recessed glass well (the rim lights the lower lip) */
+.input:not(#_) {
+  background-color: color-mix(in srgb, var(--key-ink) 4%, rgb(255 255 255 / 0.28));
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow:
+    inset 0 1.5px 3px rgb(0 0 0 / 0.1),
+    inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 16%, transparent),
+    inset 0 -1px 0 rgb(255 255 255 / 0.55),
+    0 1px 0 rgb(255 255 255 / 0.5);
+}
+html[data-theme="dark"] .input:not(#_) {
+  background-color: rgb(0 0 0 / 0.22);
+  box-shadow:
+    inset 0 1.5px 3px rgb(0 0 0 / 0.35),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.08),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06);
+}
+/* Keycaps on glass */
+.kbd:not(#_) {
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+
+/* ==========================================================================
    LIQUID SURFACES · menus, popovers and dialogs open like a lens
    A floating layer condenses out of a soft blur from the side it is
    anchored to, on the damped spring, and leaves faster than it came.

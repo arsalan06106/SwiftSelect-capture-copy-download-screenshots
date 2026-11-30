@@ -6,6 +6,7 @@
 
 import { liquidEnter, liquidLeave, morph, flip, reducedMotion, motionToken } from "./motion.js";
 import { sendMessage } from "./shared.js";
+import { liquidGlassAll, GLASS_BAR, GLASS_PANEL, PAGE_BARS, PAGE_PANELS } from "./glass.js";
 
 // Motion lives in src/motion.js; these names stay exported from the page
 // toolkit for the pages that already import them from here.
@@ -678,4 +679,17 @@ export function formatRelative(ts, now = Date.now()) {
 export function send(message) {
   // Pages treat "no answer" as success (the worker had nothing to say).
   return sendMessage(message, { success: true });
+}
+
+/**
+ * Refracting rims on the page's glass (src/glass.js): bars and toasts get
+ * the clearer bar glass, panels that hold text the thicker panel glass.
+ * Elements that appear later (toasts, dialogs) are picked up as they come.
+ */
+let _glassWired = false;
+export function enableLiquidGlass() {
+  if (_glassWired || typeof document === "undefined") return;
+  _glassWired = true;
+  liquidGlassAll(document.body, PAGE_BARS, GLASS_BAR);
+  liquidGlassAll(document.body, PAGE_PANELS, GLASS_PANEL);
 }

@@ -48,6 +48,7 @@ import {
 } from "./model.js";
 import { renderStudioCanvas, luminance } from "./renderer.js";
 import { canvasToBlob, formatBytes, placeTip, wireRangeFill, slidePill, wirePointerLight } from "../shared.js";
+import { liquidGlassAll, GLASS_BAR, GLASS_PANEL, EDITOR_BARS, EDITOR_PANELS } from "../glass.js";
 import { encodePngToIco, ICO_MAX_EDGE } from "../converter/rules.js";
 import { imageToPdf } from "../pdf.js";
 
@@ -2764,6 +2765,8 @@ function buildUI() {
 
   _root = document.createElement("div");
   _root.id = "swiftselect-annotate-root";
+  liquidGlassAll(_root, EDITOR_BARS, GLASS_BAR);
+  liquidGlassAll(_root, EDITOR_PANELS, GLASS_PANEL);
   wirePointerLight(_root, ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card");
   _root.className = _inlineHost ? "qs-annotate-root qs-inline" : "qs-annotate-root";
   _root.dataset.look = typeof _adapter?.getLook === "function" ? _adapter.getLook() : _adapter?.look || "clear";

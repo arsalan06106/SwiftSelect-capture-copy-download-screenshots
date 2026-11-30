@@ -487,38 +487,58 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
 
     if (isPill) {
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.22)";
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 4;
-      const r = layer.type === "callout" ? Math.min(16, boxH * 0.35) : boxH / 2;
-      roundedRectPath(ctx, boxX, boxY, boxW, boxH, r);
-      ctx.fillStyle = col;
-      ctx.fill();
-      if (layer.type === "callout") {
-        // Pointer tail at bottom-left of callout bubble
-        const tailX = boxX + Math.min(28, boxW * 0.25);
-        const tailY = boxY + boxH;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY - 1);
-        ctx.lineTo(tailX - 8, tailY + Math.max(10, fontSize * 0.42));
-        ctx.lineTo(tailX + 12, tailY - 1);
-        ctx.closePath();
-        ctx.fill();
+      const isCallout = layer.type === "callout";
+      // Corners grow with the text so a big callout is still a soft bubble,
+      // not a box with tiny rounded corners; a text pill stays a pill.
+      const r = isCallout ? Math.min(Math.max(10, fontSize * 0.42), boxH * 0.42, boxW * 0.3) : boxH / 2;
+      const body = new Path2D();
+      if (isCallout) {
+        // One shape: the rounded body with a curved tail growing out of its
+        // lower-left, sized to the text.
+        const tailW = Math.min(Math.max(16, fontSize * 0.62), boxW * 0.34);
+        const tailH = Math.min(Math.max(14, fontSize * 0.58), 72);
+        const tx0 = boxX + Math.max(r, Math.min(boxW * 0.18, fontSize * 0.9));
+        const bottom = boxY + boxH;
+        const rr = Math.max(0, Math.min(r, boxW / 2, boxH / 2));
+        body.moveTo(boxX + rr, boxY);
+        body.arcTo(boxX + boxW, boxY, boxX + boxW, bottom, rr);
+        body.arcTo(boxX + boxW, bottom, boxX, bottom, rr);
+        body.lineTo(tx0 + tailW, bottom);
+        body.quadraticCurveTo(tx0 + tailW * 0.35, bottom + tailH * 0.2, tx0 - tailW * 0.12, bottom + tailH);
+        body.quadraticCurveTo(tx0 + tailW * 0.08, bottom + tailH * 0.45, tx0, bottom);
+        body.arcTo(boxX, bottom, boxX, boxY, rr);
+        body.arcTo(boxX, boxY, boxX + boxW, boxY, rr);
+        body.closePath();
+      } else {
+        body.roundRect(boxX, boxY, boxW, boxH, r);
       }
+      ctx.shadowColor = "rgba(10,14,28,0.28)";
+      ctx.shadowBlur = Math.max(10, fontSize * 0.4);
+      ctx.shadowOffsetY = Math.max(3, fontSize * 0.1);
+      ctx.fillStyle = col;
+      ctx.fill(body);
+      ctx.shadowColor = "transparent";
+      // A soft gloss on the top half, like the rest of the glass.
+      const gloss = ctx.createLinearGradient(0, boxY, 0, boxY + boxH);
+      gloss.addColorStop(0, "rgba(255,255,255,0.18)");
+      gloss.addColorStop(0.55, "rgba(255,255,255,0)");
+      ctx.fillStyle = gloss;
+      ctx.fill(body);
       ctx.restore();
     }
 
     ctx.fillStyle = isPill ? (isLightHex(col) ? "#111318" : "#ffffff") : col;
     ctx.textAlign = align;
-    ctx.textBaseline = "top";
+    // Centre each line in its line box. A "top" baseline put the glyphs at
+    // the top of a 1.28× line, so text sat high inside its bubble.
+    ctx.textBaseline = "middle";
     if (!isPill) {
       ctx.shadowColor = "rgba(0,0,0,0.22)";
       ctx.shadowBlur = 6;
       ctx.shadowOffsetY = 2;
     }
     lines.forEach((line, idx) => {
-      const tx = align === "center" ? layer.x : layer.x;
-      ctx.fillText(line, tx, layer.y + idx * lineH);
+      ctx.fillText(line, layer.x, layer.y + idx * lineH + lineH / 2);
     });
     ctx.restore();
     return;

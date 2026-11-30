@@ -28,7 +28,23 @@ On web pages, **System means the operating system's setting** for every surface 
 
 <br>
 
-## 2. Light and dark
+## 2. Liquid glass
+
+The material the product is built on. Four parts, all tokens in `design/tokens.css` (`--ss-lg-*`), plus refraction:
+
+| Part | What it does |
+| :--- | :--- |
+| Body | Genuinely see-through. **Bar** grade (toolbars, toasts, pills) is clear; **panel** grade (sidebar, drawers, dialogs) carries more body so text stays readable |
+| Frost | A light blur and a lift in saturation behind the glass (`--lg-frost`, set per surface and tone) |
+| Rim | Thick-glass edges: a lit lip top-left, a softer catch bottom-right, an inner shade under the lip (`--ss-lg-*-rim`; keys use the control-sized rim in `--ss-key-*-edge`) |
+| Dome | A specular highlight falling from the top (`--ss-lg-*-dome`) |
+| **Refraction** | `src/glass.js` draws a displacement map for each surface's exact size and radius (neutral in the middle, bending outward along the rim with a circular lens profile) and puts it, as an SVG filter, in front of the surface's frost. The page behind visibly curves into the edge. Chromium only; elsewhere, or with reduced transparency, the frosted glass remains |
+
+The frost happens **inside** the same SVG filter (Gaussian blur with duplicated edges → bend → saturate → brightness), read from each surface's `--lg-blur` / `--lg-sat` / `--lg-bright`. Chromium drops most of a CSS `blur()` that follows an SVG filter in `backdrop-filter`, so the glass looked under-frosted until the blur moved into the filter. The lens samples inward along the rim, because the filter only receives the backdrop inside the element (sampling outward left a pale halo).
+
+`liquidGlassAll(root, selector, GLASS_BAR | GLASS_PANEL)` applies it, picks up surfaces as they appear and gives their filters back when they are removed. Pages call `enableLiquidGlass()` (`src/pageKit.js`); every shadow root the content script makes and the editor root wire it themselves. Maps are cached by size and redrawn 120 ms after a resize settles.
+
+## 3. Light and dark
 
 **Light** is liquid glass: white glass on a soft four-corner colour field, ten-layer reflex edges, colour mixed into panels according to `data-tint`.
 
@@ -91,7 +107,7 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 
 <br>
 
-## 3. Motion
+## 4. Motion
 
 ### Tokens
 
@@ -132,9 +148,9 @@ Every pressable control changes colour and light in `dur-2`, presses in `dur-1` 
 Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography in `src/motion.js`, the module every script animates through (springs, `morph`, `flip`, `reducedMotion()`, `motionToken()`):
 
 * **Arrive:** the glass rises a little, lands slightly squashed and springs round; the icon, words and buttons follow in reading order.
-* **Leave:** the whole piece lifts, shrinks and fades at once. Other toasts glide into the gap.
+* **Leave:** the whole piece fades, shrinks slightly and drifts toward where it came from in one decelerating motion (a lift before the fall read as a blink). Other toasts glide into the gap.
 * Only transform and opacity animate. Animating `filter: blur()` or the width of a glass element makes its frosted backdrop drop out and flicker, and staggering the exit made icons blink out ahead of their panel.
-* Full-page captures show their progress in the status tile as a ring filling to the real percentage around a scroll glyph, then a spinning arc while the parts are stitched.
+* Full-page captures: the **liquid line** under the text is the progress (a glossy fill flowing to the real percentage on the spring, a bright droplet riding its leading edge, light drifting through it; it ripples while the parts are stitched). The tile shows the act itself: a little page scrolling by, then a turning arc while stitching.
 * Hovering holds a toast open. A toast with an action (Undo) shows a hairline counting down its time, which pauses on hover.
 
 `.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/motion.js`.
@@ -160,7 +176,7 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 
 <br>
 
-## 4. Adding or changing a component
+## 5. Adding or changing a component
 
 1. Pick surfaces from the theme: `--tint-panel`, `--tint-dense`, `--tint-control`, `--tint-well`, `--reflex-panel`, `--reflex-control`.
 2. Text is `--text`, `--text-2` or `--text-3`.
@@ -168,7 +184,7 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 4. Motion uses `--ss-dur-*` and the easing tokens. No literal `ms` or `cubic-bezier`.
 5. Check light and dark, then emulate `prefers-reduced-motion` and `prefers-reduced-transparency` in DevTools.
 
-## 5. Known leftovers
+## 6. Known leftovers
 
 * `styles.css` still carries the legacy flat theme (`qs-theme-dark`, `--qs-standard-*`), honoured only for installs that saved `userTheme: "standard"` before 2.0.
 * Component rules in `pages.css` and `styles.css` were layered by many passes. Declarations that a later rule with the same selector always overrides have been removed (verified by comparing the computed style of every element before and after). What remains are overrides through *different* selectors for the same element, which need a person to merge.

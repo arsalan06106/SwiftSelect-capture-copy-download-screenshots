@@ -123,86 +123,145 @@
      way on extension pages, web pages and in the editor:
        light   on light surfaces        dark   on dark surfaces
        accent  the one primary action and the selected tool, in both    */
-  --ss-key-light-fill: linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(255 255 255 / 0.74) 100%);
-  --ss-key-light-fill-hot: linear-gradient(180deg, #ffffff 0%, rgb(255 255 255 / 0.9) 100%);
+  --ss-key-light-fill: linear-gradient(180deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.3) 100%);
+  --ss-key-light-fill-hot: linear-gradient(180deg, rgb(255 255 255 / 0.86) 0%, rgb(255 255 255 / 0.5) 100%);
   --ss-key-light-ink: #1b1c2a;
   --ss-key-light-edge:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 -1px 0 rgb(22 26 52 / 0.06),
-    0 0 0 0.5px rgb(22 26 52 / 0.14),
-    0 1px 2px rgb(22 26 52 / 0.1),
-    0 4px 10px -4px rgb(22 26 52 / 0.18);
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 0.92),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.8),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.6),
+    inset -1px 2px 3px -1px rgb(0 0 0 / 0.16),
+    inset 0 -4px 1px -2px rgb(0 0 0 / 0.08),
+    0 0 0 0.5px rgb(22 26 52 / 0.08),
+    0 3px 8px -2px rgb(22 26 52 / 0.14);
   --ss-key-light-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 -1px 0 rgb(22 26 52 / 0.06),
-    0 0 0 0.5px rgb(22 26 52 / 0.18),
-    0 2px 4px rgb(22 26 52 / 0.1),
-    0 10px 20px -8px rgb(22 26 52 / 0.28);
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 1),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.9),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.7),
+    inset -1px 2px 3px -1px rgb(0 0 0 / 0.14),
+    inset 0 -4px 1px -2px rgb(0 0 0 / 0.08),
+    0 0 0 0.5px rgb(22 26 52 / 0.1),
+    0 10px 22px -8px rgb(22 26 52 / 0.28);
   --ss-key-light-pressed:
-    inset 0 1px 2px rgb(22 26 52 / 0.16),
-    inset 0 0 0 0.5px rgb(22 26 52 / 0.16),
-    0 1px 0 rgb(255 255 255 / 0.8);
+    inset 0 1px 0 0 rgb(255 255 255 / 0.4),
+    inset -1px -1px 0 0 rgb(0 0 0 / 0.2),
+    inset 0 2px 4px rgb(22 26 52 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.12);
 
-  --ss-key-dark-fill: linear-gradient(180deg, rgb(255 255 255 / 0.15) 0%, rgb(255 255 255 / 0.06) 100%);
-  --ss-key-dark-fill-hot: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.1) 100%);
+  --ss-key-dark-fill: linear-gradient(180deg, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0.04) 100%);
+  --ss-key-dark-fill-hot: linear-gradient(180deg, rgb(255 255 255 / 0.2) 0%, rgb(255 255 255 / 0.08) 100%);
   --ss-key-dark-ink: #f2f3f7;
   --ss-key-dark-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 0 -1px 0 rgb(0 0 0 / 0.28),
-    0 0 0 0.5px rgb(255 255 255 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.45),
-    0 6px 14px -6px rgb(0 0 0 / 0.65);
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 0.32),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.14),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.1),
+    inset -1px 2px 3px -1px rgb(0 0 0 / 0.4),
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    0 4px 12px -4px rgb(0 0 0 / 0.6);
   --ss-key-dark-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    inset 0 -1px 0 rgb(0 0 0 / 0.28),
-    0 0 0 0.5px rgb(255 255 255 / 0.12),
-    0 2px 4px rgb(0 0 0 / 0.45),
-    0 10px 22px -8px rgb(0 0 0 / 0.75);
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 0.42),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.2),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.14),
+    inset -1px 2px 3px -1px rgb(0 0 0 / 0.4),
+    0 0 0 0.5px rgb(0 0 0 / 0.45),
+    0 10px 22px -8px rgb(0 0 0 / 0.7);
   --ss-key-dark-pressed:
-    inset 0 1px 3px rgb(0 0 0 / 0.5),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.06);
+    inset 0 2px 4px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
 
-  --ss-key-accent-fill: linear-gradient(180deg, #5a95ff 0%, #2c63f6 100%);
-  --ss-key-accent-fill-hot: linear-gradient(180deg, #6aa0ff 0%, #3a6ff8 100%);
+  --ss-key-accent-fill: linear-gradient(180deg, rgb(98 152 255 / 0.94) 0%, rgb(44 99 246 / 0.9) 100%);
+  --ss-key-accent-fill-hot: linear-gradient(180deg, rgb(112 164 255 / 0.96) 0%, rgb(58 111 248 / 0.94) 100%);
   --ss-key-accent-ink: #ffffff;
   --ss-key-accent-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.38),
-    inset 0 -1px 0 rgb(8 24 90 / 0.3),
-    0 0 0 0.5px rgb(20 50 170 / 0.45),
-    0 1px 2px rgb(20 50 170 / 0.25),
-    0 6px 14px -5px rgb(44 99 246 / 0.55);
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 0.7),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.4),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.35),
+    inset -1px 2px 3px -1px rgb(8 24 90 / 0.3),
+    0 0 0 0.5px rgb(20 50 170 / 0.4),
+    0 6px 16px -5px rgb(44 99 246 / 0.55);
   --ss-key-accent-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -1px 0 rgb(8 24 90 / 0.3),
-    0 0 0 0.5px rgb(20 50 170 / 0.5),
-    0 2px 4px rgb(20 50 170 / 0.25),
-    0 12px 24px -8px rgb(44 99 246 / 0.65);
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 2px 1px 0 -1px rgb(255 255 255 / 0.8),
+    inset -1.5px -1px 0 -1px rgb(255 255 255 / 0.5),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.4),
+    inset -1px 2px 3px -1px rgb(8 24 90 / 0.3),
+    0 0 0 0.5px rgb(20 50 170 / 0.45),
+    0 12px 26px -8px rgb(44 99 246 / 0.65);
   --ss-key-accent-pressed:
-    inset 0 1px 3px rgb(8 24 90 / 0.45),
-    inset 0 0 0 0.5px rgb(20 50 170 / 0.5);
+    inset 0 2px 4px rgb(8 24 90 / 0.45),
+    inset 0 0 0 1px rgb(20 50 170 / 0.5);
 
-  /* ── Floating glass: toolbars, wings, drawers, popovers, dialogs ─────
-     One material per tone for everything that floats over a page or the
-     editor stage. Light keeps the palette's faint wash (the toolbar look);
-     dark is neutral graphite, never tinted, so no two dark panels differ. */
-  --ss-glass-light-body: rgb(252 252 255 / 0.76);
-  --ss-glass-light-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 60%);
-  --ss-glass-light-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.6),
-    0 0 0 0.5px rgb(22 26 52 / 0.1),
-    0 2px 6px rgb(22 26 52 / 0.06),
-    0 18px 44px -16px rgb(22 26 52 / 0.3);
-  --ss-glass-light-blur: blur(30px) saturate(180%);
-  --ss-glass-dark-body: rgb(24 25 32 / 0.9);
-  --ss-glass-dark-gloss: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 55%);
-  --ss-glass-dark-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.07),
-    0 0 0 0.5px rgb(0 0 0 / 0.5),
-    0 2px 6px rgb(0 0 0 / 0.35),
-    0 22px 50px -18px rgb(0 0 0 / 0.7);
-  --ss-glass-dark-blur: blur(30px) saturate(140%);
+  /* ── Liquid glass ─────────────────────────────────────────────────────
+     The material this product started from, and keeps. Four parts:
+       body     genuinely see-through (the page shows through it)
+       frost    a light blur and a lift in saturation behind it
+       rim      thick-glass edges: a lit lip top-left, a softer catch
+                bottom-right, an inner shade under the lip
+       dome     a specular highlight falling from the top
+     plus REFRACTION: src/glass.js bends the backdrop through the rim with
+     an SVG displacement map, so the world curves into the edge. The frost
+     is given twice: as a CSS blur (the fallback) and as numbers the SVG
+     filter reads (--lg-blur / --lg-sat / --lg-bright), because Chromium
+     drops most of a CSS blur that follows an SVG filter.
+     "bar" is for strips of keys (toolbars, toasts, pills): clearer.
+     "panel" is for surfaces that hold text: more frost, more body. */
+  --ss-lg-light-body: rgb(255 255 255 / 0.34);
+  --ss-lg-light-panel: rgb(255 255 255 / 0.56);
+  --ss-lg-light-frost: blur(20px) saturate(190%) brightness(1.04);
+  --ss-lg-light-blur: 20;
+  --ss-lg-light-sat: 1.9;
+  --ss-lg-light-bright: 1.04;
+  --ss-lg-light-frost-panel: blur(30px) saturate(185%) brightness(1.03);
+  --ss-lg-light-blur-panel: 30;
+  --ss-lg-light-sat-panel: 1.85;
+  --ss-lg-light-bright-panel: 1.03;
+  --ss-lg-light-dome: radial-gradient(130% 70% at 50% -12%, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0) 62%);
+  --ss-lg-light-rim:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 1.8px 3px 0 -2px rgb(255 255 255 / 0.92),
+    inset -2px -2px 0 -2px rgb(255 255 255 / 0.8),
+    inset -3px -8px 1px -6px rgb(255 255 255 / 0.6),
+    inset -0.3px -1px 4px 0 rgb(0 0 0 / 0.1),
+    inset -1.5px 2.5px 0 -2px rgb(0 0 0 / 0.16),
+    inset 0 3px 4px -2px rgb(0 0 0 / 0.14),
+    inset 2px -6.5px 1px -4px rgb(0 0 0 / 0.08);
+  --ss-lg-light-lift: 0 1px 4px rgb(22 26 52 / 0.08), 0 14px 36px -12px rgb(22 26 52 / 0.28);
+
+  --ss-lg-dark-body: rgb(16 17 24 / 0.46);
+  --ss-lg-dark-panel: rgb(18 19 26 / 0.7);
+  --ss-lg-dark-frost: blur(22px) saturate(165%) brightness(0.8);
+  --ss-lg-dark-blur: 22;
+  --ss-lg-dark-sat: 1.65;
+  --ss-lg-dark-bright: 0.8;
+  --ss-lg-dark-frost-panel: blur(32px) saturate(150%) brightness(0.68);
+  --ss-lg-dark-blur-panel: 32;
+  --ss-lg-dark-sat-panel: 1.5;
+  --ss-lg-dark-bright-panel: 0.68;
+  --ss-lg-dark-dome: radial-gradient(130% 70% at 50% -12%, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0) 60%);
+  --ss-lg-dark-rim:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 1.8px 3px 0 -2px rgb(255 255 255 / 0.34),
+    inset -2px -2px 0 -2px rgb(255 255 255 / 0.16),
+    inset -3px -8px 1px -6px rgb(255 255 255 / 0.12),
+    inset -0.3px -1px 4px 0 rgb(0 0 0 / 0.36),
+    inset 0 3px 4px -2px rgb(0 0 0 / 0.3),
+    inset 2px -6.5px 1px -4px rgb(0 0 0 / 0.2);
+  --ss-lg-dark-lift: 0 1px 4px rgb(0 0 0 / 0.35), 0 18px 44px -14px rgb(0 0 0 / 0.65);
+
+  /* Floating glass (kept names): the panel grade of the material above */
+  --ss-glass-light-body: var(--ss-lg-light-panel);
+  --ss-glass-light-gloss: var(--ss-lg-light-dome);
+  --ss-glass-light-edge: var(--ss-lg-light-rim), var(--ss-lg-light-lift);
+  --ss-glass-light-blur: var(--ss-lg-light-frost-panel);
+  --ss-glass-dark-body: var(--ss-lg-dark-panel);
+  --ss-glass-dark-gloss: var(--ss-lg-dark-dome);
+  --ss-glass-dark-edge: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+  --ss-glass-dark-blur: var(--ss-lg-dark-frost-panel);
 
   /* ── Tooltip bubble ───────────────────────────────────────────────────
      Ink on light surfaces, paper on dark, so it never melts into the

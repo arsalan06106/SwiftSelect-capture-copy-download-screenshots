@@ -56,6 +56,7 @@ export const CHROME_STORE_FILES = [
   "src/pageKit.js",
   "src/motion.js",
   "src/shared.js",
+  "src/glass.js",
   "src/issues.js",
   "src/peekData.js",
   "src/settingsRedirect.js",
