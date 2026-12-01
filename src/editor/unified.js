@@ -332,9 +332,11 @@ function nextPaintFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
+// Show a shortcut in a tooltip only where it works: always in the Gallery's
+// own editor, and on web pages when Settings › Editor shortcuts is on.
 function keyHint(key) {
   try {
-    return _adapter?.getOutputSettingsSync?.()?.editorShortcuts ? key : "";
+    return _inlineHost || _adapter?.getOutputSettingsSync?.()?.editorShortcuts ? key : "";
   } catch {
     return "";
   }
@@ -705,7 +707,7 @@ async function ingestItems(items, mode = "open", { rawFrame = true } = {}) {
     }
     selectTool("select");
     _leftDrawer = "layers";
-    commit("add-image-layer");
+    commit();
     syncAllPanels();
     notify(loaded.length === 1 ? "Added image as layer" : `Added ${loaded.length} image layers`);
   }
@@ -1510,7 +1512,7 @@ function spawnInlineTextInput(canvasX, canvasY, existingLayer = null) {
         align: "left",
       });
       selectTool("select");
-      commit("text-add");
+      commit();
     }
   };
 
@@ -1571,7 +1573,8 @@ function onCanvasPointerDown(e) {
       _hlPending = false;
       addLayer(_doc, finished);
       _doc.selectedLayerId = null;
-      commit("draw-hl");
+      // Every new shape is its own undo step (no coalescing key).
+      commit();
     }
     return;
   }
@@ -1977,7 +1980,9 @@ function onCanvasPointerUp(e) {
       if (finished.type === "pen" || finished.type === "highlighter") {
         _doc.selectedLayerId = null;
       }
-      commit("draw");
+      // Every new shape is its own undo step: a coalescing key would merge
+      // two shapes drawn within 600 ms into one.
+      commit();
     } else {
       renderCanvas();
     }
@@ -3291,7 +3296,7 @@ function buildUI() {
   _undoBtn.className = "qs-guide-btn circle";
   _undoBtn.innerHTML =
     '<svg class="tool-icon-undo" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>';
-  _tip.attach(_undoBtn, "Undo", "", keyHint("Ctrl+Z"), 200, _root);
+  _tip.attach(_undoBtn, "Undo", "", "Ctrl+Z", 200, _root);
   _undoBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     _tip.hide();
@@ -3303,7 +3308,7 @@ function buildUI() {
   _redoBtn.className = "qs-guide-btn circle";
   _redoBtn.innerHTML =
     '<svg class="tool-icon-redo" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>';
-  _tip.attach(_redoBtn, "Redo", "", keyHint("Ctrl+Y"), 200, _root);
+  _tip.attach(_redoBtn, "Redo", "", "Ctrl+Y", 200, _root);
   _redoBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     _tip.hide();
@@ -3322,7 +3327,7 @@ function buildUI() {
     if (_doc.selectedLayerId) {
       const sel = findLayer(_doc, _doc.selectedLayerId);
       if (sel && !sel.locked && removeLayer(_doc, sel.id)) {
-        commit("delete-layer");
+        commit();
       }
       return;
     }
@@ -3801,7 +3806,7 @@ function buildUI() {
     const id = row.dataset.layerId;
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "dup") {
-      if (duplicateLayer(_doc, id)) commit("layer-dup");
+      if (duplicateLayer(_doc, id)) commit();
     } else if (act === "lock") {
       if (toggleLayerLock(_doc, id)) commit("layer-lock");
     } else if (act === "vis") {
@@ -4552,7 +4557,7 @@ function wireGlobalListeners() {
       e.preventDefault();
       const sel = findLayer(_doc, _doc.selectedLayerId);
       if (sel && !sel.locked && removeLayer(_doc, sel.id)) {
-        commit("delete");
+        commit();
       }
       return;
     }
@@ -4579,25 +4584,26 @@ function wireGlobalListeners() {
       return;
     }
 
-    const shortcutsEnabled = _inlineHost || _adapter?.getOutputSettingsSync?.()?.editorShortcuts;
-    if (!shortcutsEnabled) return;
-
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-    if (mod && k === "z") {
+    // Undo and redo are basic editing keys: they always work.
+    if (mod && !e.altKey && k === "z") {
       e.preventDefault();
       if (e.shiftKey) handleRedo();
       else handleUndo();
       return;
     }
-    if (mod && k === "y") {
+    if (mod && !e.altKey && k === "y") {
       e.preventDefault();
       handleRedo();
       return;
     }
+
+    const shortcutsEnabled = _inlineHost || _adapter?.getOutputSettingsSync?.()?.editorShortcuts;
+    if (!shortcutsEnabled) return;
     if (mod && k === "d" && _doc.selectedLayerId) {
       e.preventDefault();
-      if (duplicateLayer(_doc, _doc.selectedLayerId)) commit("duplicate");
+      if (duplicateLayer(_doc, _doc.selectedLayerId)) commit();
       return;
     }
     if (mod && k === "c" && !getSelection()?.toString() && hasWorkspaceContent()) {

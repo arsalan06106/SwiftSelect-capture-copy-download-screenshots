@@ -19,7 +19,7 @@ export const DEFAULTS = Object.freeze({
   actionClick: "region", // region | menu
   captureFlash: true, // shutter flash after a capture
   toolbarShortcuts: false, // single-key shortcuts while the capture toolbar is open
-  editorShortcuts: false, // single-key and Ctrl shortcuts in the annotation editor
+  editorShortcuts: false, // tool keys and Ctrl+C/S/G/D in the annotation editor (undo/redo always work)
   retentionDays: 90, // gallery auto-delete: 0 = keep forever, else 7 | 30 | 90
   trashDays: 30, // how long deleted captures stay recoverable: 7 | 30
   uiColour: "dynamic", // dynamic | calm | plain (see COLOURS)
