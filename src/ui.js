@@ -9,12 +9,9 @@ import { getOutputSettingsSync, pickToolbarLook, currentToolbarLook, getSmartFil
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
-import { liquidEnter, liquidLeave, liquidReset, reducedMotion, SPRING_BOUNCE } from "./motion.js";
-import { placeTip, wirePointerLight } from "./shared.js";
-import { liquidGlassAll, GLASS_BAR, INPAGE_BARS } from "./glass.js";
+import { liquidEnter, liquidLeave, liquidReset, reducedMotion } from "./motion.js";
+import { revealTip, concealTip, tipClock } from "./shared.js";
 
-/** Keys that catch the pointer's light (styles.css section 25). */
-export const POINTER_LIGHT_KEYS = ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card";
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
 import stylesCss from "./styles.min.css";
 
@@ -149,8 +146,6 @@ export function makeShadowOverlay(
   if (qsSheet) {
     shadow.adoptedStyleSheets = [qsSheet];
   }
-  wirePointerLight(shadow, POINTER_LIGHT_KEYS);
-  liquidGlassAll(shadow, INPAGE_BARS, GLASS_BAR);
   const el = document.createElement(tag);
   el.className = className;
   if (innerHTML) el.innerHTML = innerHTML;
@@ -234,17 +229,13 @@ export function removeCrosshairCursor() {
 // ─── Movable capture toolbar ─────────────────────────────────────────
 // Press anywhere on the toolbar and move more than a few pixels to drag it;
 // a press that does not move is still a click. No grip needed. The spot is
-// remembered as a fraction of the window, so it survives reloads and window
-// resizes. Double-click the empty glass to send it home.
-
+// kept as a fraction of the window so it survives resizes, but only while
+// this toolbar is open: every start opens it in its home spot (top right).
+// Double-click the empty glass to send it home. The spot older versions
+// remembered in storage is cleared.
 let _guidePos = null;
 try {
-  chrome.storage?.local?.get?.(["toolbarPosition"], (d) => {
-    if (d?.toolbarPosition && typeof d.toolbarPosition.x === "number") {
-      _guidePos = d.toolbarPosition;
-      if (guideEl?.isConnected) applyGuidePos(guideEl);
-    }
-  });
+  chrome.storage?.local?.remove?.("toolbarPosition");
 } catch {}
 
 function applyGuidePos(el) {
@@ -304,9 +295,6 @@ function makeGuideDraggable(el) {
     if (!wasDragging) return;
     suppressClick = true;
     stop(e);
-    try {
-      chrome.storage.local.set({ toolbarPosition: _guidePos });
-    } catch {}
   };
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
@@ -325,9 +313,6 @@ function makeGuideDraggable(el) {
     if (e.target.closest?.("button, .qs-peek-drawer")) return;
     _guidePos = null;
     applyGuidePos(el);
-    try {
-      chrome.storage.local.remove("toolbarPosition");
-    } catch {}
   });
   requestAnimationFrame(() => applyGuidePos(el));
 }
@@ -439,6 +424,7 @@ export async function ensureUi() {
     if (guideHost && guideHost.parentNode) {
       guideHost.parentNode.removeChild(guideHost);
     }
+    _guidePos = null;
     const { host, el, shadow } = makeShadowOverlay("div", "qs-guide");
     host.id = "qs-guide-host";
     host.className = "qs-guide-host";
@@ -689,15 +675,17 @@ export function setTooltipGuard(fn) {
   if (tooltipGuard) hideCustomTooltip();
 }
 
-export function hideCustomTooltip() {
+/**
+ * Hide the tooltip. Programmatic callers (a panel opening, the bar being
+ * dragged or closed) drop it at once; leaving a control fades it, and the
+ * next control's tip then follows at once (tipClock in shared.js).
+ */
+export function hideCustomTooltip(immediate = true) {
   if (tooltipTimer) {
     clearTimeout(tooltipTimer);
     tooltipTimer = null;
   }
-  if (menuTooltipEl) {
-    menuTooltipEl.classList.remove("qs-tooltip-visible");
-    menuTooltipEl.style.display = "none";
-  }
+  if (menuTooltipEl) concealTip(menuTooltipEl, immediate === true);
 }
 
 export function showCustomTooltip(btn, title, desc = "", key = "", host = null) {
@@ -714,6 +702,7 @@ export function showCustomTooltip(btn, title, desc = "", key = "", host = null) 
     }
     menuTooltipEl = document.createElement("div");
     menuTooltipEl.className = "qs-custom-tooltip";
+    menuTooltipEl.setAttribute("role", "tooltip");
     parent.appendChild(menuTooltipEl);
   }
 
@@ -740,26 +729,22 @@ export function showCustomTooltip(btn, title, desc = "", key = "", host = null) 
   } else {
     applyElementTheme(menuTooltipEl, currentUserTheme);
   }
-  menuTooltipEl.style.display = "flex";
 
-  placeTip(menuTooltipEl, btn.getBoundingClientRect());
-
-  requestAnimationFrame(() => {
-    if (menuTooltipEl) menuTooltipEl.classList.add("qs-tooltip-visible");
-  });
+  revealTip(menuTooltipEl, parent, btn.getBoundingClientRect());
 }
 
-export function attachTooltip(btn, title, desc, key, delayMs = 1600, host = null) {
+export function attachTooltip(btn, title, desc, key, delayMs = 700, host = null) {
   if (!btn) return;
   btn.addEventListener("pointerenter", () => {
-    hideCustomTooltip();
+    if (tooltipTimer) clearTimeout(tooltipTimer);
     tooltipTimer = setTimeout(() => {
+      tooltipTimer = null;
       showCustomTooltip(btn, title, desc, key, host);
-    }, delayMs);
+    }, tipClock.delay(delayMs));
   });
-  btn.addEventListener("pointerleave", hideCustomTooltip);
-  btn.addEventListener("pointerdown", hideCustomTooltip);
-  btn.addEventListener("click", hideCustomTooltip);
+  btn.addEventListener("pointerleave", () => hideCustomTooltip(false));
+  btn.addEventListener("pointerdown", () => hideCustomTooltip(true));
+  btn.addEventListener("click", () => hideCustomTooltip(true));
 }
 
 export function updateKeyGuideKey(key, isPressed) {
@@ -920,25 +905,25 @@ function morphStatus(fromWidth, fromProgress) {
   if (Math.abs(toWidth - fromWidth) > 1) {
     const w = statusEl.animate(
       [{ width: `${fromWidth}px` }, { width: `${toWidth}px` }],
-      { duration: 620, easing: SPRING_BOUNCE },
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
     w.id = "qs-morph";
   }
   const icon = statusEl.querySelector(".qs-status-icon");
   icon?.animate(
     [
-      { transform: "scale(0.6) rotate(-35deg)", opacity: 0.2 },
-      { transform: "scale(1) rotate(0deg)", opacity: 1 },
+      { transform: "scale(0.85)", opacity: 0.3 },
+      { transform: "scale(1)", opacity: 1 },
     ],
-    { duration: 560, easing: SPRING_BOUNCE },
+    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   );
   statusEl.querySelectorAll(".qs-save-btn").forEach((b, i) => {
     b.animate(
       [
-        { transform: "scale(0.4)", opacity: 0 },
+        { transform: "scale(0.9)", opacity: 0 },
         { transform: "scale(1)", opacity: 1 },
       ],
-      { duration: 520, delay: (fromProgress ? 140 : 60) + i * 70, easing: SPRING_BOUNCE, fill: "backwards" },
+      { duration: 280, delay: (fromProgress ? 120 : 60) + i * 50, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
     );
   });
 }

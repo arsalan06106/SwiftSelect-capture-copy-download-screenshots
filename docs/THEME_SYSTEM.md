@@ -24,25 +24,22 @@ The preference is one value, `userTheme` in `chrome.storage.local`: `system` (de
 | `html[data-palette]` | `balanced`, `ocean`, `aurora`, `sunset`, `forest`, `mono` |
 | `html[data-tint]` | `full`, `hybrid`, `none` (how much colour light panels wear) |
 
-On web pages, **System means the operating system's setting** for every surface SwiftSelect draws (toolbar, status message, tooltips, editor). It no longer samples each page's brightness, which used to put dark toasts on dark sites while the OS was light. `src/theme.js` marks dark surfaces with `.qs-theme-glass-dark`, and the editor root with `data-tone="dark"`.
+On web pages, **System follows the page**, as it did in 2.2: the toolbar and the editor follow the page's own theme or brightness (`isPageDark()`), and the status message follows the area under it (`isAreaDark()`). A dark site gets the dark glass, a light site the light glass, and the surfaces re-check on scroll, on page theme changes, on OS changes and when the tab comes back. Extension pages (gallery, popup, settings) follow the OS. `src/theme.js` marks dark surfaces with `.qs-theme-glass-dark`, and the editor root with `data-tone="dark"`.
 
 <br>
 
 ## 2. Liquid glass
 
-The material the product is built on. Four parts, all tokens in `design/tokens.css` (`--ss-lg-*`), plus refraction:
+The material the product is built on, as it was in 2.1. CSS only, all tokens in `design/tokens.css` (`--ss-lg-*`):
 
 | Part | What it does |
 | :--- | :--- |
-| Body | Genuinely see-through. **Bar** grade (toolbars, toasts, pills) is clear; **panel** grade (sidebar, drawers, dialogs) carries more body so text stays readable |
-| Frost | A light blur and a lift in saturation behind the glass (`--lg-frost`, set per surface and tone) |
-| Rim | Thick-glass edges: a lit lip top-left, a softer catch bottom-right, an inner shade under the lip (`--ss-lg-*-rim`; keys use the control-sized rim in `--ss-key-*-edge`) |
-| Dome | A specular highlight falling from the top (`--ss-lg-*-dome`) |
-| **Refraction** | `src/glass.js` draws a displacement map for each surface's exact size and radius (neutral in the middle, bending outward along the rim with a circular lens profile) and puts it, as an SVG filter, in front of the surface's frost. The page behind visibly curves into the edge. Chromium only; elsewhere, or with reduced transparency, the frosted glass remains |
+| Body | Genuinely see-through, tinted by the toolbar look's colour wash (`--tb1`/`--tb2`/`--tb3`). **Bar** grade (toolbars, toasts, pills) is clear; **panel** grade (sidebar, drawers, dialogs, the toolbar open as a panel) carries more body so text stays readable |
+| Frost | A plain blur with a strong saturation lift (`blur(20px) saturate(180%)` for bars), so the colours behind come through rich |
+| Rim | Light: the ten-layer reflex stack (a lit lip top-left, a softer catch bottom-right, an inner shade under the lip) and a soft lift. Dark: a lit top edge, a hairline and a deep shadow |
+| Keys | Light keys are small panes of the same glass, with their own frost and reflex edge; dark keys are a faint fill with a lit top edge |
 
-The frost happens **inside** the same SVG filter (Gaussian blur with duplicated edges → bend → saturate → brightness), read from each surface's `--lg-blur` / `--lg-sat` / `--lg-bright`. Chromium drops most of a CSS `blur()` that follows an SVG filter in `backdrop-filter`, so the glass looked under-frosted until the blur moved into the filter. The lens samples inward along the rim, because the filter only receives the backdrop inside the element (sampling outward left a pale halo).
-
-`liquidGlassAll(root, selector, GLASS_BAR | GLASS_PANEL)` applies it, picks up surfaces as they appear and gives their filters back when they are removed. Pages call `enableLiquidGlass()` (`src/pageKit.js`); every shadow root the content script makes and the editor root wire it themselves. Maps are cached by size and redrawn 120 ms after a resize settles.
+There is no SVG lens any more. It bent the backdrop at the rim, but it softened the crisp reflex edges and made growing surfaces (the toolbar opening into its panel) show unfrosted page for a moment. Plain CSS frost has neither problem.
 
 ## 3. Light and dark
 
@@ -65,7 +62,7 @@ The in-page UI and the editor (`--lg-*` in `styles.css`) use the same recipe and
 
 ### Tooltips
 
-One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor (`styles.css` section 18), both from the `--ss-tip-*` tokens. Both are placed by `placeTip()` in `src/shared.js`. Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light surfaces and a paper bubble on dark ones. This inversion is deliberate (macOS, Windows and Material do the same): a tooltip the same colour as the glass under it disappears into it.
+One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor (`styles.css` section 18), both from the `--ss-tip-*` tokens. Both are placed by `placeTip()` in `src/shared.js`. Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light surfaces and a paper bubble on dark ones. This inversion is deliberate (macOS, Windows and Material do the same): a tooltip the same colour as the glass under it disappears into it. Depth is a layered `drop-shadow` on the whole shape, tail included. Once one tip is showing, the next control's tip shows at once and the bubble glides there (`tipClock`, `revealTip()` in `src/shared.js`). Each time it shows, the tip moves to the end of its parent: z-index values above 2147483647 are clamped, so drawers and popovers at the maximum would otherwise paint over it in document order.
 
 ### Toolbars
 

@@ -47,8 +47,7 @@ import {
   toggleLayerVisibility,
 } from "./model.js";
 import { renderStudioCanvas, luminance } from "./renderer.js";
-import { canvasToBlob, formatBytes, placeTip, wireRangeFill, slidePill, wirePointerLight } from "../shared.js";
-import { liquidGlassAll, GLASS_BAR, GLASS_PANEL, EDITOR_BARS, EDITOR_PANELS } from "../glass.js";
+import { canvasToBlob, formatBytes, wireRangeFill, slidePill, revealTip, concealTip, tipClock } from "../shared.js";
 import { encodePngToIco, ICO_MAX_EDGE } from "../converter/rules.js";
 import { imageToPdf } from "../pdf.js";
 
@@ -372,15 +371,15 @@ function createTooltipHelper() {
   let timer = 0;
   let guardFn = null;
 
-  const hide = () => {
+  // Leaving a control fades its tip and keeps the clock warm, so the next
+  // control's tip follows at once and the bubble glides there; pressing a
+  // control or anything programmatic drops it straight away.
+  const hide = (immediate = true) => {
     if (timer) {
       clearTimeout(timer);
       timer = 0;
     }
-    if (tipEl) {
-      tipEl.classList.remove("qs-tooltip-visible");
-      tipEl.style.display = "none";
-    }
+    if (tipEl) concealTip(tipEl, immediate === true);
   };
 
   const show = (btn, title, desc = "", key = "", host = null) => {
@@ -395,6 +394,7 @@ function createTooltipHelper() {
       tipEl?.remove();
       tipEl = document.createElement("div");
       tipEl.className = "qs-custom-tooltip";
+      tipEl.setAttribute("role", "tooltip");
       parent.appendChild(tipEl);
     }
 
@@ -412,10 +412,11 @@ function createTooltipHelper() {
     tipEl.classList.add("qs-theme-glass");
     if (isDark) tipEl.classList.add("qs-theme-glass-dark");
     tipEl.dataset.look = _root?.dataset?.look || "clear";
-    tipEl.style.display = "flex";
 
-    placeTip(tipEl, btn.getBoundingClientRect());
-    requestAnimationFrame(() => tipEl?.classList.add("qs-tooltip-visible"));
+    // Drawers, popovers and the picker are added to the root after the
+    // tooltip and share its (clamped) z-index; revealTip moves the tooltip
+    // back to the top of the root each time it shows.
+    revealTip(tipEl, parent, btn.getBoundingClientRect());
   };
 
   const attach = (btn, title, desc = "", key = "", delayMs = 350, host = null) => {
@@ -424,12 +425,15 @@ function createTooltipHelper() {
     if (btn && title && !btn.hasAttribute("aria-label")) btn.setAttribute("aria-label", key ? `${title} (${key})` : title);
     if (!btn) return;
     btn.addEventListener("pointerenter", () => {
-      hide();
-      timer = setTimeout(() => show(btn, title, desc, key, host), delayMs);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = 0;
+        show(btn, title, desc, key, host);
+      }, tipClock.delay(Math.max(delayMs, 450)));
     });
-    btn.addEventListener("pointerleave", hide);
-    btn.addEventListener("pointerdown", hide);
-    btn.addEventListener("click", hide);
+    btn.addEventListener("pointerleave", () => hide(false));
+    btn.addEventListener("pointerdown", () => hide(true));
+    btn.addEventListener("click", () => hide(true));
   };
 
   const setGuard = (fn) => {
@@ -2765,9 +2769,6 @@ function buildUI() {
 
   _root = document.createElement("div");
   _root.id = "swiftselect-annotate-root";
-  liquidGlassAll(_root, EDITOR_BARS, GLASS_BAR);
-  liquidGlassAll(_root, EDITOR_PANELS, GLASS_PANEL);
-  wirePointerLight(_root, ".qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-annotate-toolbar .qs-guide-btn, .qs-wing-btn, .qs-studio-btn, .qs-chip, .qs-add-action-btn, .qs-gp-card");
   _root.className = _inlineHost ? "qs-annotate-root qs-inline" : "qs-annotate-root";
   _root.dataset.look = typeof _adapter?.getLook === "function" ? _adapter.getLook() : _adapter?.look || "clear";
 
@@ -4426,6 +4427,10 @@ function wireGlobalListeners() {
   const systemThemeMedia = window.matchMedia?.("(prefers-color-scheme: dark)");
   const onSystemThemeChange = () => syncTheme();
   systemThemeMedia?.addEventListener?.("change", onSystemThemeChange);
+  // A switch made while the tab was hidden may arrive without an event.
+  const onThemeRecheck = () => document.visibilityState === "visible" && syncTheme();
+  document.addEventListener("visibilitychange", onThemeRecheck);
+  window.addEventListener("focus", onThemeRecheck);
 
   // Drag & Drop image files onto stage
   let dragDepth = 0;
@@ -4666,6 +4671,8 @@ function wireGlobalListeners() {
     resizeObs?.disconnect();
     themeObs?.disconnect();
     systemThemeMedia?.removeEventListener?.("change", onSystemThemeChange);
+    document.removeEventListener("visibilitychange", onThemeRecheck);
+    window.removeEventListener("focus", onThemeRecheck);
   });
 }
 

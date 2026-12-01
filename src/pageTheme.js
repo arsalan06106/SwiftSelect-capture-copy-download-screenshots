@@ -69,6 +69,11 @@
   apply();
 
   media.addEventListener("change", apply);
+  // A switch made while this page was hidden may arrive without an event.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") apply();
+  });
+  window.addEventListener("focus", apply);
 
   function adopt(value) {
     pref = normalize(value);

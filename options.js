@@ -15,7 +15,7 @@ import {
   destinationFromToggles,
 } from "./src/settings.js";
 import { getStats, formatBytes, onGalleryChange, emptyTrash } from "./src/storage.js";
-import { hydrateIcons, mountPill, enableSheen, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
+import { hydrateIcons, mountPill, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
 import { keysToHtml, rangeFill } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
@@ -381,7 +381,6 @@ export async function mountSettings() {
   }
   mounted = true;
   hydrateIcons();
-  enableSheen();
   if ($("version")) $("version").textContent = `v${chrome.runtime.getManifest().version}`;
 
   settings = await getSettings();

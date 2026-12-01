@@ -6,7 +6,6 @@
 
 import { liquidEnter, liquidLeave, morph, flip, reducedMotion, motionToken } from "./motion.js";
 import { sendMessage } from "./shared.js";
-import { liquidGlassAll, GLASS_BAR, GLASS_PANEL, PAGE_BARS, PAGE_PANELS } from "./glass.js";
 
 // Motion lives in src/motion.js; these names stay exported from the page
 // toolkit for the pages that already import them from here.
@@ -191,58 +190,6 @@ export function mountPill(container, activeSelector) {
   new ResizeObserver(sync).observe(container);
   document.fonts?.ready?.then(sync);
   return sync;
-}
-
-const SHEEN_HOSTS = ".btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .tool-link, [data-sheen]";
-
-/**
- * Pointer-tracked specular light on glass controls. A delegated listener
- * writes --mx / --my on the control under the pointer; pages.css paints a
- * soft highlight there. Nothing is created or destroyed per frame.
- */
-let _sheenWired = false;
-export function enableSheen() {
-  // The earlier version measured and wrote on every mouse event, which cost
-  // a layout and a style pass each time. Now the key's box is read once
-  // when the pointer enters it, and the two properties are written at most
-  // once per frame, only on that one key.
-  if (_sheenWired || typeof document === "undefined") return;
-  _sheenWired = true;
-  if (reducedMotion() || !matchMedia("(hover: hover)").matches) return;
-  let target = null;
-  let rect = null;
-  let x = 0;
-  let y = 0;
-  let frame = 0;
-  const paint = () => {
-    frame = 0;
-    if (!target || !target.isConnected) return;
-    rect ||= target.getBoundingClientRect();
-    target.style.setProperty("--mx", `${Math.round(x - rect.left)}px`);
-    target.style.setProperty("--my", `${Math.round(y - rect.top)}px`);
-  };
-  document.addEventListener(
-    "pointerover",
-    (e) => {
-      const next = e.target instanceof Element ? e.target.closest(SHEEN_HOSTS) : null;
-      if (next === target) return;
-      target = next;
-      rect = null;
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "pointermove",
-    (e) => {
-      if (!target) return;
-      x = e.clientX;
-      y = e.clientY;
-      frame ||= requestAnimationFrame(paint);
-    },
-    { passive: true },
-  );
-  // A scroll moves the key under a still pointer: measure again next time.
-  addEventListener("scroll", () => (rect = null), { passive: true, capture: true });
 }
 
 // ─── Portal tooltips ─────────────────────────────────────────────────
@@ -679,17 +626,4 @@ export function formatRelative(ts, now = Date.now()) {
 export function send(message) {
   // Pages treat "no answer" as success (the worker had nothing to say).
   return sendMessage(message, { success: true });
-}
-
-/**
- * Refracting rims on the page's glass (src/glass.js): bars and toasts get
- * the clearer bar glass, panels that hold text the thicker panel glass.
- * Elements that appear later (toasts, dialogs) are picked up as they come.
- */
-let _glassWired = false;
-export function enableLiquidGlass() {
-  if (_glassWired || typeof document === "undefined") return;
-  _glassWired = true;
-  liquidGlassAll(document.body, PAGE_BARS, GLASS_BAR);
-  liquidGlassAll(document.body, PAGE_PANELS, GLASS_PANEL);
 }

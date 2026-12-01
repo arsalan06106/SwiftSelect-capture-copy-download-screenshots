@@ -33,8 +33,6 @@ import {
   icon,
   hydrateIcons,
   mountPill,
-  enableSheen,
-  enableLiquidGlass,
   toast,
   confirmDialog,
   setLocale,
@@ -1686,8 +1684,6 @@ function wireKeyboard() {
 
 async function init() {
   hydrateIcons();
-  enableSheen();
-  enableLiquidGlass();
 
   state.settings = await getSettings();
   setLocale(state.settings.uiLanguage);

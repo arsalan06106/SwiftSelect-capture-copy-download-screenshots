@@ -121,6 +121,80 @@ export function placeTip(tip, anchor, { gap = 10, margin = 12 } = {}) {
   tip.style.setProperty("--tail-x", `${Math.round(tail)}px`);
 }
 
+/**
+ * Tooltip timing, shared by every tooltip controller (the in-page toolbar
+ * in ui.js and the editor). The first tip waits for its delay; while one
+ * is showing, and for a moment after it fades, the next control's tip
+ * shows at once and the bubble glides there, the way native toolbars
+ * behave. Pressing a control cools it down again.
+ */
+const TIP_WARM_MS = 600;
+let tipWarmUntil = 0;
+export const tipClock = {
+  /** The wait before showing: the control's own delay, or none while warm. */
+  delay(base) {
+    return performance.now() < tipWarmUntil ? 0 : base;
+  },
+  /** A tip is on screen: stay warm until it goes. */
+  shown() {
+    tipWarmUntil = Infinity;
+  },
+  /** The tip faded out: stay warm a moment longer. */
+  hidden() {
+    if (tipWarmUntil === Infinity) tipWarmUntil = performance.now() + TIP_WARM_MS;
+  },
+  /** The control was used: the next tip waits again. */
+  reset() {
+    tipWarmUntil = 0;
+  },
+};
+
+/**
+ * Show a tooltip element: placed against `anchor`, fading in. When the
+ * bubble is still on screen (moving between neighbouring controls) it
+ * glides to the new place instead of blinking out and back. The tooltip is
+ * moved to the end of its parent so it paints above every sibling layer,
+ * which matters because z-index values above 2147483647 are clamped by the
+ * browser and siblings at the maximum fall back to document order.
+ */
+export function revealTip(tip, parent, anchor) {
+  if (parent && tip.parentNode === parent && parent.lastElementChild !== tip) parent.appendChild(tip);
+  clearTimeout(tip.__ssHide);
+  const onScreen = tip.style.display === "flex";
+  tip.classList.toggle("qs-tip-glide", onScreen);
+  tip.style.display = "flex";
+  placeTip(tip, anchor);
+  if (onScreen) {
+    tip.classList.add("qs-tooltip-visible");
+  } else {
+    // Start from the resting offset, then fade and drift in.
+    tip.classList.remove("qs-tooltip-visible");
+    void tip.offsetWidth;
+    requestAnimationFrame(() => tip.isConnected && tip.style.display === "flex" && tip.classList.add("qs-tooltip-visible"));
+  }
+  tipClock.shown();
+}
+
+/** Fade a tooltip out (or drop it at once); keeps the clock warm unless `immediate`. */
+export function concealTip(tip, immediate = false) {
+  if (!tip) return;
+  clearTimeout(tip.__ssHide);
+  const wasShowing = tip.classList.contains("qs-tooltip-visible");
+  tip.classList.remove("qs-tooltip-visible");
+  if (immediate) tipClock.reset();
+  else tipClock.hidden();
+  if (immediate || !wasShowing) {
+    tip.style.display = "none";
+    tip.classList.remove("qs-tip-glide");
+    return;
+  }
+  tip.__ssHide = setTimeout(() => {
+    if (tip.classList.contains("qs-tooltip-visible")) return;
+    tip.style.display = "none";
+    tip.classList.remove("qs-tip-glide");
+  }, 200);
+}
+
 /** Paint a range input's groove up to its value (sets --fill). */
 export function rangeFill(input) {
   if (!input || input.type !== "range") return;
@@ -183,45 +257,4 @@ export function slidePill(group, active) {
   };
   group.__pillActive = active || null;
   place(true);
-}
-
-/**
- * A soft light that follows the pointer across glass keys inside `root`
- * (a shadow root or the editor). Writes --mx/--my on the key under the
- * pointer, at most once per frame; CSS paints the highlight there.
- */
-export function wirePointerLight(root, selector) {
-  if (!root || root.__ssPointerLight) return;
-  root.__ssPointerLight = true;
-  try {
-    if (!matchMedia("(hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  } catch {}
-  let key = null;
-  let box = null;
-  let x = 0;
-  let y = 0;
-  let frame = 0;
-  const paint = () => {
-    frame = 0;
-    if (!key || !key.isConnected) return;
-    box ||= key.getBoundingClientRect();
-    key.style.setProperty("--mx", `${Math.round(x - box.left)}px`);
-    key.style.setProperty("--my", `${Math.round(y - box.top)}px`);
-  };
-  root.addEventListener(
-    "pointermove",
-    (e) => {
-      const hit = e.composedPath?.()[0];
-      const next = hit instanceof Element ? hit.closest(selector) : null;
-      if (next !== key) {
-        key = next;
-        box = null;
-      }
-      if (!key) return;
-      x = e.clientX;
-      y = e.clientY;
-      frame ||= requestAnimationFrame(paint);
-    },
-    { passive: true },
-  );
 }

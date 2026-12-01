@@ -72,11 +72,9 @@ export async function openAnnotationEditor(source, options = {}) {
     const editorUrl = globalThis.chrome?.runtime?.getURL?.("unified-editor.js");
     unifiedEditor = await import(editorUrl || "../editor/unified.js");
     const theme = window.SwiftSelect?.theme;
-    const preferredTheme = () => {
-      const setting = theme?.currentUserTheme;
-      if (setting === "dark" || setting === "light") return setting;
-      return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    };
+    // Light or Dark as chosen; System lets theme.js follow the page the
+    // editor opens on, like the toolbar does.
+    const preferredTheme = () => theme?.currentUserTheme || "system";
     const sendRuntime = (message) => new Promise((resolve) => {
       try {
         chrome.runtime.sendMessage(message, (response) => {

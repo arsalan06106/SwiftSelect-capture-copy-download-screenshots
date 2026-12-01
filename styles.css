@@ -1967,7 +1967,7 @@
   background: rgba(186, 75, 92, 0.35);
   color: #ffffff;
   border: 1px solid rgba(186, 75, 92, 0.6);
-  box-shadow: 0 0 10px rgba(186, 75, 92, 0.4);
+  box-shadow: none;
   transform: translateY(-1px) scale(1.04);
 }
 
@@ -2007,7 +2007,7 @@
   background: rgba(186, 75, 92, 0.15);
   color: #BA4B5C;
   border: 1px solid rgba(186, 75, 92, 0.35);
-  box-shadow: 0 0 8px rgba(186, 75, 92, 0.2);
+  box-shadow: none;
 }
 .qs-theme-light .qs-key-pill.active kbd,
 :not(.qs-theme-dark):not(.qs-theme-glass-dark) .qs-key-pill.active kbd {
@@ -2310,8 +2310,7 @@
   box-shadow:
     inset 0 0 0 1.5px var(--c-action),
     inset 2px 2px 2px -1px color-mix(in srgb, var(--c-light) 90%, transparent),
-    inset -1px -1px 2px 0px color-mix(in srgb, var(--c-dark) 20%, transparent),
-    0 2px 10px color-mix(in srgb, var(--c-action) 35%, transparent) !important;
+    inset -1px -1px 2px 0px color-mix(in srgb, var(--c-dark) 20%, transparent) !important;
   transform: translateY(-0.5px) scale(1.04) !important;
   position: relative !important;
 }
@@ -2952,8 +2951,7 @@
   background: linear-gradient(160deg, #4f93ff, #1f5bf0) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 3px 10px -3px rgba(31, 91, 240, 0.65) !important;
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12) !important;
   transform: none !important;
 }
 
@@ -3227,7 +3225,7 @@
 
 .qs-pop-presets button[aria-pressed="true"] {
   background: linear-gradient(160deg, #4f93ff, #1f5bf0);
-  box-shadow: 0 2px 8px -2px rgba(31, 91, 240, 0.6);
+  box-shadow: none;
 }
 
 .qs-pop-presets button[aria-pressed="true"] i {
@@ -3270,8 +3268,7 @@
   background: linear-gradient(160deg, var(--qs-ta), var(--qs-tb)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 3px 8px -3px color-mix(in srgb, var(--qs-tb) 70%, transparent) !important;
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12) !important;
   overflow: visible !important;
 }
 
@@ -3366,8 +3363,7 @@
   border-radius: 50% !important;
   background: linear-gradient(160deg, var(--qs-tone-a), var(--qs-tone-b)) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    0 3px 8px -3px color-mix(in srgb, var(--qs-tone-b) 70%, transparent) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
   --qs-icon-fill: #fff;
   --qs-icon-stroke: var(--qs-tone-b);
 }
@@ -3425,8 +3421,7 @@
   color: #fff !important;
   background: linear-gradient(160deg, #4f93ff, #1f5bf0) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 3px 8px -3px rgba(31, 91, 240, 0.7) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
 }
 
 .qs-crop-controls .qs-guide-btn.pill.qs-crop-ratio-btn.active::after {
@@ -3451,8 +3446,7 @@
   color: #fff !important;
   background: linear-gradient(160deg, #4cd98a, #11a65a) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 4px 12px -4px rgba(17, 166, 90, 0.7) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
 }
 
 .qs-crop-controls .qs-guide-btn.pill.qs-crop-apply-btn svg {
@@ -3582,7 +3576,7 @@
 .qs-pop-toggles button[aria-pressed="true"] {
   color: #fff;
   background: linear-gradient(160deg, #4f93ff, #1f5bf0);
-  box-shadow: 0 2px 8px -2px rgba(31, 91, 240, 0.6);
+  box-shadow: none;
 }
 
 .qs-pop-sec[data-sec="text"] {
@@ -3613,8 +3607,7 @@
   letter-spacing: -0.01em !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 1px color-mix(in srgb, var(--qs-tone-b) 22%, transparent),
-    0 12px 32px -12px color-mix(in srgb, var(--qs-tone-b) 45%, rgba(0, 0, 0, 0.35)) !important;
+    inset 0 0 0 1px color-mix(in srgb, var(--qs-tone-b) 22%, transparent) !important;
 }
 
 .qs-status .qs-status-icon {
@@ -4555,7 +4548,7 @@
   font-weight: 600 !important;
   color: #fff !important;
   background: linear-gradient(160deg, #5b8cff, #2f5bf0);
-  box-shadow: 0 6px 14px -8px rgba(47, 91, 240, 0.8);
+  box-shadow: none;
 }
 
 .qs-peek-drawer.is-empty .qs-peek-open {
@@ -4680,8 +4673,7 @@
   background: linear-gradient(160deg, var(--tba1), var(--tba2)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 4px 12px -4px color-mix(in srgb, var(--tba2) 70%, transparent) !important;
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12) !important;
   transform: none !important;
 }
 .qs-annotate-toolbar .qs-guide-btn.active svg,
@@ -4856,52 +4848,6 @@
 }
 
 /* Shared small controls for the Convert and Settings tabs */
-.qs-ps {
-  display: flex;
-  flex-direction: column;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.qs-ps-seg {
-  display: inline-flex;
-  flex-shrink: 0;
-  gap: 2px;
-  border-radius: 99em;
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
-}
-:where(.qs-peek-drawer) .qs-ps-seg button {
-  padding: 0 10px;
-  border-radius: 99em;
-  font-weight: 600;
-}
-.qs-ps-seg button:hover {
-  color: var(--pk-text);
-}
-.qs-ps-seg button[aria-checked="true"] {
-  color: var(--pk-text);
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 1px 3px rgba(20, 24, 40, 0.14);
-}
-.qs-theme-glass-dark .qs-ps-seg button[aria-checked="true"] {
-  background: rgba(255, 255, 255, 0.18);
-}
-.qs-ps-quality input {
-  -webkit-appearance: none;
-  appearance: none;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--tba1), var(--tba2) var(--fill, 50%), var(--pk-well) var(--fill, 50%));
-  outline: none;
-  cursor: pointer;
-}
-.qs-ps-quality input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  border-radius: 50%;
-  background: #fff;
-}
-.qs-ps-quality.is-off input {
-  cursor: default;
-}
 
 /* Visible Area stands alone now: a pill like Annotate */
 .qs-guide-buttons > .qs-guide-btn[data-action="capture-visible"] {
@@ -4982,65 +4928,6 @@
 }
 
 /* Settings tab: everything visible at once */
-.qs-ps {
-  max-height: none;
-  overflow: visible;
-}
-.qs-ps-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.qs-ps-field {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.qs-ps-label {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  text-transform: uppercase;
-}
-.qs-ps-label b {
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--pk-text);
-  font-variant-numeric: tabular-nums;
-}
-.qs-ps-field .qs-ps-seg {
-  display: flex;
-}
-:where(.qs-peek-drawer) .qs-ps-field .qs-ps-seg button {
-  flex: 1;
-  padding: 0 6px;
-}
-.qs-ps-quality {
-  flex-direction: row;
-  align-items: center;
-}
-.qs-ps-quality .qs-ps-label {
-  flex: 0 0 auto;
-}
-.qs-ps-quality input {
-  flex: 1;
-  width: auto;
-}
-.qs-ps-chip i {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
-.qs-ps-chip i svg {
-  opacity: 0;
-  transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
-}
-.qs-ps-chip[aria-checked="true"] i {
-  opacity: 1;
-  box-shadow: none;
-}
-.qs-ps-chip[aria-checked="true"] i svg {
-  opacity: 1;
-}
 
 /* The chevron turns as the panel opens and nudges on hover */
 .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
@@ -5061,11 +4948,6 @@
 }
 .qs-grow-up.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-expand-btn > svg {
   transform: none !important;
-}
-:where(.qs-peek-drawer) .qs-ps-seg button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* ==========================================================================
@@ -5363,130 +5245,11 @@
 }
 
 /* ── Settings tab ──────────────────────────────────────────────────────── */
-.qs-ps-label {
-  padding-left: 2px;
-  font-weight: 700;
-  color: var(--pk-soft);
-}
-.qs-ps-label b {
-  font-size: 12px;
-  font-weight: 600;
-}
-.qs-ps-seg {
-  padding: 3px;
-}
-:where(.qs-peek-drawer) .qs-ps-seg button {
-  height: 30px;
-  font-size: 12.5px;
-  color: var(--pk-soft);
-  transition: background-color var(--ss-dur-2) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
-    transform var(--ss-dur-1) var(--ss-ease-standard);
-}
-.qs-ps-seg button:hover:not([aria-checked="true"]) {
-  color: var(--pk-text);
-  background: color-mix(in srgb, var(--pk-raised) 45%, transparent);
-}
-.qs-ps-seg button:active {
-  transform: scale(0.96);
-}
-.qs-ps-seg button[aria-checked="true"],
-.qs-theme-glass-dark .qs-ps-seg button[aria-checked="true"] {
-  color: var(--pk-text);
-  background: var(--pk-raised);
-  box-shadow: var(--pk-raised-shadow);
-}
 
 /* Quality: label · track · value, on one well so it reads as one control */
-.qs-ps-quality {
-  gap: 12px;
-  border-radius: 99em;
-  background: var(--pk-well);
-  box-shadow: inset 0 0 0 1px var(--pk-line);
-  transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
-}
-.qs-ps-quality .qs-ps-label {
-  min-width: 0;
-  padding: 0;
-}
-.qs-ps-quality .qs-ps-q {
-  order: 3;
-  flex: 0 0 auto;
-  text-align: right;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--pk-text);
-}
-.qs-ps-quality input {
-  height: 6px;
-  background: linear-gradient(90deg, var(--tba1), var(--tba2) var(--fill, 50%), color-mix(in srgb, var(--pk-text) 16%, transparent) var(--fill, 50%));
-}
-.qs-ps-quality input::-webkit-slider-thumb {
-  width: 18px;
-  height: 18px;
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.32),
-    0 0 0 1px rgba(0, 0, 0, 0.06);
-  transition: transform var(--ss-dur-2) var(--ss-ease-out);
-}
-.qs-ps-quality input:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.qs-ps-quality input:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--tba2) 40%, transparent),
-    0 1px 4px rgba(0, 0, 0, 0.32);
-}
-.qs-ps-quality.is-off {
-  opacity: 1;
-}
-.qs-ps-quality.is-off input {
-  opacity: 0.35;
-}
-.qs-ps-quality.is-off .qs-ps-q {
-  min-width: 0;
-  font-weight: 600;
-  color: var(--pk-soft);
-}
 
 /* After a capture: switches. Off is a quiet well, on is a raised pill with
    the accent in its check; never white text on a saturated fill. */
-:where(.qs-peek-drawer) .qs-ps-chip {
-  white-space: nowrap;
-}
-.qs-ps-chip:hover {
-  color: var(--pk-text);
-}
-.qs-ps-chip:active {
-  transform: scale(0.97);
-}
-.qs-ps-chip i {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  opacity: 1;
-  color: var(--pk-faint);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  transition: background var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
-    transform var(--ss-dur-3) var(--ss-ease-pop);
-}
-.qs-ps-chip i svg {
-  width: 11px;
-  height: 11px;
-  color: #fff;
-}
-.qs-ps-chip[aria-checked="true"] {
-  color: var(--pk-text);
-  background: var(--pk-raised);
-  box-shadow: var(--pk-raised-shadow);
-}
-.qs-ps-chip[aria-checked="true"] i {
-  background: linear-gradient(160deg, var(--tba1), var(--tba2));
-  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--tba2) 80%, transparent);
-  transform: scale(1.04);
-}
 
 @media (max-width: 560px) {
   .qs-peek-head .qs-peek-sub {
@@ -6432,142 +6195,7 @@
 .qs-peek-head .qs-peek-sub {
   opacity: 0.85;
 }
-.qs-ps {
-  gap: 14px !important;
-  margin-top: 2px;
-  padding: 14px 14px 14px !important;
-  border-radius: 22px;
-  background: var(--pk-sheet);
-  box-shadow: var(--pk-sheet-edge);
-}
-.qs-ps-grid {
-  gap: 14px 14px !important;
-}
-.qs-ps-field {
-  gap: 7px !important;
-}
-.qs-ps-label {
-  font-size: 10.5px !important;
-  letter-spacing: 0.08em !important;
-}
-.qs-ps-quality {
-  min-height: 40px !important;
-  padding: 0 16px 0 14px !important;
-}
-.qs-ps-quality .qs-ps-q {
-  min-width: 30px !important;
-  font-size: 13px !important;
-}
 
-/* After a capture: labelled mini switches. The whole button toggles; the
-   track and knob carry the state so it reads as on/off at a glance. On is
-   raised with an accent track and the knob springs right; off is a quiet
-   recessed well with a grey track. No dead space: label left, switch
-   right, filling the column. */
-.qs-ps-chips {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px !important;
-}
-:where(.qs-peek-drawer) .qs-ps-chip {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  min-width: 0;
-  height: 38px !important;
-  padding: 0 9px 0 13px !important;
-  border-radius: 999px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  color: var(--pk-soft) !important;
-  background: var(--pk-well) !important;
-  box-shadow: inset 0 0 0 1px var(--pk-line) !important;
-  cursor: pointer;
-  transition: background-color var(--ss-dur-3) var(--ss-ease-standard),
-    color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-3) var(--ss-ease-standard),
-    transform var(--ss-dur-4) var(--ss-spring-bounce) !important;
-}
-:where(.qs-peek-drawer) .qs-ps-chip:hover {
-  color: var(--pk-text) !important;
-}
-:where(.qs-peek-drawer) .qs-ps-chip:active {
-  transform: scale(0.94) !important;
-  transition-duration: var(--ss-dur-1) !important;
-}
-:where(.qs-peek-drawer) .qs-ps-chip:focus-visible {
-  outline: 2px solid var(--tba2);
-  outline-offset: 2px;
-}
-:where(.qs-peek-drawer) .qs-ps-chip[aria-checked="true"] {
-  color: var(--pk-text) !important;
-  background: var(--pk-raised) !important;
-  box-shadow: var(--pk-raised-shadow) !important;
-}
-.qs-ps-chip-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The switch: 28 x 17 track, 13 px knob */
-.qs-ps-chip .qs-ps-knob {
-  position: relative;
-  flex: 0 0 auto;
-  width: 28px !important;
-  height: 17px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--pk-text) 18%, transparent) !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14) !important;
-  transform: none !important;
-  transition: background-color var(--ss-dur-3) var(--ss-ease-standard) !important;
-}
-.qs-ps-chip .qs-ps-knob::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.22),
-    0 0 0 0.5px rgba(0, 0, 0, 0.06);
-  transition: transform var(--ss-dur-5) var(--ss-spring-bounce),
-    width var(--ss-dur-2) var(--ss-ease-standard);
-}
-.qs-ps-chip:active .qs-ps-knob::after {
-  width: 16px;
-}
-.qs-ps-chip[aria-checked="true"] .qs-ps-knob {
-  background: linear-gradient(135deg, var(--tba1), var(--tba2)) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
-}
-.qs-ps-chip[aria-checked="true"] .qs-ps-knob::after {
-  transform: translateX(11px);
-}
-.qs-ps-chip[aria-checked="true"]:active .qs-ps-knob::after {
-  transform: translateX(8px);
-}
-.qs-theme-glass-dark .qs-ps-chip .qs-ps-knob {
-  background: rgba(255, 255, 255, 0.16) !important;
-}
-.qs-theme-glass-dark .qs-ps-chip[aria-checked="true"] .qs-ps-knob {
-  background: linear-gradient(135deg, var(--tba1), var(--tba2)) !important;
-}
-@media (max-width: 560px) {
-  .qs-ps-chips {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .qs-ps-chip .qs-ps-knob::after,
-  :where(.qs-peek-drawer) .qs-ps-chip {
-    transition-duration: 0s !important;
-  }
-}
 .qs-peek-drawer {
   --pk-soft: rgba(27, 28, 42, 0.7);
 }
@@ -6882,8 +6510,7 @@
 #swiftselect-annotate-root .qs-wing-btn.active {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 3px 10px -3px rgba(31, 91, 240, 0.65);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
 }
 #swiftselect-annotate-root[data-tone="dark"] .qs-wing-btn.active {
   background: linear-gradient(160deg, #3fb7ff, #1673f0);
@@ -7147,7 +6774,7 @@
 #swiftselect-annotate-root .qs-chip.is-active {
   color: #fff;
   background: linear-gradient(160deg, #4f93ff, #1f5bf0);
-  box-shadow: 0 2px 8px -2px rgba(31, 91, 240, 0.55);
+  box-shadow: none;
 }
 
 #swiftselect-annotate-root .qs-seg {
@@ -7354,7 +6981,7 @@
 #swiftselect-annotate-root .qs-studio-btn.is-primary {
   color: #fff;
   background: linear-gradient(160deg, #4f93ff, #1f5bf0);
-  box-shadow: 0 3px 10px -2px rgba(31, 91, 240, 0.55);
+  box-shadow: none;
 }
 #swiftselect-annotate-root .qs-studio-btn svg {
   width: 14px;
@@ -7871,8 +7498,7 @@
   background: linear-gradient(160deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 4px 12px -4px color-mix(in srgb, var(--tba2, #2f5ef0) 70%, transparent);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
 }
 #swiftselect-annotate-root .qs-wing-btn.active .qs-wing-badge {
   color: #fff;
@@ -7883,8 +7509,7 @@
   background: linear-gradient(160deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 4px 12px -4px color-mix(in srgb, var(--tba2, #2f5ef0) 70%, transparent);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
 }
 #swiftselect-annotate-root .qs-stack-row.is-selected {
   background: color-mix(in srgb, var(--tba1, #5b9bff) 14%, var(--lg-ctl));
@@ -8027,8 +7652,7 @@
 :is(
   .qs-guide-btn, .qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-dl-split, .qs-dl-opt,
   .qs-crop-dim, .qs-pop-presets button, .qs-pop-toggles button,
-  .qs-pop-chip, .qs-pop-tool, .qs-peek-act, .qs-peek-cta, .qs-peek-open,
-  .qs-ps-chip, .qs-countdown-cancel, .qs-key-pill, .qs-panel-tab-pill
+  .qs-pop-chip, .qs-pop-tool, .qs-peek-act, .qs-peek-cta, .qs-peek-open, .qs-countdown-cancel, .qs-key-pill, .qs-panel-tab-pill
 ):not(#_),
 #swiftselect-annotate-root :is(
   .qs-guide-btn, .qs-studio-btn, .qs-mini-btn, .qs-chip, .qs-seg button, .qs-drawer-close,
@@ -8058,7 +7682,7 @@
 }
 
 /* Wells and groups of keys */
-:is(.qs-crop-ratios, .qs-ps-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-hud, .qs-theme-glass.qs-hud):not(#_),
+:is(.qs-crop-ratios, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-hud, .qs-theme-glass.qs-hud):not(#_),
 #swiftselect-annotate-root .qs-seg:not(#_) {
   border-radius: var(--ss-r-well) !important;
 }
@@ -8089,7 +7713,6 @@
 #swiftselect-annotate-root :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card, .qs-stack-row, .qs-bg-swatch, .qs-empty-mini):not(#_) {
   border-radius: var(--ss-r-card) !important;
 }
-.qs-ps:not(#_),
 #swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-drop-veil):not(#_) {
   border-radius: var(--ss-r-surface) !important;
 }
@@ -8153,6 +7776,9 @@
   --key-edge: var(--ss-key-light-edge);
   --key-edge-hot: var(--ss-key-light-edge-hot);
   --key-pressed: var(--ss-key-light-pressed);
+  --key-well: rgb(20 24 44 / 0.06);
+  --key-on: #ffffff;
+  --key-on-shadow: 0 1px 2px rgb(20 24 44 / 0.14), 0 0 0 0.5px rgb(20 24 44 / 0.06);
   --slider-groove: var(--ss-slider-groove-light);
 }
 .qs-theme-glass-dark,
@@ -8164,6 +7790,30 @@
   --key-edge: var(--ss-key-dark-edge);
   --key-edge-hot: var(--ss-key-dark-edge-hot);
   --key-pressed: var(--ss-key-dark-pressed);
+  /* Dark keys are coloured glass: the toolbar look's accent in the pane,
+     a lit lip, the accent glowing faintly along the lower edge */
+  --key-fill: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 18%, rgb(255 255 255 / 0.15)), color-mix(in srgb, var(--tba1, #7aa2ff) 7%, rgb(255 255 255 / 0.06)) 75%);
+  --key-fill-hot: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 26%, rgb(255 255 255 / 0.2)), color-mix(in srgb, var(--tba1, #7aa2ff) 11%, rgb(255 255 255 / 0.09)) 75%);
+  --key-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.18),
+    inset 0 -6px 10px -8px color-mix(in srgb, var(--tba1, #7aa2ff) 50%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 4px 10px -4px rgb(0 0 0 / 0.35);
+  --key-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.24),
+    inset 0 -6px 10px -7px color-mix(in srgb, var(--tba1, #7aa2ff) 65%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 8px 18px -6px rgb(0 0 0 / 0.45);
+  /* Wells: a recessed channel of tinted glass; the chosen segment is a
+     brighter pane of the look's colour */
+  --key-well: linear-gradient(115deg, color-mix(in srgb, var(--tba1, #7aa2ff) 12%, rgb(0 0 0 / 0.22)), color-mix(in srgb, var(--tba2, #2f5ef0) 10%, rgb(0 0 0 / 0.22)));
+  --key-well-edge: inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 0 rgb(255 255 255 / 0.05);
+  --key-on: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 42%, rgb(255 255 255 / 0.16)), color-mix(in srgb, var(--tba2, #2f5ef0) 32%, rgb(255 255 255 / 0.07)));
+  --key-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.35);
   --slider-groove: var(--ss-slider-groove-dark);
 }
 
@@ -8175,6 +7825,12 @@
   background: var(--key-fill) !important;
   border-color: transparent !important;
   box-shadow: var(--key-edge) !important;
+}
+/* Light keys are glass of their own: a little frost behind each one */
+.qs-theme-glass:not(.qs-theme-glass-dark) :is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn):not(#_),
+#swiftselect-annotate-root:not([data-tone="dark"]) :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(#_) {
+  -webkit-backdrop-filter: blur(12px) saturate(170%) brightness(1.06) !important;
+  backdrop-filter: blur(12px) saturate(170%) brightness(1.06) !important;
 }
 :is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn):not(:disabled):hover:not(#_),
 #swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active), .qs-mini-btn, .qs-drawer-close):not(:disabled):hover:not(#_) {
@@ -8213,7 +7869,6 @@
 
 /* Wells: an engraved channel with a raised key for the current choice */
 #swiftselect-annotate-root .qs-seg:not(#_),
-.qs-ps-seg:not(#_),
 .qs-panel-tabs:not(#_) {
   background: color-mix(in srgb, var(--key-ink) 6%, transparent) !important;
   box-shadow:
@@ -8229,8 +7884,11 @@
 /* ==========================================================================
    18. TOOLTIPS · the gallery's bubble, everywhere
    Ink on light, paper on dark, a tail that always points at its control
-   (src/shared.js placeTip sets data-side and --tail-x), springing out of
-   the tail. Same tokens as the extension pages' .ss-tip.
+   (src/shared.js placeTip sets data-side and --tail-x). Depth comes from a
+   layered drop shadow on the whole shape, tail included, so the bubble
+   floats above the glass instead of sitting on it. It grows out of its
+   tail on a soft spring; once one is showing, the next control's tip
+   follows at once and the bubble glides there (.qs-tip-glide).
    ========================================================================== */
 .qs-custom-tooltip:not(#_) {
   --tip-bg: var(--ss-tip-ink-bg);
@@ -8238,7 +7896,10 @@
   --tip-muted: var(--ss-tip-ink-muted);
   --tip-key-bg: var(--ss-tip-ink-key-bg);
   --tip-key-edge: var(--ss-tip-ink-key-edge);
-  --tip-shadow: var(--ss-tip-ink-shadow);
+  --tip-drop:
+    drop-shadow(0 1px 1px rgb(15 18 40 / 0.14))
+    drop-shadow(0 6px 10px rgb(15 18 40 / 0.16))
+    drop-shadow(0 18px 26px rgb(15 18 40 / 0.2));
   min-width: 0 !important;
   width: max-content !important;
   max-width: min(268px, calc(100vw - 20px)) !important;
@@ -8248,19 +7909,28 @@
   border-radius: var(--ss-r-tip) !important;
   color: var(--tip-text) !important;
   background: var(--tip-bg) !important;
-  box-shadow: var(--tip-shadow) !important;
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.06) !important;
+  filter: var(--tip-drop) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   font: 500 12.5px/1.35 var(--ss-font) !important;
   letter-spacing: -0.005em;
   overflow: visible !important;
   opacity: 0;
-  transform: translate3d(-50%, 0, 0) scale(0.94) !important;
+  transform: translate3d(-50%, -2px, 0) scale(0.96) !important;
   transform-origin: var(--tail-x, 50%) -8px;
-  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), transform var(--ss-dur-4) var(--ss-spring) !important;
+  transition: opacity var(--ss-dur-2) var(--ss-ease-out), transform var(--ss-dur-4) var(--ss-spring) !important;
 }
 .qs-custom-tooltip[data-side="top"]:not(#_) {
+  transform: translate3d(-50%, 2px, 0) scale(0.96) !important;
   transform-origin: var(--tail-x, 50%) calc(100% + 8px);
+}
+.qs-custom-tooltip.qs-tip-glide:not(#_) {
+  transition:
+    opacity var(--ss-dur-2) var(--ss-ease-out),
+    transform var(--ss-dur-4) var(--ss-spring),
+    left var(--ss-dur-3) var(--ss-ease-out),
+    top var(--ss-dur-3) var(--ss-ease-out) !important;
 }
 .qs-custom-tooltip.qs-tooltip-compact:not(#_) {
   padding: 8px 12px !important;
@@ -8275,7 +7945,10 @@
   --tip-muted: var(--ss-tip-paper-muted);
   --tip-key-bg: var(--ss-tip-paper-key-bg);
   --tip-key-edge: var(--ss-tip-paper-key-edge);
-  --tip-shadow: var(--ss-tip-paper-shadow);
+  --tip-drop:
+    drop-shadow(0 1px 1px rgb(0 0 0 / 0.3))
+    drop-shadow(0 6px 12px rgb(0 0 0 / 0.32))
+    drop-shadow(0 20px 30px rgb(0 0 0 / 0.38));
 }
 .qs-custom-tooltip:not(#_)::before {
   content: "" !important;
@@ -8332,7 +8005,7 @@
    19. SLIDERS · the same groove and glass knob as the extension pages
    --fill is kept current by rangeFill() / wireRangeFill() (src/shared.js).
    ========================================================================== */
-:is(#swiftselect-annotate-root .qs-range, .qs-ps-quality input[type="range"]):not(#_) {
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"]):not(#_) {
   -webkit-appearance: none !important;
   appearance: none !important;
   height: 22px !important;
@@ -8340,7 +8013,7 @@
   background: transparent !important;
   cursor: pointer;
 }
-:is(#swiftselect-annotate-root .qs-range, .qs-ps-quality input[type="range"]):not(#_)::-webkit-slider-runnable-track {
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"]):not(#_)::-webkit-slider-runnable-track {
   height: 6px !important;
   border-radius: 999px !important;
   background:
@@ -8348,7 +8021,7 @@
     var(--slider-groove) !important;
   box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.12) !important;
 }
-:is(#swiftselect-annotate-root .qs-range, .qs-ps-quality input[type="range"]):not(#_)::-webkit-slider-thumb {
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"]):not(#_)::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   width: 18px !important;
   height: 18px !important;
@@ -8359,10 +8032,10 @@
   box-shadow: var(--ss-slider-knob) !important;
   transition: transform var(--ss-dur-4) var(--ss-spring-bounce) !important;
 }
-:is(#swiftselect-annotate-root .qs-range, .qs-ps-quality input[type="range"]):not(:disabled):hover:not(#_)::-webkit-slider-thumb {
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"]):not(:disabled):hover:not(#_)::-webkit-slider-thumb {
   transform: scale(1.1);
 }
-:is(#swiftselect-annotate-root .qs-range, .qs-ps-quality input[type="range"]):not(:disabled):active:not(#_)::-webkit-slider-thumb {
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"]):not(:disabled):active:not(#_)::-webkit-slider-thumb {
   transform: scale(1.18);
 }
 
@@ -8439,7 +8112,7 @@
     --lg-sat: var(--ss-lg-dark-sat);
     --lg-bright: var(--ss-lg-dark-bright);
     background-color: var(--ss-lg-dark-body) !important;
-    background-image: var(--ss-lg-dark-dome) !important;
+    background-image: var(--ss-lg-dark-dome), linear-gradient(115deg, var(--tb1, transparent), var(--tb2, transparent) 48%, var(--tb3, transparent)) !important;
     -webkit-backdrop-filter: var(--lg-frost) !important;
     backdrop-filter: var(--lg-frost) !important;
     box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift) !important;
@@ -8467,11 +8140,28 @@
     --lg-sat: var(--ss-lg-dark-sat-panel);
     --lg-bright: var(--ss-lg-dark-bright-panel);
     background-color: var(--ss-lg-dark-panel) !important;
-    background-image: var(--ss-lg-dark-dome) !important;
+    background-image: var(--ss-lg-dark-dome), linear-gradient(115deg, var(--tb1, transparent), var(--tb2, transparent) 48%, var(--tb3, transparent)) !important;
     -webkit-backdrop-filter: var(--lg-frost) !important;
     backdrop-filter: var(--lg-frost) !important;
     box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift) !important;
     border-color: transparent !important;
+  }
+
+  /* The toolbar open as a panel (Gallery / Settings) holds reading
+     content, so it takes the panel grade of the same glass. */
+  .qs-guide.qs-theme-glass.qs-grow:not(.qs-theme-glass-dark) > .qs-glass-surface:not(#_) {
+    --lg-frost: var(--ss-lg-light-frost-panel);
+    --lg-blur: var(--ss-lg-light-blur-panel);
+    --lg-sat: var(--ss-lg-light-sat-panel);
+    --lg-bright: var(--ss-lg-light-bright-panel);
+    background-color: var(--ss-lg-light-panel) !important;
+  }
+  .qs-guide.qs-theme-glass-dark.qs-grow > .qs-glass-surface:not(#_) {
+    --lg-frost: var(--ss-lg-dark-frost-panel);
+    --lg-blur: var(--ss-lg-dark-blur-panel);
+    --lg-sat: var(--ss-lg-dark-sat-panel);
+    --lg-bright: var(--ss-lg-dark-bright-panel);
+    background-color: var(--ss-lg-dark-panel) !important;
   }
 
   /* The status message: its outcome tint, the glass rim and dome */
@@ -8736,7 +8426,7 @@
 }
 #swiftselect-annotate-root .qs-gp-card.is-selected:not(#_) {
   background: color-mix(in srgb, #2c63f6 14%, transparent) !important;
-  box-shadow: inset 0 0 0 2px #2c63f6, 0 10px 22px -12px rgb(44 99 246 / 0.55) !important;
+  box-shadow: inset 0 0 0 2px #2c63f6 !important;
 }
 #swiftselect-annotate-root .qs-gp-thumb:not(#_) {
   display: block;
@@ -8815,10 +8505,11 @@
 
 /* ==========================================================================
    23. FULL-PAGE PROGRESS · a liquid line and a living tile
-   The line is the progress: a rounded glossy fill flowing to --pp on the
-   spring, a bright droplet riding its leading edge, a soft light drifting
-   through it. Stitching makes the whole line ripple. The tile shows the
-   act itself: a little page scrolling by, then a turning arc.
+   The line is the progress: a rounded fill flowing to --pp, with a soft
+   light drifting through it. Everything stays inside the track: the fill
+   eases (no overshoot), the track clips, and 100 % lands exactly on the
+   track's end. Stitching makes the full line flow. The tile shows the act
+   itself: a little page scrolling by, then a turning arc.
    ========================================================================== */
 .qs-status.qs-progressing:not(#_) {
   padding-bottom: 6px !important;
@@ -8828,69 +8519,47 @@
   left: 76px;
   right: 24px;
   bottom: 13px;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.14), 0 1px 0 rgb(255 255 255 / 0.35);
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .qs-pline > i {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: max(5px, var(--pp, 0%));
+  /* Clamped to the track: a small sliver shows the line has started, and
+     100 % is the track's own end. Eased, never sprung, so it cannot run
+     past the end and settle back. */
+  width: clamp(6px, var(--pp, 0%), 100%);
   border-radius: inherit;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 60%),
-    linear-gradient(90deg, var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5));
-  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--qs-tone-b, #7b5cf5) 70%, transparent);
+  background: linear-gradient(90deg, var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5));
   overflow: hidden;
-  transition: width 700ms var(--ss-spring);
+  transition: width 640ms var(--ss-ease-out);
 }
 /* light drifting through the liquid */
 .qs-pline > i::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
   animation: qsPlineDrift 1.8s var(--ss-ease-in-out) infinite;
 }
-/* the droplet at the leading edge */
-.qs-pline > i::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: -1px;
-  width: 9px;
-  height: 9px;
-  margin-top: -4.5px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ffffff, rgb(255 255 255 / 0.85) 40%, var(--qs-tone-b, #7b5cf5) 100%);
-  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--qs-tone-a, #7aa8ff) 80%, transparent);
-  animation: qsPlineBead 1.2s var(--ss-ease-in-out) infinite;
-}
-.qs-pline > i { overflow: visible; }
-.qs-pline { overflow: visible; }
 @keyframes qsPlineDrift {
   from { transform: translateX(-100%); }
-  to { transform: translateX(260%); }
+  to { transform: translateX(280%); }
 }
-@keyframes qsPlineBead {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.25); }
-}
-/* stitching: the full line ripples like liquid settling */
+/* stitching: the full line flows */
 .qs-status.is-stitching .qs-pline > i {
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 60%),
     linear-gradient(90deg, var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5), var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5));
-  background-size: 100% 100%, 200% 100%;
-  animation: qsPlineFlow 1.2s linear infinite;
+  background-size: 200% 100%;
+  animation: qsPlineFlow 1.4s linear infinite;
 }
-.qs-status.is-stitching .qs-pline > i::after { display: none; }
 @keyframes qsPlineFlow {
-  to { background-position: 0 0, -200% 0; }
+  to { background-position: -200% 0; }
 }
 
 /* the tile: a page scrolling by, then a turning arc */
@@ -8947,7 +8616,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .qs-pline > i::before,
-  .qs-pline > i::after,
   .qs-status.is-stitching .qs-pline > i,
   .qs-pring .qs-pring-lines,
   .qs-status.is-stitching .qs-pring .qs-pring-arc {
@@ -8957,43 +8625,45 @@
 
 /* ==========================================================================
    24. SLIDING SELECTION · segmented controls
-   slidePill() (src/shared.js) adds one raised key per control that glides
-   to the chosen option on the spring, with a small stretch as it travels.
+   slidePill() (src/shared.js) adds one segment per control that glides to
+   the chosen option on the spring, with a small stretch as it travels.
+   The segment is solid (white on light glass, a lighter tint on dark), so
+   the choice reads at a glance without any rim or glow.
    ========================================================================== */
-:is(.qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill:not(#_) {
+:is(.qs-peek-drawer .qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill:not(#_) {
   position: relative !important;
   isolation: isolate;
 }
 .qs-seg-pill {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 2px;
+  bottom: 2px;
   left: 0;
   z-index: 0;
   border-radius: var(--ss-r-key);
-  background: var(--key-fill-hot);
-  box-shadow: var(--key-edge);
+  background: var(--key-on);
+  box-shadow: var(--key-on-shadow);
   pointer-events: none;
   transition:
     transform var(--ss-dur-5) var(--ss-spring),
     width var(--ss-dur-5) var(--ss-spring),
     opacity var(--ss-dur-2) var(--ss-ease-standard);
 }
-:is(.qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not(#_) {
+:is(.qs-peek-drawer .qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not(#_) {
   position: relative;
   z-index: 1;
   background: transparent !important;
   box-shadow: none !important;
   transition: color var(--ss-dur-3) var(--ss-ease-standard) !important;
 }
-:is(.qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:is([aria-checked="true"], .is-active):not(#_) {
+:is(.qs-peek-drawer .qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:is([aria-checked="true"], .is-active):not(#_) {
   color: var(--key-ink) !important;
-  font-weight: 650;
+  font-weight: 600;
 }
-:is(.qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not([aria-checked="true"]):not(.is-active):not(#_) {
+:is(.qs-peek-drawer .qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not([aria-checked="true"]):not(.is-active):not(#_) {
   color: color-mix(in srgb, var(--key-ink) 62%, transparent) !important;
 }
-:is(.qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not([aria-checked="true"]):not(.is-active):hover:not(#_) {
+:is(.qs-peek-drawer .qs-ps-seg, #swiftselect-annotate-root .qs-seg).has-pill > button:not([aria-checked="true"]):not(.is-active):hover:not(#_) {
   color: var(--key-ink) !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -9001,26 +8671,22 @@
 }
 
 /* ==========================================================================
-   25. KEY HOVER · light that follows the pointer
-   wirePointerLight() (src/shared.js) writes --mx/--my on the key under the
-   pointer. Hover lifts a key a pixel, deepens its shadow and lights the
-   glass where the pointer is; the icon tile inside grows a touch.
+   25. KEY HOVER
+   Hover lifts a key a pixel into the light and deepens its shadow; the
+   icon tile inside grows a touch.
    ========================================================================== */
 :is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn):not(:disabled):hover:not(#_),
 #swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(:disabled):hover:not(#_) {
   background:
-    radial-gradient(90px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / 0.55), transparent 72%),
     var(--key-fill-hot) !important;
   translate: 0 -1px;
 }
 :is(.qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn, .qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(:disabled):hover:not(#_) {
   background:
-    radial-gradient(90px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / 0.16), transparent 72%),
     var(--key-fill-hot) !important;
 }
 #swiftselect-annotate-root :is(.qs-wing-btn.active, .qs-studio-btn.is-primary, .qs-chip.is-active):not(:disabled):hover:not(#_) {
   background:
-    radial-gradient(90px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / 0.3), transparent 72%),
     var(--ss-key-accent-fill-hot) !important;
   translate: 0 -1px;
 }
@@ -9133,13 +8799,11 @@
 }
 #swiftselect-annotate-root .qs-add-action-btn:not(:disabled):hover:not(#_) {
   background:
-    radial-gradient(120px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / 0.4), transparent 72%),
     var(--key-fill-hot) !important;
   box-shadow: var(--key-edge-hot) !important;
 }
 #swiftselect-annotate-root[data-tone="dark"] .qs-add-action-btn:not(:disabled):hover:not(#_) {
   background:
-    radial-gradient(120px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / 0.12), transparent 72%),
     var(--key-fill-hot) !important;
 }
 #swiftselect-annotate-root .qs-add-action-ic:not(#_) {
@@ -9192,4 +8856,327 @@
   margin-top: 8px;
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--key-ink) 8%, transparent);
+}
+
+/* ==========================================================================
+   28. PANEL SETTINGS · settings that look like settings
+   The Settings tab of the toolbar's panel, defined once (it used to be four
+   layered passes). Sentence-case labels; segmented controls on a flat
+   tinted track with one solid segment for the choice; Quality as a single
+   row (label, slider, value); and the after-capture options as one row of
+   glass keys, each with its switch.
+   ========================================================================== */
+.qs-peek-drawer {
+  --pk-raised: #ffffff;
+  --pk-raised-shadow: 0 1px 2px rgba(20, 24, 50, 0.12), 0 0 0 0.5px rgba(20, 24, 50, 0.06);
+}
+.qs-theme-glass-dark .qs-peek-drawer {
+  --pk-raised: rgba(255, 255, 255, 0.17);
+  --pk-raised-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.qs-peek-drawer .qs-ps:not(#_) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: none;
+  margin: 0;
+  padding: 4px 0 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.qs-peek-drawer .qs-ps-grid:not(#_) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 14px;
+}
+.qs-peek-drawer .qs-ps-field:not(#_) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.qs-peek-drawer .qs-ps-label:not(#_) {
+  display: block;
+  padding: 0 0 0 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pk-soft);
+}
+
+/* Segmented control */
+.qs-peek-drawer .qs-ps-seg:not(#_) {
+  display: flex;
+  gap: 0;
+  height: 32px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--key-well);
+  box-shadow: none;
+}
+.qs-peek-drawer .qs-ps-seg button:not(#_) {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--key-ink) 62%, transparent);
+  cursor: pointer;
+}
+.qs-peek-drawer .qs-ps-seg:not(.has-pill) button[aria-checked="true"]:not(#_) {
+  color: var(--key-ink);
+  font-weight: 600;
+  background: var(--key-on);
+  box-shadow: var(--key-on-shadow);
+}
+.qs-peek-drawer .qs-ps-seg button:active:not(#_) {
+  transform: none;
+}
+.qs-peek-drawer .qs-ps-seg button:focus-visible:not(#_) {
+  outline: 2px solid var(--pk-accent);
+  outline-offset: 1px;
+}
+
+/* Quality: label, slider, value on one line */
+.qs-peek-drawer .qs-ps-quality:not(#_) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 14px;
+  min-height: 24px;
+  padding: 0 2px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.qs-peek-drawer .qs-ps-quality .qs-ps-label:not(#_) {
+  padding: 0;
+}
+.qs-peek-drawer .qs-ps-quality input:not(#_) {
+  width: 100%;
+  min-width: 0;
+}
+.qs-peek-drawer .qs-ps-quality .qs-ps-q:not(#_) {
+  order: 0;
+  min-width: 0;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-text);
+}
+.qs-peek-drawer .qs-ps-quality.is-off input:not(#_) {
+  opacity: 0.35;
+  cursor: default;
+}
+.qs-peek-drawer .qs-ps-quality.is-off .qs-ps-q:not(#_) {
+  font-weight: 500;
+  color: var(--pk-soft);
+}
+
+/* After a capture: one row of four glass keys, each a label and a switch.
+   The whole key toggles; the switch carries the state. */
+.qs-peek-drawer .qs-ps-chips:not(#_) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.qs-peek-drawer .qs-ps-chip:not(#_) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 9px 0 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--key-ink);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  cursor: pointer;
+  transition:
+    background-color var(--ss-dur-2) var(--ss-ease-standard),
+    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
+    scale var(--ss-dur-4) var(--ss-spring);
+}
+.qs-peek-drawer .qs-ps-chip:hover:not(#_) {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.qs-peek-drawer .qs-ps-chip:active:not(#_) {
+  scale: 0.96;
+  box-shadow: var(--key-pressed);
+  transition-duration: var(--ss-dur-1);
+}
+.qs-peek-drawer .qs-ps-chip:focus-visible:not(#_) {
+  outline: 2px solid var(--pk-accent);
+  outline-offset: 2px;
+}
+.qs-peek-drawer .qs-ps-chip-label:not(#_) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The switch: a 30 x 18 track and a 14 px knob */
+.qs-peek-drawer .qs-ps-chip .qs-ps-knob:not(#_) {
+  position: relative;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--key-ink) 20%, transparent);
+  box-shadow: none;
+  transform: none;
+  transition: background-color var(--ss-dur-3) var(--ss-ease-standard);
+}
+.qs-peek-drawer .qs-ps-chip .qs-ps-knob:not(#_)::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  transition: transform var(--ss-dur-4) var(--ss-spring), width var(--ss-dur-2) var(--ss-ease-standard);
+}
+.qs-peek-drawer .qs-ps-chip:active .qs-ps-knob:not(#_)::after {
+  width: 17px;
+}
+.qs-peek-drawer .qs-ps-chip[aria-checked="true"] .qs-ps-knob:not(#_) {
+  background: var(--pk-accent);
+}
+.qs-peek-drawer .qs-ps-chip[aria-checked="true"] .qs-ps-knob:not(#_)::after {
+  transform: translateX(12px);
+}
+.qs-peek-drawer .qs-ps-chip[aria-checked="true"]:active .qs-ps-knob:not(#_)::after {
+  transform: translateX(9px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-peek-drawer .qs-ps-chip .qs-ps-knob:not(#_)::after {
+    transition-duration: 0s;
+  }
+}
+
+/* Panel head: the tabs are the same segmented control; "All settings" is
+   a quiet key */
+.qs-peek-drawer .qs-panel-tabs:not(#_) {
+  height: 32px;
+  padding: 2px;
+  box-sizing: border-box;
+  gap: 0;
+}
+.qs-peek-drawer .qs-panel-tab-pill:not(#_) {
+  top: 2px;
+  bottom: 2px;
+  background: var(--key-on);
+  box-shadow: var(--key-on-shadow);
+}
+:where(.qs-peek-drawer) .qs-panel-tab:not(#_) {
+  height: 28px;
+  padding: 0 14px 0 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.qs-peek-drawer .qs-panel-tab[aria-selected="true"]:not(#_) {
+  font-weight: 600;
+}
+.qs-peek-drawer .qs-peek-open:not(#_) {
+  height: 32px;
+  padding: 0 12px 0 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--pk-text) !important;
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge) !important;
+  transform: none !important;
+}
+.qs-peek-drawer .qs-peek-open:hover:not(#_) {
+  background: var(--key-fill-hot) !important;
+}
+.qs-peek-drawer .qs-peek-open:active:not(#_) {
+  box-shadow: var(--key-pressed) !important;
+}
+@media (max-width: 560px) {
+  .qs-peek-drawer .qs-ps-grid:not(#_) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qs-peek-drawer .qs-ps-chips:not(#_) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   29. MOTION · the 2.1 toolbar motion
+   The toolbar rises 10 px into place at 94 % size and fades in, on one
+   quick decelerating curve (340 ms), with no squash and no bounce; it
+   leaves the same way in 200 ms. Opening the panel, the glass unfolds on
+   the same curve and its contents fade in just behind.
+   ========================================================================== */
+.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass:not(#_) {
+  animation: qsShellIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls) > :is(.qs-glass-surface, .qs-guide-buttons):not(#_) {
+  animation: qsFadeIn 260ms ease both !important;
+}
+.qs-guide.qs-hiding:not(.qs-annotate-toolbar):not(.qs-crop-controls):not(#_) {
+  animation: liquidCollapse 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+.qs-guide.qs-grow:not(#_),
+.qs-guide.qs-grow > .qs-glass-surface:not(#_) {
+  transition:
+    border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease,
+    opacity 160ms ease !important;
+}
+.qs-peek-drawer:not(#_) {
+  transition:
+    grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease 60ms,
+    margin 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-guide:not(#_),
+  .qs-guide > :is(.qs-glass-surface, .qs-guide-buttons):not(#_) {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* ==========================================================================
+   30. DARK · coloured liquid glass on the small surfaces
+   Wells (segmented controls, panel tabs, the editor's segments) are
+   recessed tinted channels; the panel's capture cards and the editor's
+   cards are panes of the look's colour with a lit lip, not flat grey.
+   ========================================================================== */
+.qs-theme-glass-dark :is(.qs-ps-seg, .qs-panel-tabs):not(#_),
+#swiftselect-annotate-root[data-tone="dark"] .qs-seg:not(#_) {
+  background: var(--key-well) !important;
+  box-shadow: var(--key-well-edge) !important;
+}
+.qs-theme-glass-dark .qs-peek-drawer:not(#_) {
+  --pk-card: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 14%, rgb(255 255 255 / 0.09)), color-mix(in srgb, var(--tba1, #7aa2ff) 5%, rgb(255 255 255 / 0.04)));
+  --pk-card-hover: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 22%, rgb(255 255 255 / 0.13)), color-mix(in srgb, var(--tba1, #7aa2ff) 8%, rgb(255 255 255 / 0.06)));
+}
+#swiftselect-annotate-root[data-tone="dark"] :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card, .qs-bg-swatch, .qs-stack-row.is-selected):not(#_) {
+  box-shadow: var(--key-edge) !important;
+}
+#swiftselect-annotate-root[data-tone="dark"] :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card):not(#_) {
+  background: var(--key-fill) !important;
 }

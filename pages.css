@@ -291,8 +291,7 @@ svg {
   background-color: #d23447;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 6px 16px -8px rgba(210, 52, 71, 0.6);
+    0 1px 2px rgba(0, 0, 0, 0.2);
   --sheen-a: 0.24;
 }
 
@@ -3483,16 +3482,14 @@ body.annotate-page {
   color: #fff;
   background: linear-gradient(160deg, #ff7a7a, #e5323b);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 6px 16px -6px rgba(229, 50, 59, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .modal-glyph.is-neutral {
   color: #fff;
   background: linear-gradient(160deg, #5b9bff, #2453f0);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 6px 16px -6px rgba(36, 83, 240, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 /* Settings link rows */
@@ -3691,8 +3688,7 @@ body.is-settings .topbar .sync {
   color: #fff;
   background: linear-gradient(160deg, #ffc548, #ff8619);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 14px -6px rgba(255, 134, 25, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 /* 15. COLOURED LIQUID GLASS ───────────────────────────────────────────────
@@ -5770,8 +5766,7 @@ body.is-settings .topbar .sync {
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow:
     var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--g2) var(--k-edge), var(--hairline)),
-    0 22px 46px -30px color-mix(in srgb, var(--g2) calc(var(--k-edge) * 1.6), rgba(20, 24, 40, 0.18));
+    inset 0 0 0 1px color-mix(in srgb, var(--g2) var(--k-edge), var(--hairline));
 }
 
 .sidebar.glass,
@@ -5788,8 +5783,7 @@ body.is-settings .topbar .sync {
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow:
     var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-frame) * 1.5), var(--hairline)),
-    0 22px 46px -30px color-mix(in srgb, var(--g2) calc(var(--k-frame) * 2.6), rgba(20, 24, 40, 0.2));
+    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-frame) * 1.5), var(--hairline));
 }
 .sidebar.glass {
   background-image:
@@ -5818,8 +5812,7 @@ body.is-settings .topbar .sync {
 .group:hover {
   box-shadow:
     var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-edge) * 1.4), var(--hairline)),
-    0 26px 52px -26px color-mix(in srgb, var(--g2) calc(var(--k-edge) * 2), rgba(20, 24, 40, 0.24));
+    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-edge) * 1.4), var(--hairline));
 }
 
 /* Which hue each section wears */
@@ -5889,8 +5882,7 @@ html[data-tint] .group-title .tile {
 .liquid-pill {
   box-shadow:
     var(--reflex-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--g2, var(--h1b)) calc(var(--k-ctrl) * 1.8), transparent),
-    0 4px 12px -6px color-mix(in srgb, var(--g2, var(--h1b)) calc(var(--k-ctrl) * 4), rgba(20, 24, 40, 0.18));
+    inset 0 0 0 1px color-mix(in srgb, var(--g2, var(--h1b)) calc(var(--k-ctrl) * 1.8), transparent);
 }
 .input,
 .select-trigger {
@@ -5917,8 +5909,7 @@ html[data-tint] .group-title .tile {
   color: #fff;
   background: linear-gradient(160deg, var(--g, var(--accent)), var(--g2, var(--accent)));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 5px 12px -6px color-mix(in srgb, var(--g2, var(--accent)) 70%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 html[data-tint="hybrid"] :is(.chip.is-on, .cv-presets .chip.is-on, .switch[aria-checked="true"], .group .switch[aria-checked="true"]) {
   background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent));
@@ -5995,8 +5986,7 @@ html[data-tint="none"] .range::-webkit-slider-runnable-track {
 .card.glass[data-tone]:hover {
   box-shadow:
     var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-card) * 3), var(--hairline)),
-    0 22px 42px -22px color-mix(in srgb, var(--g2) calc(var(--k-card) * 4), rgba(20, 24, 40, 0.3));
+    inset 0 0 0 1px color-mix(in srgb, var(--g2) calc(var(--k-card) * 3), var(--hairline));
 }
 .card.is-selected,
 .card.glass.is-selected,
@@ -6013,7 +6003,7 @@ html[data-tint="none"] .range::-webkit-slider-runnable-track {
 .card.is-selected .card-select {
   color: #fff;
   background: var(--accent);
-  box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: none;
 }
 .card-title[contenteditable="true"] {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
@@ -7140,8 +7130,7 @@ html[data-vt="up"]::view-transition-new(stage) {
   color: #fff !important;
   background: linear-gradient(160deg, #4cd98a, #11a65a) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 6px 16px -6px rgba(17, 166, 90, 0.7) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
 }
 
 /* Smooth glide reveal for conditional Batch Converter setting rows */
@@ -7536,7 +7525,7 @@ html[data-vt="up"]::view-transition-new(stage) {
   height: 6px;
   border-radius: 50%;
   background: var(--tone-a);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--tone-a) 70%, transparent);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
@@ -7865,8 +7854,7 @@ body.popup .action-keys .kbd {
   background: linear-gradient(160deg, #4cd98a, #11a65a) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1),
-    0 8px 18px -10px rgba(17, 166, 90, 0.8) !important;
+    inset 0 -1px 0 rgba(0, 0, 0, 0.1) !important;
   pointer-events: none;
 }
 .btn.is-confirmed .icon {
@@ -7994,7 +7982,6 @@ body.popup .action-keys .kbd {
   color: var(--key-ink);
   background-color: transparent;
   background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.35)), transparent 72%),
     var(--key-fill);
   box-shadow: var(--key-edge);
   transition:
@@ -8007,7 +7994,6 @@ body.popup .action-keys .kbd {
 }
 :is(.btn:not(.btn-primary):not(.btn-danger-solid):not(.btn-quiet):not(.is-confirmed), .bulk-btn:not(.bulk-btn-text), .bulk-close, .select-trigger, .act, .lb-nav):not(:disabled):not([disabled]):hover:not(#_) {
   background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.35)), transparent 72%),
     var(--key-fill-hot);
   box-shadow: var(--key-edge-hot);
   translate: 0 -1px;
@@ -8040,7 +8026,6 @@ body.popup .action-keys .kbd {
   color: var(--ss-key-accent-ink);
   background-color: transparent;
   background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.22)), transparent 72%),
     var(--ss-key-accent-fill);
   box-shadow: var(--ss-key-accent-edge);
   transition:
@@ -8051,7 +8036,6 @@ body.popup .action-keys .kbd {
 }
 .btn-primary:not(.is-confirmed):not([disabled]):hover:not(#_) {
   background-image:
-    radial-gradient(110px circle at var(--mx, 50%) var(--my, -20%), rgb(255 255 255 / calc(var(--glow) * 0.22)), transparent 72%),
     var(--ss-key-accent-fill-hot);
   box-shadow: var(--ss-key-accent-edge-hot);
   translate: 0 -1px;
@@ -8208,8 +8192,7 @@ body.popup .action-keys .kbd {
     inset 0 1px 0 rgb(255 255 255 / 0.9),
     inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 20%, transparent),
     0 0 0 1px rgb(22 26 52 / 0.06),
-    0 2px 4px rgb(22 26 52 / 0.06),
-    0 20px 44px -14px color-mix(in srgb, var(--tone-b) 32%, rgb(22 26 52 / 0.32));
+    0 2px 4px rgb(22 26 52 / 0.06);
   pointer-events: auto;
   will-change: transform, opacity;
 }
@@ -8231,8 +8214,7 @@ body.popup .action-keys .kbd {
   background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
   box-shadow:
     inset 0 1.5px 0 rgb(255 255 255 / 0.42),
-    inset 0 -1px 0 rgb(0 0 0 / 0.14),
-    0 4px 10px -4px color-mix(in srgb, var(--tone-b) 70%, transparent);
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
 }
 .toast-text {
   min-width: 0;
@@ -8322,8 +8304,7 @@ html[data-theme="dark"] .toast button:hover {
   background-color: color-mix(in srgb, var(--tone-a) 12%, rgb(255 255 255 / 0.5));
   box-shadow:
     var(--ss-lg-light-rim),
-    0 0 0 1px color-mix(in srgb, var(--tone-b) 14%, transparent),
-    0 20px 44px -14px color-mix(in srgb, var(--tone-b) 32%, rgb(22 26 52 / 0.32));
+    0 0 0 1px color-mix(in srgb, var(--tone-b) 14%, transparent);
 }
 /* The specular dome: light falling on the glass from above */
 :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .toast):not(#_) {

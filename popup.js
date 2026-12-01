@@ -9,7 +9,7 @@
  */
 import { getSettings } from "./src/settings.js";
 import { listCaptures } from "./src/storage.js";
-import { icon, hydrateIcons, enableSheen, enableLiquidGlass, formatNumber, send } from "./src/pageKit.js";
+import { icon, hydrateIcons, formatNumber, send } from "./src/pageKit.js";
 import { isRestrictedUrl, keysToHtml } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
@@ -129,8 +129,6 @@ async function renderRecent() {
 
 async function init() {
   hydrateIcons();
-  enableSheen();
-  enableLiquidGlass();
 
   // Lets the worker restore the per-tab action state when the popup closes.
   try {

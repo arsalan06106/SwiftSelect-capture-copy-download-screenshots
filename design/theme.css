@@ -166,14 +166,14 @@ html[data-theme="dark"] {
      colour field so there is something to refract. Readability comes from
      the body staying at least 66 % opaque over a field that is never
      brighter than a deep jewel tone; light comes only from the rim. */
-  --glass-k: 9%;
+  --glass-k: 14%;
   --ink: 20 21 28;
   --tint-panel: color-mix(in srgb, var(--accent) var(--glass-k), rgb(var(--ink) / 0.66));
   --glass-base: var(--tint-panel);
   --tint-dense: color-mix(in srgb, var(--accent) calc(var(--glass-k) * 0.7), rgb(26 27 35 / 0.88));
-  --tint-control: rgba(255, 255, 255, 0.06);
-  --tint-hover: rgba(255, 255, 255, 0.1);
-  --tint-well: rgba(0, 0, 0, 0.26);
+  --tint-control: color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, 0.07));
+  --tint-hover: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.11));
+  --tint-well: color-mix(in srgb, var(--accent) 6%, rgba(0, 0, 0, 0.26));
   --solid: var(--ss-gray-900);
   /* Light falls from the top left; the accent pools in that corner */
   --dark-sheen:
@@ -186,13 +186,8 @@ html[data-theme="dark"] {
   --glow-k: 0;
 
   --reflex-panel: var(--ss-dark-rim), var(--ss-dark-lift);
-  --reflex-control:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.35);
-  --reflex-pressed:
-    inset 0 1px 2px rgba(0, 0, 0, 0.4),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --reflex-control: var(--ss-key-dark-edge);
+  --reflex-pressed: var(--ss-key-dark-pressed);
   --reflex-well:
     inset 0 1px 2px rgba(0, 0, 0, 0.35),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
@@ -216,11 +211,25 @@ html[data-theme="dark"] {
   --tip-key-edge: var(--ss-tip-paper-key-edge);
   --tip-shadow: var(--ss-tip-paper-shadow);
 
-  --key-fill: var(--ss-key-dark-fill);
-  --key-fill-hot: var(--ss-key-dark-fill-hot);
+  /* Keys are coloured glass: the palette's accent in the pane, a lit lip,
+     the accent glowing faintly along the lower edge, a contact shadow */
+  --key-fill: linear-gradient(color-mix(in srgb, var(--accent) 18%, rgb(255 255 255 / 0.15)), color-mix(in srgb, var(--accent) 8%, rgb(255 255 255 / 0.06)) 75%);
+  --key-fill-hot: linear-gradient(color-mix(in srgb, var(--accent) 26%, rgb(255 255 255 / 0.2)), color-mix(in srgb, var(--accent) 12%, rgb(255 255 255 / 0.09)) 75%);
   --key-ink: var(--ss-key-dark-ink);
-  --key-edge: var(--ss-key-dark-edge);
-  --key-edge-hot: var(--ss-key-dark-edge-hot);
+  --key-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.18),
+    inset 0 -6px 10px -8px color-mix(in srgb, var(--accent) 50%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 4px 10px -4px rgb(0 0 0 / 0.35);
+  --key-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.24),
+    inset 0 -6px 10px -7px color-mix(in srgb, var(--accent) 65%, transparent),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 8px 18px -6px rgb(0 0 0 / 0.45);
   --key-pressed: var(--ss-key-dark-pressed);
   --slider-groove: var(--ss-slider-groove-dark);
 

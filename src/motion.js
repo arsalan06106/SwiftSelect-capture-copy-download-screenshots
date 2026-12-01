@@ -130,11 +130,11 @@ function cancelOurs(el) {
 /**
  * Bring a surface in. Call after it is in the DOM at its final size.
  *
- * The glass condenses like a drop settling onto a surface: it rises from
- * a little below, arrives slightly squashed (wider than tall) and springs
- * round, while its contents follow a beat later in reading order. Only
- * transform and opacity move: animating a blur or the width of a glass
- * element makes its backdrop drop out and flicker, which read as cheap.
+ * The glass rises a few pixels into place from 96 % size and fades in on
+ * one quick decelerating curve; its contents follow a beat later with a
+ * short fade, in reading order. No squash and no bounce. Only transform
+ * and opacity move: animating a blur or the width of a glass element makes
+ * its backdrop drop out and flicker.
  */
 export function liquidEnter(el, { from = "below" } = {}) {
   if (!el || !el.isConnected) return;
@@ -144,47 +144,42 @@ export function liquidEnter(el, { from = "below" } = {}) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "linear" }).id = ID;
     return;
   }
-  const dy = from === "above" ? -18 : 18;
-
+  const dy = from === "above" ? -12 : 12;
   el.animate(
     [
-      { opacity: 0, translate: `0 ${dy}px`, scale: "0.86 0.7" },
-      { opacity: 1, offset: 0.28 },
-      { opacity: 1, translate: "0 0", scale: "1 1" },
+      { opacity: 0, translate: `0 ${dy}px`, scale: "0.96" },
+      { opacity: 1, translate: "0 0", scale: "1" },
     ],
-    { duration: 620, easing: SPRING_BOUNCE },
+    { duration: 340, easing: EASE_OUT },
   ).id = ID;
-
   kids.forEach((kid, i) => {
-    const isText = !kid.matches("button, svg, .icon, [class*='icon']");
-    kid.animate(
-      isText
-        ? [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }]
-        : [{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "none" }],
-      { duration: isText ? 360 : 480, delay: 90 + i * 45, easing: isText ? EASE_OUT : SPRING_BOUNCE, fill: "backwards" },
-    ).id = ID;
+    kid.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], {
+      duration: 240,
+      delay: 80 + i * 35,
+      easing: EASE_OUT,
+      fill: "backwards",
+    }).id = ID;
   });
 }
 
 /**
- * Take a surface away. Resolves when it is gone. The contents and the
- * glass leave together as one piece, in one continuous motion: a fade, a
- * slight shrink and a short drift toward where it came from, decelerating
- * to rest. (A lift-then-fall made a visible blink just before it went.)
+ * Take a surface away. Resolves when it is gone: the glass and its
+ * contents fade, shrink a touch and drift back toward where they came
+ * from, as one piece.
  */
 export function liquidLeave(el, { to = "below" } = {}) {
   return new Promise((resolve) => {
     if (!el || !el.isConnected) return resolve();
     cancelOurs(el);
-    const dy = to === "above" ? -10 : 10;
+    const dy = to === "above" ? -8 : 8;
     const out = reduced()
       ? el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" })
       : el.animate(
           [
-            { opacity: 1, translate: "0 0", scale: "1 1" },
-            { opacity: 0, translate: `0 ${dy}px`, scale: "0.94 0.9" },
+            { opacity: 1, translate: "0 0", scale: "1" },
+            { opacity: 0, translate: `0 ${dy}px`, scale: "0.96" },
           ],
-          { duration: 260, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" },
+          { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
         );
     out.id = ID;
     let done = false;

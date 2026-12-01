@@ -12,7 +12,7 @@ import { addCapture, getCapture, formatBytes } from "./src/storage.js";
 import { getSettings, DEFAULTS as SETTINGS_DEFAULTS } from "./src/settings.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
 import { rangeFill } from "./src/shared.js";
-import { icon, hydrateIcons, enableSheen, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton } from "./src/pageKit.js";
+import { icon, hydrateIcons, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton } from "./src/pageKit.js";
 import {
   DEFAULT_PREFS,
   FORMATS,
@@ -865,7 +865,6 @@ export function mountConverter() {
 
 async function setup() {
   hydrateIcons(view());
-  enableSheen(view());
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("compare").hidden) closeCompare();

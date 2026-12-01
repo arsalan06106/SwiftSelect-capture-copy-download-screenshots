@@ -23,7 +23,7 @@ import { writeImageBlobToClipboard } from "./capture/utils.js";
 import { downloadBlob } from "./capture/download.js";
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { mountSettingsTab } from "./panelSettings.js";
-import { reducedMotion, SPRING } from "./motion.js";
+import { reducedMotion } from "./motion.js";
 import { sendMessage as send, toPng } from "./shared.js";
 
 const LIMIT = 14;
@@ -391,20 +391,19 @@ function showTab(tab, { instant = false } = {}) {
   // stretches toward its target before settling.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
-    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 620, easing: SPRING });
+    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
   s.prevTab = tab;
   p[tab].animate(
     [
-      { opacity: 0, transform: `translateX(${dir * 18}px) scale(0.985)` },
+      { opacity: 0, transform: `translateX(${dir * 12}px)` },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 560, easing: SPRING },
+    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   );
   const pill = p.tabs.querySelector(".qs-panel-tab-pill");
-  pill?.animate([{ scale: "1 1" }, { scale: "1.08 0.92", offset: 0.35 }, { scale: "1 1" }], { duration: 420, easing: "ease-out" });
 }
 
 function placeTabPill() {
