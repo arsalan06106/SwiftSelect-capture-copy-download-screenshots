@@ -787,9 +787,28 @@ export function closePeek({ immediate = false, finish = false } = {}) {
     }
   };
   if (!guide || !guide.isConnected || immediate) return done();
+  // One continuous fold: the drawer, the panel's width, its corners and
+  // the tiles all ease on the same curve (.qs-grow-out), and the panel is
+  // only taken down once the drawer has finished folding, so nothing is
+  // left to snap shut at the end.
+  guide.classList.add("qs-grow-out");
   guide.classList.remove("qs-grow-in");
+  const drawer = s.tray;
+  let settled = false;
+  const finishFold = () => {
+    if (settled) return;
+    settled = true;
+    drawer?.removeEventListener("transitionend", onEnd);
+    clearTimeout(s.closeTimer);
+    guide.classList.remove("qs-grow-out");
+    done();
+  };
+  const onEnd = (e) => {
+    if (e.target === drawer && e.propertyName === "grid-template-rows") finishFold();
+  };
+  drawer?.addEventListener("transitionend", onEnd);
   clearTimeout(s.closeTimer);
-  s.closeTimer = setTimeout(done, 300);
+  s.closeTimer = setTimeout(finishFold, 520);
 }
 
 function teardown(silent = false) {
@@ -800,7 +819,7 @@ function teardown(silent = false) {
   s.tray?.remove();
   const g = s.guide;
   if (g) {
-    g.classList.remove("qs-grow", "qs-grow-in", "qs-grow-up", "qs-grow-detached", "qs-grow-dragging");
+    g.classList.remove("qs-grow", "qs-grow-in", "qs-grow-out", "qs-grow-up", "qs-grow-detached", "qs-grow-dragging");
     const v = s.saved;
     if (v) {
       if (v.top) g.style.setProperty("top", v.top, v.topP);

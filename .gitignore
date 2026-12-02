@@ -50,3 +50,6 @@ pnpm-debug.log*
 .DS_Store
 Icon?
 devharness/
+
+# Chrome writes this into an unpacked extension folder (hash cache); never ship it
+_metadata/

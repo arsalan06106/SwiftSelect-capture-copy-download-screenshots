@@ -16,7 +16,7 @@ import {
 } from "./src/settings.js";
 import { getStats, formatBytes, onGalleryChange, emptyTrash } from "./src/storage.js";
 import { hydrateIcons, mountPill, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
-import { keysToHtml, rangeFill } from "./src/shared.js";
+import { keysToHtml, rangeFill, placePopover } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -232,9 +232,8 @@ function wireSelect() {
   document.body.appendChild(menu);
   const place = () => {
     const r = trigger.getBoundingClientRect();
-    menu.style.top = `${Math.round(r.bottom + 8)}px`;
-    menu.style.right = `${Math.round(document.documentElement.clientWidth - r.right)}px`;
     menu.style.minWidth = `${Math.round(r.width)}px`;
+    placePopover(menu, r, { align: "end", gap: 12 });
   };
 
   const setOpen = (open) => {

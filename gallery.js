@@ -29,6 +29,7 @@ import { currentToolbarLook, getOutputSettings, getOutputSettingsSync, writeImag
 import { imageToPdf } from "./src/pdf.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
 import { listIssues, dismissIssue, clearIssues, ISSUES_KEY } from "./src/issues.js";
+import { placePopover } from "./src/shared.js";
 import {
   icon,
   hydrateIcons,
@@ -1139,12 +1140,32 @@ function openLightbox(r, { hero = null } = {}) {
     return;
   }
   hero.style.viewTransitionName = "lb-hero";
+  // Open at once. A full-page capture can take a long moment to decode, and
+  // waiting for it made the preview feel stuck. When the card's thumbnail
+  // has the image's own shape it stands in (already decoded) and the full
+  // image swaps in when ready; otherwise the wait is capped.
+  const sameShape =
+    hero.naturalWidth > 0 &&
+    r.width > 0 &&
+    Math.abs(hero.naturalWidth / hero.naturalHeight - r.width / r.height) < 0.02;
   const vt = document.startViewTransition(async () => {
     hero.style.viewTransitionName = "";
     fillLightbox(r);
     img.style.viewTransitionName = "lb-hero";
+    if (sameShape) {
+      const full = lightboxUrl;
+      img.src = hero.currentSrc || hero.src;
+      const loader = new Image();
+      loader.src = full;
+      loader
+        .decode()
+        .catch(() => {})
+        .then(() => {
+          if (state.lightboxId === r.id && lightboxUrl === full) img.src = full;
+        });
+    }
     try {
-      await img.decode();
+      await Promise.race([img.decode(), new Promise((res) => setTimeout(res, 200))]);
     } catch {}
   });
   vt.finished.finally(() => {
@@ -1871,15 +1892,11 @@ async function renderIssues({ fresh = false } = {}) {
   );
 }
 
+// Drops under its topbar key with a tail pointing at it (src/shared.js
+// placePopover: the one placement every dropdown uses).
 function positionTopbarPopover(btn, pop) {
   if (!btn || !pop) return;
-  const r = btn.getBoundingClientRect();
-  const margin = 14;
-  const top = Math.round(r.bottom + 10);
-  const right = Math.max(margin, Math.round(window.innerWidth - r.right));
-  pop.style.top = `${top}px`;
-  pop.style.right = `${right}px`;
-  pop.style.left = "auto";
+  placePopover(pop, btn.getBoundingClientRect(), { align: "end", gap: 12, margin: 14 });
 }
 
 function closeIssues() {

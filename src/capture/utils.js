@@ -206,7 +206,7 @@ export function detectStandaloneMediaOrActiveBounds() {
     if (
       el.hasAttribute("data-swiftselect-unroll") ||
       el.id === "swift-select-filters" ||
-      el.id?.startsWith("qs-") ||
+      String(el.getAttribute?.("id") || "").startsWith("qs-") ||
       el.classList?.contains("qs-shadow-host") ||
       el.dataset?.qsRole
     ) {

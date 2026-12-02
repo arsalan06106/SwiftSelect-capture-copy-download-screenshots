@@ -64,11 +64,12 @@ function cta({ iconName, title, detail, onClick }) {
   return b;
 }
 
-function link(text, onClick) {
+function link(text, onClick, iconName = "") {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "notice-link";
-  b.textContent = text;
+  if (iconName) b.innerHTML = icon(iconName);
+  b.append(text);
   b.onclick = onClick;
   return b;
 }
@@ -185,8 +186,11 @@ async function init() {
         }),
       );
     }
-    actions.push(link("Open Annotate Studio", goStudio));
-    actions.push(link("Open Gallery instead", goGallery));
+    // With no tab to fall back on, the Studio is the way out: it becomes
+    // the main (coloured) key instead of a quiet link.
+    if (target) actions.push(link("Open Annotate Studio", goStudio, "annotated"));
+    else actions.push(cta({ iconName: "annotated", title: "Open Annotate Studio", detail: "Mark up any image", onClick: goStudio }));
+    actions.push(link("Open Gallery instead", goGallery, "gallery"));
     showNotice({
       glyph: "lock",
       title: "Can't capture this page",

@@ -108,6 +108,7 @@ export const DEFAULT_TRANSFORM = Object.freeze({
 export const TEMPLATES = [
   {
     id: "clean-studio",
+    short: "Clean", // tile label in the Design drawer
     name: "Clean",
     subtitle: "White card, soft shadow",
     previewBg: "#ffffff",
@@ -127,6 +128,7 @@ export const TEMPLATES = [
   },
   {
     id: "transparent-float",
+    short: "Clear", // tile label in the Design drawer
     name: "Transparent",
     subtitle: "Alpha PNG for slides and docs",
     previewBg: "transparent",
@@ -146,6 +148,7 @@ export const TEMPLATES = [
   },
   {
     id: "browser-window",
+    short: "Browser", // tile label in the Design drawer
     name: "Browser Window",
     subtitle: "Your page in a browser frame",
     previewBg: "linear-gradient(135deg, #e6e9f0, #eef1f5)",
@@ -165,6 +168,7 @@ export const TEMPLATES = [
   },
   {
     id: "macos-spotlight",
+    short: "Dark", // tile label in the Design drawer
     name: "Dark Window",
     subtitle: "Dark window on a deep backdrop",
     previewBg: "linear-gradient(140deg, #0f172a, #1e1b4b, #312e81)",
@@ -184,6 +188,7 @@ export const TEMPLATES = [
   },
   {
     id: "glass-showcase",
+    short: "Glass", // tile label in the Design drawer
     name: "Glass",
     subtitle: "Frosted bezel on a soft gradient",
     previewBg: "linear-gradient(135deg, #e0c3fc, #8ec5fc)",
@@ -203,8 +208,10 @@ export const TEMPLATES = [
   },
   {
     id: "social-square",
+    short: "Square", // tile label in the Design drawer
     name: "Social Square",
     subtitle: "1:1 for feeds and posts",
+    ownsFormat: true, // picking this look by hand also sets its 1:1 format
     previewBg: "linear-gradient(135deg, #fa709a, #fee140)",
     previewCard: "#ffffff",
     chrome: "macos-light",
@@ -222,6 +229,7 @@ export const TEMPLATES = [
   },
   {
     id: "before-after",
+    short: "Compare", // tile label in the Design drawer
     name: "Before / After",
     subtitle: "Two captures side by side, labelled",
     minImages: 2,
@@ -969,12 +977,19 @@ export function applyHandleDrag(layer, startSnap, handleId, px, py, dx, dy, shif
 /**
  * Apply a one-click Creative Template cleanly onto a document.
  * Replaces previous template-tagged text layers while keeping user annotations intact.
+ *
+ * A look restyles; it does not reshape. The canvas format (aspect ratio) is
+ * the user's choice in Format, so it is kept, unless the look IS a format
+ * (`ownsFormat`, e.g. Social Square) and the user picked that look by hand.
+ * Shuffle passes `{ keepFormat: true }`: a random restyle never reshapes.
  */
-export function applyTemplateToDoc(doc, templateId) {
+export function applyTemplateToDoc(doc, templateId, { keepFormat = false } = {}) {
   const tpl = TEMPLATES.find((t) => t.id === templateId);
   if (!tpl) return false;
   const beforeLayout = computeCanvasLayout(doc);
-  doc.frame = { ...doc.frame, ...tpl.frame };
+  const { aspectRatio, ...style } = tpl.frame || {};
+  const format = tpl.ownsFormat && !keepFormat && aspectRatio ? { aspectRatio } : {};
+  doc.frame = { ...doc.frame, ...style, ...format, lookId: tpl.id };
   // A window bar names the page that was captured, unless the user typed a title.
   if (!String(doc.frame.windowTitle || "").trim()) doc.frame.windowTitle = hostOf(doc.url);
   const afterLayout = computeCanvasLayout(doc);
@@ -1066,4 +1081,70 @@ export function createHistory(initialDoc, maxEntries = 60) {
       return deepClone(present);
     },
   };
+}
+
+/**
+ * A two-colour backdrop drawn from an image's own colours ("Match image").
+ * `data` is RGBA pixels (a small downscaled copy is plenty). Saturated
+ * pixels vote for their hue, weighted by saturation; the strongest hue and
+ * the strongest one at least 35° away from it become a soft light-to-deep
+ * gradient. A colourless image (text, greys) gets a quiet neutral pair in
+ * its own lightness. Returns { c1, c2, angle } as hex colours.
+ */
+export function backdropFromPixels(data) {
+  const bins = new Array(24).fill(0);
+  let lum = 0;
+  let n = 0;
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const r = data[i] / 255;
+    const g = data[i + 1] / 255;
+    const b = data[i + 2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    lum += l;
+    n++;
+    const d = max - min;
+    if (d < 0.08 || l < 0.12 || l > 0.92) continue;
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    if (sat < 0.22) continue;
+    let h;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    bins[Math.floor(h / 15) % 24] += sat;
+  }
+  const avgL = n ? lum / n : 0.5;
+  const total = bins.reduce((a, v) => a + v, 0);
+  const hex = (h, sPct, lPct) => {
+    const s = sPct / 100;
+    const l = lPct / 100;
+    const f = (k) => {
+      const kk = (k + h / 30) % 12;
+      const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(kk - 3, 9 - kk, 1));
+      return Math.round(c * 255).toString(16).padStart(2, "0");
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  };
+  if (!n || total < n * 0.02) {
+    return avgL > 0.5
+      ? { c1: "#f1f3f8", c2: "#d9dee9", angle: 135 }
+      : { c1: "#2a2f3d", c2: "#11141c", angle: 135 };
+  }
+  let first = 0;
+  bins.forEach((v, i) => {
+    if (v > bins[first]) first = i;
+  });
+  let second = -1;
+  bins.forEach((v, i) => {
+    const gap = Math.min(Math.abs(i - first), 24 - Math.abs(i - first));
+    if (gap >= 3 && v > total * 0.08 && (second < 0 || v > bins[second])) second = i;
+  });
+  const h1 = first * 15 + 7.5;
+  const h2 = second >= 0 ? second * 15 + 7.5 : (h1 + 40) % 360;
+  return avgL > 0.55
+    ? { c1: hex(h1, 72, 84), c2: hex(h2, 62, 68), angle: 135 }
+    : { c1: hex(h1, 58, 46), c2: hex(h2, 55, 24), angle: 135 };
 }

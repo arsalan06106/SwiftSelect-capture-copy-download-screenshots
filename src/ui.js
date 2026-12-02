@@ -9,7 +9,7 @@ import { getOutputSettingsSync, pickToolbarLook, currentToolbarLook, getSmartFil
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
-import { liquidEnter, liquidLeave, liquidReset, reducedMotion } from "./motion.js";
+import { liquidEnter, liquidLeave, liquidReset, reducedMotion, tileArrive } from "./motion.js";
 import { revealTip, concealTip, tipClock } from "./shared.js";
 
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
@@ -909,14 +909,9 @@ function morphStatus(fromWidth, fromProgress) {
     );
     w.id = "qs-morph";
   }
-  const icon = statusEl.querySelector(".qs-status-icon");
-  icon?.animate(
-    [
-      { transform: "scale(0.85)", opacity: 0.3 },
-      { transform: "scale(1)", opacity: 1 },
-    ],
-    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-  );
+  // The new outcome's tile springs in and draws its glyph (src/motion.js),
+  // the same as when a message first arrives.
+  tileArrive(statusEl.querySelector(".qs-status-icon"));
   statusEl.querySelectorAll(".qs-save-btn").forEach((b, i) => {
     b.animate(
       [
@@ -949,6 +944,10 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
     '<rect class="qs-pring-page" x="13" y="10" width="14" height="20" rx="2.5"/>' +
     '<g clip-path="url(#qs-pring-page)"><g class="qs-pring-lines">' +
     '<path d="M16 14h8M16 18h6M16 22h8M16 26h5M16 30h8M16 34h6M16 38h8M16 42h5"/></g></g>' +
+    '</svg>' +
+    // The arc spins on its own layer: an element-level transform runs on the
+    // compositor, so it keeps turning while the page is busy stitching.
+    '<svg class="qs-pring-spin" viewBox="0 0 40 40" fill="none" stroke-linecap="round" aria-hidden="true">' +
     '<circle class="qs-pring-arc" cx="20" cy="20" r="16" pathLength="100"/></svg>';
   const text = document.createElement("span");
   text.className = "qs-status-text";
@@ -969,7 +968,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
   statusEl.style.display = "flex";
-  liquidEnter(statusEl);
+  liquidEnter(statusEl, { tile: iconEl });
   currentStatus = "progress";
 }
 
@@ -1165,7 +1164,7 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   // A fresh message condenses out of the glass (src/motion.js); an update
   // keeps the surface and morphs it below.
   if (noAnim) liquidReset(statusEl);
-  else if (!isUpdating) liquidEnter(statusEl);
+  else if (!isUpdating) liquidEnter(statusEl, { tile: statusEl.querySelector(".qs-status-icon") });
 
   // An update keeps the pill and changes what is in it: stale motion is
   // dropped, the new text rises in, and the pill morphs to its new shape.
@@ -1197,6 +1196,7 @@ function wireStatusHoverPause() {
   statusEl.addEventListener("pointerenter", () => {
     statusHovered = true;
     if (hideStatusTimer) clearTimeout(hideStatusTimer);
+    pauseLifeLine();
   });
   statusEl.addEventListener("pointerleave", () => {
     statusHovered = false;
@@ -1249,8 +1249,50 @@ function makePdfButton(sourceBlob, pdfType) {
   return btn;
 }
 
+/**
+ * The time a message has left, as a liquid line along the pill's foot (the
+ * full-page progress line's sibling): it drains toward the end, pauses
+ * while the pointer rests on the pill and picks up from where it was.
+ */
+let lifeAnim = null;
+function runLifeLine(timeout) {
+  if (!statusEl || statusEl.classList.contains("qs-progressing")) return;
+  let line = statusEl.querySelector(":scope > .qs-tline");
+  if (!line) {
+    line = document.createElement("span");
+    line.className = "qs-tline";
+    line.setAttribute("aria-hidden", "true");
+    line.innerHTML = "<i></i>";
+    statusEl.appendChild(line);
+  }
+  const fill = line.firstElementChild;
+  let from = 1;
+  if (lifeAnim && lifeAnim.effect?.target === fill) {
+    const p = Number(lifeAnim.effect.getComputedTiming().progress);
+    // The line runs from _from to 0, so where it stands now is _from × (1 − p).
+    if (Number.isFinite(p)) from = Math.max(0.08, (lifeAnim._from ?? 1) * (1 - p));
+    lifeAnim.cancel();
+  }
+  if (reducedMotion()) {
+    lifeAnim = null;
+    return;
+  }
+  lifeAnim = fill.animate([{ transform: `scaleX(${from})` }, { transform: "scaleX(0)" }], {
+    duration: Math.max(400, timeout),
+    easing: "linear",
+    fill: "forwards",
+  });
+  lifeAnim._from = from;
+}
+function pauseLifeLine() {
+  try {
+    lifeAnim?.pause();
+  } catch {}
+}
+
 function armStatusHide(timeout) {
   if (hideStatusTimer) clearTimeout(hideStatusTimer);
+  if (timeout > 0) runLifeLine(timeout);
   if (timeout > 0) {
     hideStatusTimer = setTimeout(() => {
       if (!statusEl) return;
@@ -1259,7 +1301,7 @@ function armStatusHide(timeout) {
       const leaving = statusEl;
       // The lens closes into a drop and evaporates. A new message arriving
       // meanwhile clears qs-hiding and takes the surface over.
-      liquidLeave(leaving).then(() => {
+      liquidLeave(leaving, { tile: leaving.querySelector(".qs-status-icon") }).then(() => {
         if (leaving !== statusEl || !leaving.classList.contains("qs-hiding")) return;
         leaving.style.display = "none";
         if (statusHost) statusHost.style.display = "none";

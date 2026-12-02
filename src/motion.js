@@ -13,10 +13,13 @@
  *   flip(els, mutate)       FLIP a set of elements to their new places
  *   liquidEnter(el)         a transient glass surface arrives (toasts, status)
  *   liquidLeave(el)         …and leaves
+ *   tileArrive(tile)        a message's icon tile fades in with its glyph, as one piece
+ *                           (arrive and morph of every toast, gallery and web)
  *
- * Arriving, a surface settles like a drop of glass: it rises, lands a
- * little squashed and springs round; its contents follow in reading order.
- * Leaving, the whole piece lifts, shrinks and fades at once.
+ * Arriving, a surface is a drop of glass that rises and springs open into
+ * the lens, a band of light crossing it as it lands; its contents follow in
+ * reading order. Leaving, the contents sink, the lens draws in on itself
+ * and evaporates.
  *
  * Only transform and opacity animate (no blur, no size), so the frosted
  * backdrop never flickers.
@@ -128,58 +131,126 @@ function cancelOurs(el) {
 }
 
 /**
+ * A soft band of light that crosses the glass once, the same drifting light
+ * that runs through the full-page progress line. Only for positioned
+ * surfaces (a static one would let it escape).
+ */
+function sweep(el, { delay = 120, duration = 900 } = {}) {
+  try {
+    const pos = getComputedStyle(el).position;
+    if (pos === "static") return;
+    el.querySelectorAll(":scope > .lq-sheen").forEach((n) => n.remove());
+    const band = document.createElement("span");
+    band.className = "lq-sheen";
+    band.setAttribute("aria-hidden", "true");
+    band.style.cssText =
+      "position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:2;";
+    const light = document.createElement("i");
+    light.style.cssText =
+      "position:absolute;top:0;bottom:0;left:0;width:45%;" +
+      "background:linear-gradient(100deg,transparent,rgb(255 255 255 / 0.42) 50%,transparent);";
+    band.appendChild(light);
+    el.appendChild(band);
+    const run = light.animate(
+      [
+        { transform: "translateX(-110%)", opacity: 0 },
+        { opacity: 1, offset: 0.25 },
+        { opacity: 1, offset: 0.7 },
+        { transform: "translateX(240%)", opacity: 0 },
+      ],
+      { duration, delay, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "both" },
+    );
+    run.id = ID;
+    const gone = () => band.remove();
+    run.onfinish = gone;
+    run.oncancel = gone;
+  } catch {}
+}
+
+/**
  * Bring a surface in. Call after it is in the DOM at its final size.
  *
- * The glass rises a few pixels into place from 96 % size and fades in on
- * one quick decelerating curve; its contents follow a beat later with a
- * short fade, in reading order. No squash and no bounce. Only transform
- * and opacity move: animating a blur or the width of a glass element makes
- * its backdrop drop out and flicker.
+ * A drop of glass rises out of the page and opens into the lens: it starts
+ * narrow and low, springs to full size (a whisper past it, then settles),
+ * and a band of light crosses it once as it lands. Its contents surface a
+ * beat later in reading order. Only transform and opacity move: animating
+ * a blur or the width of a glass element makes its backdrop flicker.
  */
-export function liquidEnter(el, { from = "below" } = {}) {
+export function liquidEnter(el, { from = "below", tile = null } = {}) {
   if (!el || !el.isConnected) return;
   cancelOurs(el);
-  const kids = contentsOf(el);
+  const kids = contentsOf(el).filter((k) => k !== tile && !k.classList?.contains("lq-sheen"));
   if (reduced()) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "linear" }).id = ID;
     return;
   }
-  const dy = from === "above" ? -12 : 12;
+  if (tile) tileArrive(tile, { delay: 120 });
+  const dy = from === "above" ? -18 : 18;
   el.animate(
     [
-      { opacity: 0, translate: `0 ${dy}px`, scale: "0.96" },
+      { opacity: 0, translate: `0 ${dy}px`, scale: "0.78 0.62" },
+      { opacity: 1, offset: 0.3 },
       { opacity: 1, translate: "0 0", scale: "1" },
     ],
-    { duration: 340, easing: EASE_OUT },
+    { duration: 620, easing: SPRING },
   ).id = ID;
   kids.forEach((kid, i) => {
-    kid.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], {
-      duration: 240,
-      delay: 80 + i * 35,
-      easing: EASE_OUT,
-      fill: "backwards",
-    }).id = ID;
+    kid.animate(
+      [
+        { opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" },
+        { opacity: 1, transform: "none", filter: "blur(0)" },
+      ],
+      {
+        duration: 320,
+        delay: 140 + i * 45,
+        easing: EASE_OUT,
+        fill: "backwards",
+      },
+    ).id = ID;
   });
+  sweep(el, { delay: 180 });
 }
 
 /**
- * Take a surface away. Resolves when it is gone: the glass and its
- * contents fade, shrink a touch and drift back toward where they came
- * from, as one piece.
+ * Take a surface away. Resolves when it is gone. The contents sink first,
+ * last one first; then the lens draws in on itself (a slight squeeze
+ * before it narrows) and evaporates as it sinks back toward where it came
+ * from.
  */
-export function liquidLeave(el, { to = "below" } = {}) {
+export function liquidLeave(el, { to = "below", tile = null } = {}) {
   return new Promise((resolve) => {
     if (!el || !el.isConnected) return resolve();
     cancelOurs(el);
-    const dy = to === "above" ? -8 : 8;
-    const out = reduced()
+    const r = reduced();
+    if (!r) {
+      const kids = contentsOf(el).filter((k) => !k.classList?.contains("lq-sheen"));
+      kids.reverse().forEach((kid, i) => {
+        kid.animate(
+          [
+            { opacity: 1, transform: "none" },
+            { opacity: 0, transform: "translateY(4px) scale(0.94)" },
+          ],
+          { duration: 150, delay: i * 22, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+        ).id = ID;
+      });
+      if (tile) {
+        tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.5", opacity: 0 }], {
+          duration: 170,
+          easing: "cubic-bezier(0.4, 0, 1, 1)",
+          fill: "forwards",
+        }).id = ID;
+      }
+    }
+    const dy = to === "above" ? -14 : 14;
+    const out = r
       ? el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" })
       : el.animate(
           [
             { opacity: 1, translate: "0 0", scale: "1" },
-            { opacity: 0, translate: `0 ${dy}px`, scale: "0.96" },
+            { opacity: 1, translate: "0 -2px", scale: "1.015 0.97", offset: 0.28 },
+            { opacity: 0, translate: `0 ${dy}px`, scale: "0.72 0.5" },
           ],
-          { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
+          { duration: 340, delay: 60, easing: "cubic-bezier(0.55, 0, 0.7, 0.2)", fill: "forwards" },
         );
     out.id = ID;
     let done = false;
@@ -191,6 +262,27 @@ export function liquidLeave(el, { to = "below" } = {}) {
     out.onfinish = finish;
     out.oncancel = finish;
   });
+}
+
+/**
+ * A message's icon tile arrives with its glyph, as one piece: a short fade
+ * and a small rise in scale, no spin, no bounce, no stroke drawing. The old
+ * pop (a turned drop springing past full size, then the glyph drawing
+ * itself) showed an empty disc first and the glyph a beat later, which read
+ * as a blink. Used when a toast or the status pill arrives and whenever the
+ * pill morphs to a new message.
+ */
+export function tileArrive(tile, { delay = 0 } = {}) {
+  if (!tile || !tile.isConnected || reduced()) return;
+  for (const a of tile.getAnimations({ subtree: true })) if (a.id === `${ID}-tile`) a.cancel();
+  const pop = tile.animate(
+    [
+      { scale: "0.82", opacity: 0 },
+      { scale: "1", opacity: 1 },
+    ],
+    { duration: 260, delay, easing: EASE_OUT, fill: "backwards" },
+  );
+  pop.id = `${ID}-tile`;
 }
 
 /** Clear any fill-forwards state left by liquidLeave (when a surface is reused). */

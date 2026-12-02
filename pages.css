@@ -206,6 +206,7 @@ svg {
   position: absolute;
   inset: 0;
   z-index: 1;
+  border-radius: inherit;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--rim-a) * 0.9));
   opacity: 0;
   transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
@@ -1246,7 +1247,7 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.012em;
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 .group-head span {
@@ -1266,7 +1267,7 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   /* No content-visibility: auto here. Chromium can leave a card that is
      animating in marked as skipped, so it never paints and the grid shows
      a hole. Thumbnails are lazy-loaded, which is where the saving was. */
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
   animation-delay: calc(min(var(--i, 0), 12) * 16ms);
   transition: transform var(--ss-dur-2) var(--release),
     box-shadow var(--ss-dur-2) var(--ss-ease-standard),
@@ -1759,7 +1760,7 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   min-height: min(540px, 70vh);
   padding: 24px;
   text-align: center;
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 .empty-art {
@@ -2545,7 +2546,7 @@ html:has(body.popup) {
   box-shadow:
     var(--reflex-panel),
     inset 0 0 0 1px var(--c-warn-edge);
-  animation: notice-in var(--ss-dur-4) var(--glide) both;
+  animation: notice-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 @keyframes notice-in {
@@ -2703,7 +2704,7 @@ html:has(body.popup) {
   padding: 0 10px 0 11px;
   border-radius: 16px;
   text-align: left;
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
   animation-delay: calc(var(--i, 0) * 22ms);
   transition: scale var(--ss-dur-2) var(--release),
     background-color var(--ss-dur-1) var(--ss-ease-standard),
@@ -2767,7 +2768,7 @@ html:has(body.popup) {
   margin-top: 9px;
   padding: 9px 10px 10px;
   border-radius: 20px;
-  animation: rise-in var(--ss-dur-4) var(--glide) 94ms both;
+  animation: rise-in var(--ss-dur-4) var(--glide) 94ms backwards;
 }
 
 .recent-head {
@@ -3314,7 +3315,7 @@ body.annotate-page {
   border-radius: 24px;
   scroll-margin-top: 96px;
   background-color: var(--tint-panel);
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 .group:nth-of-type(2) {
@@ -3546,7 +3547,7 @@ body.is-settings .topbar-title {
   align-items: baseline;
   gap: 10px;
   padding-left: 10px;
-  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) both;
+  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) backwards;
 }
 
 .topbar-title b {
@@ -3564,7 +3565,7 @@ body.is-settings .topbar-title {
 body.is-settings .topbar .sync {
   display: inline-flex;
   margin-right: 2px;
-  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) both;
+  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) backwards;
 }
 
 @keyframes fade-in {
@@ -3661,7 +3662,7 @@ body.is-settings .topbar .sync {
 }
 
 .settings-canvas .group {
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 .settings-canvas .group:nth-of-type(2) {
   animation-delay: 45ms;
@@ -4256,7 +4257,7 @@ body.is-settings .topbar .sync {
     padding var(--ss-dur-4) var(--glide),
     transform var(--ss-dur-3) var(--glide),
     box-shadow var(--ss-dur-3) var(--ss-ease-standard);
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 .cv-drop::after {
@@ -4383,7 +4384,7 @@ body.is-settings .topbar .sync {
   padding: 9px 10px 9px 14px;
   border-radius: 22px;
   background-color: var(--tint-dense);
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
 .cv-summary-lead {
@@ -4444,7 +4445,7 @@ body.is-settings .topbar .sync {
   white-space: nowrap;
   border-radius: var(--r-pill);
   line-height: 1;
-  animation: toast-tile var(--ss-dur-4) var(--ss-ease-pop) both;
+  animation: toast-tile var(--ss-dur-4) var(--ss-ease-pop) backwards;
 }
 
 .cv-summary.is-busy .cv-summary-text span {
@@ -4482,7 +4483,7 @@ body.is-settings .topbar .sync {
 }
 
 .cv-item.is-entering {
-  animation: rise-in var(--ss-dur-3) var(--glide) both;
+  animation: rise-in var(--ss-dur-3) var(--glide) backwards;
   animation-delay: calc(var(--i, 0) * 16ms);
 }
 
@@ -5496,7 +5497,7 @@ body.is-settings .topbar .sync {
     0 6px 16px -8px rgba(15, 20, 40, 0.22);
 }
 .bulk-bar.is-open {
-  animation: bulk-in var(--ss-dur-3) var(--glide) both;
+  animation: bulk-in var(--ss-dur-3) var(--glide) backwards;
 }
 
 @keyframes bulk-in {
@@ -6109,6 +6110,9 @@ html[data-tint="none"] .range::-webkit-slider-runnable-track {
   color: #fff;
   background: #e5484d;
   box-shadow: 0 0 0 2px var(--c-bg);
+  /* Above the button's rim (::before, z 1) so no highlight line crosses it */
+  z-index: 3;
+  pointer-events: none;
 }
 .issues[data-kind="warn"] .issues-count {
   background: #e09300;
@@ -6263,7 +6267,7 @@ body.is-tool .topbar-title {
   gap: 10px;
   min-width: 0;
   padding-left: 10px;
-  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) both;
+  animation: fade-in var(--ss-dur-3) var(--ss-ease-standard) backwards;
 }
 body.is-tool .topbar-title > span {
   white-space: nowrap;
@@ -6329,7 +6333,7 @@ body.is-convert .topbar .sync {
 }
 #convert-view .cv-main > *,
 #convert-view .cv-side > .group {
-  animation: rise-in var(--ss-dur-4) var(--glide) both;
+  animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 #convert-view .cv-side > .group:nth-child(2) {
   animation-delay: 50ms;
@@ -6462,7 +6466,7 @@ body:not(.is-settings) #canvas {
   animation: vt-out var(--ss-dur-2) var(--ss-ease-snap) both;
 }
 ::view-transition-new(stage) {
-  animation: vt-in var(--ss-dur-4) var(--ss-ease-snap) both;
+  animation: vt-in var(--ss-dur-4) var(--ss-ease-snap) backwards;
 }
 html[data-vt="up"]::view-transition-old(stage) {
   animation-name: vt-out-up;
@@ -7011,7 +7015,7 @@ html[data-vt="up"]::view-transition-new(stage) {
   transition: background-color var(--ss-dur-1) var(--ss-ease-standard),
     color var(--ss-dur-1) var(--ss-ease-standard),
     scale var(--ss-dur-2) var(--release);
-  animation: rise-in var(--ss-dur-2) var(--glide) both;
+  animation: rise-in var(--ss-dur-2) var(--glide) backwards;
 }
 
 .search-clear[hidden] {
@@ -7148,12 +7152,12 @@ html[data-vt="up"]::view-transition-new(stage) {
 #cv-bg-row:not([hidden]),
 #cv-format-note:not([hidden]),
 #cv-png-tip:not([hidden]) {
-  animation: cv-row-in var(--ss-dur-3) var(--glide) both;
+  animation: cv-row-in var(--ss-dur-3) var(--glide) backwards;
 }
 
 /* Staggered entrance for Popup recent thumbnails */
 .recent-item {
-  animation: rise-in var(--ss-dur-3) var(--glide) both;
+  animation: rise-in var(--ss-dur-3) var(--glide) backwards;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
@@ -7887,10 +7891,20 @@ body.popup .action-keys .kbd {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: lg-overlay-in var(--ss-dur-2) var(--ss-ease-out) backwards;
+}
+/* The veil and its blur live on a layer under the studio, not on the view
+   itself: a view with a backdrop-filter is a backdrop root, and the bars,
+   wings and pills inside it would frost only its flat veil. */
+#annotate-view.st-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: var(--studio-veil);
   backdrop-filter: blur(28px) saturate(165%);
   -webkit-backdrop-filter: blur(28px) saturate(165%);
-  animation: lg-overlay-in var(--ss-dur-2) var(--ss-ease-out) both;
 }
 #annotate-view[hidden] {
   display: none !important;
@@ -8455,15 +8469,19 @@ html[data-theme="dark"] .input:not(#_) {
   }
 }
 /* Only the open state animates, and it ends exactly on the open state, so
-   each component's own close transition is untouched. */
+   each component's own close transition is untouched.
+   Entry animations here and above fill BACKWARDS, never both/forwards: a
+   finished animation that still holds opacity or filter (even blur(0))
+   keeps its element a backdrop root, and every glass key inside it then
+   frosts nothing (the "flat glass" on the sidebar, top bar and groups). */
 :is(.select.is-open .select-menu, .select-menu.is-shown, .issues-pop.is-open, .cv-info-pop.is-open) {
-  animation: lq-lens-in var(--ss-dur-4) var(--ss-spring) both;
+  animation: lq-lens-in var(--ss-dur-4) var(--ss-spring) backwards;
 }
 .ss-tip.is-open {
-  animation: lq-lens-in var(--ss-dur-3) var(--ss-spring) both;
+  animation: lq-lens-in var(--ss-dur-3) var(--ss-spring) backwards;
 }
 .modal-root.is-open .modal {
-  animation: lq-dialog-in var(--ss-dur-5) var(--ss-spring) both;
+  animation: lq-dialog-in var(--ss-dur-5) var(--ss-spring) backwards;
 }
 
 /* Panels arrive in a short cascade the first time a page paints */
@@ -8480,7 +8498,7 @@ html[data-theme="dark"] .input:not(#_) {
   }
 }
 .popup-shell > :is(.popup-head, .actions, .recent, .popup-foot) {
-  animation: lq-surface-in var(--ss-dur-5) var(--ss-spring) both;
+  animation: lq-surface-in var(--ss-dur-5) var(--ss-spring) backwards;
 }
 .popup-shell > .popup-head { animation-delay: 0ms; }
 .popup-shell > .actions { animation-delay: 50ms; }
@@ -8488,7 +8506,7 @@ html[data-theme="dark"] .input:not(#_) {
 .popup-shell > .popup-foot { animation-delay: 140ms; }
 .sidebar.glass,
 .topbar.glass {
-  animation: lq-surface-in var(--ss-dur-5) var(--ss-spring) both;
+  animation: lq-surface-in var(--ss-dur-5) var(--ss-spring) backwards;
 }
 .topbar.glass { animation-delay: 60ms; }
 
@@ -8681,4 +8699,722 @@ html[data-theme="dark"] .cv-stale-tag {
 html[data-theme="dark"] .cv-output-title code,
 html[data-theme="dark"] .cv-name-preview code {
   color: var(--text-2);
+}
+
+/* ==========================================================================
+   ONE DESIGN PER CONTROL FAMILY · the extension pages
+   Same rules as the toolbar menu and the editor (styles.css section 31):
+   a segmented control is a tinted recessed track with one raised glass
+   segment for the choice; a choice chip is a glass key, and the chosen
+   one wears the palette's colour.
+   ========================================================================== */
+.liquid-pill:not(#_) {
+  background-color: transparent;
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge);
+}
+#nav > .liquid-pill:not(#_) {
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge);
+}
+.chip:not(.is-on):not(#_) {
+  background-color: transparent;
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.chip:not(.is-on):hover:not(#_) {
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.chip.is-on:not(#_) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.36),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+}
+
+/* Popup header: Studio and Convert are the same glass keys with a colour
+   tile as Gallery and Settings in the footer (they were thin outlines) */
+.popup-head-tools {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.popup-tool:not(#_) {
+  height: 32px;
+  padding: 0 12px 0 4px;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.popup-tool .icon:not(#_) {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  flex-shrink: 0;
+  border-radius: 99em;
+  color: #fff !important;
+  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  transition: transform var(--ss-dur-3) var(--bounce);
+}
+.popup-tool:hover .icon:not(#_) {
+  transform: scale(1.1) rotate(-6deg);
+}
+#open-studio {
+  --tone-a: #ff86ba;
+  --tone-b: #ec3f86;
+}
+#open-convert {
+  --tone-a: #4fd8c4;
+  --tone-b: #0e9f8c;
+}
+
+/* The protected-page notice's actions are keys like every other button:
+   raised glass, the first one carrying the palette's colour as the main
+   action (they were solid inverted blocks) */
+.notice-cta:not(#_) {
+  color: var(--key-ink);
+  background-color: transparent;
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.notice-cta:not(#_):hover {
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.notice-cta:first-child:not(#_) {
+  color: #fff;
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 72%, #fff), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.36),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+}
+.notice-cta:first-child:not(#_) small {
+  color: rgb(255 255 255 / 0.8);
+}
+
+/* Sidebar: Annotate and Batch Converter are rows like every other item in
+   the list (left-aligned, the same 40 px height), not centred buttons */
+.nav-item:is([data-filter="annotate"], [data-filter="convert"]):not(#_) {
+  justify-content: flex-start;
+  text-align: left;
+  height: 40px;
+  padding: 0 10px;
+  font-size: inherit;
+}
+.nav-item:is([data-filter="annotate"], [data-filter="convert"]) span:first-of-type:not(#_) {
+  flex: 1 1 auto;
+}
+
+/* ==========================================================================
+   ONE TOAST · the status message's design on the extension pages
+   Gallery toasts and the status pill on web pages (styles.css .qs-status)
+   are one design: tinted liquid glass at the same density (a 14 % outcome
+   tint over 55 % white, frosted), 76 px tall, a 46 px round tile in the
+   outcome's gradient holding a 22 px white stroke glyph, a 16 px title and
+   an optional 12.5 px second line, round 44 px glass keys. The tile springs
+   in and draws its glyph on arrival (src/motion.js tileArrive) and goes a
+   beat ahead of the glass when the toast leaves.
+   ========================================================================== */
+.toast:not(#_) {
+  gap: 14px;
+  min-height: 76px;
+  padding: 0 28px 0 15px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background-color: color-mix(in srgb, var(--tone-a) 14%, rgb(255 255 255 / 0.55));
+}
+.toast:has(button):not(#_) {
+  padding-right: 15px;
+}
+.toast-ic {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.42),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+}
+.toast .toast-ic .icon:not(#_) {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  stroke-width: 2.4;
+  color: #fff !important;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.toast-text:not(#_) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.24;
+}
+.toast-text b {
+  font: inherit;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast-text small {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.66;
+}
+.toast button:not(#_) {
+  height: 44px;
+  margin-left: 8px;
+  border-radius: 999px;
+}
+html[data-theme="dark"] .toast:not(#_) {
+  background-color: color-mix(in srgb, var(--tone-a) 10%, rgb(22 23 30 / 0.58));
+}
+
+/* ==========================================================================
+   KEYS ON PICTURES · smoked glass over thumbnails
+   The card's hover keys (copy, download, annotate, trash), its select ring
+   and its star sit on screenshots that can be anything. Clear glass took
+   the picture's colours and its glyphs got lost, so on pictures every key
+   is smoked glass (--ss-glass-smoke): a dark frosted body, a white glyph,
+   the lit rim. A soft scrim rises behind the row with the keys, so they
+   always sit on calm ground. Roles keep their colour: trash turns to red
+   glass under the pointer, a favourite's star is amber glass, a selected
+   card's ring is the accent.
+   ========================================================================== */
+.card-thumb-wrap::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  height: 62px;
+  border-radius: 0 0 var(--r-inner) var(--r-inner);
+  background: linear-gradient(to top, rgb(8 9 14 / 0.42), rgb(8 9 14 / 0.16) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ss-dur-2) var(--ss-ease-standard);
+}
+.card:is(:hover, :focus-within):not(.is-selecting *) .card-thumb-wrap::after {
+  opacity: 1;
+}
+.is-selecting .card-thumb-wrap::after {
+  display: none;
+}
+.card .card-actions:not(#_) {
+  right: 10px;
+  bottom: 10px;
+  gap: 6px;
+}
+.card .card-actions .act:not(#_):not(#__),
+.card :is(.card-select, .card-fav):not(#_):not(#__) {
+  color: var(--ss-glass-ink);
+  background: var(--ss-glass-smoke) !important;
+  -webkit-backdrop-filter: var(--ss-glass-frost);
+  backdrop-filter: var(--ss-glass-frost);
+  box-shadow: var(--ss-glass-edge);
+  border: 0;
+}
+.card .card-actions .act:not(#_):not(#__) {
+  width: 36px;
+  height: 36px;
+}
+.card .card-actions .act .icon:not(#_),
+.card :is(.card-select, .card-fav) .icon:not(#_) {
+  color: #fff;
+  stroke: currentColor;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.card .card-actions .act:hover:not(#_):not(#__),
+.card :is(.card-select, .card-fav):hover:not(#_):not(#__) {
+  background: var(--ss-glass-smoke-hot) !important;
+  box-shadow: var(--ss-glass-edge-hot);
+}
+.card .card-actions .act:active:not(#_):not(#__) {
+  box-shadow: var(--ss-glass-edge-pressed);
+}
+.card .card-actions .act.act-danger:hover:not(#_):not(#__) {
+  color: #fff;
+  background: var(--ss-glass-danger) !important;
+}
+.card.is-favorite .card-fav:not(#_):not(#__) {
+  background: var(--ss-glass-warn) !important;
+}
+.card.is-favorite .card-fav .icon:not(#_) {
+  color: #fff;
+  fill: #fff;
+}
+.card.is-selected .card-select:not(#_):not(#__) {
+  background: var(--ss-glass-primary) !important;
+  box-shadow: var(--ss-glass-edge), 0 0 0 2px rgb(255 255 255 / 0.85);
+}
+/* In the list view the keys sit on the card, not on the picture: they
+   keep the clear glass of the page. */
+.grid.is-list .card .card-actions .act:not(#_):not(#__),
+.grid.is-list .card :is(.card-select, .card-fav):not(#_):not(#__) {
+  color: var(--key-ink);
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge);
+}
+.grid.is-list .card .card-actions .act .icon:not(#_),
+.grid.is-list .card :is(.card-select, .card-fav) .icon:not(#_) {
+  color: currentColor;
+  filter: none;
+}
+.grid.is-list .card-thumb-wrap::after {
+  display: none;
+}
+/* An unselected ring shows only its white edge; the tick appears on select. */
+.card:not(.is-selected) .card-select:not(#_):not(#__) {
+  box-shadow: var(--ss-glass-edge), inset 0 0 0 1.5px rgb(255 255 255 / 0.78);
+}
+.card:not(.is-selected) .card-select .icon:not(#_):not(#__) {
+  color: transparent;
+  filter: none;
+}
+.card .card-select .icon:not(#_) {
+  fill: none;
+}
+
+/* ==========================================================================
+   DROPDOWNS HAVE THE TOOLTIP'S SHAPE
+   The pages' menus and popovers (language select, Notices, About) point at
+   the key that opened them and grow out of the tail. src/shared.js
+   placePopover places the panel; syncPopTail redraws the panel's own glass
+   as one shape, body and tail together, and exposes it as --pop-shape.
+   ========================================================================== */
+:is(.select-menu, .issues-pop, .cv-info-pop).has-tail:not(#_) {
+  transform-origin: var(--pop-origin, 100% 0);
+}
+
+/* The About card's banner reaches its top edge, so it runs up into the
+   tail too and is cut by the same shape: the tail is the banner's colour. */
+.cv-info-pop.has-tail .dev-banner {
+  -webkit-clip-path: var(--pop-shape);
+  clip-path: var(--pop-shape);
+}
+.cv-info-pop.has-tail[data-side="bottom"] .dev-banner {
+  height: 74px;
+  margin-top: -10px;
+}
+
+/* ==========================================================================
+   COLOURED GLASS BY ROLE
+   Clear glass is the default key. Colour is used on purpose, from the
+   --ss-glass-* tokens (design/tokens.css), always the same way:
+     primary   the accent key (.btn-primary, unchanged) and selected states
+     danger    destructive keys show red text at rest and turn into red
+               glass under the pointer; a confirm-delete key is red glass
+     success   a key that just did its job (.is-confirmed) is green glass
+     warn      a favourite
+   Every coloured key keeps the lit rim, so it still reads as glass.
+   ========================================================================== */
+:is(.btn-danger, .bulk-btn-danger):not([disabled]):hover:not(#_):not(#__) {
+  color: #fff !important;
+  background: var(--ss-glass-danger-hot) !important;
+  box-shadow: var(--ss-glass-edge-hot) !important;
+}
+:is(.btn-danger, .bulk-btn-danger):not([disabled]):hover .icon:not(#_) {
+  color: #fff !important;
+}
+.btn-danger-solid:not(#_):not(#__) {
+  color: #fff;
+  background: var(--ss-glass-danger) !important;
+  -webkit-backdrop-filter: var(--ss-glass-frost);
+  backdrop-filter: var(--ss-glass-frost);
+  box-shadow: var(--ss-glass-edge) !important;
+}
+.btn-danger-solid:not([disabled]):hover:not(#_):not(#__) {
+  background: var(--ss-glass-danger-hot) !important;
+  box-shadow: var(--ss-glass-edge-hot) !important;
+}
+.btn.is-confirmed:not(#_):not(#__),
+.btn.is-confirmed:hover:not(#_):not(#__) {
+  background: var(--ss-glass-success) !important;
+  box-shadow: var(--ss-glass-edge) !important;
+}
+.bulk-btn[data-bulk="favorite"].is-on:not(#_),
+#lb-fav.is-on:not(#_):not(#__) {
+  color: #fff;
+  background: var(--ss-glass-warn) !important;
+  box-shadow: var(--ss-glass-edge) !important;
+}
+
+/* The protected-page notice: its quieter ways out are glass keys too,
+   not bare text (the main way out is the coloured key above them). */
+.notice-link:not(#_) {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 0;
+  padding: 0 14px;
+  border-radius: var(--ss-r-key, 14px);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--key-ink);
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: box-shadow var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-3) var(--ss-spring);
+}
+.notice-link:hover:not(#_) {
+  color: var(--key-ink);
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.notice-link:active:not(#_) {
+  scale: 0.97;
+  box-shadow: var(--key-pressed);
+}
+.notice-link .icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.8;
+}
+.notice-actions:not(#_) {
+  gap: 8px;
+}
+
+/* ==========================================================================
+   ONE COLOUR FOR "MAIN" AND "CHOSEN"
+   The primary key used a fixed blue while every chosen state followed the
+   page's colour, so two different coloured keys sat side by side. Both
+   now use the page's accent, as coloured glass with the lit rim.
+   ========================================================================== */
+:root:root,
+html[data-look] {
+  --ss-key-accent-fill: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 74%, rgb(255 255 255 / 0.2)),
+    color-mix(in srgb, var(--accent) 90%, transparent));
+  --ss-key-accent-fill-hot: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 80%, rgb(255 255 255 / 0.3)),
+    var(--accent));
+  --ss-key-accent-edge: var(--ss-glass-edge);
+  --ss-key-accent-edge-hot: var(--ss-glass-edge-hot);
+  --ss-key-accent-pressed: var(--ss-glass-edge-pressed);
+  /* sliders fill in the same colour as every other chosen state */
+  --ss-slider-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 62%, white), var(--accent));
+}
+
+/* ==========================================================================
+   CARD KEYS ON A TRAY
+   The four hover keys sit together on one smoked glass tray, so the row
+   has its own calm ground on any screenshot; the keys inside are lighter
+   panes of the same glass. On narrow cards the tray and keys shrink so
+   nothing reaches the card's edge.
+   ========================================================================== */
+.card-thumb-wrap {
+  container-type: inline-size;
+}
+.card .card-actions:not(#_):not(#__) {
+  right: 8px;
+  bottom: 8px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ss-glass-smoke);
+  -webkit-backdrop-filter: var(--ss-glass-frost);
+  backdrop-filter: var(--ss-glass-frost);
+  box-shadow: var(--ss-glass-edge);
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), translate var(--ss-dur-4) var(--ss-spring);
+}
+.card:is(:hover, :focus-within) .card-actions:not(#_):not(#__) {
+  opacity: 1;
+  translate: 0 0;
+}
+.card .card-actions .act:not(#_):not(#__):not(#___) {
+  width: 34px;
+  height: 34px;
+  background: rgb(255 255 255 / 0.1) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.card .card-actions .act:hover:not(#_):not(#__):not(#___) {
+  background: rgb(255 255 255 / 0.24) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.card .card-actions .act.act-danger:hover:not(#_):not(#__):not(#___) {
+  background: var(--ss-glass-danger) !important;
+}
+/* the scrim is no longer needed under a tray */
+.card-thumb-wrap::after {
+  display: none;
+}
+@container (max-width: 230px) {
+  .card .card-actions .act:not(#_):not(#__):not(#___) {
+    width: 28px;
+    height: 28px;
+  }
+  .card .card-actions .act .icon:not(#_) {
+    width: 15px;
+    height: 15px;
+  }
+}
+.grid.is-list .card .card-actions:not(#_):not(#__) {
+  opacity: 1;
+  translate: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.grid.is-list .card .card-actions .act:not(#_):not(#__):not(#___) {
+  width: 32px;
+  height: 32px;
+  color: var(--key-ink);
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge);
+}
+
+
+/* ==========================================================================
+   UNIFIED CONTROLS
+   Every key, well, chip, field and slider on the extension pages takes its
+   size from ONE scale (design/tokens.css "Controls"): lg in bars, md in
+   content, sm for compact chips. A group of choices sits in a well with
+   room around every option, and the chosen one is a pane of coloured glass
+   in the page's accent, the same chosen colour the studio uses. Actions
+   are glass keys. styles.css section 39 applies the same spec to the
+   studio and the toolbar on web pages.
+   ========================================================================== */
+:root {
+  --lq-chosen: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 70%, rgb(255 255 255 / 0.16)),
+    color-mix(in srgb, var(--accent) 78%, transparent));
+}
+
+/* Content keys: md */
+.btn:not(.btn-icon):not(#_):not(#__) {
+  height: var(--ss-ctl-md) !important;
+  min-height: var(--ss-ctl-md) !important;
+  padding: 0 var(--ss-ctl-px-md) !important;
+  gap: var(--ss-ctl-icon-gap) !important;
+  font-size: var(--ss-ctl-fs-md) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+/* Bar keys, fields and selects: lg */
+:is(.topbar, .bulk-bar, .lightbox-bar, .capture-group) :is(.btn:not(.btn-icon), .bulk-btn:not(.bulk-btn-text)):not(#_):not(#__) {
+  height: var(--ss-ctl-lg) !important;
+  min-height: var(--ss-ctl-lg) !important;
+  padding: 0 var(--ss-ctl-px-lg) !important;
+  font-size: var(--ss-ctl-fs-md) !important;
+}
+:is(.btn-icon, .bulk-close, .lb-nav):not(#_):not(#__) {
+  width: var(--ss-ctl-lg) !important;
+  height: var(--ss-ctl-lg) !important;
+  min-width: var(--ss-ctl-lg) !important;
+  padding: 0 !important;
+}
+:is(.select-trigger, .input):not(#_):not(#__) {
+  height: var(--ss-ctl-lg) !important;
+  min-height: var(--ss-ctl-lg) !important;
+  font-size: var(--ss-ctl-fs-md) !important;
+}
+.select-trigger:not(#_):not(#__) {
+  padding: 0 var(--ss-ctl-px-md) 0 var(--ss-ctl-px-lg) !important;
+}
+.select-option:not(#_):not(#__) {
+  height: var(--ss-ctl-md) !important;
+  padding: 0 var(--ss-ctl-px-md) !important;
+}
+.select-menu:not(#_):not(#__) {
+  padding: var(--ss-well-pad) !important;
+}
+/* Rows of separate keys breathe */
+:is(.capture-group, .notice-actions, .modal-actions, .cv-actions, .settings-actions):not(#_) {
+  gap: var(--ss-row-gap) !important;
+}
+
+/* Wells: a recessed channel with room around every option */
+:is(.seg, .bulk-pick, .cv-opt-seg):not(#_):not(#__) {
+  padding: var(--ss-well-pad) !important;
+  gap: var(--ss-well-gap) !important;
+}
+.seg > button:not(#_):not(#__) {
+  height: var(--ss-ctl-md) !important;
+  padding: 0 var(--ss-ctl-px-md) !important;
+  font-size: var(--ss-ctl-fs-md) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+/* In a bar the well is the bar's height: lg, with md-less options */
+:is(.topbar, .bulk-bar) :is(.seg, .bulk-pick):not(#_):not(#__) {
+  padding: var(--ss-well-pad-bar) !important;
+}
+:is(.topbar, .bulk-bar) .seg > button:not(#_):not(#__),
+.bulk-bar .bulk-pick > button:not(#_):not(#__) {
+  height: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
+}
+.seg-icons > button:not(#_):not(#__) {
+  width: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
+  padding: 0 !important;
+}
+/* The chosen option: coloured glass in the accent */
+.seg > .liquid-pill:not(#_):not(#__) {
+  background: var(--lq-chosen) !important;
+  box-shadow: var(--ss-glass-edge) !important;
+}
+.seg:has(> .liquid-pill.is-ready) > button[aria-checked="true"]:not(#_):not(#__),
+.seg > button[aria-checked="true"]:not(#_):not(#__) {
+  color: #fff !important;
+}
+.seg > button[aria-checked="true"]:not(#_):not(#__) :is(small, .icon) {
+  color: rgb(255 255 255 / 0.82) !important;
+}
+
+/* Compact chips: sm */
+:is(.chip, .cv-template-link):not(#_):not(#__) {
+  height: var(--ss-ctl-sm) !important;
+  min-height: var(--ss-ctl-sm) !important;
+  padding: 0 var(--ss-ctl-px-sm) !important;
+  font-size: var(--ss-ctl-fs-sm) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+:is(.chips, .cv-presets):not(#_) {
+  gap: 8px !important;
+}
+.chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):not(#_):not(#__) {
+  color: #fff !important;
+  background: var(--lq-chosen) !important;
+  box-shadow: var(--ss-glass-edge) !important;
+}
+
+/* The main action: coloured liquid glass (translucent accent, the lit rim) */
+:root:root,
+html[data-look] {
+  --ss-key-accent-fill: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 66%, rgb(255 255 255 / 0.18)),
+    color-mix(in srgb, var(--accent) 74%, transparent));
+  --ss-key-accent-fill-hot: linear-gradient(160deg,
+    color-mix(in srgb, var(--accent) 74%, rgb(255 255 255 / 0.24)),
+    color-mix(in srgb, var(--accent) 84%, transparent));
+}
+
+/* Sliders: one groove and one knob */
+.range:not(#_) {
+  height: var(--ss-slider-height) !important;
+}
+.range:not(#_)::-webkit-slider-runnable-track {
+  height: var(--ss-slider-track) !important;
+  border-radius: 999px !important;
+}
+.range:not(#_)::-webkit-slider-thumb {
+  width: var(--ss-slider-knob-size) !important;
+  height: var(--ss-slider-knob-size) !important;
+  margin-top: calc((var(--ss-slider-track) - var(--ss-slider-knob-size)) / 2) !important;
+}
+/* The current place in the sidebar is chosen too: the same coloured glass */
+:is(#nav > .liquid-pill, .nav .liquid-pill):not(#_):not(#__) {
+  background: var(--lq-chosen) !important;
+  box-shadow: var(--ss-glass-edge) !important;
+}
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__),
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__) :is(.nav-count, span) {
+  color: #fff !important;
+}
+
+/* The toast's time line carries the progress line's drifting light */
+.toast-life {
+  overflow: hidden;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 999px;
+}
+.toast-life::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: toast-life-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes toast-life-drift {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(280%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-life::before { animation: none; }
+}
+
+/* Converter summary in dark: the frosted-light isolation above carried
+   !important and outranked the dark surface, leaving a white bar. */
+html[data-theme="dark"] .cv-summary {
+  background-color: color-mix(in srgb, var(--g) 6%, rgb(24 25 34 / 0.94)) !important;
+}
+html[data-theme="dark"] .cv-summary.is-stuck {
+  background-color: color-mix(in srgb, var(--g) 6%, rgb(28 29 40 / 0.97)) !important;
+  box-shadow: var(--ss-dark-edge), var(--ss-dark-shadow-3) !important;
+}
+
+/* Converter progress wears the full-page capture's liquid line: a rounded
+   fill with light drifting through it, flowing while work is under way. */
+.cv-progress,
+.cv-row-bar {
+  height: 4px !important;
+  border-radius: 999px !important;
+}
+.cv-progress { bottom: 4px; }
+.cv-progress > i,
+.cv-row-bar > i {
+  position: relative;
+  overflow: hidden;
+  min-width: 6px;
+  background:
+    linear-gradient(90deg, var(--tone-a, var(--accent)), var(--tone-b, var(--accent-2)), var(--tone-a, var(--accent)), var(--tone-b, var(--accent-2))) !important;
+  background-size: 200% 100% !important;
+  transition: width 640ms var(--ss-ease-out) !important;
+}
+:is(.cv-summary.is-busy .cv-progress, .cv-item[data-state="working"] .cv-row-bar) > i {
+  animation: cv-line-flow 1.4s linear infinite;
+}
+:is(.cv-progress, .cv-row-bar) > i::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: toast-life-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes cv-line-flow {
+  to { background-position: -200% 0; }
+}
+/* A working row breathes a soft light across its glass */
+.cv-item.glass[data-state="working"] {
+  position: relative;
+}
+.cv-item.glass[data-state="working"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--g) 16%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: cv-row-shine 1.8s var(--ss-ease-in-out) infinite;
+}
+@keyframes cv-row-shine {
+  from { background-position: 150% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.cv-progress, .cv-row-bar) > i,
+  :is(.cv-progress, .cv-row-bar) > i::before,
+  .cv-item.glass[data-state="working"]::after {
+    animation: none !important;
+  }
 }

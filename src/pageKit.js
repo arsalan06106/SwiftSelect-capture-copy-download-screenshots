@@ -427,7 +427,7 @@ export function confirmButton(btn, label = "Done", { hold = 1500 } = {}) {
   );
 }
 
-export function toast(message, { action = "", onAction = null, error = false, duration = 2600 } = {}) {
+export function toast(message, { action = "", onAction = null, error = false, duration = 2600, detail = "" } = {}) {
   if (!_rail || !_rail.isConnected) {
     _rail = document.createElement("div");
     _rail.className = "toast-rail";
@@ -459,11 +459,22 @@ export function toast(message, { action = "", onAction = null, error = false, du
   el.className = `toast glass glass-dense${error ? " is-error" : ""}`;
   el.style.setProperty("--tone-a", kind[1]);
   el.style.setProperty("--tone-b", kind[2]);
-  el.innerHTML = icon(kind[0]);
+  // The same pieces as the status message on web pages (src/ui.js): a
+  // coloured tile holding the glyph, a title and an optional second line.
+  const tile = document.createElement("span");
+  tile.className = "toast-ic";
+  tile.innerHTML = icon(kind[0]);
   const text = document.createElement("span");
   text.className = "toast-text";
-  text.textContent = message;
-  el.appendChild(text);
+  const title = document.createElement("b");
+  title.textContent = message;
+  text.appendChild(title);
+  if (detail) {
+    const small = document.createElement("small");
+    small.textContent = detail;
+    text.appendChild(small);
+  }
+  el.append(tile, text);
 
   let timer = 0;
   let life = null;
@@ -474,7 +485,7 @@ export function toast(message, { action = "", onAction = null, error = false, du
     el.classList.add("is-leaving");
     clearTimeout(timer);
     life?.pause();
-    liquidLeave(el).then(() => {
+    liquidLeave(el, { tile }).then(() => {
       if (!el.isConnected) return;
       const rest = [..._rail.children].filter((c) => c !== el);
       flip(rest, () => el.remove());
@@ -496,12 +507,14 @@ export function toast(message, { action = "", onAction = null, error = false, du
   // Arriving, the ones already showing make room on the spring, then the
   // new one condenses out of the glass.
   flip([..._rail.children], () => _rail.appendChild(el));
-  liquidEnter(el);
+  liquidEnter(el, { tile });
 
   // How long it stays. With an action (Undo) a hairline shows the time
   // running out, so nobody has to guess how long they have.
+  // Every toast carries the line (the progress line's sibling), so each one
+  // shows its time running out instead of vanishing without warning.
   const span = action ? Math.max(duration, 5200) : duration;
-  if (action) {
+  {
     const bar = document.createElement("i");
     bar.className = "toast-life";
     bar.setAttribute("aria-hidden", "true");

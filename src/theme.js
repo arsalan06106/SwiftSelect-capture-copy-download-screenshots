@@ -443,7 +443,10 @@ export function setTabScreenshot(dataUrl) {
 
 function _isSwiftSelectElement(el) {
   if (!el || el.nodeType !== Node.ELEMENT_NODE) return true;
-  if (el.id && (el.id.startsWith("qs-") || el.id.includes("swiftselect"))) return true;
+  // getAttribute, not .id: a <form> holding <input name="id"> clobbers el.id
+  // with the input element, and .startsWith on that throws.
+  const id = String(el.getAttribute?.("id") || "");
+  if (id && (id.startsWith("qs-") || id.includes("swiftselect"))) return true;
   if (typeof el.className === "string" && (el.className.includes("qs-") || el.className.includes("swiftselect")))
     return true;
   if (el.closest?.("#swiftselect-annotate-root, .qs-annotate-root, [id^='qs-'], [class*='qs-']"))

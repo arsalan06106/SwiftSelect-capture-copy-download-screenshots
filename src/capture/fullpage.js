@@ -28,6 +28,27 @@ let _innerScrollContainer = null;
 let _innerScrollOriginalStyles = null;
 let _abortCapture = false;
 
+/**
+ * Decode a captured frame off the main thread (createImageBitmap), so
+ * decoding large PNGs does not stall the page or the progress pill. Falls
+ * back to an <img> where bitmaps are unavailable.
+ */
+async function decodeFrame(dataUrl) {
+  try {
+    if (typeof createImageBitmap === "function") {
+      const blob = await (await fetch(dataUrl)).blob();
+      return await createImageBitmap(blob);
+    }
+  } catch {}
+  return loadImage(dataUrl);
+}
+
+/** Give the page a turn: paint, run animations, then carry on. */
+function yieldToPage() {
+  if (globalThis.scheduler?.yield) return globalThis.scheduler.yield();
+  return new Promise((r) => setTimeout(r, 0));
+}
+
 export function neutralizeStickyElements() {
   _hiddenStickyElements = [];
   const candidates = [];
@@ -755,7 +776,7 @@ export async function captureStream({
           await new Promise((r) => setTimeout(r, 60));
 
           const dataUrl = await captureFrame(3);
-          const frameImg = await loadImage(dataUrl);
+          const frameImg = await decodeFrame(dataUrl);
 
           frames.push({
             img: frameImg,
@@ -782,6 +803,8 @@ export async function captureStream({
       handleRestoreUnroll();
       if (_abortCapture) throw new Error("Capture Aborted");
       setCaptureStitching();
+      // Let "Putting it together" paint before the heavy work starts.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
       const effectiveClientW = clientWidth || innerWidth;
       const hasHorizontalOverflow = rectWidth > innerWidth + 5;
@@ -828,6 +851,11 @@ export async function captureStream({
             const sh = Math.min(sliceH, f.img.height);
             ctx.drawImage(f.img, 0, 0, sw, sh, startX, startY, sw, sh);
           }
+          f.img.close?.();
+          f.img = null;
+          // Hand the main thread back between frames, so the pill's
+          // animation keeps running while the parts are put together.
+          await yieldToPage();
         }
       }
 

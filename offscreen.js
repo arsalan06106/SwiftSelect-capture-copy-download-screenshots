@@ -390,9 +390,12 @@ async function captureFullPage(
     throw new Error("No frames captured");
   }
 
-  // Chromium canvas dimension safety limit clamping
-  const MAX_CANVAS_DIM = 16384;
-  const MAX_CANVAS_AREA = 268435456; // 16384 * 16384
+  // Chromium's real canvas limits: 32,767 px per side and 268,435,456 px of
+  // area. The old 16,384 clamp scaled every long page down as a whole, so a
+  // tall capture came back narrower than the page. Only output beyond the
+  // real limits is scaled now.
+  const MAX_CANVAS_DIM = 32767;
+  const MAX_CANVAS_AREA = 268435456;
 
   let scaleRatio = 1;
   if (rawCanvasWidth > MAX_CANVAS_DIM) {
@@ -471,10 +474,12 @@ async function captureFullPage(
   // 6. Active content cropping (eliminate empty browser viewport gutters for standalone media)
   let finalCanvas = canvas;
   if (hasCrop) {
-    const cropX = Math.max(0, Math.round(cropRect.x * dpr));
-    const cropY = Math.max(0, Math.round(cropRect.y * dpr));
-    const cropW = Math.max(1, Math.min(canvas.width - cropX, Math.round(cropRect.width * dpr)));
-    const cropH = Math.max(1, Math.min(canvas.height - cropY, Math.round(cropRect.height * dpr)));
+    // The crop is in page pixels; the canvas may have been scaled to fit.
+    const k = dpr * scaleRatio;
+    const cropX = Math.max(0, Math.round(cropRect.x * k));
+    const cropY = Math.max(0, Math.round(cropRect.y * k));
+    const cropW = Math.max(1, Math.min(canvas.width - cropX, Math.round(cropRect.width * k)));
+    const cropH = Math.max(1, Math.min(canvas.height - cropY, Math.round(cropRect.height * k)));
 
     if (cropW > 0 && cropH > 0 && (cropX > 0 || cropY > 0 || cropW < canvas.width || cropH < canvas.height)) {
       const croppedCanvas = document.createElement("canvas");

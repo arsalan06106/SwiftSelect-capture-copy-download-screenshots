@@ -3623,29 +3623,10 @@
   overflow: visible;
 }
 
-/* The glyph springs in after its tile. Transform-only, so it is visible
-   even when the animation does not run. */
-.qs-status .qs-status-glyph {
-  transform-origin: 50% 50%;
-  animation: qsGlyphIn var(--ss-dur-4) var(--ss-ease-pop) 110ms both;
-}
-
-@keyframes qsGlyphIn {
-  from {
-    transform: scale(0.3) rotate(-25deg);
-  }
-}
-
-.qs-status .qs-status-icon {
-  animation: qsTilePop var(--ss-dur-4) var(--ss-ease-pop) both;
-}
-
-@keyframes qsTilePop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-}
+/* The icon tile and its glyph arrive together, from src/motion.js
+   tileArrive (one short fade and scale). They used to pop here as well,
+   the glyph spinning in 110 ms after the tile: an empty disc, then the
+   glyph, which read as a blink. */
 
 /* Editor style chip: colour disc + line weights + caret, so it reads as a
    menu of options and not just a colour swatch. */
@@ -3752,7 +3733,7 @@
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
-  animation: qsShellIn var(--ss-dur-5) var(--ss-spring) both !important;
+  animation: qsShellIn var(--ss-dur-5) var(--ss-spring) backwards !important;
 }
 
 @keyframes qsShellIn {
@@ -3763,7 +3744,7 @@
 
 .qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls) > .qs-glass-surface,
 .qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls) > .qs-guide-buttons {
-  animation: qsFadeIn var(--ss-dur-3) var(--ss-ease-standard) both;
+  animation: qsFadeIn var(--ss-dur-3) var(--ss-ease-standard) backwards;
 }
 
 @keyframes qsFadeIn {
@@ -4236,7 +4217,7 @@
 .qs-peek-more {
   flex: 0 0 168px;
   scroll-snap-align: start;
-  animation: qsPeekCardIn var(--ss-dur-5) var(--ss-spring) both;
+  animation: qsPeekCardIn var(--ss-dur-5) var(--ss-spring) backwards;
   animation-delay: calc(min(var(--i, 0), 10) * 28ms + 60ms);
 }
 
@@ -4438,7 +4419,7 @@
   background:
     linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%) 0 0 / 220% 100%,
     var(--pk-well);
-  animation: qsPeekCardIn var(--ss-dur-4) var(--ss-ease-standard) both,
+  animation: qsPeekCardIn var(--ss-dur-4) var(--ss-ease-standard) backwards,
     qsPeekShimmer 1.3s linear infinite;
 }
 
@@ -4505,7 +4486,7 @@
   padding: 10px 14px;
   border-radius: 17px;
   background: var(--pk-well);
-  animation: qsPeekCardIn var(--ss-dur-5) var(--ss-spring) both;
+  animation: qsPeekCardIn var(--ss-dur-5) var(--ss-spring) backwards;
 }
 
 .qs-peek-empty-art {
@@ -4592,40 +4573,40 @@
   --tb2: rgba(177, 138, 255, 0.11);
   --tb3: rgba(255, 134, 186, 0.14);
   --tbe: rgba(110, 120, 200, 0.16);
-  --tba1: #5b9bff;
-  --tba2: #2f5ef0;
+  --tba1: #72a9ff;
+  --tba2: #4c75f2;
 }
 [data-look="sunset"] {
-  --tb1: rgba(255, 184, 77, 0.32);
-  --tb2: rgba(255, 105, 160, 0.22);
-  --tb3: rgba(167, 123, 255, 0.28);
-  --tbe: rgba(242, 116, 28, 0.24);
-  --tba1: #ffa24d;
-  --tba2: #ec3f86;
+  --tb1: rgba(255, 184, 77, 0.19);
+  --tb2: rgba(255, 105, 160, 0.13);
+  --tb3: rgba(167, 123, 255, 0.16);
+  --tbe: rgba(242, 116, 28, 0.14);
+  --tba1: #ffaf66;
+  --tba2: #ef5a97;
 }
 [data-look="ocean"] {
-  --tb1: rgba(79, 216, 232, 0.3);
-  --tb2: rgba(79, 147, 255, 0.24);
-  --tb3: rgba(44, 201, 181, 0.26);
-  --tbe: rgba(31, 127, 224, 0.22);
-  --tba1: #3fb7ff;
-  --tba2: #1f6fe0;
+  --tb1: rgba(79, 216, 232, 0.17);
+  --tb2: rgba(79, 147, 255, 0.14);
+  --tb3: rgba(44, 201, 181, 0.15);
+  --tbe: rgba(31, 127, 224, 0.13);
+  --tba1: #5ac1ff;
+  --tba2: #3e83e4;
 }
 [data-look="aurora"] {
-  --tb1: rgba(164, 107, 255, 0.3);
-  --tb2: rgba(255, 111, 174, 0.22);
-  --tb3: rgba(63, 209, 184, 0.26);
-  --tbe: rgba(122, 69, 240, 0.22);
-  --tba1: #a46bff;
-  --tba2: #e0408a;
+  --tb1: rgba(164, 107, 255, 0.17);
+  --tb2: rgba(255, 111, 174, 0.13);
+  --tb3: rgba(63, 209, 184, 0.15);
+  --tbe: rgba(122, 69, 240, 0.13);
+  --tba1: #b180ff;
+  --tba2: #e45b9a;
 }
 [data-look="mint"] {
-  --tb1: rgba(110, 220, 170, 0.32);
-  --tb2: rgba(170, 236, 200, 0.24);
-  --tb3: rgba(80, 196, 196, 0.28);
-  --tbe: rgba(30, 150, 115, 0.22);
-  --tba1: #48cf9c;
-  --tba2: #189883;
+  --tb1: rgba(110, 220, 170, 0.19);
+  --tb2: rgba(170, 236, 200, 0.14);
+  --tb3: rgba(80, 196, 196, 0.16);
+  --tbe: rgba(30, 150, 115, 0.13);
+  --tba1: #62d6aa;
+  --tba2: #38a694;
 }
 
 /* Light */
@@ -4763,10 +4744,11 @@
   max-width: 48px;
   overflow: hidden !important;
 }
+/* max-width carries the fold; a width: 0 here can't animate and dropped
+   both tiles in one frame, a 120 px snap at the start of every open. */
 .qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse {
   max-width: 0 !important;
   min-width: 0 !important;
-  width: 0 !important;
   margin-left: -12px !important;
   opacity: 0 !important;
   transform: scale(0.6) !important;
@@ -5773,7 +5755,7 @@
 }
 
 .qs-dl-popover.qs-theme-glass-dark .qs-dl-default {
-  color: #82b4ff;
+  color: color-mix(in srgb, var(--tba1, #82b4ff) 70%, white);
 }
 
 .qs-dl-desc {
@@ -5836,7 +5818,7 @@
 }
 
 .qs-dl-bytes {
-  animation: qsDlBytesIn var(--ss-dur-3) var(--ss-ease-out) both;
+  animation: qsDlBytesIn var(--ss-dur-3) var(--ss-ease-out) backwards;
 }
 
 @keyframes qsDlCheckDraw {
@@ -7296,8 +7278,8 @@
   color: inherit;
 }
 #swiftselect-annotate-root .qs-gp-card.is-selected {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+  border-color: var(--tba2, #2563eb);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tba2, #2563eb) 30%, transparent);
 }
 #swiftselect-annotate-root .qs-gp-card img {
   display: block;
@@ -7330,7 +7312,7 @@
   place-items: center;
 }
 #swiftselect-annotate-root .qs-gp-card.is-selected .qs-gp-check {
-  background: #2563eb;
+  background: var(--sel-fill, #2563eb);
 }
 #swiftselect-annotate-root .qs-gp-foot {
   display: flex;
@@ -7790,30 +7772,13 @@
   --key-edge: var(--ss-key-dark-edge);
   --key-edge-hot: var(--ss-key-dark-edge-hot);
   --key-pressed: var(--ss-key-dark-pressed);
-  /* Dark keys are coloured glass: the toolbar look's accent in the pane,
-     a lit lip, the accent glowing faintly along the lower edge */
-  --key-fill: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 18%, rgb(255 255 255 / 0.15)), color-mix(in srgb, var(--tba1, #7aa2ff) 7%, rgb(255 255 255 / 0.06)) 75%);
-  --key-fill-hot: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 26%, rgb(255 255 255 / 0.2)), color-mix(in srgb, var(--tba1, #7aa2ff) 11%, rgb(255 255 255 / 0.09)) 75%);
-  --key-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.18),
-    inset 0 -6px 10px -8px color-mix(in srgb, var(--tba1, #7aa2ff) 50%, transparent),
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    0 1px 2px rgb(0 0 0 / 0.3),
-    0 4px 10px -4px rgb(0 0 0 / 0.35);
-  --key-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.24),
-    inset 0 -6px 10px -7px color-mix(in srgb, var(--tba1, #7aa2ff) 65%, transparent),
-    inset 0 0 0 1px rgb(255 255 255 / 0.12),
-    0 2px 4px rgb(0 0 0 / 0.3),
-    0 8px 18px -6px rgb(0 0 0 / 0.45);
-  /* Wells: a recessed channel of tinted glass; the chosen segment is a
-     brighter pane of the look's colour */
-  --key-well: linear-gradient(115deg, color-mix(in srgb, var(--tba1, #7aa2ff) 12%, rgb(0 0 0 / 0.22)), color-mix(in srgb, var(--tba2, #2f5ef0) 10%, rgb(0 0 0 / 0.22)));
-  --key-well-edge: inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 0 rgb(255 255 255 / 0.05);
-  --key-on: linear-gradient(color-mix(in srgb, var(--tba1, #7aa2ff) 42%, rgb(255 255 255 / 0.16)), color-mix(in srgb, var(--tba2, #2f5ef0) 32%, rgb(255 255 255 / 0.07)));
-  --key-on-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 6px rgb(0 0 0 / 0.35);
+  /* Dark keys are clear glass (no look colour in the pane; see section 38
+     "DARK LIQUID GLASS"). Wells are a neutral recessed channel; the chosen
+     segment is a brighter clear pane. */
+  --key-well: rgb(0 0 0 / 0.24);
+  --key-well-edge: inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 1px 4px rgb(0 0 0 / 0.3);
+  --key-on: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.16));
+  --key-on-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 0 14px -6px rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.3);
   --slider-groove: var(--ss-slider-groove-dark);
 }
 
@@ -7826,9 +7791,9 @@
   border-color: transparent !important;
   box-shadow: var(--key-edge) !important;
 }
-/* Light keys are glass of their own: a little frost behind each one */
-.qs-theme-glass:not(.qs-theme-glass-dark) :is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn):not(#_),
-#swiftselect-annotate-root:not([data-tone="dark"]) :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(#_) {
+/* Keys are glass of their own: a little frost behind each one */
+:is(.qs-guide-buttons > .qs-guide-btn, .qs-save-btn):not(#_),
+#swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(#_) {
   -webkit-backdrop-filter: blur(12px) saturate(170%) brightness(1.06) !important;
   backdrop-filter: blur(12px) saturate(170%) brightness(1.06) !important;
 }
@@ -7884,9 +7849,10 @@
 /* ==========================================================================
    18. TOOLTIPS · the gallery's bubble, everywhere
    Ink on light, paper on dark, a tail that always points at its control
-   (src/shared.js placeTip sets data-side and --tail-x). Depth comes from a
-   layered drop shadow on the whole shape, tail included, so the bubble
-   floats above the glass instead of sitting on it. It grows out of its
+   (src/shared.js placeTip sets data-side and --tail-x). Shadow, padding,
+   gap and radius are the bubble's originals (the gallery's .ss-tip when
+   this shape was introduced): --ss-tip-*-shadow, 10/14/11 px (8/12 px
+   compact), 12 px from the control, 14 px corners. It grows out of its
    tail on a soft spring; once one is showing, the next control's tip
    follows at once and the bubble glides there (.qs-tip-glide).
    ========================================================================== */
@@ -7896,10 +7862,7 @@
   --tip-muted: var(--ss-tip-ink-muted);
   --tip-key-bg: var(--ss-tip-ink-key-bg);
   --tip-key-edge: var(--ss-tip-ink-key-edge);
-  --tip-drop:
-    drop-shadow(0 1px 1px rgb(15 18 40 / 0.14))
-    drop-shadow(0 6px 10px rgb(15 18 40 / 0.16))
-    drop-shadow(0 18px 26px rgb(15 18 40 / 0.2));
+  --tip-shadow: var(--ss-tip-ink-shadow);
   min-width: 0 !important;
   width: max-content !important;
   max-width: min(268px, calc(100vw - 20px)) !important;
@@ -7909,20 +7872,20 @@
   border-radius: var(--ss-r-tip) !important;
   color: var(--tip-text) !important;
   background: var(--tip-bg) !important;
-  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.06) !important;
-  filter: var(--tip-drop) !important;
+  box-shadow: var(--tip-shadow) !important;
+  filter: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   font: 500 12.5px/1.35 var(--ss-font) !important;
   letter-spacing: -0.005em;
   overflow: visible !important;
   opacity: 0;
-  transform: translate3d(-50%, -2px, 0) scale(0.96) !important;
+  transform: translate3d(-50%, 0, 0) scale(0.94) !important;
   transform-origin: var(--tail-x, 50%) -8px;
   transition: opacity var(--ss-dur-2) var(--ss-ease-out), transform var(--ss-dur-4) var(--ss-spring) !important;
 }
 .qs-custom-tooltip[data-side="top"]:not(#_) {
-  transform: translate3d(-50%, 2px, 0) scale(0.96) !important;
+  transform: translate3d(-50%, 0, 0) scale(0.94) !important;
   transform-origin: var(--tail-x, 50%) calc(100% + 8px);
 }
 .qs-custom-tooltip.qs-tip-glide:not(#_) {
@@ -7945,10 +7908,7 @@
   --tip-muted: var(--ss-tip-paper-muted);
   --tip-key-bg: var(--ss-tip-paper-key-bg);
   --tip-key-edge: var(--ss-tip-paper-key-edge);
-  --tip-drop:
-    drop-shadow(0 1px 1px rgb(0 0 0 / 0.3))
-    drop-shadow(0 6px 12px rgb(0 0 0 / 0.32))
-    drop-shadow(0 20px 30px rgb(0 0 0 / 0.38));
+  --tip-shadow: var(--ss-tip-paper-shadow);
 }
 .qs-custom-tooltip:not(#_)::before {
   content: "" !important;
@@ -8089,7 +8049,7 @@
   ):not(#_),
   #swiftselect-annotate-root:not([data-tone="dark"]) :is(.qs-wing, .qs-stage-info, .qs-zoom):not(#_) {
     --lg-frost: var(--ss-lg-light-frost);
-    --lg-blur: var(--ss-lg-light-blur);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-light-sat);
     --lg-bright: var(--ss-lg-light-bright);
     background-color: var(--ss-lg-light-body) !important;
@@ -8108,7 +8068,7 @@
   ):not(#_),
   #swiftselect-annotate-root[data-tone="dark"] :is(.qs-wing, .qs-stage-info, .qs-zoom):not(#_) {
     --lg-frost: var(--ss-lg-dark-frost);
-    --lg-blur: var(--ss-lg-dark-blur);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-dark-sat);
     --lg-bright: var(--ss-lg-dark-bright);
     background-color: var(--ss-lg-dark-body) !important;
@@ -8122,7 +8082,7 @@
   /* Panels */
   #swiftselect-annotate-root:not([data-tone="dark"]) :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card):not(#_) {
     --lg-frost: var(--ss-lg-light-frost-panel);
-    --lg-blur: var(--ss-lg-light-blur-panel);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-light-sat-panel);
     --lg-bright: var(--ss-lg-light-bright-panel);
     background-color: var(--ss-lg-light-panel) !important;
@@ -8136,7 +8096,7 @@
   }
   #swiftselect-annotate-root[data-tone="dark"] :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card):not(#_) {
     --lg-frost: var(--ss-lg-dark-frost-panel);
-    --lg-blur: var(--ss-lg-dark-blur-panel);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-dark-sat-panel);
     --lg-bright: var(--ss-lg-dark-bright-panel);
     background-color: var(--ss-lg-dark-panel) !important;
@@ -8151,14 +8111,14 @@
      content, so it takes the panel grade of the same glass. */
   .qs-guide.qs-theme-glass.qs-grow:not(.qs-theme-glass-dark) > .qs-glass-surface:not(#_) {
     --lg-frost: var(--ss-lg-light-frost-panel);
-    --lg-blur: var(--ss-lg-light-blur-panel);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-light-sat-panel);
     --lg-bright: var(--ss-lg-light-bright-panel);
     background-color: var(--ss-lg-light-panel) !important;
   }
   .qs-guide.qs-theme-glass-dark.qs-grow > .qs-glass-surface:not(#_) {
     --lg-frost: var(--ss-lg-dark-frost-panel);
-    --lg-blur: var(--ss-lg-dark-blur-panel);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-dark-sat-panel);
     --lg-bright: var(--ss-lg-dark-bright-panel);
     background-color: var(--ss-lg-dark-panel) !important;
@@ -8167,14 +8127,14 @@
   /* The status message: its outcome tint, the glass rim and dome */
   .qs-status.qs-theme-glass:not(.qs-theme-glass-dark):not(#_) {
     --lg-frost: var(--ss-lg-light-frost);
-    --lg-blur: var(--ss-lg-light-blur);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-light-sat);
     --lg-bright: var(--ss-lg-light-bright);
     box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift) !important;
   }
   .qs-status.qs-theme-glass-dark:not(#_) {
     --lg-frost: var(--ss-lg-dark-frost);
-    --lg-blur: var(--ss-lg-dark-blur);
+    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
     --lg-sat: var(--ss-lg-dark-sat);
     --lg-bright: var(--ss-lg-dark-bright);
     box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift) !important;
@@ -8241,7 +8201,7 @@
   background: color-mix(in srgb, var(--key-ink) 6%, transparent);
 }
 #swiftselect-annotate-root .qs-stack-row.is-selected:not(#_) {
-  background: color-mix(in srgb, #2c63f6 14%, transparent) !important;
+  background: color-mix(in srgb, var(--tba2, #2c63f6) 14%, transparent) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #2c63f6 38%, transparent) !important;
 }
 #swiftselect-annotate-root .qs-stack-row.is-hidden-layer:not(#_) :is(.qs-stack-glyph, .qs-stack-name, .qs-stack-thumb) {
@@ -8425,7 +8385,7 @@
   outline-offset: 2px;
 }
 #swiftselect-annotate-root .qs-gp-card.is-selected:not(#_) {
-  background: color-mix(in srgb, #2c63f6 14%, transparent) !important;
+  background: color-mix(in srgb, var(--tba2, #2c63f6) 14%, transparent) !important;
   box-shadow: inset 0 0 0 2px #2c63f6 !important;
 }
 #swiftselect-annotate-root .qs-gp-thumb:not(#_) {
@@ -9129,12 +9089,15 @@
    quick decelerating curve (340 ms), with no squash and no bounce; it
    leaves the same way in 200 ms. Opening the panel, the glass unfolds on
    the same curve and its contents fade in just behind.
+   Entry animations fill BACKWARDS, never both: a finished animation that
+   still holds opacity keeps its element a backdrop root, and every glass
+   key inside (the whole key row) would frost nothing.
    ========================================================================== */
 .qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass:not(#_) {
-  animation: qsShellIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  animation: qsShellIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 .qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls) > :is(.qs-glass-surface, .qs-guide-buttons):not(#_) {
-  animation: qsFadeIn 260ms ease both !important;
+  animation: qsFadeIn 260ms ease backwards !important;
 }
 .qs-guide.qs-hiding:not(.qs-annotate-toolbar):not(.qs-crop-controls):not(#_) {
   animation: liquidCollapse 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
@@ -9179,4 +9142,1115 @@
 }
 #swiftselect-annotate-root[data-tone="dark"] :is(.qs-filter-card, .qs-tpl-card, .qs-gp-card):not(#_) {
   background: var(--key-fill) !important;
+}
+
+/* ==========================================================================
+   31. ONE DESIGN PER CONTROL FAMILY · web pages and the editor
+   The same kind of control looks the same wherever it appears:
+     segmented control   a tinted recessed track with one raised glass
+                         segment for the choice (the menu's Theme/Format/
+                         Delay, its tabs, the editor's Backdrop/stitch/
+                         picker segments)
+     choice chip         a glass key; the chosen one is the selection colour
+                         (window styles, aspect ratios, transforms)
+     selection           the toolbar look's colour, everywhere: the active
+                         tool, the open wing, chosen chips, switches that
+                         are on, the primary action
+   Inner surfaces (cards, swatches, inputs) are glass too, not flat fills.
+   ========================================================================== */
+:host,
+#swiftselect-annotate-root,
+.qs-theme-glass {
+  --sel-fill: linear-gradient(160deg, var(--tba1, #5b9bff), var(--tba2, #2f5ef0));
+  --sel-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.36),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 2px 6px -2px rgb(0 0 0 / 0.22);
+}
+/* Light: the chosen segment is the same raised glass as every key */
+.qs-theme-glass:not(.qs-theme-glass-dark),
+#swiftselect-annotate-root:not([data-tone="dark"]) {
+  --key-well: linear-gradient(115deg, color-mix(in srgb, var(--tba1, #5b9bff) 9%, rgb(20 24 44 / 0.05)), color-mix(in srgb, var(--tba2, #2f5ef0) 7%, rgb(20 24 44 / 0.05)));
+  --key-well-edge: inset 0 1px 2px rgb(20 24 44 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.4), 0 1px 0 rgb(255 255 255 / 0.5);
+  --key-on: var(--key-fill-hot);
+  --key-on-shadow: var(--key-edge);
+}
+
+/* Segmented controls */
+:is(.qs-ps-seg, .qs-panel-tabs):not(#_),
+#swiftselect-annotate-root :is(.qs-seg, .qs-add-source):not(#_) {
+  background: var(--key-well) !important;
+  box-shadow: var(--key-well-edge) !important;
+}
+#swiftselect-annotate-root .qs-seg button.is-active:not(#_),
+#swiftselect-annotate-root .qs-add-source button.is-active:not(#_),
+.qs-peek-drawer .qs-ps-seg:not(.has-pill) button[aria-checked="true"]:not(#_),
+:is(.qs-seg-pill, .qs-panel-tab-pill):not(#_) {
+  color: var(--key-ink) !important;
+  background: var(--key-on) !important;
+  box-shadow: var(--key-on-shadow) !important;
+}
+
+/* Selection: one colour for every chosen state */
+:is(.qs-annotate-toolbar .qs-guide-btn.circle.active, .qs-crop-controls .qs-guide-btn.pill.qs-crop-ratio-btn.active):not(#_),
+#swiftselect-annotate-root :is(.qs-wing-btn.active, .qs-chip.is-active, .qs-studio-btn.is-primary):not(#_),
+:is(.qs-pop-tool, .qs-pop-presets button[aria-pressed="true"], .qs-pop-toggles button[aria-pressed="true"]):not(#_),
+#swiftselect-annotate-root .qs-filter-card.is-active:not(#_) {
+  color: #fff !important;
+  background: var(--sel-fill) !important;
+  box-shadow: var(--sel-edge) !important;
+}
+#swiftselect-annotate-root :is(.qs-wing-btn.active, .qs-chip.is-active, .qs-studio-btn.is-primary):not(:disabled):hover:not(#_) {
+  background: var(--sel-fill) !important;
+  filter: brightness(1.06);
+}
+.qs-peek-drawer .qs-ps-chip[aria-checked="true"] .qs-ps-knob:not(#_),
+#swiftselect-annotate-root .qs-switch-pill[aria-checked="true"]:not(#_) {
+  background: var(--sel-fill) !important;
+}
+
+/* Inner surfaces are glass: cards, swatches and rows sit as panes on the
+   panel, inputs as recessed wells */
+#swiftselect-annotate-root :is(.qs-tpl-card, .qs-filter-card, .qs-gp-card, .qs-add-action-btn):not(#_) {
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge) !important;
+}
+#swiftselect-annotate-root :is(.qs-tpl-card, .qs-filter-card, .qs-gp-card, .qs-add-action-btn):not(:disabled):hover:not(#_) {
+  background: var(--key-fill-hot) !important;
+  box-shadow: var(--key-edge-hot) !important;
+}
+#swiftselect-annotate-root :is(.qs-tpl-card.is-active, .qs-filter-card.is-active, .qs-gp-card.is-selected):not(#_) {
+  box-shadow: var(--key-edge), 0 0 0 2px var(--tba2, #2f5ef0) !important;
+}
+#swiftselect-annotate-root .qs-bg-swatch:not(#_) {
+  box-shadow: var(--key-edge) !important;
+}
+#swiftselect-annotate-root .qs-bg-swatch.is-active:not(#_) {
+  box-shadow: var(--key-edge), 0 0 0 2px var(--tba2, #2f5ef0) !important;
+}
+#swiftselect-annotate-root :is(.qs-studio-input, .qs-gp-search, .qs-empty-mini, .qs-base-row):not(#_) {
+  background: var(--key-well) !important;
+  box-shadow: var(--key-well-edge) !important;
+  border: 0 !important;
+}
+.qs-theme-glass:not(.qs-theme-glass-dark) .qs-peek-drawer:not(#_) {
+  --pk-card: var(--key-fill);
+  --pk-card-hover: var(--key-fill-hot);
+}
+
+/* ── The Design drawer: a strip of looks on top ───────────────────────── */
+#swiftselect-annotate-root .qs-sec-actions:not(#_) {
+  display: inline-flex;
+  gap: 2px;
+}
+#swiftselect-annotate-root .qs-sec-actions .qs-sec-link:not(#_) {
+  padding: 3px 8px;
+  border-radius: 999px;
+  transition: background-color var(--ss-dur-2) var(--ss-ease-standard), color var(--ss-dur-2) var(--ss-ease-standard);
+}
+#swiftselect-annotate-root .qs-sec-actions .qs-sec-link:hover:not(#_) {
+  background: var(--key-fill);
+}
+#swiftselect-annotate-root .qs-sec-actions .qs-sec-link.is-active:not(#_) {
+  color: #fff;
+  background: var(--sel-fill);
+}
+#swiftselect-annotate-root .qs-look-strip:not(#_) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 128px;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 4px 16px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 16px;
+  scrollbar-width: thin;
+}
+#swiftselect-annotate-root .qs-look-strip .qs-tpl-card:not(#_) {
+  scroll-snap-align: start;
+  min-width: 0;
+}
+#swiftselect-annotate-root .qs-look-strip .qs-tpl-card :is(strong, small):not(#_) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#swiftselect-annotate-root .qs-looks-sec .qs-pane-note:not(#_) {
+  margin: 0;
+}
+
+/* ==========================================================================
+   32. THE STUDIO IS ONE PIECE OF GLASS
+   The editor bar, the wings, every drawer and popover, the empty card, the
+   picker, the stage pills and the crop controls are all the same liquid
+   glass: the same body, the same look wash, the same frost and the same
+   lit rim. Panels used to carry a denser, differently tinted body than the
+   bar, which read as two materials side by side.
+   ========================================================================== */
+@media not (forced-colors: active) {
+  #swiftselect-annotate-root:not([data-tone="dark"]) :is(
+    .qs-annotate-toolbar, .qs-crop-controls, .qs-crop-float, .qs-wing, .qs-stage-info, .qs-zoom,
+    .qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover
+  ):not(#_):not(#__) {
+    color: var(--key-ink) !important;
+    background-color: rgb(255 255 255 / 0.46) !important;
+    background-image: linear-gradient(110deg, var(--tb1, transparent), var(--tb2, transparent) 50%, var(--tb3, transparent)) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift), 0 18px 40px -18px rgb(20 24 44 / 0.22) !important;
+    border: 0 !important;
+  }
+  #swiftselect-annotate-root[data-tone="dark"] :is(
+    .qs-annotate-toolbar, .qs-crop-controls, .qs-crop-float, .qs-wing, .qs-stage-info, .qs-zoom,
+    .qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover
+  ):not(#_):not(#__) {
+    color: var(--key-ink) !important;
+    background-color: rgb(40 42 52 / 0.5) !important;
+    background-image: linear-gradient(115deg, var(--tb1, transparent), var(--tb2, transparent) 48%, var(--tb3, transparent)) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.92) !important;
+    backdrop-filter: blur(26px) saturate(180%) brightness(0.92) !important;
+    box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift) !important;
+    border: 0 !important;
+  }
+  #swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover):not(#_)::before,
+  #swiftselect-annotate-root :is(.qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover):not(#_)::after {
+    display: none !important;
+  }
+}
+
+/* ── Compact tiles: names on the tile, descriptions in the tooltip ───── */
+#swiftselect-annotate-root .qs-look-strip:not(#_) {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: auto;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 0 0;
+  overflow: visible;
+}
+#swiftselect-annotate-root .qs-look-strip .qs-tpl-card:not(#_) {
+  gap: 5px;
+  padding: 4px 4px 6px;
+  border-radius: 12px !important;
+  text-align: center;
+}
+#swiftselect-annotate-root .qs-look-strip .qs-tpl-preview:not(#_) {
+  height: 38px;
+  padding: 6px;
+  border-radius: 8px;
+}
+#swiftselect-annotate-root .qs-tpl-preview.is-plain:not(#_) {
+  background: repeating-conic-gradient(color-mix(in srgb, var(--key-ink) 10%, transparent) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+}
+#swiftselect-annotate-root .qs-tpl-preview.is-plain .qs-tpl-mini-win:not(#_) {
+  width: 70%;
+  background: linear-gradient(135deg, #9fb7ff, #c9a5ff);
+  box-shadow: none;
+}
+#swiftselect-annotate-root .qs-look-strip .qs-tpl-card strong:not(#_) {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.15;
+}
+#swiftselect-annotate-root .qs-filter-grid:not(#_) {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+#swiftselect-annotate-root .qs-filter-card:not(#_) {
+  flex-direction: column !important;
+  gap: 5px !important;
+  padding: 5px 3px 6px !important;
+  font-size: 10.5px !important;
+  text-align: center;
+  border-radius: 12px !important;
+}
+#swiftselect-annotate-root .qs-filter-card .qs-filter-swatch:not(#_) {
+  width: 100% !important;
+  height: 26px !important;
+  border-radius: 8px !important;
+}
+
+/* ── Add image: two tiles and where it goes ─────────────────────────── */
+#swiftselect-annotate-root .qs-add-popover:not(#_) {
+  width: 280px !important;
+  padding: 12px !important;
+  gap: 10px !important;
+  display: flex !important;
+  flex-direction: column;
+}
+#swiftselect-annotate-root .qs-add-tiles:not(#_) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#swiftselect-annotate-root .qs-add-tile:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 84px;
+  border-radius: 18px;
+  font: 600 12.5px/1.2 var(--ss-font);
+  color: var(--key-ink);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  cursor: pointer;
+  transition: background-color var(--ss-dur-2) var(--ss-ease-standard), box-shadow var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-4) var(--ss-spring);
+}
+#swiftselect-annotate-root .qs-add-tile:hover:not(#_) {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+#swiftselect-annotate-root .qs-add-tile:active:not(#_) {
+  scale: 0.96;
+  box-shadow: var(--key-pressed);
+}
+#swiftselect-annotate-root .qs-add-tile:focus-visible:not(#_) {
+  outline: 2px solid var(--tba2, #2f5ef0);
+  outline-offset: 2px;
+}
+#swiftselect-annotate-root .qs-add-tile-ic:not(#_) {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--sel-fill);
+  box-shadow: var(--sel-edge);
+}
+#swiftselect-annotate-root .qs-add-tile-ic svg:not(#_) {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+}
+#swiftselect-annotate-root .qs-add-place:not(#_) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font: 600 11.5px/1 var(--ss-font);
+  color: color-mix(in srgb, var(--key-ink) 62%, transparent);
+}
+#swiftselect-annotate-root .qs-add-place[hidden]:not(#_) {
+  display: none;
+}
+#swiftselect-annotate-root .qs-add-place .qs-seg:not(#_) {
+  display: flex;
+  height: 30px;
+  padding: 2px;
+}
+#swiftselect-annotate-root .qs-add-place .qs-seg button:not(#_) {
+  flex: 1;
+  height: 26px;
+  border: 0;
+  font: 600 11.5px/1 var(--ss-font);
+  color: color-mix(in srgb, var(--key-ink) 62%, transparent);
+  background: transparent;
+  cursor: pointer;
+}
+#swiftselect-annotate-root .qs-add-place .qs-seg button.is-active:not(#_) {
+  color: var(--key-ink);
+}
+
+/* ── Crop: Apply and Cancel pinned to the crop box ──────────────────── */
+#swiftselect-annotate-root .qs-crop-float:not(#_) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px !important;
+  transition: transform 120ms var(--ss-ease-out);
+  animation: qsFadeIn 200ms ease backwards;
+}
+#swiftselect-annotate-root .qs-crop-float-btn:not(#_) {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--key-ink);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  cursor: pointer;
+}
+#swiftselect-annotate-root .qs-crop-float-btn.is-apply:not(#_) {
+  color: #fff;
+  background: linear-gradient(160deg, #34c77b, #11a65a);
+  box-shadow: var(--sel-edge);
+}
+#swiftselect-annotate-root .qs-crop-float-btn:hover:not(#_) {
+  filter: brightness(1.06);
+}
+#swiftselect-annotate-root .qs-crop-float-btn:active:not(#_) {
+  scale: 0.94;
+}
+#swiftselect-annotate-root .qs-crop-float-btn svg:not(#_) {
+  width: 16px;
+  height: 16px;
+}
+#swiftselect-annotate-root .qs-crop-float[hidden]:not(#_) {
+  display: none !important;
+}
+#swiftselect-annotate-root .qs-crop-float-btn.is-danger:hover:not(#_) {
+  color: #e5323b;
+}
+#swiftselect-annotate-root .qs-crop-float-btn svg:not(#_) {
+  fill: none;
+  stroke: currentColor;
+}
+
+/* One look per studio: the bar, the crop bar, the style menu and the
+   tooltips inherit the editor's look instead of resetting to "clear"
+   (.qs-guide and .qs-stroke-popover set their own defaults for use on
+   web pages, which gave the bar a different tint from the wings). */
+#swiftselect-annotate-root :is(.qs-guide, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip, .qs-crop-float):not(#_) {
+  --tb1: inherit;
+  --tb2: inherit;
+  --tb3: inherit;
+  --tbe: inherit;
+  --tba1: inherit;
+  --tba2: inherit;
+}
+
+/* One rhythm for the studio's bars: the side wings match the top bar
+   (36 px keys, a 7 px inset, 6 px between keys, 50 px tall), and every
+   drawer lines its title and its content up on the same 16 px edge. */
+#swiftselect-annotate-root .qs-wing:not(#_):not(#__) {
+  gap: 6px !important;
+  padding: 7px !important;
+}
+#swiftselect-annotate-root .qs-wing-btn:not(#_):not(#__) {
+  height: 36px !important;
+  padding: 0 15px 0 12px !important;
+}
+#swiftselect-annotate-root .qs-drawer-head:not(#_):not(#__) {
+  padding: 14px 12px 10px 16px !important;
+}
+#swiftselect-annotate-root .qs-drawer-body:not(#_):not(#__) {
+  padding: 4px 16px 16px !important;
+}
+#swiftselect-annotate-root .qs-drawer-close:not(#_):not(#__) {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+/* ==========================================================================
+   33. DROPDOWNS HAVE THE TOOLTIP'S SHAPE
+   Every menu and popover points at the control that opened it with a
+   tail and grows out of it. src/shared.js placePopover places the panel;
+   syncPopTail redraws its own glass (fill, frost, rim, shadow) as one
+   shape, body and tail together, so the two can never differ.
+   ========================================================================== */
+:is(.qs-stroke-popover, .qs-dl-popover, .qs-add-popover).has-tail:not(#_):not(#__) {
+  transform-origin: var(--pop-origin, 50% 0) !important;
+}
+#swiftselect-annotate-root .qs-add-popover.has-tail:not(#_):not(#__) {
+  transform: translateY(-6px) scale(0.94);
+}
+#swiftselect-annotate-root .qs-add-popover.has-tail.is-open:not(#_):not(#__) {
+  transform: none;
+}
+
+/* ==========================================================================
+   34. PANEL FOLD · one continuous motion back into the bar
+   Opening keeps the 2.1 decelerating unfold. Closing (.qs-grow-out, set by
+   src/peek.js closePeek until the drawer's own transitionend) runs every
+   moving part on one standard ease-in-out curve: the drawer's rows, its
+   gap to the buttons, the panel's width (the drawer's min-width, which
+   used to drop in a single frame at teardown), the corners and the tiles
+   folding back out. The contents fade first so the glass folds empty.
+   ========================================================================== */
+.qs-grow .qs-peek-drawer:not(#_) {
+  min-width: 0;
+}
+.qs-grow-in > .qs-peek-drawer:not(#_) {
+  min-width: min(492px, calc(100vw - 40px));
+}
+.qs-peek-drawer:not(#_) {
+  transition:
+    grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease 60ms,
+    margin 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.qs-grow-out > .qs-peek-drawer:not(#_) {
+  transition:
+    grid-template-rows 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 150ms ease,
+    margin 360ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.qs-guide.qs-grow.qs-grow-out:not(#_),
+.qs-guide.qs-grow.qs-grow-out > .qs-glass-surface:not(#_) {
+  transition:
+    border-radius 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 160ms ease !important;
+}
+/* Opening folds the same keys on the open curve. Without this the glass
+   key rule's own transition list (no max-width) won, and the Gallery and
+   Settings tiles dropped out in one frame. */
+.qs-grow-in .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, [data-action="capture-visible"], [data-action="annotate"]):not(#_) {
+  transition:
+    max-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    flex-grow 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    box-shadow 160ms ease !important;
+}
+.qs-grow-out .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, [data-action="capture-visible"], [data-action="annotate"]):not(#_) {
+  transition:
+    max-width 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    flex-grow 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    margin 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 240ms ease 120ms,
+    transform 360ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-grow-out > .qs-peek-drawer:not(#_),
+  :is(.qs-grow-in, .qs-grow-out) .qs-guide-buttons > .qs-guide-btn:not(#_) {
+    transition-duration: 1ms !important;
+  }
+}
+/* The drawer's inner padding folds with it; left in place it kept 12 px of
+   panel open until teardown, the last bit that snapped shut. */
+.qs-grow .qs-peek-inner:not(#_) {
+  padding-top: 0;
+  padding-bottom: 0;
+  transition: padding 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qs-grow-in:not(.qs-grow-up) .qs-peek-inner:not(#_) {
+  padding-bottom: 12px;
+}
+.qs-grow-up.qs-grow-in .qs-peek-inner:not(#_) {
+  padding-top: 12px;
+}
+.qs-grow-out .qs-peek-inner:not(#_) {
+  transition: padding 360ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   35. ONE TOAST · the status message and the gallery toasts share a body
+   Same density as pages.css .toast: a 14 % outcome tint over 55 % white
+   (it was 76 %, which hid the frost and read as a solid pill), frosted.
+   ========================================================================== */
+.qs-status.qs-theme-glass:not(.qs-theme-glass-dark)[data-kind]:not(#_):not(#__) {
+  background-color: color-mix(in srgb, var(--qs-tone-a) 14%, rgb(255 255 255 / 0.55)) !important;
+}
+.qs-status.qs-theme-glass[data-kind] .qs-status-icon:not(#_) {
+  will-change: scale, rotate;
+}
+
+/* ==========================================================================
+   36. SMALL ACTIONS ARE KEYS · and coloured glass by role in the studio
+   Match image, Shuffle, Reset and Switch to Base were bare coloured words;
+   they are small raised glass keys (the same --key-* material as every
+   other key), the active one in the look colour. The crop's Apply is green
+   glass (--ss-glass-success) rather than a solid gradient, and Delete
+   turns to red glass under the pointer, the same roles as the pages.
+   ========================================================================== */
+#swiftselect-annotate-root .qs-sec-link:not(#_):not(#__) {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: 600 11px/1 var(--ss-font);
+  color: var(--key-ink);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: box-shadow var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-3) var(--ss-spring);
+}
+#swiftselect-annotate-root .qs-sec-link:hover:not(#_):not(#__) {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+#swiftselect-annotate-root .qs-sec-link:active:not(#_):not(#__) {
+  scale: 0.95;
+  box-shadow: var(--key-pressed);
+}
+#swiftselect-annotate-root .qs-sec-link.is-active:not(#_):not(#__) {
+  color: #fff;
+  background: var(--sel-fill);
+  box-shadow: var(--sel-edge, var(--ss-glass-edge));
+}
+#swiftselect-annotate-root .qs-sec-actions:not(#_):not(#__) {
+  gap: 6px;
+}
+#swiftselect-annotate-root .qs-crop-float-btn.is-apply:not(#_):not(#__) {
+  background: var(--ss-glass-success);
+  -webkit-backdrop-filter: var(--ss-glass-frost);
+  backdrop-filter: var(--ss-glass-frost);
+  box-shadow: var(--ss-glass-edge);
+}
+#swiftselect-annotate-root .qs-crop-float-btn.is-apply:hover:not(#_):not(#__) {
+  background: var(--ss-glass-success-hot);
+  box-shadow: var(--ss-glass-edge-hot);
+  filter: none;
+}
+#swiftselect-annotate-root .qs-crop-float-btn.is-danger:hover:not(#_):not(#__),
+.qs-annotate-toolbar .qs-guide-btn[aria-label^="Delete"]:not(:disabled):hover:not(#_):not(#__) {
+  color: #fff !important;
+  background: var(--ss-glass-danger-hot) !important;
+  box-shadow: var(--ss-glass-edge-hot) !important;
+}
+
+/* ==========================================================================
+   37. STUDIO PANELS · neutral glass, sized to their content, one key size
+   Panels hold controls and pictures, so they are neutral glass: the look's
+   colour only as a faint hint (about a quarter of the bar's wash). The full
+   look wash stays on the bars (top bar, wings, stage pills). Drawers end
+   where their content ends instead of running to the bottom of the window.
+   Every key in a panel is one size (32 px, 12 px semibold), small header
+   actions 28 px. One colour means "chosen" and "main action": the look's
+   accent (--sel-fill), as coloured glass, never a second fixed blue.
+   ========================================================================== */
+#swiftselect-annotate-root,
+.qs-theme-glass,
+:host {
+  --sel-fill: linear-gradient(160deg,
+    color-mix(in srgb, var(--tba1, #5b9bff) 82%, transparent),
+    color-mix(in srgb, var(--tba2, #2f5ef0) 88%, transparent));
+  --sel-fill-hot: linear-gradient(160deg,
+    color-mix(in srgb, var(--tba1, #5b9bff) 90%, white 6%),
+    color-mix(in srgb, var(--tba2, #2f5ef0) 94%, white 4%));
+  --sel-edge: var(--ss-glass-edge);
+  --ss-slider-fill: linear-gradient(90deg, var(--tba1, #6aa0ff), var(--tba2, #2c63f6));
+  /* the studio's and the toolbar's "accent" is the look, not a fixed blue */
+  --ss-key-accent-fill: var(--sel-fill);
+  --ss-key-accent-fill-hot: var(--sel-fill-hot);
+  --ss-key-accent-edge: var(--ss-glass-edge);
+  --ss-key-accent-edge-hot: var(--ss-glass-edge-hot);
+  --ss-key-accent-pressed: var(--ss-glass-edge-pressed);
+}
+#swiftselect-annotate-root :is(.qs-wing-btn.active, .qs-studio-btn.is-primary, .qs-chip.is-active):not(:disabled):hover:not(#_):not(#__) {
+  background: var(--sel-fill-hot) !important;
+  box-shadow: var(--ss-glass-edge-hot) !important;
+  filter: none;
+}
+
+@media not (forced-colors: active) {
+  #swiftselect-annotate-root:not([data-tone="dark"]) :is(
+    .qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover
+  ):not(#_):not(#__):not(#___) {
+    background-color: rgb(250 250 253 / 0.7) !important;
+    background-image: linear-gradient(110deg,
+      color-mix(in srgb, var(--tb1, transparent) 26%, transparent),
+      color-mix(in srgb, var(--tb2, transparent) 26%, transparent) 50%,
+      color-mix(in srgb, var(--tb3, transparent) 26%, transparent)) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(115%) !important;
+    backdrop-filter: blur(32px) saturate(115%) !important;
+  }
+  #swiftselect-annotate-root[data-tone="dark"] :is(
+    .qs-wing-drawer, .qs-add-popover, .qs-gp-modal, .qs-empty-card, .qs-stroke-popover, .qs-dl-popover
+  ):not(#_):not(#__):not(#___) {
+    background-color: rgb(36 38 48 / 0.66) !important;
+    background-image: linear-gradient(115deg,
+      color-mix(in srgb, var(--tb1, transparent) 22%, transparent),
+      color-mix(in srgb, var(--tb2, transparent) 22%, transparent) 48%,
+      color-mix(in srgb, var(--tb3, transparent) 22%, transparent)) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.92) !important;
+    backdrop-filter: blur(32px) saturate(140%) brightness(0.92) !important;
+  }
+  /* The toolbar opened as a panel on web pages: the same quieter tint */
+  .qs-guide.qs-theme-glass.qs-grow > .qs-glass-surface:not(#_):not(#__) {
+    background-image: linear-gradient(110deg,
+      color-mix(in srgb, var(--tb1, transparent) 45%, transparent),
+      color-mix(in srgb, var(--tb2, transparent) 45%, transparent) 50%,
+      color-mix(in srgb, var(--tb3, transparent) 45%, transparent)) !important;
+  }
+}
+
+/* Drawers end with their content (scrolling only past the window) */
+#swiftselect-annotate-root .qs-wing-drawer:not(#_):not(#__) {
+  bottom: auto !important;
+  height: auto !important;
+  max-height: calc(100dvh - 78px - 24px);
+}
+#swiftselect-annotate-root.qs-wings-wrapped .qs-wing-drawer:not(#_):not(#__) {
+  max-height: calc(100dvh - 136px - 24px);
+}
+#swiftselect-annotate-root .qs-drawer-body:not(#_):not(#__) {
+  flex: 0 1 auto !important;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 640px) {
+  #swiftselect-annotate-root .qs-wing-drawer:not(#_):not(#__) {
+    max-height: calc(100dvh - 124px - 16px);
+  }
+}
+
+/* One key size in panels */
+#swiftselect-annotate-root .qs-wing-drawer .qs-chip:not(#_):not(#__),
+#swiftselect-annotate-root .qs-wing-drawer .qs-seg button:not(#_):not(#__) {
+  height: 32px !important;
+  font: 600 12px/1 var(--ss-font) !important;
+}
+#swiftselect-annotate-root .qs-wing-drawer .qs-seg:not(#_):not(#__) {
+  height: 36px !important;
+  padding: 2px !important;
+}
+#swiftselect-annotate-root .qs-sec-link:not(#_):not(#__):not(#___) {
+  height: 28px;
+  padding: 0 12px;
+  font: 600 12px/1 var(--ss-font);
+}
+#swiftselect-annotate-root .qs-pill-grid:not(#_) {
+  gap: 6px !important;
+}
+
+/* A chosen look or filter keeps dark, readable text: the choice is the
+   accent ring, the card stays the same pane */
+#swiftselect-annotate-root :is(.qs-tpl-card, .qs-filter-card).is-active:not(#_):not(#__) {
+  color: var(--key-ink) !important;
+  background: var(--key-fill-hot) !important;
+  box-shadow: var(--key-edge), 0 0 0 2px var(--tba2, #2f5ef0) !important;
+}
+#swiftselect-annotate-root :is(.qs-tpl-card, .qs-filter-card).is-active :is(strong, span):not(#_) {
+  color: var(--key-ink) !important;
+}
+
+/* ── Gallery picker: a clean library sheet ───────────────────────────── */
+#swiftselect-annotate-root .qs-gp-modal:not(#_):not(#__) {
+  height: auto !important;
+}
+#swiftselect-annotate-root .qs-gp-grid:not(#_):not(#__) {
+  flex: 0 1 auto !important;
+  padding: 14px 18px 18px !important;
+  gap: 12px !important;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+}
+#swiftselect-annotate-root .qs-gp-card:not(#_):not(#__) {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 16px !important;
+  background: color-mix(in srgb, #fff 42%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--key-ink) 9%, transparent), 0 1px 2px rgb(20 24 44 / 0.06) !important;
+}
+#swiftselect-annotate-root[data-tone="dark"] .qs-gp-card:not(#_):not(#__) {
+  background: rgb(255 255 255 / 0.06) !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08) !important;
+}
+#swiftselect-annotate-root .qs-gp-card:hover:not(#_):not(#__) {
+  translate: 0 -2px;
+  background: color-mix(in srgb, #fff 60%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--key-ink) 12%, transparent), 0 14px 26px -16px rgb(20 24 44 / 0.45) !important;
+}
+#swiftselect-annotate-root[data-tone="dark"] .qs-gp-card:hover:not(#_):not(#__) {
+  background: rgb(255 255 255 / 0.1) !important;
+}
+#swiftselect-annotate-root .qs-gp-card.is-selected:not(#_):not(#__) {
+  box-shadow: inset 0 0 0 2px var(--tba2, #2f5ef0), 0 0 0 3px color-mix(in srgb, var(--tba2, #2f5ef0) 22%, transparent) !important;
+}
+#swiftselect-annotate-root .qs-gp-thumb:not(#_):not(#__) {
+  border-radius: 0 !important;
+  aspect-ratio: 16 / 10;
+  background-color: color-mix(in srgb, var(--key-ink) 5%, transparent);
+}
+#swiftselect-annotate-root .qs-gp-thumb img:not(#_):not(#__) {
+  object-fit: cover !important;
+  object-position: top center !important;
+}
+#swiftselect-annotate-root .qs-gp-text:not(#_):not(#__) {
+  padding: 9px 12px 11px !important;
+}
+/* the select ring: the same smoked glass as the gallery's cards */
+#swiftselect-annotate-root .qs-gp-check:not(#_):not(#__) {
+  top: 8px !important;
+  right: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: var(--ss-glass-smoke) !important;
+  box-shadow: var(--ss-glass-edge), inset 0 0 0 1.5px rgb(255 255 255 / 0.85) !important;
+  -webkit-backdrop-filter: var(--ss-glass-frost);
+  backdrop-filter: var(--ss-glass-frost);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), transform var(--ss-dur-4) var(--ss-spring-bounce) !important;
+}
+#swiftselect-annotate-root :is(.qs-gp-card:hover, .qs-gp-card:focus-visible, .qs-gp-card.is-selected) .qs-gp-check:not(#_):not(#__),
+#swiftselect-annotate-root .qs-gp-grid:has(.is-selected) .qs-gp-check:not(#_):not(#__) {
+  opacity: 1;
+  transform: none;
+}
+#swiftselect-annotate-root .qs-gp-card.is-selected .qs-gp-check:not(#_):not(#__) {
+  color: #fff !important;
+  background: var(--sel-fill) !important;
+  box-shadow: var(--ss-glass-edge), inset 0 0 0 1.5px rgb(255 255 255 / 0.9) !important;
+}
+#swiftselect-annotate-root .qs-gp-foot:not(#_):not(#__) {
+  gap: 12px;
+  padding: 12px 18px 14px !important;
+}
+#swiftselect-annotate-root .qs-gp-foot .qs-studio-btn:not(#_):not(#__) {
+  height: 36px !important;
+  padding: 0 18px !important;
+  font: 600 12.5px/1 var(--ss-font) !important;
+}
+
+
+
+/* The right drawer ends above the zoom pill (bottom right), which used to
+   sit on top of the drawer's last controls. */
+#swiftselect-annotate-root .qs-wing-drawer.qs-wing-drawer-right:not(#_):not(#__) {
+  bottom: 80px !important;
+}
+
+/* ==========================================================================
+   39. UNIFIED CONTROLS
+   The studio and the toolbar on web pages take every size from the one
+   scale in design/tokens.css "Controls", exactly like the extension pages
+   (pages.css "UNIFIED CONTROLS"): lg in bars, md in panels, sm for compact
+   chips; a group of choices sits in a well with room around every option
+   and the chosen one is coloured glass (--sel-fill); actions are glass
+   keys. The studio bar reads like the gallery's top bar: the tools are one
+   well, history and export are glass keys, no hairline separators.
+   ========================================================================== */
+
+/* The studio bar */
+#swiftselect-annotate-root .qs-annotate-toolbar:not(#_):not(#__):not(#___) {
+  gap: var(--ss-row-gap) !important;
+  padding: 6px 8px !important;
+}
+#swiftselect-annotate-root .qs-annotate-sep:not(#_):not(#__) {
+  display: none !important;
+}
+/* Tools: one well, options a bar-well high */
+#swiftselect-annotate-root .qs-annotate-tools:not(#_):not(#__):not(#___) {
+  gap: var(--ss-well-gap) !important;
+  padding: var(--ss-well-pad-bar) !important;
+  border-radius: 999px !important;
+  background: var(--key-well) !important;
+  box-shadow: var(--key-well-edge) !important;
+}
+#swiftselect-annotate-root .qs-annotate-tools > .qs-guide-btn:not(#_):not(#__):not(#___) {
+  width: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
+  height: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#swiftselect-annotate-root .qs-annotate-tools > .qs-guide-btn:not(.active):hover:not(#_):not(#__):not(#___) {
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge) !important;
+}
+#swiftselect-annotate-root .qs-annotate-tools > .qs-guide-btn.active:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  background: var(--sel-fill) !important;
+  box-shadow: var(--sel-edge) !important;
+}
+/* Actions: glass keys, lg */
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions):not(#_):not(#__) {
+  gap: var(--ss-well-gap) !important;
+}
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions) > .qs-guide-btn:not(#_):not(#__):not(#___),
+#swiftselect-annotate-root .qs-annotate-toolbar > .qs-style-chip:not(#_):not(#__):not(#___),
+#swiftselect-annotate-root .qs-annotate-toolbar .qs-dl-split:not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-lg) !important;
+  min-width: var(--ss-ctl-lg) !important;
+  border: 0 !important;
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge) !important;
+}
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions) > .qs-guide-btn:not(#_):not(#__):not(#___) {
+  width: var(--ss-ctl-lg) !important;
+}
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions) > .qs-guide-btn:not(:disabled):hover:not(#_):not(#__):not(#___),
+#swiftselect-annotate-root .qs-annotate-toolbar > .qs-style-chip:hover:not(#_):not(#__):not(#___),
+#swiftselect-annotate-root .qs-annotate-toolbar .qs-dl-split:hover:not(#_):not(#__):not(#___) {
+  background: var(--key-fill-hot) !important;
+  box-shadow: var(--key-edge-hot) !important;
+}
+#swiftselect-annotate-root .qs-annotate-toolbar .qs-dl-split > button:not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-lg) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#swiftselect-annotate-root .qs-annotate-toolbar .qs-dl-split > .qs-dl-main:not(#_):not(#__):not(#___) {
+  width: var(--ss-ctl-lg) !important;
+}
+#swiftselect-annotate-root .qs-annotate-toolbar > .qs-style-chip:not(#_):not(#__):not(#___) {
+  padding: 0 12px 0 10px !important;
+}
+
+/* Wings: bar keys, lg */
+#swiftselect-annotate-root .qs-wing:not(#_):not(#__):not(#___) {
+  gap: var(--ss-well-gap) !important;
+  padding: 6px !important;
+}
+#swiftselect-annotate-root .qs-wing-btn:not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-lg) !important;
+  padding: 0 var(--ss-ctl-px-lg) 0 var(--ss-ctl-px-md) !important;
+  gap: var(--ss-ctl-icon-gap) !important;
+  font-size: var(--ss-ctl-fs-md) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+
+/* Panels: md options, sm links, wells with room */
+#swiftselect-annotate-root :is(.qs-chip, .qs-studio-btn):not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-md) !important;
+  padding: 0 14px !important;
+  font-size: var(--ss-ctl-fs-sm) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+#swiftselect-annotate-root .qs-pill-grid:not(#_):not(#__) {
+  gap: 8px !important;
+}
+#swiftselect-annotate-root :is(.qs-sec-link, .qs-mini-btn):not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-sm) !important;
+  padding: 0 var(--ss-ctl-px-sm) !important;
+  font-size: var(--ss-ctl-fs-sm) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+#swiftselect-annotate-root .qs-drawer-close:not(#_):not(#__):not(#___) {
+  width: var(--ss-ctl-sm) !important;
+  height: var(--ss-ctl-sm) !important;
+}
+#swiftselect-annotate-root :is(.qs-seg, .qs-add-source):not(#_):not(#__):not(#___),
+:is(.qs-stroke-popover, .qs-dl-popover) :is(.qs-pop-opts, .qs-pop-presets):not(#_):not(#__):not(#___) {
+  gap: var(--ss-well-gap) !important;
+  padding: var(--ss-well-pad) !important;
+  border-radius: 999px !important;
+  background: var(--key-well) !important;
+  box-shadow: var(--key-well-edge) !important;
+}
+#swiftselect-annotate-root :is(.qs-seg, .qs-add-source) > button:not(#_):not(#__):not(#___) {
+  height: var(--ss-ctl-md) !important;
+  font-size: var(--ss-ctl-fs-sm) !important;
+  font-weight: var(--ss-ctl-fw) !important;
+}
+:is(.qs-stroke-popover, .qs-dl-popover) :is(.qs-pop-opts, .qs-pop-presets) > button:not(#_):not(#__):not(#___) {
+  height: calc(var(--ss-ctl-md) - 4px) !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:is(.qs-stroke-popover, .qs-dl-popover) .qs-pop-presets > button:not([aria-pressed="true"]):hover:not(#_):not(#__):not(#___),
+:is(.qs-stroke-popover, .qs-dl-popover) .qs-pop-opts > button:not([aria-pressed="true"]):hover:not(#_):not(#__):not(#___) {
+  background: var(--key-fill) !important;
+}
+/* Chosen in any well: coloured glass, white ink */
+#swiftselect-annotate-root,
+.qs-theme-glass {
+  --key-on: var(--sel-fill);
+  --key-on-shadow: var(--sel-edge);
+}
+#swiftselect-annotate-root :is(.qs-seg, .qs-add-source) button.is-active:not(#_):not(#__):not(#___),
+:is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  background: var(--sel-fill) !important;
+  box-shadow: var(--sel-edge) !important;
+}
+:is(.qs-stroke-popover, .qs-dl-popover) :is(.qs-pop-opts, .qs-pop-presets) > button[aria-pressed="true"]:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  background: var(--sel-fill) !important;
+  box-shadow: var(--sel-edge) !important;
+}
+
+/* Colour swatches */
+.qs-pop-swatches:not(#_):not(#__) {
+  gap: 6px !important;
+}
+.qs-pop-swatches:not(#_):not(#__) {
+  display: flex !important;
+}
+.qs-pop-swatches > .qs-pop-swatch:not(#_):not(#__) {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  max-width: var(--ss-swatch) !important;
+  height: auto !important;
+  aspect-ratio: 1 !important;
+}
+
+/* Sliders: the same groove and knob as the pages */
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"], .qs-popover-slider-width, .qs-popover-slider-opacity):not(#_):not(#__) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  height: var(--ss-slider-height) !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"], .qs-popover-slider-width):not(#_):not(#__)::-webkit-slider-runnable-track {
+  height: var(--ss-slider-track) !important;
+  border-radius: 999px !important;
+  background:
+    var(--ss-slider-fill) 0 0 / var(--fill, 0%) 100% no-repeat,
+    var(--slider-groove) !important;
+}
+:is(#swiftselect-annotate-root .qs-range, .qs-peek-drawer .qs-ps-quality input[type="range"], .qs-popover-slider-width, .qs-popover-slider-opacity):not(#_):not(#__)::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  width: var(--ss-slider-knob-size) !important;
+  height: var(--ss-slider-knob-size) !important;
+  margin-top: calc((var(--ss-slider-track) - var(--ss-slider-knob-size)) / 2) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: linear-gradient(180deg, #ffffff, #eef0f5) !important;
+  box-shadow: var(--ss-slider-knob) !important;
+}
+.qs-popover-slider-opacity:not(#_):not(#__)::-webkit-slider-runnable-track {
+  height: var(--ss-slider-track) !important;
+  border-radius: 999px !important;
+}
+
+/* The zoom pill: a small bar with room */
+#swiftselect-annotate-root .qs-zoom:not(#_):not(#__) {
+  gap: var(--ss-well-gap) !important;
+  padding: var(--ss-well-pad-bar) !important;
+}
+/* The chosen option paints itself (coloured glass above); the old sliding
+   pane assumed a 3 px well and no gaps. */
+:is(.qs-stroke-popover, .qs-dl-popover) :is(.qs-pop-opts, .qs-pop-seg):not(#_):not(#__)::before {
+  display: none !important;
+}
+
+/* ==========================================================================
+   CALMER TOOLBAR · Dec 2026
+   The looks above now sit at the toast's strength (soft tints, not washes),
+   and the per-action icon disks are pastel rather than saturated candy.
+   ========================================================================== */
+.qs-guide-buttons .qs-guide-btn:is([data-action^="capture-"], [data-action="annotate"], .qs-gallery-btn) > svg {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--qs-ta) 62%, #ffffff),
+    color-mix(in srgb, var(--qs-tb) 66%, #ffffff)
+  ) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px color-mix(in srgb, var(--qs-tb) 18%, transparent) !important;
+}
+.qs-theme-glass-dark .qs-guide-buttons .qs-guide-btn:is([data-action^="capture-"], [data-action="annotate"], .qs-gallery-btn) > svg {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--qs-ta) 58%, #2a2c38),
+    color-mix(in srgb, var(--qs-tb) 62%, #2a2c38)
+  ) !important;
+}
+
+/* Time left on a message: the progress line's sibling, draining along the
+   pill's foot with the same light drifting through it (src/ui.js). */
+.qs-status > .qs-tline {
+  position: absolute !important;
+  left: 34px;
+  right: 34px;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  animation: none !important;
+}
+.qs-status > .qs-tline > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5));
+  opacity: 0.85;
+  overflow: hidden;
+}
+.qs-status > .qs-tline > i::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: qsPlineDrift 1.8s var(--ss-ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-status > .qs-tline { display: none; }
+}
+
+/* ==========================================================================
+   QUIET KEYS IN THE EDITOR · Dec 2026
+   The wing tabs (Layers, Add image, Design, Adjust) and the drawers' chips
+   and buttons were each a pane of glass of their own (frost, rim, reflex)
+   sitting on the bar's glass: a second overlay on every key. At rest they
+   are now ink on the bar; hover lays a soft tint, the open tab or chosen
+   chip keeps the accent fill.
+   ========================================================================== */
+#swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active), .qs-mini-btn, .qs-drawer-close):not(#_):not(#__):not(#___) {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+#swiftselect-annotate-root :is(.qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active)):not(#_):not(#__):not(#___) {
+  background: color-mix(in srgb, currentColor 6%, transparent) !important;
+}
+#swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active), .qs-mini-btn, .qs-drawer-close):not(:disabled):hover:not(#_):not(#__):not(#___) {
+  background: color-mix(in srgb, currentColor 10%, transparent) !important;
+  box-shadow: none !important;
+}
+#swiftselect-annotate-root :is(.qs-wing-btn:not(.active), .qs-studio-btn:not(.is-primary), .qs-chip:not(.is-active), .qs-mini-btn, .qs-drawer-close):not(:disabled):active:not(#_):not(#__):not(#___) {
+  background: color-mix(in srgb, currentColor 14%, transparent) !important;
+}
+#swiftselect-annotate-root .qs-wing-btn:is(.active, [aria-expanded="true"]):not(#_):not(#__):not(#___) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Stitching runs on the page's main thread. Its motion now lives only in
+   compositor-run transforms so it stays smooth while the parts are joined:
+   the line's flow is a moving layer (not background-position) and the arc
+   turns as its own element (an SVG child's transform is main-thread). */
+.qs-status.qs-progressing .qs-status-icon { position: relative; }
+.qs-status .qs-pring-spin:not(#_) {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  fill: none !important;
+  filter: none !important;
+  opacity: 0;
+  transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
+  will-change: transform;
+}
+.qs-status .qs-pring-spin :is(circle):not(#_) { fill: none !important; }
+.qs-status.is-stitching .qs-pring-spin:not(#_) {
+  opacity: 1;
+  animation: qsPringSpin 0.9s linear infinite;
+}
+.qs-status.is-stitching .qs-pring-spin .qs-pring-arc {
+  opacity: 1;
+  animation: none;
+}
+.qs-status.is-stitching .qs-pline > i {
+  background: linear-gradient(90deg, var(--qs-tone-a, #7aa8ff), var(--qs-tone-b, #7b5cf5)) !important;
+  animation: none !important;
+}
+.qs-status.is-stitching .qs-pline > i::before {
+  width: 50%;
+  will-change: transform;
+  animation-duration: 1.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-status.is-stitching .qs-pring-spin { animation: none; }
+}
+.qs-pring-spin .qs-pring-arc {
+  stroke: #ffffff;
+  stroke-width: 2.6;
+  stroke-dasharray: 26 74;
 }

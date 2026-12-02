@@ -22,6 +22,9 @@ import {
   applyHandleDrag,
   applyTemplateToDoc,
   createHistory,
+  backdropFromPixels,
+  moveLayerBy,
+  getLayerBounds,
 } from "./model.js";
 
 test("computeCanvasLayout handles single image, side-by-side stitch, stacked stitch, and 16:9 ratio", () => {
@@ -218,4 +221,86 @@ test("rotating or flipping the screenshot carries annotations with it", async ()
   turn("flipH", (t) => (t.flipH = true));
   assert.deepEqual([box.x, box.width], [290, 100]);
   assert.deepEqual(pen.points[0], { x: 400, y: 0 });
+});
+
+test("backdropFromPixels picks the image's hues, and a neutral pair for a colourless image", () => {
+  const px = (rgbs) => {
+    const out = [];
+    for (const [r, g, b] of rgbs) out.push(r, g, b, 255);
+    return out;
+  };
+  const isHex = (c) => /^#[0-9a-f]{6}$/.test(c);
+  // Mostly blue with some orange, on white
+  const colourful = px([
+    ...Array(60).fill([40, 90, 230]),
+    ...Array(25).fill([240, 140, 30]),
+    ...Array(40).fill([255, 255, 255]),
+  ]);
+  const a = backdropFromPixels(colourful);
+  assert.ok(isHex(a.c1) && isHex(a.c2));
+  const blueish = (c) => parseInt(c.slice(5, 7), 16) > parseInt(c.slice(1, 3), 16);
+  assert.ok(blueish(a.c1), `first colour follows the dominant blue (${a.c1})`);
+  assert.notEqual(a.c1, a.c2);
+
+  const grey = backdropFromPixels(px(Array(50).fill([235, 235, 238])));
+  assert.deepEqual(grey, { c1: "#f1f3f8", c2: "#d9dee9", angle: 135 });
+  const darkGrey = backdropFromPixels(px(Array(50).fill([20, 20, 24])));
+  assert.equal(darkGrey.c2, "#11141c");
+});
+
+test("applying a template remembers it as the current look", () => {
+  const doc = createDocument();
+  doc.baseImages.push({ assetId: "a1", name: "Shot", width: 800, height: 500 });
+  assert.equal(applyTemplateToDoc(doc, TEMPLATES[0].id), true);
+  assert.equal(doc.frame.lookId, TEMPLATES[0].id);
+});
+
+test("an image layer placed on top is hit, moved, resized at its ratio and undoable", () => {
+  const doc = createDocument();
+  doc.baseImages.push({ assetId: "base", name: "Shot", width: 800, height: 500 });
+  const history = createHistory(doc);
+  const img = addLayer(doc, { type: "image", assetId: "a2", x: 250, y: 150, width: 300, height: 200, filters: { ...DEFAULT_FILTERS } });
+  history.push(doc);
+  assert.equal(doc.selectedLayerId, img.id);
+  assert.equal(hitTestLayers(doc, 400, 250)?.id, img.id, "click inside the image picks it");
+  assert.equal(hitTestLayers(doc, 50, 50), null, "outside it nothing is picked");
+  assert.equal(getResizeHandles(img).length, 8);
+
+  moveLayerBy(img, -100, 40);
+  assert.deepEqual(getLayerBounds(img), { x: 150, y: 190, width: 300, height: 200 });
+  history.push(doc);
+
+  const snap = { ...img };
+  applyHandleDrag(img, snap, "br", 0, 0, 150, 0);
+  assert.equal(img.width, 450);
+  assert.equal(img.height, 300, "corner drag keeps the aspect ratio");
+
+  const undone = history.undo();
+  const back = undone.layers.find((l) => l.id === img.id);
+  assert.deepEqual([back.x, back.y], [250, 150], "undo puts the image back where it was placed");
+  assert.equal(history.undo().layers.some((l) => l.id === img.id), false, "a second undo removes it");
+});
+
+test("a look restyles but keeps the user's format; only a format look picked by hand reshapes", () => {
+  const doc = createDocument();
+  doc.baseImages.push({ assetId: "a1", name: "Shot", width: 1200, height: 800 });
+  doc.frame.aspectRatio = "4:3";
+  const glass = TEMPLATES.find((t) => t.id === "glass-showcase");
+  assert.notEqual(glass.frame.aspectRatio, "4:3");
+
+  // Shuffle (keepFormat) and a plain look click both keep 4:3 and the canvas shape
+  const before = computeCanvasLayout(doc);
+  assert.equal(applyTemplateToDoc(doc, "glass-showcase", { keepFormat: true }), true);
+  assert.equal(doc.frame.aspectRatio, "4:3");
+  assert.equal(doc.frame.windowStyle, "glass", "the style still changes");
+  const after = computeCanvasLayout(doc);
+  assert.ok(Math.abs(after.totalWidth / after.totalHeight - before.totalWidth / before.totalHeight) < 0.01);
+  assert.equal(applyTemplateToDoc(doc, "macos-spotlight"), true);
+  assert.equal(doc.frame.aspectRatio, "4:3");
+
+  // Shuffle never applies Social Square's 1:1; picking it by hand does
+  assert.equal(applyTemplateToDoc(doc, "social-square", { keepFormat: true }), true);
+  assert.equal(doc.frame.aspectRatio, "4:3");
+  assert.equal(applyTemplateToDoc(doc, "social-square"), true);
+  assert.equal(doc.frame.aspectRatio, "1:1");
 });

@@ -291,9 +291,6 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
       if (fStr !== "none") ctx.filter = fStr;
       ctx.drawImage(imgEl, -b.width / 2, -b.height / 2, b.width, b.height);
       ctx.filter = "none";
-      if (layer.filters) {
-        drawVignetteAndGrain(ctx, { x: -b.width / 2, y: -b.height / 2, width: b.width, height: b.height }, layer.filters);
-      }
       ctx.restore();
     }
     ctx.restore();
