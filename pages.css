@@ -9902,3 +9902,14 @@ body.is-annotate > .app {
   background: #fff !important;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.06) !important;
 }
+
+/* Full-width segments share their track equally. The shared key size gave
+   every option 16 px sides, so five formats (Auto … ICO) needed 328 px in
+   a 308 px card and the last one, with its pill, hung out of the track. */
+.seg.seg-full > button:not(#_):not(#__):not(#___) {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding-inline: 8px !important;
+  white-space: nowrap;
+  overflow: hidden;
+}

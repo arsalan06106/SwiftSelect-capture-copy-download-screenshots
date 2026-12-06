@@ -420,25 +420,34 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  --ss-chosen-fill: linear-gradient(160deg,
-    color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 50%, rgb(255 255 255 / 0.14)),
-    color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 54%, rgb(255 255 255 / 0.04)));
-  --ss-chosen-fill-hot: linear-gradient(160deg,
-    color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.18)),
-    color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 64%, rgb(255 255 255 / 0.06)));
+  /* Clear glass with colour in it, not paint: the tint sits at about a
+     third so the surface behind still reads through, a specular sheen
+     lights the top, the rim and an inner glow carry the colour. */
+  --ss-chosen-fill:
+    radial-gradient(120% 95% at 50% 0%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 60%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 34%, transparent),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 26%, transparent));
+  --ss-chosen-fill-hot:
+    radial-gradient(120% 95% at 50% 0%, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0) 62%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 42%, transparent),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 34%, transparent));
   --ss-chosen-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 55%, rgb(255 255 255 / 0.3)),
-    inset 0 -2px 3px -1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 40%, transparent),
-    0 4px 14px -6px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 60%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.2)),
+    inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 28%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 55%, transparent);
   --ss-chosen-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 65%, rgb(255 255 255 / 0.35)),
-    inset 0 -2px 3px -1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 40%, transparent),
-    0 8px 20px -8px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.62),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 75%, rgb(255 255 255 / 0.25)),
+    inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 80%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 34%, transparent),
+    0 9px 22px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 65%, transparent);
   --ss-chosen-pressed:
-    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 50%, rgb(0 0 0 / 0.2)),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 50%, transparent);
+    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 45%, rgb(0 0 0 / 0.15)),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 55%, transparent);
   --ss-chosen-frost: blur(10px) saturate(180%);
 
   /* ── Highlight: the row under the pointer or the keyboard in any list

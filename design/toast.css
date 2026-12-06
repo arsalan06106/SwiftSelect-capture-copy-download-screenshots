@@ -44,15 +44,20 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px !important;
-  min-height: 58px !important;
-  min-width: 260px;
-  max-width: min(560px, calc(100vw - 32px)) !important;
-  padding: 9px 22px 9px 9px !important;
+  gap: 14px !important;
+  /* Exactly as wide as what it says: no floor, no stretch. The extra
+     2 px absorb the sub-pixel rounding of fit-content, which otherwise
+     clipped the last letters to an ellipsis ("799 …"). */
+  width: fit-content;
+  width: calc-size(fit-content, size + 2px);
+  min-width: 0 !important;
+  min-height: 64px !important;
+  max-width: min(600px, calc(100vw - 32px)) !important;
+  padding: 10px 26px 10px 10px !important;
   border: 0 !important;
   border-radius: 999px !important;
   font-family: var(--ss-font, system-ui, sans-serif) !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
   line-height: 1.25 !important;
   letter-spacing: -0.01em !important;
@@ -111,9 +116,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   margin: 0 !important;
   padding: 0 !important;
   color: inherit !important;
@@ -126,7 +131,7 @@
   text-overflow: ellipsis;
 }
 .ss-toast :is(.ss-toast-text, .qs-status-text) small:not(#_):not(#__):not(#___) {
-  font-size: 12px !important;
+  font-size: 12.5px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   font-variant-numeric: tabular-nums;
@@ -138,7 +143,7 @@
 
 /* ── The tile ──────────────────────────────────────────────────────────── */
 .ss-toast-tile:not(#_):not(#__):not(#___) {
-  --tile: 40px;
+  --tile: 44px;
   position: relative;
   flex: 0 0 var(--tile);
   display: grid;
@@ -165,8 +170,8 @@
 .ss-toast-glyph {
   position: relative;
   z-index: 1;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   overflow: visible;
   fill: none !important;
   stroke: currentColor !important;
@@ -232,9 +237,9 @@
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -269,8 +274,15 @@
   scale: 0.94;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
-  width: 18px !important;
-  height: 18px !important;
+  width: 19px !important;
+  height: 19px !important;
+}
+/* Keys at the end sit as close to the rim as the tile does at the start */
+.ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):last-child):not(#_):not(#__):not(#___) {
+  padding-right: 11px !important;
+}
+.ss-toast > :is(.ss-toast-key, .qs-save-btn):first-of-type:not(#_):not(#__):not(#___) {
+  margin-left: 6px !important;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
   background: rgb(255 255 255 / 0.1) !important;
