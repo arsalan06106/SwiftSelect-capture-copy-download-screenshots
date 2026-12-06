@@ -62,6 +62,11 @@ export const FILTER_PRESETS = [
   { id: "noir", name: "Mono", values: { brightness: 100, contrast: 118, saturation: 0, grayscale: 100 }, swatch: "linear-gradient(135deg, #f8fafc, #0f172a)" },
 ];
 
+/** The frame a screenshot gets the moment it is designed: 5 % padding,
+ * 10 % corners, full shadow. Used for the default frame and whenever a
+ * raw capture first gets a backdrop or a window. */
+export const DESIGN_DEFAULTS = Object.freeze({ padding: 5, radius: 10, shadow: 100 });
+
 export const DEFAULT_FRAME = Object.freeze({
   bgId: "solid-white",
   customColor: "#3b82f6",
@@ -69,9 +74,9 @@ export const DEFAULT_FRAME = Object.freeze({
   customMode: "preset", // preset | solid | linear
   customAngle: 135,
   aspectRatio: "auto",
-  padding: 4.5, // percent of base dim (0..24)
-  radius: 4.2, // percent of base dim (0..14)
-  shadow: 35, // 0..100
+  padding: DESIGN_DEFAULTS.padding, // percent of base dim (0..24)
+  radius: DESIGN_DEFAULTS.radius, // percent of base dim (0..14)
+  shadow: DESIGN_DEFAULTS.shadow, // 0..100
   border: 1, // 0..3
   windowStyle: "none", // none | macos-light | macos-dark | browser | glass
   windowTitle: "", // the window bar shows the captured page's host (see hostOf)

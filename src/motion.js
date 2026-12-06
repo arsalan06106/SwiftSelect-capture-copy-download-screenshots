@@ -16,10 +16,8 @@
  *   tileArrive(tile)        a message's icon tile fades in with its glyph, as one piece
  *                           (arrive and morph of every toast, gallery and web)
  *
- * Arriving, a surface is a drop of glass that rises and springs open into
- * the lens, a band of light crossing it as it lands; its contents follow in
- * reading order. Leaving, the contents sink, the lens draws in on itself
- * and evaporates.
+ * Arriving, a surface rises a short way and settles on the spring; its
+ * contents follow in reading order. Leaving, it fades and drifts back.
  *
  * Only transform and opacity animate (no blur, no size), so the frosted
  * backdrop never flickers.
@@ -131,91 +129,53 @@ function cancelOurs(el) {
 }
 
 /**
- * A soft band of light that crosses the glass once, the same drifting light
- * that runs through the full-page progress line. Only for positioned
- * surfaces (a static one would let it escape).
- */
-function sweep(el, { delay = 120, duration = 900 } = {}) {
-  try {
-    const pos = getComputedStyle(el).position;
-    if (pos === "static") return;
-    el.querySelectorAll(":scope > .lq-sheen").forEach((n) => n.remove());
-    const band = document.createElement("span");
-    band.className = "lq-sheen";
-    band.setAttribute("aria-hidden", "true");
-    band.style.cssText =
-      "position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:2;";
-    const light = document.createElement("i");
-    light.style.cssText =
-      "position:absolute;top:0;bottom:0;left:0;width:45%;" +
-      "background:linear-gradient(100deg,transparent,rgb(255 255 255 / 0.42) 50%,transparent);";
-    band.appendChild(light);
-    el.appendChild(band);
-    const run = light.animate(
-      [
-        { transform: "translateX(-110%)", opacity: 0 },
-        { opacity: 1, offset: 0.25 },
-        { opacity: 1, offset: 0.7 },
-        { transform: "translateX(240%)", opacity: 0 },
-      ],
-      { duration, delay, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "both" },
-    );
-    run.id = ID;
-    const gone = () => band.remove();
-    run.onfinish = gone;
-    run.oncancel = gone;
-  } catch {}
-}
-
-/**
  * Bring a surface in. Call after it is in the DOM at its final size.
  *
- * A drop of glass rises out of the page and opens into the lens: it starts
- * narrow and low, springs to full size (a whisper past it, then settles),
- * and a band of light crosses it once as it lands. Its contents surface a
- * beat later in reading order. Only transform and opacity move: animating
- * a blur or the width of a glass element makes its backdrop flicker.
+ * The glass rises a short way and settles on the spring, growing from a
+ * touch smaller (uniformly, so the rim never distorts); its contents
+ * follow a beat later in reading order. No band of light crosses it: a
+ * flash on arrival read as a glitch, not as glass. Only transform and
+ * opacity move, so the frosted backdrop never flickers.
  */
 export function liquidEnter(el, { from = "below", tile = null } = {}) {
   if (!el || !el.isConnected) return;
   cancelOurs(el);
-  const kids = contentsOf(el).filter((k) => k !== tile && !k.classList?.contains("lq-sheen"));
+  el.querySelectorAll(":scope > .lq-sheen").forEach((n) => n.remove());
+  const kids = contentsOf(el).filter((k) => k !== tile && !k.classList?.contains("ss-toast-tile"));
   if (reduced()) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "linear" }).id = ID;
     return;
   }
-  if (tile) tileArrive(tile, { delay: 120 });
-  const dy = from === "above" ? -18 : 18;
+  if (tile) tileArrive(tile, { delay: 90 });
+  const dy = from === "above" ? -14 : 14;
   el.animate(
     [
-      { opacity: 0, translate: `0 ${dy}px`, scale: "0.78 0.62" },
-      { opacity: 1, offset: 0.3 },
+      { opacity: 0, translate: `0 ${dy}px`, scale: "0.94" },
+      { opacity: 1, offset: 0.4 },
       { opacity: 1, translate: "0 0", scale: "1" },
     ],
-    { duration: 620, easing: SPRING },
+    { duration: 560, easing: SPRING },
   ).id = ID;
   kids.forEach((kid, i) => {
     kid.animate(
       [
-        { opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" },
-        { opacity: 1, transform: "none", filter: "blur(0)" },
+        { opacity: 0, transform: "translateY(4px)" },
+        { opacity: 1, transform: "none" },
       ],
       {
-        duration: 320,
-        delay: 140 + i * 45,
+        duration: 300,
+        delay: 120 + i * 40,
         easing: EASE_OUT,
         fill: "backwards",
       },
     ).id = ID;
   });
-  sweep(el, { delay: 180 });
 }
 
 /**
- * Take a surface away. Resolves when it is gone. The contents sink first,
- * last one first; then the lens draws in on itself (a slight squeeze
- * before it narrows) and evaporates as it sinks back toward where it came
- * from.
+ * Take a surface away. Resolves when it is gone. One calm motion: the
+ * glass fades, eases a touch smaller and drifts back the way it came,
+ * its contents fading a beat ahead.
  */
 export function liquidLeave(el, { to = "below", tile = null } = {}) {
   return new Promise((resolve) => {
@@ -223,34 +183,31 @@ export function liquidLeave(el, { to = "below", tile = null } = {}) {
     cancelOurs(el);
     const r = reduced();
     if (!r) {
-      const kids = contentsOf(el).filter((k) => !k.classList?.contains("lq-sheen"));
-      kids.reverse().forEach((kid, i) => {
-        kid.animate(
-          [
-            { opacity: 1, transform: "none" },
-            { opacity: 0, transform: "translateY(4px) scale(0.94)" },
-          ],
-          { duration: 150, delay: i * 22, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
-        ).id = ID;
+      const kids = contentsOf(el).filter((k) => !k.classList?.contains("lq-sheen") && k !== tile && !k.classList?.contains("ss-toast-tile"));
+      kids.forEach((kid) => {
+        kid.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 140,
+          easing: "cubic-bezier(0.4, 0, 1, 1)",
+          fill: "forwards",
+        }).id = ID;
       });
       if (tile) {
-        tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.5", opacity: 0 }], {
+        tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.6", opacity: 0 }], {
           duration: 170,
           easing: "cubic-bezier(0.4, 0, 1, 1)",
           fill: "forwards",
         }).id = ID;
       }
     }
-    const dy = to === "above" ? -14 : 14;
+    const dy = to === "above" ? -10 : 10;
     const out = r
       ? el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" })
       : el.animate(
           [
             { opacity: 1, translate: "0 0", scale: "1" },
-            { opacity: 1, translate: "0 -2px", scale: "1.015 0.97", offset: 0.28 },
-            { opacity: 0, translate: `0 ${dy}px`, scale: "0.72 0.5" },
+            { opacity: 0, translate: `0 ${dy}px`, scale: "0.95" },
           ],
-          { duration: 340, delay: 60, easing: "cubic-bezier(0.55, 0, 0.7, 0.2)", fill: "forwards" },
+          { duration: 280, delay: 40, easing: "cubic-bezier(0.4, 0, 0.7, 0.2)", fill: "forwards" },
         );
     out.id = ID;
     let done = false;

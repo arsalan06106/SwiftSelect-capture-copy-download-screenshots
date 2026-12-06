@@ -17,6 +17,7 @@ import {
   BACKGROUNDS,
   DEFAULT_FILTERS,
   DEFAULT_FRAME,
+  DESIGN_DEFAULTS,
   DEFAULT_TRANSFORM,
   FILTER_PRESETS,
   STITCH_LAYOUTS,
@@ -53,6 +54,7 @@ import { renderStudioCanvas, luminance } from "./renderer.js";
 import { canvasToBlob, formatBytes, wireRangeFill, slidePill, revealTip, concealTip, tipClock, placePopover } from "../shared.js";
 import { encodePngToIco, ICO_MAX_EDGE } from "../converter/rules.js";
 import { imageToPdf } from "../pdf.js";
+import { showToast } from "../toastKit.js";
 
 const IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif|bmp|avif|svg\+xml)$/i;
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8];
@@ -464,25 +466,25 @@ function createTooltipHelper() {
 
 let _tip = null;
 
+/**
+ * The studio's messages are the extension's one toast (src/toastKit.js):
+ * the same glass, tile, glyph motion and countdown ring as the gallery and
+ * web pages. They stack at the foot of the studio, above the canvas.
+ */
 function notify(message, type = "success", detail = "") {
   if (_adapter?.notify && !_inlineHost) {
     _adapter.notify(message, type, detail);
     return;
   }
   if (!_root) return;
-  if (!_inlineStatusEl) {
-    _inlineStatusEl = document.createElement("div");
-    _inlineStatusEl.className = "qs-inline-status";
-    _inlineStatusEl.setAttribute("role", "status");
-    _inlineStatusEl.setAttribute("aria-live", "polite");
-    _root.appendChild(_inlineStatusEl);
-  }
-  _inlineStatusEl.textContent = detail ? `${message} · ${detail}` : message;
-  _inlineStatusEl.hidden = false;
-  clearTimeout(_inlineStatusTimer);
-  _inlineStatusTimer = setTimeout(() => {
-    if (_inlineStatusEl) _inlineStatusEl.hidden = true;
-  }, 2400);
+  showToast({
+    message,
+    detail,
+    type,
+    root: _root,
+    dark: _root.dataset.tone === "dark",
+    duration: type === "error" ? 3200 : 2600,
+  });
 }
 
 // ─── Remembered Style Prefs ───────────────────────────────────────────
@@ -677,7 +679,7 @@ async function ingestItems(items, mode = "open", { rawFrame = true } = {}) {
     }));
     if (multi) {
       _doc.frame.stitchLayout = "side-by-side";
-      _doc.frame.padding = 6;
+      _doc.frame.padding = DESIGN_DEFAULTS.padding;
     }
     _history.reset(_doc);
     markSaved();
@@ -3748,12 +3750,12 @@ function buildUI() {
   _leftWingEl.className = "qs-wing qs-wing-left";
   _leftWingEl.setAttribute("aria-label", "Layers and image sources");
   _leftWingEl.innerHTML = `
-    <button type="button" class="qs-wing-btn" data-wing-left="layers" aria-label="Layers" aria-controls="qs-left-drawer" aria-expanded="false">
+    <button type="button" class="qs-wing-btn" data-wing-tone="indigo" data-wing-left="layers" aria-label="Layers" aria-controls="qs-left-drawer" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 3.5 8 12 12.5 20.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>
       <span class="qs-wing-label">Layers</span>
       <span class="qs-wing-badge" hidden>0</span>
     </button>
-    <button type="button" class="qs-wing-btn" id="qs-wing-add-btn" aria-label="Add image" aria-controls="qs-add-popover" aria-expanded="false">
+    <button type="button" class="qs-wing-btn" data-wing-tone="teal" id="qs-wing-add-btn" aria-label="Add image" aria-controls="qs-add-popover" aria-expanded="false">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3.5 3L16 12l4.5 4.5"/></svg>
       <span class="qs-wing-label">Add image</span>
     </button>`;
@@ -4032,12 +4034,12 @@ function buildUI() {
   _rightWingEl.className = "qs-wing qs-wing-right";
   _rightWingEl.setAttribute("aria-label", "Studio inspector");
   _rightWingEl.innerHTML = `
-    <button type="button" class="qs-wing-btn" data-wing-right="frame" aria-label="Design" aria-controls="qs-right-drawer" aria-expanded="false">
-      ${LAYER_SVGS.frame}
+    <button type="button" class="qs-wing-btn" data-wing-tone="pink" data-wing-right="frame" aria-label="Design" aria-controls="qs-right-drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.2 0 1.8-.9 1.4-1.9-.5-1.2.3-2.3 1.6-2.3h1.7a3.7 3.7 0 0 0 3.7-3.7c0-4.9-3.8-8.9-8.4-8.9z"/><circle cx="7.9" cy="11.2" r="1.15" fill="currentColor"/><circle cx="10.6" cy="7.5" r="1.15" fill="currentColor"/><circle cx="15.1" cy="7.7" r="1.15" fill="currentColor"/></svg>
       <span class="qs-wing-label">Design</span>
     </button>
-    <button type="button" class="qs-wing-btn" data-wing-right="filters" aria-label="Adjust" aria-controls="qs-right-drawer" aria-expanded="false">
-      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="17" r="2" fill="currentColor"/></svg>
+    <button type="button" class="qs-wing-btn" data-wing-tone="amber" data-wing-right="filters" aria-label="Adjust" aria-controls="qs-right-drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8"/><circle cx="14.5" cy="7" r="2"/><circle cx="9.5" cy="17" r="2"/></svg>
       <span class="qs-wing-label">Adjust</span>
     </button>
 `;
@@ -4253,7 +4255,7 @@ function buildUI() {
       mutateFramePreservingAnnotations(() => {
         _doc.frame.windowStyle = b.dataset.winStyle;
         if (_doc.frame.windowStyle !== "none" && (_doc.frame.padding || 0) === 0) {
-          _doc.frame.padding = 5;
+          Object.assign(_doc.frame, DESIGN_DEFAULTS);
           if (_doc.frame.bgId === "transparent") _doc.frame.bgId = "solid-white";
         }
       }, "win-style"),
@@ -4275,9 +4277,7 @@ function buildUI() {
       _doc.frame.bgId = b.dataset.bgId;
       if (b.dataset.bgId !== "transparent" && (_doc.frame.padding || 0) === 0) {
         mutateFramePreservingAnnotations(() => {
-          _doc.frame.padding = 5;
-          _doc.frame.radius = Math.max(_doc.frame.radius || 0, 3.5);
-          _doc.frame.shadow = Math.max(_doc.frame.shadow || 0, 35);
+          Object.assign(_doc.frame, DESIGN_DEFAULTS);
         }, "bg-preset");
       } else {
         commit("bg-preset");
@@ -4317,6 +4317,10 @@ function buildUI() {
         _doc.frame[key] = Number(e.target.value);
         if (key === "padding" && _doc.frame.padding > 0 && _doc.frame.bgId === "transparent") {
           _doc.frame.bgId = "solid-white";
+          // First padding on a raw capture: corners and shadow join in at
+          // the design defaults, so it reads as a designed card at once.
+          if (!_doc.frame.radius) _doc.frame.radius = DESIGN_DEFAULTS.radius;
+          if (!_doc.frame.shadow) _doc.frame.shadow = DESIGN_DEFAULTS.shadow;
         }
       }, `frame-${key}`);
     });

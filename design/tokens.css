@@ -404,6 +404,52 @@
 
 }
 
+/* ── Coloured glass: "chosen" and "main action" ────────────────────────
+   One recipe for every selected segment, chosen chip, active tool, open
+   tab and primary key, on every surface. It is glass that carries colour,
+   not a solid fill: about half the accent over the glass under it, a lit
+   top lip, a rim in the accent and a soft coloured lift. Each stylesheet
+   sets the two tints (--ss-tint-a light end, --ss-tint-b deep end) and the
+   ink for its tone on the same elements; the recipe is declared here on
+   every element that can carry a tint, so it resolves against the right
+   colour. */
+:root,
+:host,
+#swiftselect-annotate-root,
+.qs-theme-glass,
+.qs-peek-drawer,
+[data-look],
+[data-ss-tint] {
+  --ss-chosen-fill: linear-gradient(160deg,
+    color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 50%, rgb(255 255 255 / 0.14)),
+    color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 54%, rgb(255 255 255 / 0.04)));
+  --ss-chosen-fill-hot: linear-gradient(160deg,
+    color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.18)),
+    color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 64%, rgb(255 255 255 / 0.06)));
+  --ss-chosen-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 55%, rgb(255 255 255 / 0.3)),
+    inset 0 -2px 3px -1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 40%, transparent),
+    0 4px 14px -6px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 60%, transparent);
+  --ss-chosen-edge-hot:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 65%, rgb(255 255 255 / 0.35)),
+    inset 0 -2px 3px -1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 40%, transparent),
+    0 8px 20px -8px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent);
+  --ss-chosen-pressed:
+    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 50%, rgb(0 0 0 / 0.2)),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 50%, transparent);
+  --ss-chosen-frost: blur(10px) saturate(180%);
+
+  /* ── Highlight: the row under the pointer or the keyboard in any list
+     or menu (save-as, selects, pickers, layers). A soft pane of the ink,
+     never the accent: the accent means "chosen". */
+  --ss-hl-fill: color-mix(in srgb, currentColor 8%, transparent);
+  --ss-hl-fill-hot: color-mix(in srgb, currentColor 12%, transparent);
+  --ss-hl-edge: inset 0 0 0 1px color-mix(in srgb, currentColor 7%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --ss-hl-radius: 12px;
+}
+
 /* Reduced motion: every token-driven duration collapses. The global rule in
    each stylesheet catches the few literal ones that remain. */
 @media (prefers-reduced-motion: reduce) {

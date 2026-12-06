@@ -23,41 +23,58 @@
   }
 
   // Colour is one setting (dynamic | calm | plain); the palette and how much
-  // of the interface wears it follow from it. Dynamic picks a new palette
-  // each time a page opens, never the same one twice in a row. Mirrored in
-  // localStorage so the first frame already has the right glass.
+  // of the interface wears it follow from it. On Dynamic the whole
+  // extension wears one colour at a time: every page and the toolbar on
+  // web pages share the choice in chrome.storage.local "ssLook", which moves
+  // on at most every half hour (src/capture/utils.js pickToolbarLook). A
+  // localStorage mirror gives the very first frame the right colour.
   // Green (forest) and grey (balanced) are left out of the rotation.
   var DYNAMIC = ["ocean", "aurora", "sunset"];
+  var LOOK_TTL = 30 * 60 * 1000;
   var current = null;
+  var shared = null;
   function setColour(mode) {
     var m = mode === "calm" || mode === "plain" ? mode : "dynamic";
-    if (m === current) return;
-    current = m;
     var palette = "balanced";
     var tint = "full";
     if (m === "plain") {
       palette = "mono";
       tint = "none";
     } else if (m === "dynamic") {
-      var last = null;
-      try {
-        last = localStorage.getItem("ss-last-palette");
-      } catch (e) {}
-      var choices = DYNAMIC.filter(function (p) {
-        return p !== last;
-      });
-      palette = choices[Math.floor(Math.random() * choices.length)];
+      if (!shared) {
+        try {
+          shared = localStorage.getItem("ss-last-palette");
+        } catch (e) {}
+      }
+      palette = DYNAMIC.indexOf(shared) >= 0 ? shared : DYNAMIC[0];
       tint = "hybrid";
-      try {
-        localStorage.setItem("ss-last-palette", palette);
-      } catch (e) {}
     }
+    current = m;
     root.dataset.colour = m;
     root.dataset.palette = palette;
     root.dataset.tint = tint;
     try {
       localStorage.setItem("ss-colour", m);
     } catch (e) {}
+  }
+  function adoptLook(v, mayPick) {
+    var fresh = v && DYNAMIC.indexOf(v.name) >= 0 && Date.now() - (Number(v.at) || 0) < LOOK_TTL;
+    if (fresh || (v && DYNAMIC.indexOf(v.name) >= 0 && !mayPick)) {
+      shared = v.name;
+    } else if (mayPick && current === "dynamic") {
+      var last = v && v.name;
+      var choices = DYNAMIC.filter(function (p) {
+        return p !== last;
+      });
+      shared = choices[Math.floor(Math.random() * choices.length)];
+      try {
+        chrome.storage.local.set({ ssLook: { name: shared, at: Date.now() } });
+      } catch (e) {}
+    }
+    try {
+      localStorage.setItem("ss-last-palette", shared);
+    } catch (e) {}
+    if (current === "dynamic") root.dataset.palette = shared;
   }
 
   try {
@@ -84,14 +101,16 @@
   }
 
   try {
-    chrome.storage.local.get(["userTheme", "uiColour"], function (data) {
+    chrome.storage.local.get(["userTheme", "uiColour", "ssLook"], function (data) {
       adopt(data && data.userTheme);
       setColour(data && data.uiColour);
+      adoptLook(data && data.ssLook, true);
     });
     chrome.storage.onChanged.addListener(function (changes, area) {
       if (area !== "local") return;
       if (changes.userTheme) adopt(changes.userTheme.newValue);
       if (changes.uiColour) setColour(changes.uiColour.newValue);
+      if (changes.ssLook) adoptLook(changes.ssLook.newValue, false);
     });
   } catch (e) {}
 })();

@@ -319,8 +319,25 @@ export async function openPeek(anchor = s.anchor, tab = null) {
       chrome.runtime.sendMessage({ type: cfg.message }, () => void chrome.runtime.lastError);
     } catch {}
   });
+  // Annotate Studio, empty and ready for any image (not this page): the
+  // toolbar's way into the full editor.
+  const studioBtn = el(
+    "button",
+    "qs-peek-open qs-peek-studio",
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.4 4.1a2 2 0 0 1 2.9 2.9L8 18.3l-3.8.9.9-3.8z"/><path d="M13.5 20h6"/></svg><span>Studio</span>',
+  );
+  studioBtn.type = "button";
+  studioBtn.setAttribute("aria-label", "Open Annotate Studio");
+  studioBtn.addEventListener("click", () => {
+    closePeek({ immediate: true });
+    window.SwiftSelect?.events?.cleanup?.();
+    U?.cleanup?.();
+    try {
+      chrome.runtime.sendMessage({ type: "open-annotate" }, () => void chrome.runtime.lastError);
+    } catch {}
+  });
   const sub = el("div", "qs-peek-sub");
-  head.append(tabs, sub, openBtn);
+  head.append(tabs, sub, studioBtn, openBtn);
 
   // Panes: built once per opening, kept while switching tabs.
   const body = el("div", "qs-panel-body");

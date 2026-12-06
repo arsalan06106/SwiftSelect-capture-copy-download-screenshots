@@ -34,6 +34,7 @@ export const CHROME_STORE_FILES = [
   "design/tokens.css",
   "design/theme.css",
   "design/motion.css",
+  "design/toast.css",
 
   // Extension HTML pages & top-level page scripts
   "popup.html",
@@ -55,6 +56,7 @@ export const CHROME_STORE_FILES = [
   "src/pageTheme.js",
   "src/pageKit.js",
   "src/motion.js",
+  "src/toastKit.js",
   "src/shared.js",
   "src/issues.js",
   "src/peekData.js",

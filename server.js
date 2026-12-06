@@ -66,7 +66,7 @@ function send(res, status, contentType, body, method = "GET") {
     "Content-Type": contentType,
     "Content-Length": String(buf.length),
     // A preview server: always revalidate, so an edit shows on the next load.
-    "Cache-Control": "no-cache",
+    "Cache-Control": "no-store",
   });
   res.end(method === "HEAD" ? undefined : buf);
 }
@@ -90,7 +90,7 @@ function sendFile(res, filePath, method = "GET") {
   res.writeHead(200, {
     "Content-Type": contentType,
     "Content-Length": String(stat.size),
-    "Cache-Control": "no-cache",
+    "Cache-Control": "no-store",
   });
   if (method === "HEAD") {
     res.end();

@@ -71,27 +71,58 @@ function toOutputSettings(raw) {
 /** The full normalized settings (for the in-page settings tab). */
 // ─── Toolbar look ────────────────────────────────────────────────────
 // The in-page surfaces (capture toolbar, its panel, the editor, tooltips)
-// wear one of five glass looks. With Colour on Dynamic a different one is
-// picked each time the toolbar opens; Calm and Plain keep the quiet "clear"
-// look. The editor keeps whichever the toolbar last wore.
-// Dynamic rotation: no green (mint) look.
-export const TOOLBAR_LOOKS = ["clear", "sunset", "ocean", "aurora"];
+// wear one of the glass looks. On Colour: Dynamic the whole extension
+// wears ONE colour at a time: the popup, the gallery, the toolbar and the
+// studio all read the same shared choice (chrome.storage.local "ssLook"),
+// which moves on to the next colour at most every LOOK_TTL. Before, every
+// page and every toolbar picked its own at random, so the popup, the
+// toolbar and the studio rarely matched. Calm and Plain keep the quiet
+// "clear" look.
+export const TOOLBAR_LOOKS = ["sunset", "ocean", "aurora"];
+const LOOK_TTL = 30 * 60 * 1000;
 let _look = null;
+let _lookAt = 0;
+
+function storeLook(name) {
+  _look = name;
+  _lookAt = Date.now();
+  try {
+    chrome?.storage?.local?.set?.({ ssLook: { name, at: _lookAt } });
+  } catch {}
+}
 
 export function pickToolbarLook() {
   if ((getOutputSettingsSync().colour || "dynamic") !== "dynamic") {
     _look = "clear";
     return _look;
   }
+  if (TOOLBAR_LOOKS.includes(_look) && Date.now() - _lookAt < LOOK_TTL) return _look;
   const choices = TOOLBAR_LOOKS.filter((l) => l !== _look);
-  _look = choices[Math.floor(Math.random() * choices.length)];
+  storeLook(choices[Math.floor(Math.random() * choices.length)]);
   return _look;
 }
 
 export function currentToolbarLook() {
   if ((getOutputSettingsSync().colour || "dynamic") !== "dynamic") return "clear";
-  return _look || pickToolbarLook();
+  return TOOLBAR_LOOKS.includes(_look) ? _look : pickToolbarLook();
 }
+
+try {
+  chrome?.storage?.local?.get?.(["ssLook"], (d) => {
+    const v = d?.ssLook;
+    if (v && TOOLBAR_LOOKS.includes(v.name) && !_lookAt) {
+      _look = v.name;
+      _lookAt = Number(v.at) || 0;
+    }
+  });
+  chrome?.storage?.onChanged?.addListener?.((changes, area) => {
+    const v = area === "local" && changes.ssLook?.newValue;
+    if (v && TOOLBAR_LOOKS.includes(v.name)) {
+      _look = v.name;
+      _lookAt = Number(v.at) || Date.now();
+    }
+  });
+} catch {}
 
 let _rawSettings = {};
 

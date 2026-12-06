@@ -53,23 +53,27 @@ async function showNotice({ glyph, title, sub, body, actions }) {
   $("actions").hidden = true;
 }
 
+/** The way out: a key of coloured glass with a title, a second line and an arrow. */
 function cta({ iconName, title, detail, onClick }) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "notice-cta";
-  b.innerHTML = `${icon(iconName)}<span><b></b><small></small></span>${icon("arrow")}`;
+  b.className = "ss-notice-main";
+  b.innerHTML = `<span class="ss-notice-main-ic">${icon(iconName)}</span><span class="ss-notice-main-text"><b></b><small></small></span><span class="ss-notice-main-go">${icon("arrow")}</span>`;
   b.querySelector("b").textContent = title;
   b.querySelector("small").textContent = detail;
   b.onclick = onClick;
   return b;
 }
 
+/** Quieter ways out: glass keys, side by side under the main one. */
 function link(text, onClick, iconName = "") {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "notice-link";
+  b.className = "ss-notice-alt";
   if (iconName) b.innerHTML = icon(iconName);
-  b.append(text);
+  const label = document.createElement("span");
+  label.textContent = text;
+  b.append(label);
   b.onclick = onClick;
   return b;
 }
@@ -144,11 +148,10 @@ async function init() {
     await send({ type: "open-gallery" });
     window.close();
   };
+  // The Studio key opens Annotate Studio itself, empty and ready for any
+  // image. Marking up the page you are on is "Annotate Page" in the list.
   const goStudio = async () => {
-    const response = await send({ type: "run-capture", mode: "annotate", tabId: tab?.id });
-    // Annotate the active page in place. Restricted Chrome pages cannot host
-    // content scripts, so keep Gallery as the fallback there.
-    if (!response?.success) await send({ type: "open-annotate" });
+    await send({ type: "open-annotate" });
     window.close();
   };
 
@@ -187,10 +190,16 @@ async function init() {
       );
     }
     // With no tab to fall back on, the Studio is the way out: it becomes
-    // the main (coloured) key instead of a quiet link.
-    if (target) actions.push(link("Open Annotate Studio", goStudio, "annotated"));
-    else actions.push(cta({ iconName: "annotated", title: "Open Annotate Studio", detail: "Mark up any image", onClick: goStudio }));
-    actions.push(link("Open Gallery instead", goGallery, "gallery"));
+    // the main (coloured) key instead of a quiet one.
+    const row = document.createElement("div");
+    row.className = "ss-notice-row";
+    if (target) {
+      row.append(link("Studio", goStudio, "annotated"), link("Gallery", goGallery, "gallery"));
+    } else {
+      actions.push(cta({ iconName: "annotated", title: "Annotate Studio", detail: "Mark up any image", onClick: goStudio }));
+      row.append(link("Open Gallery instead", goGallery, "gallery"));
+    }
+    actions.push(row);
     showNotice({
       glyph: "lock",
       title: "Can't capture this page",

@@ -4,7 +4,9 @@
  * No framework, no dependencies.
  */
 
-import { liquidEnter, liquidLeave, morph, flip, reducedMotion, motionToken } from "./motion.js";
+import { morph, flip, reducedMotion, motionToken } from "./motion.js";
+import { showToast } from "./toastKit.js";
+export { showToast };
 import { sendMessage } from "./shared.js";
 
 // Motion lives in src/motion.js; these names stay exported from the page
@@ -395,9 +397,6 @@ if (typeof document !== "undefined") {
   }
 }
 
-let _rail = null;
-
-/** toast("Copied") or toast("Deleted", { action: "Undo", onAction, error }). */
 // ─── Liquid motion helpers ───────────────────────────────────────────
 /**
  * The button itself says it worked: it morphs into a green "done" state
@@ -427,125 +426,17 @@ export function confirmButton(btn, label = "Done", { hold = 1500 } = {}) {
   );
 }
 
-export function toast(message, { action = "", onAction = null, error = false, duration = 2600, detail = "" } = {}) {
-  if (!_rail || !_rail.isConnected) {
-    _rail = document.createElement("div");
-    _rail.className = "toast-rail";
-    _rail.setAttribute("role", "status");
-    _rail.setAttribute("aria-live", "polite");
-    document.body.appendChild(_rail);
-  }
-  // Three at most: the oldest steps aside properly instead of vanishing.
-  const live = [..._rail.children].filter((c) => !c.classList.contains("is-leaving"));
-  if (live.length >= 3) live[0]._dismiss?.();
-
-  // The icon and its colour say what happened, not just that something did.
-  const kind = error
-    ? ["warn", "#ff7a7a", "#e5323b"]
-    : /forever|purg/i.test(message)
-      ? ["trash", "#ff7a7a", "#e5323b"]
-      : /trash/i.test(message)
-        ? ["trash", "#a3abbd", "#5d6679"]
-        : /favou?rite/i.test(message)
-          ? ["star", "#ffc548", "#ff8619"]
-          : /restor/i.test(message)
-            ? ["restore", "#5b9bff", "#2453f0"]
-            : /download|saved/i.test(message)
-              ? ["download", "#5b9bff", "#2453f0"]
-              : /renam/i.test(message)
-                ? ["annotated", "#b18aff", "#6a45f0"]
-                : ["check", "#4cd98a", "#11a65a"];
-  const el = document.createElement("div");
-  el.className = `toast glass glass-dense${error ? " is-error" : ""}`;
-  el.style.setProperty("--tone-a", kind[1]);
-  el.style.setProperty("--tone-b", kind[2]);
-  // The same pieces as the status message on web pages (src/ui.js): a
-  // coloured tile holding the glyph, a title and an optional second line.
-  const tile = document.createElement("span");
-  tile.className = "toast-ic";
-  tile.innerHTML = icon(kind[0]);
-  const text = document.createElement("span");
-  text.className = "toast-text";
-  const title = document.createElement("b");
-  title.textContent = message;
-  text.appendChild(title);
-  if (detail) {
-    const small = document.createElement("small");
-    small.textContent = detail;
-    text.appendChild(small);
-  }
-  el.append(tile, text);
-
-  let timer = 0;
-  let life = null;
-  // Leaving: the lens closes into a drop and evaporates; the others glide
-  // into the gap on the spring once it has gone.
-  const dismiss = () => {
-    if (el.classList.contains("is-leaving")) return;
-    el.classList.add("is-leaving");
-    clearTimeout(timer);
-    life?.pause();
-    liquidLeave(el, { tile }).then(() => {
-      if (!el.isConnected) return;
-      const rest = [..._rail.children].filter((c) => c !== el);
-      flip(rest, () => el.remove());
-    });
-  };
-  el._dismiss = dismiss;
-
-  if (action) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = action;
-    btn.onclick = () => {
-      onAction?.();
-      dismiss();
-    };
-    el.appendChild(btn);
-  }
-
-  // Arriving, the ones already showing make room on the spring, then the
-  // new one condenses out of the glass.
-  flip([..._rail.children], () => _rail.appendChild(el));
-  liquidEnter(el, { tile });
-
-  // How long it stays. With an action (Undo) a hairline shows the time
-  // running out, so nobody has to guess how long they have.
-  // Every toast carries the line (the progress line's sibling), so each one
-  // shows its time running out instead of vanishing without warning.
-  const span = action ? Math.max(duration, 5200) : duration;
-  {
-    const bar = document.createElement("i");
-    bar.className = "toast-life";
-    bar.setAttribute("aria-hidden", "true");
-    el.appendChild(bar);
-    life = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], {
-      duration: span,
-      delay: 300,
-      easing: "linear",
-      fill: "both",
-    });
-  }
-  timer = setTimeout(dismiss, span + 300);
-
-  // The countdown pauses while the pointer rests on the toast, so an Undo
-  // never slips away while someone is reaching for it.
-  el.addEventListener("pointerenter", () => {
-    clearTimeout(timer);
-    life?.pause();
+export function toast(message, { action = "", onAction = null, error = false, duration = 2600, detail = "", type = "" } = {}) {
+  // One toast for the whole extension (src/toastKit.js, design/toast.css).
+  return showToast({
+    message,
+    detail,
+    type: error ? "error" : type || "success",
+    action,
+    onAction,
+    duration,
+    root: document.body,
   });
-  el.addEventListener("pointerleave", () => {
-    if (el.classList.contains("is-leaving")) return;
-    clearTimeout(timer);
-    if (life) {
-      life.play();
-      const left = Math.max(1400, span - (Number(life.currentTime) || 0) + 300);
-      timer = setTimeout(dismiss, left);
-    } else {
-      timer = setTimeout(dismiss, 1600);
-    }
-  });
-  return dismiss;
 }
 
 /** Liquid glass confirmation dialog. Resolves true when confirmed. */

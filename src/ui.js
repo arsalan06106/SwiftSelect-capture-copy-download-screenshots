@@ -9,7 +9,8 @@ import { getOutputSettingsSync, pickToolbarLook, currentToolbarLook, getSmartFil
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { handleSaveAction, getLastBlob, downloadBlob } from "./capture/download.js";
 import { imageToPdf } from "./pdf.js";
-import { liquidEnter, liquidLeave, liquidReset, reducedMotion, tileArrive } from "./motion.js";
+import { liquidEnter, liquidLeave, liquidReset, reducedMotion } from "./motion.js";
+import { toastTile, toastKind, playTile, runRing, TOAST_TONES } from "./toastKit.js";
 import { revealTip, concealTip, tipClock } from "./shared.js";
 
 import { openPeek, closePeek, isPeekOpen } from "./peek.js";
@@ -911,7 +912,6 @@ function morphStatus(fromWidth, fromProgress) {
   }
   // The new outcome's tile springs in and draws its glyph (src/motion.js),
   // the same as when a message first arrives.
-  tileArrive(statusEl.querySelector(".qs-status-icon"));
   statusEl.querySelectorAll(".qs-save-btn").forEach((b, i) => {
     b.animate(
       [
@@ -929,7 +929,9 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   ensureStatusEl();
   if (hideStatusTimer) clearTimeout(hideStatusTimer);
   statusTimeout = 0;
-  statusEl.className = "qs-status qs-progressing";
+  statusEl.className = "qs-status ss-toast qs-progressing";
+  statusEl.style.setProperty("--tone-a", "#8fb2ff");
+  statusEl.style.setProperty("--tone-b", "#6b57ef");
   statusEl.dataset.kind = "progress";
   while (statusEl.firstChild) statusEl.removeChild(statusEl.firstChild);
 
@@ -977,10 +979,34 @@ export function updateProgressStatus(done, total) {
   const pctVal = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
   statusEl.style.setProperty("--pp", `${pctVal}%`);
   const pct = statusEl.querySelector(".qs-status-pct");
-  if (pct) pct.textContent = `${pctVal}%`;
+  if (pct) countTo(pct, pctVal);
   const small = statusEl.querySelector(".qs-status-text small");
   if (small && total > 1) small.textContent = `Part ${Math.min(done + 1, total)} of ${total} · Esc to stop`;
   if (done >= total) stitchingProgressStatus();
+}
+
+/**
+ * The percentage counts up to its new value instead of jumping: every
+ * number in between shows, on the same decelerating curve the liquid line
+ * flows on, so the figure and the line arrive together.
+ */
+function countTo(el, target) {
+  const from = Number(el.dataset.v ?? 0) || 0;
+  el.dataset.v = String(target);
+  cancelAnimationFrame(el._countRaf || 0);
+  if (reducedMotion() || target <= from) {
+    el.textContent = `${target}%`;
+    return;
+  }
+  const t0 = performance.now();
+  const span = Math.min(900, 260 + (target - from) * 18);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / span);
+    const eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = `${Math.round(from + (target - from) * eased)}%`;
+    if (k < 1) el._countRaf = requestAnimationFrame(step);
+  };
+  el._countRaf = requestAnimationFrame(step);
 }
 
 export function stitchingProgressStatus() {
@@ -992,7 +1018,10 @@ export function stitchingProgressStatus() {
   statusEl.style.setProperty("--pp", "100%");
   if (b) b.textContent = "Putting it together";
   if (small) small.textContent = "Almost done";
-  if (pct) pct.textContent = "";
+  if (pct) {
+    cancelAnimationFrame(pct._countRaf || 0);
+    pct.textContent = "";
+  }
 }
 
 export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, options = {}) {
@@ -1013,54 +1042,20 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   const fromWidth = isUpdating ? statusEl.getBoundingClientRect().width : 0;
   const wasProgress = statusEl.classList.contains("qs-progressing");
 
-  statusEl.className = "qs-status";
+  statusEl.className = "qs-status ss-toast";
   statusEl.classList.remove("qs-hiding");
   if (noAnim) statusEl.classList.add("no-anim");
 
   while (statusEl.firstChild) statusEl.removeChild(statusEl.firstChild);
-  const iconEl = document.createElement("div");
-  iconEl.className = "qs-status-icon";
-
-  // One stroke glyph per outcome, drawn white on a tile in the outcome's
-  // colour. The kind also tints the pill's glass (see data-kind in CSS).
-  const GLYPHS = {
-    success: "M5.5 12.5l4.2 4.2L18.5 7.5",
-    saved: "M12 4.5v10M7.8 10.6L12 14.8l4.2-4.2M5.5 19h13",
-    error: "M12 6v8M12 18.4v.01",
-    cancel: "M7.5 7.5l9 9M16.5 7.5l-9 9",
-    color: "M5.5 12.5l4.2 4.2L18.5 7.5",
-    timer: "M12 8v4.5l3 1.8M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z",
-    info: "M12 11v6M12 7.4v.01",
-  };
+  // The extension's one toast tile (src/toastKit.js): a glyph that draws
+  // itself and acts out the outcome, and the ring that shows the time left.
   const colorMatch = /#[0-9a-f]{6}\b/i.exec(msg);
-  const kind =
-    type === "error"
-      ? "error"
-      : /cancel|abort/i.test(msg)
-        ? "cancel"
-        : colorMatch && /colou?r/i.test(msg)
-          ? "color"
-          : type === "success" || type === "saved"
-            ? type
-            : /timer|second/i.test(msg)
-              ? "timer"
-              : "info";
+  const kind = toastKind(msg, type === "info" && /timer|second/i.test(msg) ? "" : type);
   statusEl.dataset.kind = kind;
-  if (kind === "color") iconEl.style.setProperty("--qs-swatch", colorMatch[0]);
-  else iconEl.style.removeProperty("--qs-swatch");
-  const iconSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  iconSvg.setAttribute("viewBox", "0 0 24 24");
-  iconSvg.setAttribute("class", `qs-status-glyph is-${kind}`);
-  iconSvg.setAttribute("fill", "none");
-  iconSvg.setAttribute("stroke", "currentColor");
-  iconSvg.setAttribute("stroke-width", "2.6");
-  iconSvg.setAttribute("stroke-linecap", "round");
-  iconSvg.setAttribute("stroke-linejoin", "round");
-  const glyphPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  glyphPath.setAttribute("d", GLYPHS[kind]);
-  iconSvg.appendChild(glyphPath);
-  iconEl.appendChild(iconSvg);
-
+  const [toneA, toneB] = TOAST_TONES[kind] || TOAST_TONES.success;
+  statusEl.style.setProperty("--tone-a", toneA);
+  statusEl.style.setProperty("--tone-b", toneB);
+  const iconEl = toastTile(kind, { swatch: kind === "color" && colorMatch ? colorMatch[0] : "" });
   statusEl.appendChild(iconEl);
   const textSpan = document.createElement("span");
   textSpan.className = "qs-status-text";
@@ -1164,7 +1159,8 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   // A fresh message condenses out of the glass (src/motion.js); an update
   // keeps the surface and morphs it below.
   if (noAnim) liquidReset(statusEl);
-  else if (!isUpdating) liquidEnter(statusEl, { tile: statusEl.querySelector(".qs-status-icon") });
+  else if (!isUpdating) liquidEnter(statusEl);
+  playTile(iconEl, { delay: isUpdating ? 40 : 90 });
 
   // An update keeps the pill and changes what is in it: stale motion is
   // dropped, the new text rises in, and the pill morphs to its new shape.
@@ -1254,40 +1250,22 @@ function makePdfButton(sourceBlob, pdfType) {
  * full-page progress line's sibling): it drains toward the end, pauses
  * while the pointer rests on the pill and picks up from where it was.
  */
-let lifeAnim = null;
+let statusRing = null;
+let statusRingTile = null;
 function runLifeLine(timeout) {
   if (!statusEl || statusEl.classList.contains("qs-progressing")) return;
-  let line = statusEl.querySelector(":scope > .qs-tline");
-  if (!line) {
-    line = document.createElement("span");
-    line.className = "qs-tline";
-    line.setAttribute("aria-hidden", "true");
-    line.innerHTML = "<i></i>";
-    statusEl.appendChild(line);
-  }
-  const fill = line.firstElementChild;
-  let from = 1;
-  if (lifeAnim && lifeAnim.effect?.target === fill) {
-    const p = Number(lifeAnim.effect.getComputedTiming().progress);
-    // The line runs from _from to 0, so where it stands now is _from × (1 − p).
-    if (Number.isFinite(p)) from = Math.max(0.08, (lifeAnim._from ?? 1) * (1 - p));
-    lifeAnim.cancel();
-  }
-  if (reducedMotion()) {
-    lifeAnim = null;
+  const tile = statusEl.querySelector(":scope > .ss-toast-tile");
+  if (!tile) return;
+  if (statusRing && statusRingTile === tile && tile.isConnected) {
+    statusRing.resume(timeout);
     return;
   }
-  lifeAnim = fill.animate([{ transform: `scaleX(${from})` }, { transform: "scaleX(0)" }], {
-    duration: Math.max(400, timeout),
-    easing: "linear",
-    fill: "forwards",
-  });
-  lifeAnim._from = from;
+  statusRing?.stop();
+  statusRingTile = tile;
+  statusRing = runRing(tile, timeout);
 }
 function pauseLifeLine() {
-  try {
-    lifeAnim?.pause();
-  } catch {}
+  statusRing?.pause();
 }
 
 function armStatusHide(timeout) {
@@ -1301,7 +1279,7 @@ function armStatusHide(timeout) {
       const leaving = statusEl;
       // The lens closes into a drop and evaporates. A new message arriving
       // meanwhile clears qs-hiding and takes the surface over.
-      liquidLeave(leaving, { tile: leaving.querySelector(".qs-status-icon") }).then(() => {
+      liquidLeave(leaving, { tile: leaving.querySelector(".ss-toast-tile, .qs-status-icon") }).then(() => {
         if (leaving !== statusEl || !leaving.classList.contains("qs-hiding")) return;
         leaving.style.display = "none";
         if (statusHost) statusHost.style.display = "none";
@@ -1370,7 +1348,7 @@ export function updateSelection(rect) {
     }
 
     const gap = 10;
-    const hudHeight = 24;
+    const hudHeight = 26;
     let hudTop = y1 - hudHeight - gap;
     let hudLeft = x1;
     if (hudTop < 10) hudTop = y2 + gap;

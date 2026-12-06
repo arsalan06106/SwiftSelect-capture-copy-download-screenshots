@@ -12,6 +12,7 @@
 
 @import url("design/theme.css");
 @import url("design/motion.css");
+@import url("design/toast.css");
 
 /* Type: San Francisco on Macs (the system font, first in the stack). It
    cannot be redistributed, so everywhere else Inter (SIL OFL 1.1) ships with
@@ -9417,4 +9418,487 @@ html[data-theme="dark"] .cv-summary.is-stuck {
   .cv-item.glass[data-state="working"]::after {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   2.4 · ONE DESIGN SYSTEM
+   The last word on the pages. Every rule here takes its values from the
+   shared recipes in design/tokens.css, so the pages, the toolbar on web
+   pages and the Annotate Studio (styles.css "2.4 · ONE DESIGN SYSTEM")
+   look like one product:
+     chosen / main action   coloured glass (--ss-chosen-*), never a solid
+                            fill: the glass under it still shows through
+     highlight              the row under the pointer (--ss-hl-*)
+     labels on pictures     smoked liquid glass
+     tooltips               one soft bubble, one gentle motion
+     toasts                 design/toast.css
+   ========================================================================== */
+
+/* ── Coloured glass: tints for the pages ───────────────────────────────── */
+:root:root,
+html[data-look] {
+  --ss-tint-a: color-mix(in srgb, var(--accent) 70%, #ffffff);
+  --ss-tint-b: var(--accent);
+  --ss-chosen-ink: color-mix(in srgb, var(--accent) 52%, #0b0c14);
+  --lq-chosen: var(--ss-chosen-fill);
+  --ss-key-accent-fill: var(--ss-chosen-fill);
+  --ss-key-accent-fill-hot: var(--ss-chosen-fill-hot);
+  --ss-key-accent-edge: var(--ss-chosen-edge);
+  --ss-key-accent-edge-hot: var(--ss-chosen-edge-hot);
+  --ss-key-accent-pressed: var(--ss-chosen-pressed);
+  --ss-key-accent-ink: var(--ss-chosen-ink);
+}
+html[data-theme="dark"]:root {
+  --ss-tint-a: color-mix(in srgb, var(--accent) 80%, #ffffff);
+  --ss-chosen-ink: #ffffff;
+}
+
+/* Chosen segments, chips, the current sidebar place, the main key: the
+   glass carries the colour, the ink stays readable on it. */
+:is(.seg > .liquid-pill, #nav > .liquid-pill, .nav .liquid-pill):not(#_):not(#__):not(#___) {
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost) !important;
+  backdrop-filter: var(--ss-chosen-frost) !important;
+}
+.chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):not(#_):not(#__):not(#___) {
+  color: var(--ss-chosen-ink) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+}
+.seg > button[aria-checked="true"]:not(#_):not(#__):not(#___),
+.seg:has(> .liquid-pill.is-ready) > button[aria-checked="true"]:not(#_):not(#__):not(#___),
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___),
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___) :is(.nav-count, span) {
+  color: var(--ss-chosen-ink) !important;
+}
+.seg > button[aria-checked="true"]:not(#_):not(#__):not(#___) :is(small, .icon) {
+  color: color-mix(in srgb, var(--ss-chosen-ink) 80%, transparent) !important;
+}
+.btn-primary:not(.is-confirmed):not(#_):not(#__) {
+  color: var(--ss-chosen-ink) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost);
+  backdrop-filter: var(--ss-chosen-frost);
+}
+.btn-primary:not(.is-confirmed):not([disabled]):hover:not(#_):not(#__) {
+  background: var(--ss-chosen-fill-hot) !important;
+  box-shadow: var(--ss-chosen-edge-hot) !important;
+}
+.btn-primary:not(.is-confirmed):not([disabled]):active:not(#_):not(#__) {
+  box-shadow: var(--ss-chosen-pressed) !important;
+}
+
+/* ── Highlight: one look for the row under the pointer ─────────────────── */
+:is(.select-option, .menu-item, .group-pick button, .cv-menu button):is(:hover, :focus-visible):not(#_):not(#__) {
+  background: var(--ss-hl-fill) !important;
+  box-shadow: var(--ss-hl-edge) !important;
+  outline: none;
+}
+.select-option:not(#_):not(#__) {
+  border-radius: var(--ss-hl-radius) !important;
+  transition: background-color var(--ss-dur-2) var(--ss-ease-standard), box-shadow var(--ss-dur-2) var(--ss-ease-standard) !important;
+}
+.select-option[aria-selected="true"]:not(#_):not(#__) {
+  font-weight: 600;
+}
+.select-option[aria-selected="true"] .icon:not(#_) {
+  color: var(--accent);
+}
+
+/* ── Labels on pictures: smoked liquid glass ───────────────────────────── */
+.card-type[data-tone]:not(#_):not(#__) {
+  height: 24px;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.02) 60%),
+    color-mix(in srgb, var(--tone-a) 22%, rgb(16 18 28 / 0.42));
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.28),
+    inset 0 -1px 1px rgb(0 0 0 / 0.12),
+    0 4px 12px -4px rgb(0 0 0 / 0.4);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+.card-type[data-tone]:not(#_):not(#__)::before {
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone-a) 70%, #fff), var(--tone-a));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tone-a) 70%, transparent), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
+}
+
+/* ── Tooltips: one soft bubble, one gentle motion ──────────────────────── */
+.ss-tip:not(#_):not(#__) {
+  padding: 7px 12px;
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: var(--tip-shadow), inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  transform: translateY(3px) scale(0.97);
+  transition:
+    opacity 180ms var(--ss-ease-standard),
+    transform 260ms var(--ss-ease-out);
+}
+.ss-tip.has-desc:not(#_):not(#__) {
+  padding: 9px 13px 10px;
+}
+.ss-tip[data-side="bottom"]:not(#_):not(#__) {
+  transform: translateY(-3px) scale(0.97);
+}
+.ss-tip.is-open:not(#_):not(#__) {
+  transform: none;
+  animation: none;
+}
+.ss-tip:not(#_):not(#__)::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* ── Popup: the protected-page notice ──────────────────────────────────── */
+.ss-notice {
+  --amber-a: #ffc15e;
+  --amber-b: #ff8a1f;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--ss-r-surface, 24px);
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12) 60%),
+    color-mix(in srgb, var(--amber-a) 16%, rgb(255 255 255 / 0.5));
+  -webkit-backdrop-filter: var(--ss-lg-light-frost-panel);
+  backdrop-filter: var(--ss-lg-light-frost-panel);
+  box-shadow:
+    var(--ss-lg-light-rim),
+    0 0 0 0.5px color-mix(in srgb, var(--amber-b) 26%, transparent),
+    var(--ss-lg-light-lift);
+  animation: ss-notice-in var(--ss-dur-5) var(--ss-spring) backwards;
+}
+.ss-notice[hidden] {
+  display: none;
+}
+@keyframes ss-notice-in {
+  from { opacity: 0; translate: 0 10px; scale: 0.97; }
+}
+.ss-notice-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.ss-notice-glyph {
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--amber-a), var(--amber-b));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.14),
+    0 6px 14px -6px color-mix(in srgb, var(--amber-b) 80%, transparent);
+}
+.ss-notice-glyph .icon {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.2;
+}
+.ss-notice-heading {
+  min-width: 0;
+}
+.ss-notice-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.ss-notice-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.ss-notice-body {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ss-notice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+.ss-notice-row {
+  display: flex;
+  gap: 10px;
+}
+/* The way out: coloured glass in the accent, not a solid fill */
+.ss-notice-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px 8px 8px;
+  border: 0;
+  border-radius: 999px;
+  text-align: left;
+  color: var(--ss-chosen-ink);
+  background: var(--ss-chosen-fill);
+  -webkit-backdrop-filter: var(--ss-chosen-frost);
+  backdrop-filter: var(--ss-chosen-frost);
+  box-shadow: var(--ss-chosen-edge);
+  cursor: pointer;
+  transition:
+    background var(--ss-dur-2) var(--ss-ease-standard),
+    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
+    translate var(--ss-dur-4) var(--ss-spring),
+    scale var(--ss-dur-3) var(--ss-spring);
+}
+.ss-notice-main:hover {
+  background: var(--ss-chosen-fill-hot);
+  box-shadow: var(--ss-chosen-edge-hot);
+  translate: 0 -1px;
+}
+.ss-notice-main:active {
+  scale: 0.98;
+  translate: 0 0;
+  box-shadow: var(--ss-chosen-pressed);
+  transition-duration: var(--ss-dur-1);
+}
+.ss-notice-main:focus-visible,
+.ss-notice-alt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ss-notice-main-ic {
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--ss-tint-a), var(--ss-tint-b));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 2px rgb(0 0 0 / 0.14), 0 4px 10px -4px var(--ss-tint-b);
+}
+.ss-notice-main-ic .icon {
+  width: 19px;
+  height: 19px;
+}
+.ss-notice-main-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.ss-notice-main-text b {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss-notice-main-text small {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ss-notice-main-go {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.28);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 0.5px rgb(255 255 255 / 0.3);
+  transition: translate var(--ss-dur-4) var(--ss-spring);
+}
+.ss-notice-main-go .icon {
+  width: 16px;
+  height: 16px;
+}
+.ss-notice-main:hover .ss-notice-main-go {
+  translate: 3px 0;
+}
+/* Quieter ways out: glass keys */
+.ss-notice-alt {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--key-ink, var(--text));
+  background-image: var(--key-fill);
+  box-shadow: var(--key-edge);
+  cursor: pointer;
+  transition:
+    box-shadow var(--ss-dur-2) var(--ss-ease-standard),
+    translate var(--ss-dur-4) var(--ss-spring),
+    scale var(--ss-dur-3) var(--ss-spring);
+}
+.ss-notice-alt:hover {
+  background-image: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+  translate: 0 -1px;
+}
+.ss-notice-alt:active {
+  scale: 0.97;
+  translate: 0 0;
+  box-shadow: var(--key-pressed);
+}
+.ss-notice-alt .icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+html[data-theme="dark"] .ss-notice {
+  color: var(--text);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 55%),
+    color-mix(in srgb, var(--amber-a) 9%, rgb(30 31 40 / 0.6));
+  -webkit-backdrop-filter: var(--ss-lg-dark-frost-panel);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow:
+    var(--ss-lg-dark-rim),
+    0 0 0 0.5px color-mix(in srgb, var(--amber-a) 18%, transparent),
+    var(--ss-lg-dark-lift);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-notice { animation: none; }
+}
+
+/* ── Popup head keys: room around them, one height ─────────────────────── */
+.popup-head:not(#_):not(#__) {
+  gap: 8px;
+}
+.popup-head-tools:not(#_):not(#__) {
+  gap: 6px;
+}
+/* The shared key size (36px, 16px sides) made Studio and Convert wider
+   than the 320px popup, so Convert ran off its edge. The header keys keep
+   their own compact size: a 24px tile, then the label. */
+.popup-head .popup-tool.btn:not(.btn-icon):not(#_):not(#__):not(#___) {
+  height: 32px !important;
+  padding: 0 10px 0 4px !important;
+  gap: 6px !important;
+  font-size: 12.5px !important;
+}
+.popup-head .popup-tool .icon:not(#_):not(#__) {
+  width: 23px;
+  height: 23px;
+}
+
+/* The old toast rules no longer have an element to style; the toast now
+   lives in design/toast.css. */
+.toast-rail {
+  display: none !important;
+}
+
+/* The studio in the gallery: its backdrop is a field, not a window. The
+   gallery behind it is put away once the studio has faded in, so it never
+   shows through as a dim second set of menus. */
+#annotate-view.st-overlay::before {
+  background: var(--canvas) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not([data-theme="dark"]) #annotate-view.st-overlay::before {
+  background: var(--studio-veil), #eef1f7 !important;
+}
+body.is-annotate > .app {
+  visibility: hidden;
+  transition: visibility 0s linear 240ms;
+}
+
+/* ── Polish pass ───────────────────────────────────────────────────────── */
+
+/* The gallery's Region key is the primary capture, but its glyph sat bare
+   while Visible and Full page wear a colour tile. It gets the same tile,
+   in the accent, so the three read as one set. */
+.capture-group .btn.btn-primary:not(#_):not(#__) {
+  padding-left: 6px !important;
+  gap: 8px;
+}
+.capture-group .btn.btn-primary .icon:not(#_):not(#__) {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 99em;
+  color: #fff !important;
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--ss-tint-a), var(--ss-tint-b));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 2px 6px -2px var(--ss-tint-b);
+}
+
+/* Once the field is too narrow for its key hints they are hidden, so the
+   room kept for them goes back to the placeholder ("Search captu…"). */
+@container (max-width: 236px) {
+  .search .input:not(#_) {
+    padding-right: 14px;
+  }
+}
+
+/* The field's frosted glass makes it its own layer, painted after the
+   magnifier, so in the light theme the glass covered the glyph. The glyph
+   sits above it. */
+.search > .icon-search:not(#_) {
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Switches: on is coloured glass like every other chosen control, not a
+   flat fill of the accent. The knob stays a white bead on top. */
+.switch[aria-checked="true"]:not(#_):not(#__):not(#___) {
+  background: var(--ss-chosen-fill) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost);
+  backdrop-filter: var(--ss-chosen-frost);
+  box-shadow: var(--ss-chosen-edge) !important;
+}
+.switch[aria-checked="true"]:hover:not(#_):not(#__):not(#___) {
+  background: var(--ss-chosen-fill-hot) !important;
+  box-shadow: var(--ss-chosen-edge-hot) !important;
+}
+.switch[aria-checked="true"]:not(#_):not(#__):not(#___)::after {
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.06) !important;
 }

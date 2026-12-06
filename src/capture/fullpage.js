@@ -650,7 +650,9 @@ export async function captureStream({
     window.SwiftSelect.ui.ensureUi();
     window.SwiftSelect.ui.removeCrosshairCursor();
     window.SwiftSelect.events.removeListeners();
-    window.SwiftSelect.ui.updateBadge("0%", "#BA4B5C");
+    // A quiet dot on the toolbar icon says a capture is running; the numbers
+    // live in the progress message on the page, not on the icon.
+    window.SwiftSelect.ui.updateBadge(" ", "#7B5CF5");
 
     btn = window.SwiftSelect.ui.guideShadow?.querySelector(
       `[data-action="${actionName}"]`,
@@ -787,7 +789,6 @@ export async function captureStream({
           frameCount++;
           const progress = Math.min(100, Math.round((frameCount / totalFrames) * 100));
           setCaptureProgress(frameCount, totalFrames);
-          window.SwiftSelect.ui.updateBadge(`${progress}%`, "#BA4B5C");
           if (btn) {
             let ps = btn.querySelector(".qs-progress-text");
             if (!ps) {
@@ -1035,7 +1036,7 @@ export async function captureStream({
     hideCaptureProgress("stop");
     if (!cancelled) console.warn(`SwiftSelect: ${label} capture stopped:`, err?.message || err);
     handleRestoreUnroll();
-    window.SwiftSelect?.ui?.updateBadge?.("ERR", "#EF4444");
+    window.SwiftSelect?.ui?.updateBadge?.("!", "#EF4444");
     setTimeout(() => window.SwiftSelect?.ui?.updateBadge?.(""), 2000);
     if (btn) {
       btn.classList.remove("qs-loading");
