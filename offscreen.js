@@ -228,22 +228,6 @@ async function captureFullPage(
   const cropX = hasCrop ? Math.max(0, Math.round(cropRect.x * dpr)) : 0;
   const cropY = hasCrop ? Math.max(0, Math.round(cropRect.y * dpr)) : 0;
 
-  console.log("[offscreen] meta:", {
-    mode,
-    innerWidth,
-    innerHeight,
-    clientWidth,
-    dpr,
-    rectHeight,
-    rectWidth,
-    cropRect,
-    scrollHeight: meta.scrollHeight,
-    scrollWidth: meta.scrollWidth,
-    rectBottom: meta.rectBottom,
-    rectRight: meta.rectRight,
-    initialScrollTop: meta.initialScrollTop,
-  });
-
   // Calculate stream dimensions (must be even for video codec)
   const rawW = Math.ceil(innerWidth * dpr);
   const rawH = Math.ceil(innerHeight * dpr);

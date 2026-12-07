@@ -64,15 +64,22 @@
   letter-spacing: -0.01em !important;
   white-space: nowrap;
   color: var(--toast-ink) !important;
-  background-color: color-mix(in srgb, var(--tone-a) 22%, rgb(255 255 255 / 0.62)) !important;
+  /* Liquid glass, not a painted pill: a thin, see-through body that lets
+     the page show through the blur, a lit lip along the top, a lens of
+     light under it, and the outcome colour only as a wash that starts at
+     the tile and fades across, with a tinted rim. */
+  background-color: color-mix(in srgb, var(--tone-a) 10%, rgb(255 255 255 / 0.36)) !important;
   background-image:
-    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 62%),
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 34%, transparent), color-mix(in srgb, var(--tone-a) 8%, transparent) 70%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
+    radial-gradient(120% 90% at 50% -30%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 48%, rgb(255 255 255 / 0) 72%, color-mix(in srgb, var(--tone-a) 14%, transparent)),
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 26%, transparent), color-mix(in srgb, var(--tone-a) 4%, transparent) 62%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.06) !important;
+  backdrop-filter: blur(12px) saturate(190%) brightness(1.06) !important;
   box-shadow:
     var(--ss-lg-light-rim),
-    0 0 0 0.5px color-mix(in srgb, var(--tone-b) 34%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--tone-a) 30%, rgb(255 255 255 / 0.5)),
+    inset 0 -10px 18px -12px color-mix(in srgb, var(--tone-a) 45%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--tone-b) 30%, transparent),
     0 2px 6px rgb(20 24 44 / 0.08),
     0 14px 34px -12px rgb(20 24 44 / 0.3) !important;
   pointer-events: auto;
@@ -99,15 +106,20 @@
    outcome-coloured wash from the tile's side. */
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark):not(#_):not(#__):not(#___) {
   --toast-ink: #f3f4f9;
-  background-color: color-mix(in srgb, var(--tone-a) 22%, rgb(32 34 44 / 0.58)) !important;
+  /* Smoked glass: dark enough to carry white words over any page, clear
+     enough that the page still glows through; the outcome colour is a
+     wash from the tile side and a tinted rim, never a solid fill. */
+  background-color: color-mix(in srgb, var(--tone-a) 9%, rgb(18 20 28 / 0.3)) !important;
   background-image:
-    linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0) 58%),
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 34%, transparent), color-mix(in srgb, var(--tone-a) 8%, transparent) 70%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.88) !important;
-  backdrop-filter: blur(26px) saturate(180%) brightness(0.88) !important;
+    radial-gradient(120% 90% at 50% -34%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 62%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 46%, rgb(255 255 255 / 0) 70%, color-mix(in srgb, var(--tone-a) 12%, transparent)),
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 24%, transparent), color-mix(in srgb, var(--tone-a) 3%, transparent) 60%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(0.8) !important;
+  backdrop-filter: blur(12px) saturate(180%) brightness(0.8) !important;
   box-shadow:
     var(--ss-lg-dark-rim),
-    0 0 0 0.5px rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px color-mix(in srgb, var(--tone-a) 26%, rgb(255 255 255 / 0.1)),
+    inset 0 -10px 18px -12px color-mix(in srgb, var(--tone-a) 40%, transparent),
     0 2px 8px rgb(0 0 0 / 0.3),
     0 18px 40px -12px rgb(0 0 0 / 0.62) !important;
 }
