@@ -9975,3 +9975,54 @@ body.is-annotate > .app {
   .empty-art .pane-1:not(#_):not(#__),
   .empty-art .pane-2:not(#_):not(#__) { transform: translateX(calc(var(--fan) * 20px)) rotate(calc(var(--fan) * 10deg)) scale(0.86); }
 }
+
+/* A chosen key's icon tile turns to white glass with the accent glyph.
+   A coloured tile on a fill of the same family (blue on blue, red on
+   orange) muddied both; white on colour reads at a glance. */
+:is(.nav-item[aria-current="true"], .capture-group .btn-primary, .btn-primary:has(> .icon-tile)) > .icon:not(#_):not(#__):not(#___) {
+  color: color-mix(in srgb, var(--accent) 88%, #000) !important;
+  background: linear-gradient(180deg, #ffffff, rgb(255 255 255 / 0.86)) !important;
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0 / 0.06),
+    0 1px 3px rgb(0 0 0 / 0.16) !important;
+  filter: none !important;
+}
+:is(.nav-item[aria-current="true"], .capture-group .btn-primary) > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__) {
+  stroke: currentColor !important;
+}
+/* Chosen icon keys: full white glyph, never a faded one */
+.seg button:is([aria-checked="true"], [aria-pressed="true"], .is-active) > .icon:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  stroke: #fff !important;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18));
+}
+
+/* Settings: a value sits right after its slider */
+.group .quality:not(#_):not(#__) {
+  gap: 14px !important;
+}
+.group .quality > input.range:not(#_):not(#__) {
+  flex: 1 1 auto !important;
+  width: auto !important;
+}
+.group .quality > output:not(#_):not(#__) {
+  min-width: 4ch !important;
+  width: auto !important;
+}
+/* Convert: the quality presets are keys like the rest, not tiny chips */
+.cv-presets:not(#_) {
+  gap: 8px !important;
+}
+.cv-presets > .chip:not(#_):not(#__) {
+  height: 36px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+/* The picture-type badge reads on any thumbnail: dark frosted glass with
+   a white glyph, instead of a tint that vanished on same-coloured shots. */
+.card-type[data-tone]:not(#_):not(#__):not(#___) {
+  background: rgb(14 16 26 / 0.5) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(160%) !important;
+  backdrop-filter: blur(10px) saturate(160%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.25) !important;
+}

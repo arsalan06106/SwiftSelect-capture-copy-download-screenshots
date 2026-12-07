@@ -784,7 +784,7 @@ function mutateFramePreservingAnnotations(mutator, coalesceKey = "") {
 
 function stageRoom() {
   const wrapped = _root?.classList.contains("qs-wings-wrapped");
-  const topPad = wrapped ? 138 : 84;
+  const topPad = wrapped ? 158 : 104;
   return {
     w: Math.max(120, window.innerWidth - 112),
     h: Math.max(120, window.innerHeight - topPad - 112),

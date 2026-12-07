@@ -299,14 +299,16 @@ html[data-tint="full"] {
   --k-meta: 30%;
 }
 html[data-tint="hybrid"] {
-  --k-panel: 0%;
-  --k-pool: 7%;
-  --k-edge: 16%;
+  /* Content panels wear a light share of the frame's colour too: no
+     surface reads as plain white glass. */
+  --k-panel: 10%;
+  --k-pool: 20%;
+  --k-edge: 22%;
   --k-frame: 18%;
   --k-fpool: 30%;
   --k-ctrl: 14%;
-  --k-card: 3%;
-  --k-meta: 10%;
+  --k-card: 8%;
+  --k-meta: 16%;
 }
 html[data-tint="none"] {
   --k-panel: 0%;

@@ -6242,7 +6242,7 @@
   justify-content: center;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 84px 56px 56px;
+  padding: 104px 56px 56px;
   scrollbar-width: thin;
   scrollbar-color: rgba(20, 24, 50, 0.28) transparent;
 }
@@ -6250,7 +6250,7 @@
   scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }
 #swiftselect-annotate-root.qs-wings-wrapped #qs-annotate-viewport {
-  padding-top: 138px;
+  padding-top: 158px;
 }
 #swiftselect-annotate-root.qs-zoomed #qs-annotate-viewport {
   align-items: flex-start;
@@ -10695,15 +10695,32 @@
   margin: 0 !important;
 }
 
-/* The tools sat in a lighter well of their own, so half the studio bar
-   looked covered by a second pane of glass. The bar is one surface now;
-   the tools sit straight on it like the keys to their right. */
+/* The studio bar breathes: roomier keys, real gaps between them, and the
+   tools keep their soft well so they read as one set. */
+#swiftselect-annotate-root .qs-annotate-toolbar:not(#_):not(#__):not(#___):not(#____) {
+  gap: 12px !important;
+  padding: 8px 12px !important;
+}
 #swiftselect-annotate-root .qs-annotate-tools:not(#_):not(#__):not(#___):not(#____) {
-  padding: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  gap: 6px !important;
+  padding: 5px !important;
+}
+#swiftselect-annotate-root .qs-annotate-tools > .qs-guide-btn:not(#_):not(#__):not(#___):not(#____) {
+  width: 38px !important;
+  height: 38px !important;
+}
+#swiftselect-annotate-root .qs-annotate-tools > .qs-guide-btn > svg:not(#_):not(#__):not(#___) {
+  width: 19px !important;
+  height: 19px !important;
+}
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions):not(#_):not(#__):not(#___) {
+  gap: 8px !important;
+}
+#swiftselect-annotate-root :is(.qs-annotate-history, .qs-annotate-actions) > .qs-guide-btn:not(#_):not(#__):not(#___):not(#____),
+#swiftselect-annotate-root .qs-annotate-toolbar > .qs-style-chip:not(#_):not(#__):not(#___):not(#____),
+#swiftselect-annotate-root .qs-annotate-toolbar .qs-dl-split:not(#_):not(#__):not(#___):not(#____) {
+  height: 48px !important;
+  min-width: 48px !important;
 }
 
 /* A chosen side key sits inside its group's pane: its colour stays inside
@@ -10729,4 +10746,95 @@
 }
 #swiftselect-annotate-root .qs-pill-grid-4 > *:not(#_):not(#__):not(#___) {
   flex-basis: calc((100% - 24px) / 4) !important;
+}
+
+/* A chosen side key's icon tile turns to white glass with the tint's
+   glyph: a coloured tile on a coloured fill muddied both. */
+#swiftselect-annotate-root .qs-wing-btn:is(.active, [aria-expanded="true"]) > svg:not(#_):not(#__):not(#___):not(#____) {
+  color: color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 90%, #000) !important;
+  stroke: currentColor !important;
+  background: linear-gradient(180deg, #ffffff, rgb(255 255 255 / 0.86)) !important;
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.16) !important;
+  filter: none !important;
+}
+
+/* Segmented controls with a sliding pill: the pill is the only highlight.
+   The chosen button used to paint its own fill as well, a second shape a
+   few pixels off the pill. The buttons also fit inside the track now
+   (they were the track's full height and spilled under its padding). */
+:is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill:not(#_):not(#__):not(#___) {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 4px !important;
+  align-items: stretch !important;
+}
+:is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill > button:not(#_):not(#__):not(#___):not(#____) {
+  height: 32px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill > button.is-active:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--ss-chosen-ink, #fff) !important;
+}
+:is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill > .qs-seg-pill:not(#_):not(#__):not(#___) {
+  top: 4px !important;
+  bottom: 4px !important;
+  height: auto !important;
+}
+#swiftselect-annotate-root .qs-seg + :is(.qs-bg-grid, .qs-sec):not(#_):not(#__):not(#___) {
+  margin-top: 6px !important;
+}
+
+/* The bar and the side groups share one height (64 px) so their tops and
+   centres line up; the bar sizes to its keys instead of a fixed 50 px. */
+#swiftselect-annotate-root .qs-annotate-toolbar:not(#_):not(#__):not(#___):not(#____) {
+  height: auto !important;
+  min-height: 64px !important;
+  box-sizing: border-box !important;
+}
+#swiftselect-annotate-root .qs-wing:not(#_):not(#__):not(#___) {
+  padding: 8px !important;
+  gap: 8px !important;
+}
+#swiftselect-annotate-root .qs-wing-btn:not(#_):not(#__):not(#___):not(#____) {
+  height: 48px !important;
+  padding: 0 18px 0 8px !important;
+  gap: 10px !important;
+  font-size: 14px !important;
+}
+#swiftselect-annotate-root .qs-wing-btn > svg:not(#_):not(#__):not(#___) {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 7px !important;
+}
+#swiftselect-annotate-root .qs-empty-mini:not(#_):not(#__):not(#___) {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+}
+#swiftselect-annotate-root .qs-stack-row:not(#_):not(#__):not(#___) {
+  font-size: 13px !important;
+}
+
+/* Panel settings: the quality value sits right after its slider, no dead
+   column in between. */
+.qs-peek-drawer .qs-ps-quality:not(#_):not(#__):not(#___) {
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  column-gap: 14px !important;
+}
+.qs-peek-drawer .qs-ps-quality > .qs-ps-q:not(#_):not(#__):not(#___) {
+  width: auto !important;
+  min-width: 3ch !important;
+  text-align: right !important;
+}
+/* The panel's picture-type badge: dark frosted glass, white glyph */
+.qs-peek-badge:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  background: rgb(14 16 26 / 0.5) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(160%) !important;
+  backdrop-filter: blur(10px) saturate(160%) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.25) !important;
 }

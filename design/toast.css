@@ -44,34 +44,34 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 14px !important;
+  gap: 16px !important;
   /* Exactly as wide as what it says: no floor, no stretch. The extra
      2 px absorb the sub-pixel rounding of fit-content, which otherwise
      clipped the last letters to an ellipsis ("799 …"). */
   width: fit-content;
   width: calc-size(fit-content, size + 2px);
-  min-width: 0 !important;
-  min-height: 64px !important;
-  max-width: min(600px, calc(100vw - 32px)) !important;
-  padding: 10px 26px 10px 10px !important;
+  min-width: min(300px, calc(100vw - 32px)) !important;
+  min-height: 76px !important;
+  max-width: min(640px, calc(100vw - 32px)) !important;
+  padding: 12px 34px 12px 12px !important;
   border: 0 !important;
   border-radius: 999px !important;
   font-family: var(--ss-font, system-ui, sans-serif) !important;
-  font-size: 15px !important;
+  font-size: 16.5px !important;
   font-weight: 600 !important;
   line-height: 1.25 !important;
   letter-spacing: -0.01em !important;
   white-space: nowrap;
   color: var(--toast-ink) !important;
-  background-color: color-mix(in srgb, var(--tone-a) 9%, rgb(255 255 255 / 0.5)) !important;
+  background-color: color-mix(in srgb, var(--tone-a) 22%, rgb(255 255 255 / 0.62)) !important;
   background-image:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 62%),
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 16%, transparent), transparent 55%) !important;
+    linear-gradient(180deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 62%),
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 34%, transparent), color-mix(in srgb, var(--tone-a) 8%, transparent) 70%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   backdrop-filter: blur(24px) saturate(190%) !important;
   box-shadow:
     var(--ss-lg-light-rim),
-    0 0 0 0.5px color-mix(in srgb, var(--tone-b) 24%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--tone-b) 34%, transparent),
     0 2px 6px rgb(20 24 44 / 0.08),
     0 14px 34px -12px rgb(20 24 44 / 0.3) !important;
   pointer-events: auto;
@@ -98,10 +98,10 @@
    outcome-coloured wash from the tile's side. */
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark):not(#_):not(#__):not(#___) {
   --toast-ink: #f3f4f9;
-  background-color: color-mix(in srgb, var(--tone-a) 11%, rgb(32 34 44 / 0.52)) !important;
+  background-color: color-mix(in srgb, var(--tone-a) 22%, rgb(32 34 44 / 0.58)) !important;
   background-image:
     linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0) 58%),
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 20%, transparent), transparent 55%) !important;
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 34%, transparent), color-mix(in srgb, var(--tone-a) 8%, transparent) 70%) !important;
   -webkit-backdrop-filter: blur(26px) saturate(180%) brightness(0.88) !important;
   backdrop-filter: blur(26px) saturate(180%) brightness(0.88) !important;
   box-shadow:
@@ -131,7 +131,7 @@
   text-overflow: ellipsis;
 }
 .ss-toast :is(.ss-toast-text, .qs-status-text) small:not(#_):not(#__):not(#___) {
-  font-size: 12.5px !important;
+  font-size: 13.5px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   font-variant-numeric: tabular-nums;
@@ -143,7 +143,7 @@
 
 /* ── The tile ──────────────────────────────────────────────────────────── */
 .ss-toast-tile:not(#_):not(#__):not(#___) {
-  --tile: 44px;
+  --tile: 52px;
   position: relative;
   flex: 0 0 var(--tile);
   display: grid;
@@ -170,8 +170,8 @@
 .ss-toast-glyph {
   position: relative;
   z-index: 1;
-  width: 22px;
-  height: 22px;
+  width: 25px;
+  height: 25px;
   overflow: visible;
   fill: none !important;
   stroke: currentColor !important;
@@ -237,9 +237,9 @@
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 42px !important;
-  height: 42px !important;
-  min-width: 42px !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -274,12 +274,12 @@
   scale: 0.94;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
-  width: 19px !important;
-  height: 19px !important;
+  width: 20px !important;
+  height: 20px !important;
 }
 /* Keys at the end sit as close to the rim as the tile does at the start */
 .ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):last-child):not(#_):not(#__):not(#___) {
-  padding-right: 11px !important;
+  padding-right: 14px !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):first-of-type:not(#_):not(#__):not(#___) {
   margin-left: 6px !important;
@@ -316,14 +316,14 @@
    words, with its own row of space, instead of being pinned to the
    bottom edge where it ran into the subtitle. */
 .ss-toast.qs-progressing:not(#_):not(#__):not(#___) {
-  width: 340px !important;
+  width: 380px !important;
   max-width: calc(100vw - 32px) !important;
-  padding: 10px 20px 10px 10px !important;
+  padding: 12px 24px 12px 12px !important;
 }
 .ss-toast.qs-progressing .qs-status-icon:not(#_):not(#__):not(#___) {
-  flex: 0 0 44px !important;
-  width: 44px !important;
-  height: 44px !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 52px !important;
   margin: 0 !important;
 }
 .ss-toast.qs-progressing .qs-status-text:not(#_):not(#__):not(#___) {
@@ -341,6 +341,6 @@
 .ss-toast.qs-progressing .qs-status-pct:not(#_):not(#__):not(#___) {
   align-self: center;
   margin-left: 2px;
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 700;
 }
