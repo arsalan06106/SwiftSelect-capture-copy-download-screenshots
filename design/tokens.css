@@ -157,8 +157,9 @@
      way on extension pages, web pages and in the editor:
        light   on light surfaces        dark   on dark surfaces
        accent  the one primary action and the selected tool, in both    */
-  --ss-key-light-fill: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.22));
-  --ss-key-light-fill-hot: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.4));
+  /* Plain keys wear a light wash of the tint, never bare white */
+  --ss-key-light-fill: linear-gradient(color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 15%, rgb(255 255 255 / 0.42)), color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 10%, rgb(255 255 255 / 0.3)));
+  --ss-key-light-fill-hot: linear-gradient(color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 22%, rgb(255 255 255 / 0.62)), color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 15%, rgb(255 255 255 / 0.5)));
   --ss-key-light-ink: #161725;
   --ss-key-light-edge:
     inset 0 0 0 1px rgb(255 255 255 / 0.1),

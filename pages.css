@@ -10026,3 +10026,23 @@ body.is-annotate > .app {
   backdrop-filter: blur(10px) saturate(160%) !important;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.25) !important;
 }
+
+/* Pop-overs (dropdowns, notices, about): a light glass rim and a denser
+   body. The dark hairline rim read as a thin black line along the top,
+   right where a row divider runs behind the menu. */
+html:not([data-theme="dark"]) :is(.select-menu, .issues-pop, .cv-info-pop):not(#_):not(#__) {
+  background-color: color-mix(in srgb, var(--g, var(--accent)) 9%, rgb(255 255 255 / 0.97)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    0 20px 40px -12px rgb(20 24 44 / 0.28) !important;
+}
+/* The chosen option is a soft accent wash, not grey */
+.select-menu .select-option[aria-selected="true"]:not(#_):not(#__) {
+  background: color-mix(in srgb, var(--accent) 14%, rgb(255 255 255 / 0.4)) !important;
+  color: color-mix(in srgb, var(--accent) 70%, #10121c) !important;
+}
+html[data-theme="dark"] .select-menu .select-option[aria-selected="true"]:not(#_):not(#__) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent) !important;
+  color: #fff !important;
+}

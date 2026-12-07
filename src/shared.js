@@ -296,6 +296,38 @@ function parseShadows(value) {
   });
 }
 
+/**
+ * A CSS colour as SVG paint: an opaque rgb() and its alpha apart. SVG
+ * paints drawn as an image don't take every CSS colour syntax (color(srgb …),
+ * an alpha inside rgba()), and a fade to "transparent" passes through grey
+ * because transparent is transparent black. So each stop is written as
+ * colour + opacity, and a fade ends on the same colour at zero.
+ */
+function svgPaint(value) {
+  const v = String(value || "").trim();
+  let r = 0, g = 0, b = 0, a = 0;
+  let m;
+  if ((m = v.match(/^color\(srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)(?:\s*\/\s*([\d.e+-]+%?))?\)/i))) {
+    [r, g, b] = [m[1], m[2], m[3]].map((n) => Math.round(Math.min(1, Math.max(0, parseFloat(n))) * 255));
+    a = m[4] == null ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+  } else if ((m = v.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i))) {
+    [r, g, b] = [m[1], m[2], m[3]].map((n) => Math.round(parseFloat(n)));
+    a = m[4] == null ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+  } else if ((m = v.match(/^#([0-9a-f]{3,8})$/i))) {
+    let h = m[1];
+    if (h.length <= 4) h = [...h].map((c) => c + c).join("");
+    [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
+  }
+  return { color: `rgb(${r},${g},${b})`, opacity: +a.toFixed(4) };
+}
+function svgStop(offset, value, fallback) {
+  let p = svgPaint(value);
+  // "transparent" fades keep the neighbour's hue so the ramp stays clean
+  if ((p.opacity === 0 || /^transparent$/i.test(String(value).trim())) && fallback) p = { color: svgPaint(fallback).color, opacity: 0 };
+  return `<stop offset="${offset}" stop-color="${p.color}" stop-opacity="${p.opacity}"/>`;
+}
+
 function syncPopTail(pop, { side, tailX }) {
   pop.__ssTailState = { side, tailX };
   let skin = pop.__ssSkin;
@@ -399,7 +431,6 @@ function syncPopTail(pop, { side, tailX }) {
   const ring = paint.shadows.find((s) => s.inset && !s.x && !s.y && s.spread > 0);
   const lit = paint.shadows.find((s) => s.inset && s.y > 0 && s.spread <= 0);
   const M = Math.ceil(Math.max(8, ...outer.map((s) => s.blur + Math.abs(s.y) + Math.abs(s.x) + Math.max(0, s.spread))));
-  const esc = (v) => v.replace(/"/g, "'");
   let filter = "";
   outer.forEach((s, i) => {
     const src = s.spread
@@ -409,7 +440,7 @@ function syncPopTail(pop, { side, tailX }) {
       src +
       `<feGaussianBlur in="${s.spread ? `m${i}` : "SourceAlpha"}" stdDeviation="${s.blur / 2}"/>` +
       `<feOffset dx="${s.x}" dy="${s.y}" result="o${i}"/>` +
-      `<feFlood style="flood-color:${esc(s.color)}"/>` +
+      `<feFlood flood-color="${svgPaint(s.color).color}" flood-opacity="${svgPaint(s.color).opacity}"/>` +
       `<feComposite operator="in" in2="o${i}" result="s${i}"/>`;
   });
   const merge = outer.map((_, i) => `<feMergeNode in="s${i}"/>`).join("");
@@ -420,10 +451,10 @@ function syncPopTail(pop, { side, tailX }) {
     `<defs><filter id="s" filterUnits="userSpaceOnUse" x="${-M}" y="${-M}" width="${W + 2 * M}" height="${H + T + 2 * M}">` +
     `${filter}<feMerge>${merge}</feMerge><feComposite operator="out" in2="SourceAlpha"/></filter>` +
     `<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" y1="${side === "bottom" ? litTop : 0}" x2="0" y2="${side === "bottom" ? litEnd : 36}">` +
-    `<stop offset="0" style="stop-color:${esc(lit?.color || "transparent")}"/><stop offset="1" style="stop-color:transparent;stop-opacity:0"/></linearGradient>` +
+    `${svgStop(0, lit?.color || "transparent")}${svgStop(1, "transparent", lit?.color)}</linearGradient>` +
     (paint.rim
       ? `<linearGradient id="r" x1="0" y1="0" x2="1" y2="1">` +
-        paint.rim.map(([c, o]) => `<stop offset="${o}" style="stop-color:${esc(c)}"/>`).join("") +
+        paint.rim.map(([c, o], i, all) => svgStop(o, c, (all[i + 1] || all[i - 1] || [c])[0])).join("") +
         `</linearGradient>`
       : "") +
     `</defs>` +
@@ -432,7 +463,7 @@ function syncPopTail(pop, { side, tailX }) {
     (paint.rim
       ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" stroke="url(#r)" stroke-width="1"/>`
       : ring
-        ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" style="stroke:${esc(ring.color)}" stroke-width="1"/>`
+        ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" stroke="${svgPaint(ring.color).color}" stroke-opacity="${svgPaint(ring.color).opacity}" stroke-width="1"/>`
         : "") +
     (lit ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 1.5)}" fill="none" stroke="url(#l)" stroke-width="1"/>` : "") +
     `</g></svg>`;
