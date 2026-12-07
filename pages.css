@@ -9439,7 +9439,7 @@ html[data-theme="dark"] .cv-summary.is-stuck {
 html[data-look] {
   --ss-tint-a: color-mix(in srgb, var(--accent) 70%, #ffffff);
   --ss-tint-b: var(--accent);
-  --ss-chosen-ink: color-mix(in srgb, var(--accent) 52%, #0b0c14);
+  --ss-chosen-ink: #ffffff;
   --lq-chosen: var(--ss-chosen-fill);
   --ss-key-accent-fill: var(--ss-chosen-fill);
   --ss-key-accent-fill-hot: var(--ss-chosen-fill-hot);
@@ -9912,4 +9912,66 @@ body.is-annotate > .app {
   padding-inline: 8px !important;
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* Picture labels are icons now: a small round pane of smoked glass with
+   the kind of capture in it, tinted by its tone. */
+.card-type[data-tone]:not(#_):not(#__):not(#___) {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  gap: 0;
+}
+.card-type[data-tone]:not(#_):not(#__):not(#___)::before {
+  display: none;
+}
+.card-type[data-tone] .icon:not(#_):not(#__) {
+  width: 15px;
+  height: 15px;
+  color: #fff;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+}
+
+/* Empty-state art: one clean, symmetric fan of three glass cards.
+   The back cards are the same shape as the front one, scaled down and
+   pivoting from the bottom centre, so the stack reads as depth instead of
+   crooked outlines. One slow breath fans them out and back together. */
+.empty-art:not(#_):not(#__) {
+  width: 132px;
+  height: 100px;
+  margin-bottom: 36px;
+  animation: empty-float 6s var(--ss-ease-in-out, ease-in-out) infinite;
+}
+.empty-art .pane:not(#_):not(#__) {
+  inset: 0;
+  border-radius: 24px;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.empty-art .pane-1:not(#_):not(#__),
+.empty-art .pane-2:not(#_):not(#__) {
+  opacity: 0.62;
+  animation: empty-fan 6s var(--ss-ease-in-out, ease-in-out) infinite;
+}
+.empty-art .pane-1:not(#_):not(#__) { --fan: -1; }
+.empty-art .pane-2:not(#_):not(#__) { --fan: 1; }
+.empty-art .pane-3:not(#_):not(#__) { transform: none; }
+.empty-art .pane-3 .icon:not(#_):not(#__) { width: 30px; height: 30px; }
+@keyframes empty-fan {
+  0%, 100% { transform: translateX(calc(var(--fan) * 18px)) rotate(calc(var(--fan) * 9deg)) scale(0.86); }
+  50% { transform: translateX(calc(var(--fan) * 24px)) rotate(calc(var(--fan) * 12deg)) scale(0.86); }
+}
+@keyframes empty-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-art:not(#_):not(#__),
+  .empty-art .pane-1:not(#_):not(#__),
+  .empty-art .pane-2:not(#_):not(#__) { animation: none; }
+  .empty-art .pane-1:not(#_):not(#__),
+  .empty-art .pane-2:not(#_):not(#__) { transform: translateX(calc(var(--fan) * 20px)) rotate(calc(var(--fan) * 10deg)) scale(0.86); }
 }

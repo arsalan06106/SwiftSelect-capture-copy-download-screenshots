@@ -159,7 +159,7 @@ test("templates apply cleanly without erasing user annotations and history undoe
 
   assert.equal(history.depth, 3);
   const afterUndo = history.undo();
-  assert.equal(afterUndo.frame.padding, 8); // back to before-after template default
+  assert.equal(afterUndo.frame.padding, 5); // back to the template default (5 %)
   const afterRedo = history.redo();
   assert.equal(afterRedo.frame.padding, 18);
   // No template recolours the screenshot or carries our name

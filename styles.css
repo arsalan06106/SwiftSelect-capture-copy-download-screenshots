@@ -10276,7 +10276,7 @@
 [data-look] {
   --ss-tint-a: var(--tba1, #7aa8ff);
   --ss-tint-b: var(--tba2, #3a6cf4);
-  --ss-chosen-ink: color-mix(in srgb, var(--tba2, #3a6cf4) 50%, #0b0c14);
+  --ss-chosen-ink: #ffffff;
   --sel-fill: var(--ss-chosen-fill);
   --sel-fill-hot: var(--ss-chosen-fill-hot);
   --sel-edge: var(--ss-chosen-edge);
@@ -10656,4 +10656,77 @@
 #swiftselect-annotate-root .qs-guide-btn.active:not(#_):not(#__):not(#___) svg {
   color: inherit !important;
   stroke: currentColor !important;
+}
+
+/* Picture labels in the toolbar panel are icons: a small round pane of
+   smoked glass with the kind of capture in it. */
+.qs-peek-badge:not(#_):not(#__):not(#___) {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  gap: 0;
+}
+.qs-peek-badge svg:not(#_):not(#__) {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+}
+
+/* The panel's top row uses its whole width: the tab switch and the two
+   keys share it, so no gap is left after "Open Gallery". */
+.qs-peek-head:not(#_):not(#__) {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
+  flex: 1.5 1 auto !important;
+  display: flex !important;
+}
+.qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__) {
+  flex: 1 1 0 !important;
+  justify-content: center !important;
+}
+.qs-peek-head > .qs-peek-open:not(#_):not(#__) {
+  flex: 1 1 auto !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+/* The tools sat in a lighter well of their own, so half the studio bar
+   looked covered by a second pane of glass. The bar is one surface now;
+   the tools sit straight on it like the keys to their right. */
+#swiftselect-annotate-root .qs-annotate-tools:not(#_):not(#__):not(#___):not(#____) {
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* A chosen side key sits inside its group's pane: its colour stays inside
+   it. The drop glow it carried spilled past the group's rim. */
+#swiftselect-annotate-root .qs-wing-btn:is(.active, [aria-expanded="true"]):not(#_):not(#__):not(#___):not(#____) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.2)),
+    inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent) !important;
+}
+
+/* Studio drawers: pill rows always fill the drawer. A short last row
+   stretches across instead of leaving an empty gap on the right. */
+#swiftselect-annotate-root .qs-pill-grid:not(#_):not(#__):not(#___) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+#swiftselect-annotate-root .qs-pill-grid > *:not(#_):not(#__):not(#___) {
+  flex: 1 1 calc((100% - 16px) / 3) !important;
+  min-width: 0 !important;
+  justify-content: center;
+}
+#swiftselect-annotate-root .qs-pill-grid-4 > *:not(#_):not(#__):not(#___) {
+  flex-basis: calc((100% - 24px) / 4) !important;
 }

@@ -420,19 +420,20 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  /* Clear glass with colour in it, not paint: the tint sits at about a
-     third so the surface behind still reads through, a specular sheen
-     lights the top, the rim and an inner glow carry the colour. */
+  /* Vivid coloured glass, the look of the studio's active tool: the tint
+     is strong enough to read as "chosen" at a glance, while a specular
+     sheen across the top, a lit rim and an inner shade keep it glass
+     rather than a flat coat of paint. */
   --ss-chosen-fill:
-    radial-gradient(120% 95% at 50% 0%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 60%),
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 58%),
     linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 34%, transparent),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 26%, transparent));
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 80%, transparent),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 74%, transparent));
   --ss-chosen-fill-hot:
-    radial-gradient(120% 95% at 50% 0%, rgb(255 255 255 / 0.38), rgb(255 255 255 / 0) 62%),
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 60%),
     linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 42%, transparent),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 34%, transparent));
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 88%, transparent),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 82%, transparent));
   --ss-chosen-edge:
     inset 0 1px 0 rgb(255 255 255 / 0.5),
     inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.2)),

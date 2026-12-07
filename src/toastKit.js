@@ -9,7 +9,7 @@
  *   toastTile(kind)            the round tile: a glyph that draws itself,
  *                              the countdown ring around it
  *   playTile(tile)             the tile arrives and acts out its outcome
- *                              (the check draws and a halo rings out, the
+ *                              (the check draws and gives a small pop, the
  *                              arrow drops into the tray, the error shakes)
  *   runRing(tile, ms)          the time left, draining round the tile
  *   showToast({...})           a complete stacked toast (pages, studio)
@@ -107,11 +107,8 @@ export function toastTile(kind = "success", { swatch = "" } = {}) {
     '<circle class="ss-toast-ring-track" cx="24" cy="24" r="22.5" pathLength="1"/>' +
     '<circle class="ss-toast-ring-fill" cx="24" cy="24" r="22.5" pathLength="1"/>';
 
-  const halo = document.createElement("i");
-  halo.className = "ss-toast-halo";
-  halo.setAttribute("aria-hidden", "true");
 
-  tile.append(halo, glyph, ring);
+  tile.append(glyph, ring);
   return tile;
 }
 
@@ -125,7 +122,7 @@ function tag(anim) {
 
 /**
  * The tile arrives and acts out what happened: it pops in, the glyph
- * draws stroke by stroke, then the outcome's own beat (a halo for a
+ * draws stroke by stroke, then the outcome's own beat (a small pop for a
  * success, the arrow landing for a save, a shake for an error, a turn for
  * a star or a restore, the clock hand sweeping for a timer).
  */
@@ -162,17 +159,8 @@ export function playTile(tile, { delay = 90 } = {}) {
   });
   const after = drawAt + paths.length * each * 0.7 + each * 0.4;
   const glyph = tile.querySelector(".ss-toast-glyph");
-  const halo = tile.querySelector(".ss-toast-halo");
   if (kind === "success" || kind === "copy" || kind === "color") {
-    tag(
-      halo?.animate(
-        [
-          { scale: "1", opacity: 0.6 },
-          { scale: "1.75", opacity: 0 },
-        ],
-        { duration: 620, delay: after - 80, easing: OUT, fill: "both" },
-      ),
-    );
+    // No ring of light flaring out of the tile: it read as a flash.
     tag(glyph?.animate([{ scale: "1" }, { scale: "1.14" }, { scale: "1" }], { duration: 360, delay: after - 60, easing: POP }));
   } else if (kind === "saved") {
     const arrow = paths.slice(0, 2);

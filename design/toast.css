@@ -310,3 +310,37 @@
     background: Canvas !important;
   }
 }
+
+/* ── Progress (full-page capture) ──────────────────────────────────────────
+   Same pill, same tile size. The line sits in the text column under the
+   words, with its own row of space, instead of being pinned to the
+   bottom edge where it ran into the subtitle. */
+.ss-toast.qs-progressing:not(#_):not(#__):not(#___) {
+  width: 340px !important;
+  max-width: calc(100vw - 32px) !important;
+  padding: 10px 20px 10px 10px !important;
+}
+.ss-toast.qs-progressing .qs-status-icon:not(#_):not(#__):not(#___) {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+}
+.ss-toast.qs-progressing .qs-status-text:not(#_):not(#__):not(#___) {
+  flex: 1 1 auto !important;
+  padding: 0 !important;
+}
+.ss-toast.qs-progressing .qs-pline:not(#_):not(#__):not(#___) {
+  position: relative !important;
+  inset: auto !important;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+}
+.ss-toast.qs-progressing .qs-status-pct:not(#_):not(#__):not(#___) {
+  align-self: center;
+  margin-left: 2px;
+  font-size: 15px;
+  font-weight: 700;
+}

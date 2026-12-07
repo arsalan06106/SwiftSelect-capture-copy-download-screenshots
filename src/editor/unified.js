@@ -727,7 +727,7 @@ async function ingestItems(items, mode = "open", { rawFrame = true } = {}) {
 function startBlankCanvas(width, height, title) {
   _doc = createDocument({ title, rawFrame: false });
   _doc.blankSize = { width, height };
-  _doc.frame = { ...DEFAULT_FRAME, bgId: "grad-lavender", padding: 7, radius: 4, shadow: 45 };
+  _doc.frame = { ...DEFAULT_FRAME, bgId: "grad-lavender", padding: DESIGN_DEFAULTS.padding, radius: DESIGN_DEFAULTS.radius, shadow: 45 };
   _history.reset(_doc);
   markSaved();
   _cropRect = null;
@@ -4302,6 +4302,8 @@ function buildUI() {
         _doc.frame.aspectRatio = b.dataset.aspect;
         if (b.dataset.aspect !== "auto" && _doc.frame.bgId === "transparent") {
           _doc.frame.bgId = "solid-white";
+          if (!_doc.frame.padding) _doc.frame.padding = DESIGN_DEFAULTS.padding;
+          if (!_doc.frame.radius) _doc.frame.radius = DESIGN_DEFAULTS.radius;
         }
       }, "aspect");
     });
@@ -4449,8 +4451,8 @@ function buildUI() {
     mutateFramePreservingAnnotations(() => {
       const f = _doc.frame;
       Object.assign(f, { customMode: "linear", customColor: pal.c1, customColor2: pal.c2, customAngle: pal.angle, lookId: "match" });
-      if ((f.padding || 0) < 4) f.padding = 6;
-      f.radius = Math.max(f.radius || 0, 3.5);
+      if (!f.padding) f.padding = DESIGN_DEFAULTS.padding;
+      if (!f.radius) f.radius = DESIGN_DEFAULTS.radius;
       f.shadow = Math.max(f.shadow || 0, 40);
     });
     notify("Backdrop matched to your image");

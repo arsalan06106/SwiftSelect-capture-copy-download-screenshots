@@ -957,15 +957,17 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   b.textContent = title;
   const small = document.createElement("small");
   small.textContent = total > 1 ? `Part 1 of ${total} · Esc to stop` : "Esc to stop";
-  text.append(b, small);
   const pct = document.createElement("span");
   pct.className = "qs-status-pct";
   pct.textContent = "0%";
+  // The line lives in the text column, under the words, so it lines up
+  // with them and never runs into the subtitle.
   const line = document.createElement("span");
   line.className = "qs-pline";
   line.innerHTML = "<i></i>";
+  text.append(b, small, line);
   statusEl.style.setProperty("--pp", "0%");
-  statusEl.append(iconEl, text, pct, line);
+  statusEl.append(iconEl, text, pct);
 
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";

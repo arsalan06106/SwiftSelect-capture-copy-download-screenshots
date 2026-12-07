@@ -40,6 +40,18 @@ const TYPE_LABEL = {
   converted: "Converted",
 };
 
+const svgOf = (d) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TYPE_ICON = {
+  region: svgOf('<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>'),
+  visible: svgOf('<rect x="3" y="4.5" width="18" height="13" rx="2.5"/><path d="M9 21h6M12 17.5V21"/>'),
+  fullpage: svgOf('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 9.5 12 7l2.5 2.5M9.5 14.5 12 17l2.5-2.5"/>'),
+  horizontal: svgOf('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M9.5 9.5 7 12l2.5 2.5M14.5 9.5 17 12l-2.5 2.5"/>'),
+  annotated: svgOf('<path d="M12.5 20H21"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  converted: svgOf('<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5"/>'),
+  imported: svgOf('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/>'),
+};
+
 const SVG = {
   gallery:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3L16 12l4.5 4.5"/></svg>',
@@ -508,7 +520,10 @@ function buildCard(item, i) {
   if (item.thumb) img.src = item.thumb;
   thumb.appendChild(img);
   const badge = el("span", "qs-peek-badge");
-  badge.textContent = TYPE_LABEL[item.type] || "Capture";
+  // An icon, not a word: the kind of capture at a glance.
+  badge.innerHTML = TYPE_ICON[item.type] || TYPE_ICON.region;
+  badge.setAttribute("role", "img");
+  badge.setAttribute("aria-label", TYPE_LABEL[item.type] || "Capture");
   badge.dataset.type = item.type;
   thumb.appendChild(badge);
   const flag = el("span", "qs-peek-flag");

@@ -264,7 +264,12 @@ function buildCard(r, index) {
 
   const type = document.createElement("span");
   type.className = "chip-over card-type";
-  type.textContent = TYPE_LABEL[r.type] || "Capture";
+  // The kind of capture as its own icon, the same one the sidebar uses;
+  // the word stays for screen readers.
+  const kindIcon = { region: "region", visible: "visible", fullpage: "fullpage", horizontal: "horizontal", annotated: "annotated", converted: "convert", imported: "upload" }[r.type] || "region";
+  type.innerHTML = icon(kindIcon);
+  type.setAttribute("role", "img");
+  type.setAttribute("aria-label", TYPE_LABEL[r.type] || "Capture");
   type.dataset.tone = TYPE_TONE[r.type] || "slate";
   card.dataset.tone = type.dataset.tone;
 
