@@ -970,14 +970,13 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   line.innerHTML = "<i></i>";
   text.append(b, small, line);
   statusEl.style.setProperty("--pp", "0%");
-  // While the page is captured the glass itself is alive: pools of its
-  // tint drift slowly through the body, the way colour moves in liquid,
-  // and a soft band of light passes over it now and then. Transforms only,
-  // so it keeps moving while the page is busy stitching.
+  // While the page is captured, colour drifts through the glass itself:
+  // four soft pools of tint on slow, unrelated paths (design/toast.css).
+  // Transforms only, so it keeps moving while the page is busy stitching.
   const glow = document.createElement("span");
   glow.className = "qs-pglow";
   glow.setAttribute("aria-hidden", "true");
-  glow.innerHTML = '<span class="qs-pglow-tint"><i></i><i></i></span><span class="qs-pglow-sheen"></span>';
+  glow.innerHTML = '<span class="qs-pglow-tint"><i></i><i></i><i></i><i></i></span>';
   statusEl.append(glow, iconEl, text, pct);
 
   applyElementTheme(statusEl, currentUserTheme);
@@ -1059,18 +1058,7 @@ export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, op
   statusEl.classList.remove("qs-hiding");
   if (noAnim) statusEl.classList.add("no-anim");
 
-  // The capture glow does not snap off when the result arrives: it stays a
-  // moment and fades out under the new message.
-  const oldGlow = statusEl.querySelector(":scope > .qs-pglow");
   while (statusEl.firstChild) statusEl.removeChild(statusEl.firstChild);
-  if (oldGlow && !reducedMotion()) {
-    oldGlow.classList.add("is-fading");
-    statusEl.appendChild(oldGlow);
-    oldGlow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }).finished.then(
-      () => oldGlow.remove(),
-      () => oldGlow.remove(),
-    );
-  }
   // The extension's one toast tile (src/toastKit.js): a glyph that draws
   // itself and acts out the outcome, and the ring that shows the time left.
   const colorMatch = /#[0-9a-f]{6}\b/i.exec(msg);
@@ -1280,10 +1268,10 @@ function runLifeLine(timeout) {
   if (!statusEl || statusEl.classList.contains("qs-progressing")) return;
   const tile = statusEl.querySelector(":scope > .ss-toast-tile");
   if (!tile) return;
-  // Only a message that waits on the user shows its time draining: a copy
-  // that still has to be saved (the Download key). Everything else just
-  // reports what happened, so no ring.
-  const waitsOnUser = !!statusEl.querySelector(":scope > .qs-save-btn:not(.qs-status-annotate-btn):not(.qs-status-pdf-btn)");
+  // Only a message that offers something to do shows its time draining:
+  // a copy that still has to be saved, a full page ready for the Studio or
+  // as a PDF. A message that only reports what happened has no ring.
+  const waitsOnUser = !!statusEl.querySelector(":scope > .qs-save-btn");
   if (!waitsOnUser) {
     statusRing?.stop();
     statusRing = null;

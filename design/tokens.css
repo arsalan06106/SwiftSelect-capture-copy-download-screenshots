@@ -23,6 +23,14 @@
 :root,
 :host,
 #swiftselect-annotate-root {
+  /* Grades of the chosen glass (see --ss-chosen-fill below); dark
+     markers override these five and everything inside inherits them. */
+  --ss-chosen-glass: rgb(255 255 255 / 0.34);
+  --ss-chosen-lens: rgb(255 255 255 / 0.6);
+  --ss-chosen-mix: 30%;
+  --ss-chosen-rim: var(--ss-lg-light-rim);
+  --ss-chosen-lift: 0 2px 8px -3px rgb(16 20 40 / 0.18);
+
   /* ── Neutrals ────────────────────────────────────────────────────────
      A cool graphite ramp for dark surfaces and a paper ramp for light.
      Dark surfaces step up in lightness as they rise; they never get a
@@ -421,35 +429,34 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  /* Vivid coloured glass, the look of the studio's active tool: the tint
-     is strong enough to read as "chosen" at a glance, while a specular
-     sheen across the top, a lit rim and an inner shade keep it glass
-     rather than a flat coat of paint. */
+  /* Chosen: tinted liquid glass, not a coat of paint. A clear body that
+     carries the look's colour as a tint, a lens of light across the top,
+     the same reflex rim as the menus, and a soft neutral lift. The light
+     and dark grades come from --ss-chosen-glass/-lens/-mix/-rim/-lift,
+     set once on the root (light) and by each dark marker, and inherited,
+     so the tint always resolves on the element that wears it. */
   --ss-chosen-fill:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 58%),
+    radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 62%),
     linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 80%, transparent),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 74%, transparent));
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) var(--ss-chosen-mix), var(--ss-chosen-glass)),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) calc(var(--ss-chosen-mix) - 6%), var(--ss-chosen-glass)));
   --ss-chosen-fill-hot:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 60%),
+    radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 66%),
     linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 88%, transparent),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 82%, transparent));
+      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) calc(var(--ss-chosen-mix) + 8%), var(--ss-chosen-glass)),
+      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) calc(var(--ss-chosen-mix) + 2%), var(--ss-chosen-glass)));
   --ss-chosen-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.2)),
-    inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent),
-    0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 28%, transparent),
-    0 4px 12px -6px rgb(16 20 40 / 0.28);
+    var(--ss-chosen-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 30%, rgb(255 255 255 / 0.25)),
+    var(--ss-chosen-lift);
   --ss-chosen-edge-hot:
-    inset 0 1px 0 rgb(255 255 255 / 0.62),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 75%, rgb(255 255 255 / 0.25)),
-    inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 80%, transparent),
-    0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 34%, transparent),
-    0 6px 16px -8px rgb(16 20 40 / 0.34);
+    var(--ss-chosen-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 42%, rgb(255 255 255 / 0.3)),
+    var(--ss-chosen-lift);
   --ss-chosen-pressed:
-    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 45%, rgb(0 0 0 / 0.15)),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 55%, transparent);
+    var(--ss-chosen-rim),
+    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 30%, rgb(0 0 0 / 0.12)),
+    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 36%, transparent);
   --ss-chosen-frost: blur(10px) saturate(180%);
 
   /* ── Highlight: the row under the pointer or the keyboard in any list

@@ -9439,7 +9439,7 @@ html[data-theme="dark"] .cv-summary.is-stuck {
 html[data-look] {
   --ss-tint-a: color-mix(in srgb, var(--accent) 70%, #ffffff);
   --ss-tint-b: var(--accent);
-  --ss-chosen-ink: #ffffff;
+  --ss-chosen-ink: color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 58%, #0b0d18);
   --lq-chosen: var(--ss-chosen-fill);
   --ss-key-accent-fill: var(--ss-chosen-fill);
   --ss-key-accent-fill-hot: var(--ss-chosen-fill-hot);
@@ -9451,6 +9451,11 @@ html[data-look] {
 html[data-theme="dark"]:root {
   --ss-tint-a: color-mix(in srgb, var(--accent) 80%, #ffffff);
   --ss-chosen-ink: #ffffff;
+  --ss-chosen-glass: rgb(255 255 255 / 0.06);
+  --ss-chosen-lens: rgb(255 255 255 / 0.18);
+  --ss-chosen-mix: 36%;
+  --ss-chosen-rim: var(--ss-lg-dark-rim);
+  --ss-chosen-lift: 0 2px 8px -3px rgb(0 0 0 / 0.45);
 }
 
 /* Chosen segments, chips, the current sidebar place, the main key: the
