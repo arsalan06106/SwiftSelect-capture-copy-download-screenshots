@@ -568,8 +568,13 @@ function loadBlobAsImage(blob) {
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.decoding = "async";
-    img.onload = () =>
-      resolve({ img, url, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height });
+    // Decoded before it is drawn, so the first paint of the studio already
+    // holds the whole picture instead of filling it in band by band.
+    img.onload = () => {
+      const done = () => resolve({ img, url, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height });
+      if (typeof img.decode === "function") img.decode().then(done, done);
+      else done();
+    };
     img.onerror = () => {
       URL.revokeObjectURL(url);
       reject(new Error("Could not decode image"));
@@ -2596,11 +2601,33 @@ function cleanupPickerUrls() {
   _pickerState.urls.clear();
 }
 
+const _calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 function closeGalleryPicker() {
   if (!_pickerModalEl) return;
+  const el = _pickerModalEl;
+  const wasOpen = _pickerState.open && !el.hidden;
   _pickerState.open = false;
-  _pickerModalEl.hidden = true;
-  cleanupPickerUrls();
+  const done = () => {
+    if (_pickerState.open) return;
+    el.hidden = true;
+    cleanupPickerUrls();
+  };
+  if (!wasOpen || _calm() || _closing) {
+    done();
+    return;
+  }
+  // The sheet sinks back and the veil clears, then it is put away.
+  const modal = el.querySelector(".qs-gp-modal");
+  modal?.animate(
+    [{ opacity: 1, scale: "1", translate: "0 0" }, { opacity: 0, scale: "0.97", translate: "0 10px" }],
+    { duration: 180, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+  );
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" })
+    .finished.then(done, done)
+    .finally(() => {
+      el.getAnimations({ subtree: true }).forEach((anim) => anim.cancel());
+    });
 }
 
 function syncPickerModeUI() {
@@ -2722,8 +2749,21 @@ async function openGalleryPicker(mode = "open") {
   }
 
   _pickerState.open = true;
+  _pickerModalEl.getAnimations({ subtree: true }).forEach((anim) => anim.cancel());
   _pickerModalEl.hidden = false;
   renderPickerGrid();
+  if (!_calm()) {
+    // The veil settles over the studio and the sheet rises into place on
+    // the spring.
+    _pickerModalEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    _pickerModalEl.querySelector(".qs-gp-modal")?.animate(
+      [
+        { opacity: 0, scale: "0.96", translate: "0 14px" },
+        { opacity: 1, scale: "1", translate: "0 0" },
+      ],
+      { duration: 460, easing: "cubic-bezier(0.34, 1.3, 0.64, 1)" },
+    );
+  }
   requestAnimationFrame(() => _pickerModalEl?.querySelector("#qs-gp-search")?.focus());
 }
 
@@ -2862,6 +2902,13 @@ function syncTheme() {
 
   if (!_inlineHost) {
     const tint = stageDark ? "rgba(11, 12, 17, 0.82)" : "rgba(244, 245, 249, 0.8)";
+    // The blurred backdrop is rebuilt only when it would look different.
+    // Rebuilding it on every theme sync made the browser re-rasterise a
+    // full-screen blur while the studio was arriving, which showed as a
+    // tinted band sweeping down over the picture.
+    const bgKey = `${stageDark ? "d" : "l"}|${_stageShot ? _stageShot.length + ":" + _stageShot.slice(-48) : "-"}`;
+    if (_root.dataset.bgKey === bgKey) return;
+    _root.dataset.bgKey = bgKey;
     _root.querySelector(":scope > .qs-stage-bg")?.remove();
     if (_stageShot) {
       _root.style.setProperty("background", stageDark ? "#0b0c11" : "#f4f5f9", "important");
@@ -4988,12 +5035,18 @@ export function closeUnifiedEditor({ force = false } = {}) {
     _toolbarEl.style.scale = "0.93";
     _toolbarEl.style.opacity = "0";
   }
-  if (!_inlineHost) {
-    _root.style.opacity = "0";
-    _root.style.transition = "opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
-  }
+  // Both the floating studio and the one inside the gallery fade away
+  // together with their bar, instead of the gallery's vanishing at once.
+  _root.style.transition = "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)";
+  _root.style.opacity = "0";
 
+  const closingRoot = _root;
   const finishUnmount = () => {
+    // Opened again while this one was fading: only its old root goes.
+    if (_root !== closingRoot) {
+      closingRoot.remove();
+      return;
+    }
     _root?.remove();
     _root = null;
     _inlineHost = null;
@@ -5036,6 +5089,7 @@ export function closeUnifiedEditor({ force = false } = {}) {
     _closeArmed = false;
     clearTimeout(_closeArmTimer);
     clearTimeout(_inlineStatusTimer);
+    clearTimeout(_revealTimer);
 
     for (const url of _ownedUrls) URL.revokeObjectURL(url);
     _ownedUrls.clear();
@@ -5054,23 +5108,52 @@ export function closeUnifiedEditor({ force = false } = {}) {
     cb?.();
   };
 
-  if (_inlineHost) {
-    finishUnmount();
-  } else {
-    setTimeout(finishUnmount, 190);
-  }
+  setTimeout(finishUnmount, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 190);
+}
+
+/**
+ * While a picture is on its way the studio shows its frame (bar, wings,
+ * backdrop) but not the stage: no empty-state card flashing up for a
+ * moment, no half-drawn canvas. revealStage() brings the picture in once
+ * it is decoded and painted; a slow load shows a soft pulse meanwhile.
+ */
+let _revealTimer = 0;
+function holdStage() {
+  if (!_root) return;
+  _root.classList.add("qs-preparing");
+  clearTimeout(_revealTimer);
+  // Never hold forever: whatever happens, the studio shows itself.
+  _revealTimer = setTimeout(() => revealStage(), 6000);
+}
+async function revealStage() {
+  clearTimeout(_revealTimer);
+  if (!_root || !_root.classList.contains("qs-preparing")) return;
+  // Two frames: the canvas is drawn and rasterised before it is shown.
+  await nextPaintFrame();
+  await nextPaintFrame();
+  _root?.classList.remove("qs-preparing");
+}
+export function revealUnifiedEditor() {
+  revealStage();
 }
 
 export async function openUnifiedEditor(options = {}) {
   if (_root && !_closing) {
     // Already open: refresh adapters and stage details, then optionally ingest.
-    _adapter = { ..._adapter, ...options };
+    const { awaitingImage, ...rest } = options;
+    _adapter = { ..._adapter, ...rest };
     if (Object.prototype.hasOwnProperty.call(options, "stageShot")) {
-      _stageShot = typeof options.stageShot === "string" ? options.stageShot : null;
-      syncTheme();
+      const next = typeof options.stageShot === "string" ? options.stageShot : null;
+      if (next !== _stageShot) {
+        _stageShot = next;
+        syncTheme();
+      }
     }
     if (options.initialItems?.length) {
       await ingestItems(options.initialItems, options.mode || "open", { rawFrame: options.rawFrame !== false });
+      revealStage();
+    } else if (awaitingImage === false) {
+      revealStage();
     }
     return;
   }
@@ -5091,9 +5174,12 @@ export async function openUnifiedEditor(options = {}) {
   markSaved();
 
   buildUI();
+  const incoming = !!options.initialItems?.length || !!options.awaitingImage;
+  if (incoming) holdStage();
 
   if (options.initialItems?.length) {
     await ingestItems(options.initialItems, options.mode || "open", { rawFrame: options.rawFrame !== false });
+    revealStage();
   } else {
     renderAll();
     syncAllPanels();

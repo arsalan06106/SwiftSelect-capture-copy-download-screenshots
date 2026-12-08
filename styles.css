@@ -10109,6 +10109,12 @@
   background: linear-gradient(180deg, #ffffff, #eef0f5) !important;
   box-shadow: var(--ss-slider-knob) !important;
 }
+/* The thickness groove is the slider's own (filled to the knob). The old
+   wedge drawn behind it peeked out above and below the groove as two thin
+   white lines, so it is gone. */
+.qs-stroke-popover .qs-pop-track-width:not(#_):not(#__) {
+  display: none !important;
+}
 .qs-popover-slider-opacity:not(#_):not(#__)::-webkit-slider-runnable-track {
   height: var(--ss-slider-track) !important;
   border-radius: 999px !important;
@@ -10591,7 +10597,7 @@
   from { opacity: 0; translate: 18px 0; }
 }
 @keyframes ss-studio-stage-in {
-  from { opacity: 0; scale: 0.97; }
+  from { opacity: 0; scale: 0.965; translate: 0 10px; }
 }
 @keyframes ss-studio-rise {
   from { opacity: 0; translate: 0 8px; }
@@ -10641,7 +10647,62 @@
 #swiftselect-annotate-root .qs-wing-drawer.is-open .qs-drawer-body > :nth-child(5) { animation-delay: 160ms; }
 #swiftselect-annotate-root .qs-wing-drawer.is-open .qs-drawer-body > :nth-child(n + 6) { animation-delay: 200ms; }
 
+/* While the picture is on its way the stage waits, unseen: the empty-state
+   card never flashes up and no half-drawn canvas shows. When the studio
+   reveals it (src/editor/unified.js revealStage) the stage's arrival
+   animation starts from that moment. A load that takes a while shows a
+   soft breathing pane where the picture will be. */
+#swiftselect-annotate-root.qs-preparing .qs-empty-card:not(#_):not(#__) {
+  display: none !important;
+}
+#swiftselect-annotate-root.qs-preparing :is(.qs-stage-frame, .qs-stage-info, .qs-zoom):not(#_):not(#__) {
+  opacity: 0 !important;
+  animation: none !important;
+  pointer-events: none !important;
+}
+#swiftselect-annotate-root.qs-preparing::after {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: min(56vw, 560px);
+  aspect-ratio: 16 / 10;
+  translate: -50% -42%;
+  border-radius: 22px;
+  pointer-events: none;
+  background:
+    linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%) 0 0 / 250% 100% no-repeat,
+    rgb(255 255 255 / 0.22);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    0 24px 60px -24px rgb(20 24 44 / 0.3);
+  opacity: 0;
+  animation:
+    ss-studio-wait-in 420ms var(--ss-ease-out) 260ms forwards,
+    ss-studio-wait-sheen 1.6s var(--ss-ease-in-out) 260ms infinite;
+}
+#swiftselect-annotate-root.qs-preparing[data-tone="dark"]::after {
+  background:
+    linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.08) 50%, transparent 70%) 0 0 / 250% 100% no-repeat,
+    rgb(255 255 255 / 0.05);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 60px -24px rgb(0 0 0 / 0.5);
+}
+@keyframes ss-studio-wait-in {
+  to { opacity: 1; }
+}
+@keyframes ss-studio-wait-sheen {
+  from { background-position: 130% 0, 0 0; }
+  to { background-position: -130% 0, 0 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  #swiftselect-annotate-root.qs-preparing::after {
+    animation: ss-studio-wait-in 1ms linear 260ms forwards;
+  }
   #swiftselect-annotate-root :is(.qs-annotate-toolbar, .qs-wing-left, .qs-wing-right, .qs-stage-frame, .qs-empty-card, .qs-stage-info, .qs-zoom),
   #swiftselect-annotate-root .qs-wing-drawer.is-open .qs-drawer-body > * {
     animation: none !important;

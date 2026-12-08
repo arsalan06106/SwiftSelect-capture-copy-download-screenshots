@@ -132,7 +132,9 @@ export async function openAnnotationEditor(source, options = {}) {
       loadGalleryItem,
       look: currentToolbarLook(),
     };
-    await unifiedEditor.openUnifiedEditor({ ...unifiedEditorOptions, initialItems: [] });
+    // The picture is still being gathered: the studio's frame arrives now,
+    // its stage waits for the picture (no empty card flashing up first).
+    await unifiedEditor.openUnifiedEditor({ ...unifiedEditorOptions, initialItems: [], awaitingImage: true });
   } catch (err) {
     unifiedEditor = null;
     unifiedEditorOptions = null;
@@ -202,6 +204,7 @@ export async function openAnnotationEditor(source, options = {}) {
     }
 
     console.warn("SwiftSelect Annotate: Could not capture visible view as source.");
+    unifiedEditor?.revealUnifiedEditor?.();
     return;
   }
 
@@ -246,6 +249,7 @@ export async function openAnnotationEditor(source, options = {}) {
     });
   } catch (err) {
     console.warn("SwiftSelect Annotate: the editor could not load the image", err);
+    unifiedEditor?.revealUnifiedEditor?.();
     window.SwiftSelect?.ui?.setStatus?.("Annotate could not load this image", 2600, "error");
   }
 }

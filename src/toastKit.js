@@ -353,19 +353,24 @@ export function showToast({
   liquidEnter(el);
   playTile(tile);
 
-  const span = action ? Math.max(duration, 5200) : duration;
-  ring = runRing(tile, span);
-  timer = setTimeout(dismiss, span + 420);
+  // The countdown ring is a promise to someone who has to act: only a
+  // toast with something to press (Undo, a key) shows the time draining.
+  // A plain message just says what happened and leaves quietly.
+  const actionable = !!action || keys.length > 0;
+  const span = actionable ? Math.max(duration, 5200) : duration;
+  if (actionable) ring = runRing(tile, span);
+  else tile.querySelector(".ss-toast-ring")?.remove();
+  timer = setTimeout(dismiss, span + (actionable ? 420 : 0));
 
   el.addEventListener("pointerenter", () => {
     if (el.classList.contains("is-leaving")) return;
     clearTimeout(timer);
-    ring.pause();
+    ring?.pause();
   });
   el.addEventListener("pointerleave", () => {
     if (el.classList.contains("is-leaving")) return;
     clearTimeout(timer);
-    ring.resume(1800);
+    ring?.resume(1800);
     timer = setTimeout(dismiss, 1800);
   });
   return dismiss;

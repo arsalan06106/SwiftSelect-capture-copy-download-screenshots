@@ -1311,8 +1311,14 @@ function closeAnnotateOverlay() {
   const overlay = $("annotate-view");
   if (!overlay || overlay.hidden) return;
   overlay.classList.remove("is-open");
-  overlay.hidden = true;
+  // The gallery comes back underneath first, then the studio's field fades
+  // off it, so there is never a blank frame between the two.
   document.body.classList.remove("is-annotate");
+  const hide = () => {
+    if (!overlay.classList.contains("is-open")) overlay.hidden = true;
+  };
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !overlay.animate) hide();
+  else overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }).finished.then(hide, hide);
   try {
     const cleanHash = state.filter === "all" ? location.pathname : `${location.pathname}#${state.filter}`;
     if (location.hash.startsWith("#annotate")) history.replaceState(null, "", cleanHash);
@@ -1325,6 +1331,7 @@ async function openAnnotateWith(ids = []) {
   if (lightbox.classList.contains("is-open")) closeLightbox();
   const overlay = $("annotate-view");
   if (!overlay) return;
+  overlay.getAnimations().forEach((anim) => anim.cancel());
   overlay.hidden = false;
   document.body.classList.add("is-annotate");
   requestAnimationFrame(() => overlay.classList.add("is-open"));
