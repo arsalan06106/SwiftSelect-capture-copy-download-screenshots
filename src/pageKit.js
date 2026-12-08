@@ -4,14 +4,14 @@
  * No framework, no dependencies.
  */
 
-import { morph, flip, reducedMotion, motionToken } from "./motion.js";
+import { morph, flip, reducedMotion, motionToken, reveal } from "./motion.js";
 import { showToast } from "./toastKit.js";
 export { showToast };
 import { sendMessage } from "./shared.js";
 
 // Motion lives in src/motion.js; these names stay exported from the page
 // toolkit for the pages that already import them from here.
-export { morph, flip, reducedMotion, motionToken as motion };
+export { morph, flip, reducedMotion, motionToken as motion, reveal };
 
 // Icons are drawn on a 24px grid. Parts that move on hover carry a `p-*`
 // class; pages.css animates them when any interactive parent is hovered.

@@ -68,11 +68,11 @@
      the page show through the blur, a lit lip along the top, a lens of
      light under it, and the outcome colour only as a wash that starts at
      the tile and fades across, with a tinted rim. */
-  background-color: color-mix(in srgb, var(--tone-a) 10%, rgb(255 255 255 / 0.36)) !important;
+  background-color: color-mix(in srgb, var(--tone-a) 15%, rgb(255 255 255 / 0.4)) !important;
   background-image:
-    radial-gradient(120% 90% at 50% -30%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 60%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 48%, rgb(255 255 255 / 0) 72%, color-mix(in srgb, var(--tone-a) 14%, transparent)),
-    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 26%, transparent), color-mix(in srgb, var(--tone-a) 4%, transparent) 62%) !important;
+    radial-gradient(120% 90% at 50% -30%, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 46%, rgb(255 255 255 / 0) 70%, color-mix(in srgb, var(--tone-a) 16%, transparent)),
+    linear-gradient(100deg, color-mix(in srgb, var(--tone-a) 22%, transparent), color-mix(in srgb, var(--tone-a) 8%, transparent) 70%) !important;
   /* A deeper frost than before so busy pages melt into colour behind the
      words, the lit lip and lower reflex of the panels' rim, a tinted inner
      edge, and a shadow that carries a breath of the outcome's colour. */
@@ -85,7 +85,7 @@
     inset 0 -12px 20px -14px color-mix(in srgb, var(--tone-a) 50%, transparent),
     0 0 0 0.5px color-mix(in srgb, var(--tone-b) 26%, rgb(20 24 44 / 0.06)),
     0 2px 6px rgb(20 24 44 / 0.08),
-    0 16px 36px -14px color-mix(in srgb, var(--tone-b) 34%, rgb(20 24 44 / 0.32)) !important;
+    0 16px 36px -14px rgb(20 24 44 / 0.28) !important;
   pointer-events: auto;
   isolation: isolate;
   overflow: visible !important;
@@ -113,7 +113,7 @@
   /* Smoked glass: dark enough to carry white words over any page, clear
      enough that the page still glows through; the outcome colour is a
      wash from the tile side and a tinted rim, never a solid fill. */
-  background-color: color-mix(in srgb, var(--tone-a) 9%, rgb(18 20 28 / 0.3)) !important;
+  background-color: color-mix(in srgb, var(--tone-a) 13%, rgb(18 20 28 / 0.34)) !important;
   background-image:
     radial-gradient(120% 90% at 50% -34%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 62%),
     linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 46%, rgb(255 255 255 / 0) 70%, color-mix(in srgb, var(--tone-a) 12%, transparent)),
@@ -126,7 +126,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.16),
     inset 0 -12px 20px -14px color-mix(in srgb, var(--tone-a) 44%, transparent),
     0 2px 8px rgb(0 0 0 / 0.3),
-    0 18px 42px -14px color-mix(in srgb, var(--tone-b) 30%, rgb(0 0 0 / 0.62)) !important;
+    0 18px 42px -14px rgb(0 0 0 / 0.6) !important;
 }
 
 /* ── Words ─────────────────────────────────────────────────────────────── */
@@ -178,7 +178,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.5),
     inset 0 -1.5px 2px rgb(0 0 0 / 0.14),
     inset 0 0 0 0.5px rgb(255 255 255 / 0.22),
-    0 4px 12px -4px color-mix(in srgb, var(--tone-b) 70%, transparent);
+    0 3px 8px -4px rgb(20 24 44 / 0.3);
 }
 .ss-toast-tile[data-kind="color"]:not(#_):not(#__):not(#___) {
   background:
@@ -277,7 +277,7 @@
     var(--ss-lg-light-rim),
     inset 0 0 0 0.5px color-mix(in srgb, var(--tone-b) 22%, rgb(255 255 255 / 0.6)),
     0 1px 2px rgb(20 24 44 / 0.08),
-    0 6px 14px -8px color-mix(in srgb, var(--tone-b) 50%, rgb(20 24 44 / 0.4)) !important;
+    0 6px 14px -8px rgb(20 24 44 / 0.32) !important;
   -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.08) !important;
   backdrop-filter: blur(6px) saturate(180%) brightness(1.08) !important;
   cursor: pointer;
@@ -297,8 +297,7 @@
   box-shadow:
     var(--ss-lg-light-rim),
     inset 0 0 0 0.5px color-mix(in srgb, var(--tone-b) 30%, rgb(255 255 255 / 0.7)),
-    0 0 0 3px color-mix(in srgb, var(--tone-a) 14%, transparent),
-    0 10px 20px -10px color-mix(in srgb, var(--tone-b) 60%, rgb(20 24 44 / 0.45)) !important;
+    0 10px 20px -10px rgb(20 24 44 / 0.36) !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):active:not(#_):not(#__):not(#___) {
   scale: 0.93;
@@ -325,7 +324,7 @@
     var(--ss-lg-dark-rim),
     inset 0 0 0 0.5px color-mix(in srgb, var(--tone-a) 26%, rgb(255 255 255 / 0.12)),
     0 2px 6px rgb(0 0 0 / 0.28),
-    0 8px 16px -10px color-mix(in srgb, var(--tone-b) 60%, rgb(0 0 0 / 0.5)) !important;
+    0 8px 16px -10px rgb(0 0 0 / 0.5) !important;
   -webkit-backdrop-filter: blur(6px) saturate(170%) brightness(1.15) !important;
   backdrop-filter: blur(6px) saturate(170%) brightness(1.15) !important;
 }
@@ -337,8 +336,7 @@
   box-shadow:
     var(--ss-lg-dark-rim),
     inset 0 0 0 0.5px color-mix(in srgb, var(--tone-a) 40%, rgb(255 255 255 / 0.2)),
-    0 0 0 3px color-mix(in srgb, var(--tone-a) 16%, transparent),
-    0 10px 20px -10px color-mix(in srgb, var(--tone-a) 50%, rgb(0 0 0 / 0.6)) !important;
+    0 10px 20px -10px rgb(0 0 0 / 0.6) !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):focus-visible {
   outline: 2px solid var(--tone-b);
@@ -391,13 +389,13 @@
   font-weight: 700;
 }
 
-/* ── The capture glow ──────────────────────────────────────────────────────
-   While a full page is captured, a band of tinted light (blue, violet,
-   rose, aqua) runs round the inside of the rim: a crisp line on the edge
-   and a blurred copy of it spilling inward, clipped to the pill so it
-   glows within the glass and never outside it. The colour wheel is a large
-   square turning behind a ring-shaped mask, a transform the compositor runs
-   by itself. While the parts are stitched it turns faster and brighter. */
+/* ── The capture glass ─────────────────────────────────────────────────────
+   While a full page is captured the pill's glass comes alive instead of
+   wearing a lit outline: two pools of its own tint drift slowly through the
+   body (a long, eased sway, never a spin), and a soft band of light passes
+   across the surface every few seconds. All of it sits inside the glass,
+   under the words, and moves by transform alone. Stitching only quickens
+   the drift a little. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
   inset: 0;
@@ -406,78 +404,76 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  animation: qsPglowIn 700ms var(--ss-ease-out, ease-out) 120ms forwards !important;
+  animation: qsPglowIn 900ms var(--ss-ease-out, ease-out) 150ms forwards !important;
 }
 .ss-toast > .qs-pglow.is-fading:not(#_):not(#__):not(#___) {
   opacity: 1;
   animation: none !important;
 }
-.qs-pglow-soft {
+.qs-pglow-tint {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  filter: blur(7px) saturate(140%);
+  inset: -40% -10%;
+  filter: blur(18px);
 }
-.qs-pglow-soft > .qs-pglow-ring {
-  padding: 10px;
-}
-.qs-pglow-ring {
+.qs-pglow-tint > i {
   position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border-radius: inherit;
-  padding: 2px;
-  overflow: hidden;
-  /* Longhands only: Chrome aliases the -webkit- mask properties onto these,
-     and the old "xor" composite then wiped the whole ring out. */
-  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
-  mask-clip: content-box, border-box;
-  mask-origin: content-box, border-box;
-  mask-composite: exclude;
-}
-.qs-pglow-ring.is-edge {
-  padding: 2px;
-  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.35));
-}
-.qs-pglow-ring > i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 130%;
-  aspect-ratio: 1;
-  background: conic-gradient(
-    from 0deg,
-    rgb(122 168 255 / 0) 0deg,
-    #7aa8ff 40deg,
-    #8b6bff 90deg,
-    #e879f9 140deg,
-    rgb(232 121 249 / 0) 185deg,
-    rgb(94 234 212 / 0) 200deg,
-    #5eead4 250deg,
-    #7aa8ff 310deg,
-    rgb(122 168 255 / 0) 360deg
-  );
-  transform: translate(-50%, -50%) rotate(0deg);
-  animation: qsPglowSpin 3.2s linear infinite;
+  top: 0;
+  bottom: 0;
+  width: 55%;
+  border-radius: 50%;
   will-change: transform;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-ring > i {
-  animation-duration: 1.4s;
+.qs-pglow-tint > i:first-child {
+  left: -5%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone-a) 46%, transparent), transparent);
+  animation: qsPglowDriftA 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-soft {
-  filter: blur(9px) saturate(160%) brightness(1.15);
+.qs-pglow-tint > i:last-child {
+  right: -5%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone-b) 40%, transparent), transparent);
+  animation: qsPglowDriftB 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-@keyframes qsPglowSpin {
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+.qs-pglow-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22) 50%, transparent);
+  transform: translateX(-120%);
+  animation: qsPglowSheen 5.6s cubic-bezier(0.45, 0, 0.25, 1) 1.2s infinite;
+  will-change: transform;
+}
+.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i:first-child {
+  animation-duration: 4.5s;
+}
+.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i:last-child {
+  animation-duration: 5.5s;
+}
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-sheen {
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.09) 50%, transparent);
+}
+@keyframes qsPglowDriftA {
+  from { transform: translateX(0) scale(1); }
+  to { transform: translateX(85%) scale(1.15); }
+}
+@keyframes qsPglowDriftB {
+  from { transform: translateX(0) scale(1.1); }
+  to { transform: translateX(-85%) scale(0.95); }
+}
+@keyframes qsPglowSheen {
+  0% { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(320%); }
 }
 @keyframes qsPglowIn {
   to { opacity: 1; }
 }
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-soft {
-  mix-blend-mode: screen;
-}
 @media (prefers-reduced-motion: reduce) {
-  .qs-pglow-ring > i {
-    animation: none;
+  .qs-pglow-tint > i,
+  .qs-pglow-sheen {
+    animation: none !important;
+  }
+  .qs-pglow-sheen {
+    display: none;
   }
 }

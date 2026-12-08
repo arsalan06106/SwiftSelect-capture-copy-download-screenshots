@@ -8,7 +8,7 @@ import {
 } from "./utils.js";
 import { setLastBlob, downloadBlob } from "./download.js";
 import { saveToGallery } from "./deliver.js";
-import { wantsCopy } from "../settings.js";
+import { wantsCopy, CAPTURE_PACE } from "../settings.js";
 import { handleCaptureVisible, captureFrame } from "./region.js";
 import {
   PROGRESS_BAND,
@@ -41,6 +41,56 @@ async function decodeFrame(dataUrl) {
     }
   } catch {}
   return loadImage(dataUrl);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+/**
+ * Lazy pace, before anything is unrolled: walk the real scroll position
+ * down the page so images and sections that load on approach start
+ * loading, then come back to where the reader was.
+ */
+async function preloadLazyContent(maxMs = 9000) {
+  const startTop = window.scrollY || document.documentElement.scrollTop || 0;
+  const startLeft = window.scrollX || document.documentElement.scrollLeft || 0;
+  const t0 = performance.now();
+  const step = Math.max(200, Math.round(window.innerHeight * 0.85));
+  let y = 0;
+  while (!_abortCapture && performance.now() - t0 < maxMs) {
+    const total = measureFullContentHeight();
+    window.scrollTo({ top: y, left: startLeft, behavior: "instant" });
+    await sleep(160);
+    if (y >= total - window.innerHeight) break;
+    y += step;
+  }
+  window.scrollTo({ top: startTop, left: startLeft, behavior: "instant" });
+  await sleep(220);
+}
+
+/**
+ * Wait (up to `budget` ms) for the images now in view to finish loading
+ * and decoding, so a part is never photographed half drawn.
+ */
+async function waitForImagesInView(budget) {
+  if (!budget) return;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const pending = [];
+  for (const img of document.images) {
+    if (img.complete && img.naturalWidth) continue;
+    const r = img.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+    if (img.loading === "lazy") img.loading = "eager";
+    pending.push(
+      new Promise((res) => {
+        img.addEventListener("load", res, { once: true });
+        img.addEventListener("error", res, { once: true });
+      }).then(() => img.decode?.().catch(() => {})),
+    );
+  }
+  if (!pending.length) return;
+  await Promise.race([Promise.all(pending), sleep(budget)]);
 }
 
 /** Give the page a turn: paint, run animations, then carry on. */
@@ -605,10 +655,19 @@ export function handleUnrollPage(data = {}) {
   };
 }
 
-export function handleUpdateUnroll(scrollTop, scrollLeft = 0) {
+let _streamPace = null;
+
+export async function handleUpdateUnroll(scrollTop, scrollLeft = 0) {
   if (_abortCapture) return { abort: true };
   setUnrollPosition(scrollTop, scrollLeft);
   void document.documentElement.offsetHeight;
+  // The long-page path keeps the chosen pace too: the part repaints and
+  // its images arrive before the offscreen document takes the frame.
+  if (_streamPace?.images) {
+    await twoFrames();
+    await waitForImagesInView(_streamPace.images);
+    if (_abortCapture) return { abort: true };
+  }
   const rect = document.documentElement.getBoundingClientRect();
   return {
     rectBottom: rect.bottom,
@@ -686,6 +745,7 @@ export async function captureStream({
 
     const outputSettings = await getOutputSettings();
     const { destination } = outputSettings;
+    const pace = CAPTURE_PACE[outputSettings.speed] || CAPTURE_PACE.optimal;
     const captureFormat = outputSettings.mime;
     const captureQuality = outputSettings.quality;
     const fileExt = outputSettings.ext;
@@ -727,13 +787,19 @@ export async function captureStream({
     let blob = null;
     let fallbackBlobUrl = "";
 
+    if (pace.preload && mode !== "horizontal") {
+      showCaptureProgress({ title: "Loading the page" });
+      await preloadLazyContent();
+      if (_abortCapture) throw new Error("Capture Aborted");
+    }
+
     // Unroll the page
     const meta = handleUnrollPage({ mode });
     if (_abortCapture || meta?.abort) throw new Error("Capture Aborted");
 
     // Allow browser compositor to settle after unroll styles
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await new Promise((r) => setTimeout(r, 60));
+    await twoFrames();
+    await sleep(Math.max(60, pace.settle));
 
     const { innerWidth, innerHeight, clientWidth, devicePixelRatio: dpr, cropRect } = meta;
     const rectHeight = meta.rect?.height || meta.scrollHeight || innerHeight;
@@ -760,11 +826,15 @@ export async function captureStream({
     const fitsCanvas = projectedW <= 32767 && projectedH <= 32767 && projectedW * projectedH <= 268435456;
 
     if (reserve) showCaptureProgress({ total: totalFrames });
+    // The Lazy pace showed "Loading the page" before the page was unrolled;
+    // where no strip is kept free for the pill it must leave every shot.
+    else if (pace.preload) await window.SwiftSelect?.ui?.hideUiForCapture?.();
 
     // Use lossless compositor snapshots for up to 12 viewports
     if (totalFrames <= 12 && fitsCanvas) {
       const frames = [];
       let frameCount = 0;
+      let lastShot = 0;
 
       for (let yi = 0; yi < yPoints.length && !_abortCapture; yi++) {
         const logicalY = yPoints[yi];
@@ -774,10 +844,19 @@ export async function captureStream({
           setUnrollPosition(logicalY, logicalX);
           void document.documentElement.offsetHeight;
 
-          // Repaint synchronization delay
-          await new Promise((r) => setTimeout(r, 60));
+          // The chosen pace: let the part repaint, let its images arrive,
+          // and keep shots evenly spaced under Chrome's two-a-second limit
+          // so the capture moves at a steady beat instead of racing ahead
+          // and stalling on the limit.
+          await sleep(pace.settle);
+          await waitForImagesInView(pace.images);
+          const since = performance.now() - lastShot;
+          if (lastShot && since < pace.gap) await sleep(pace.gap - since);
+          await twoFrames();
+          if (_abortCapture) break;
 
           const dataUrl = await captureFrame(3);
+          lastShot = performance.now();
           const frameImg = await decodeFrame(dataUrl);
 
           frames.push({
@@ -887,12 +966,13 @@ export async function captureStream({
     } else {
       // Fallback for massive >12-viewport pages: offscreen tab capture stream
       handleRestoreUnroll();
+      _streamPace = pace;
       const result = await new Promise((resolve) => {
         chrome.runtime.sendMessage(
           {
             type: "start-fullpage-capture",
             mode,
-            frameInterval: 60,
+            frameInterval: pace.stream,
             format: captureFormat,
             quality: captureQuality,
           },
@@ -900,6 +980,7 @@ export async function captureStream({
         );
       });
 
+      _streamPace = null;
       if (_abortCapture || result?.abort) throw new Error("Capture Aborted");
       setCaptureStitching();
       if (!result || !result.success) {

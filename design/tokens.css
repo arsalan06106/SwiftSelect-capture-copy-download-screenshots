@@ -440,13 +440,13 @@
     inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 60%, rgb(255 255 255 / 0.2)),
     inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 70%, transparent),
     0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 28%, transparent),
-    0 6px 16px -8px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 55%, transparent);
+    0 4px 12px -6px rgb(16 20 40 / 0.28);
   --ss-chosen-edge-hot:
     inset 0 1px 0 rgb(255 255 255 / 0.62),
     inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 75%, rgb(255 255 255 / 0.25)),
     inset 0 -7px 12px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 80%, transparent),
     0 0 0 0.5px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 34%, transparent),
-    0 9px 22px -9px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 65%, transparent);
+    0 6px 16px -8px rgb(16 20 40 / 0.34);
   --ss-chosen-pressed:
     inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 45%, rgb(0 0 0 / 0.15)),
     inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-a, #7aa8ff) 55%, transparent);

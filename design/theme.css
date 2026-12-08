@@ -61,9 +61,10 @@
   --sheen-a: 0.9;
   --rim-a: 1;
   --lift: 0 10px 28px -10px rgba(30, 40, 80, 0.22);
-  /* Coloured shadows under tiles, on-states and tinted cards. Dark turns
-     them off: deep surfaces do not glow. */
-  --glow-k: 1;
+  /* Coloured shadows under tiles, on-states and tinted cards. Kept to a
+     faint hint: colour belongs inside the glass (its tint), not spilling
+     out under it as a glow. Dark turns them off entirely. */
+  --glow-k: 0.25;
 
   /* Reflex stacks: the glass edge. Light keeps the full liquid recipe. */
   --reflex-panel:

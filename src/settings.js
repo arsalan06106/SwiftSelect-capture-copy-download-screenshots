@@ -15,6 +15,7 @@ export const DEFAULTS = Object.freeze({
   saveToGallery: true,
   autoSaveConvertedToGallery: false, // auto-save finished Batch Converter files into Gallery
   captureDelay: 0, // seconds: 0 | 3 | 5
+  captureSpeed: "optimal", // full-page pacing: fast | optimal | lazy (see CAPTURE_PACE)
   filenameTemplate: "{title} - {type} - {date}-{time}",
   actionClick: "region", // region | menu
   captureFlash: true, // shutter flash after a capture
@@ -32,6 +33,23 @@ export const DEFAULTS = Object.freeze({
  *   plain    no colour, plain glass
  */
 export const COLOURS = ["dynamic", "calm", "plain"];
+
+/**
+ * How a full-page capture paces itself, per part of the page.
+ *   settle   ms the page gets to repaint after each scroll before the shot
+ *   gap      the least time between two shots (Chrome allows two a second;
+ *            staying under that keeps the pace even instead of stalling)
+ *   stream   ms per part on very long pages (the tab-stream path, which
+ *            has no per-second limit of its own)
+ *   preload  scroll the whole page once first so lazy images start loading
+ *   images   wait (up to this many ms) for images in view to finish
+ */
+export const CAPTURE_SPEEDS = ["fast", "optimal", "lazy"];
+export const CAPTURE_PACE = Object.freeze({
+  fast: { settle: 90, gap: 520, stream: 90, preload: false, images: 0 },
+  optimal: { settle: 260, gap: 620, stream: 420, preload: false, images: 900 },
+  lazy: { settle: 520, gap: 760, stream: 700, preload: true, images: 2400 },
+});
 
 export const RETENTION_CHOICES = [0, 7, 30, 90];
 export const TRASH_CHOICES = [7, 30];
@@ -72,6 +90,7 @@ export function normalizeSettings(raw = {}) {
     saveToGallery: raw.saveToGallery !== false,
     autoSaveConvertedToGallery: raw.autoSaveConvertedToGallery === true,
     captureDelay: delay,
+    captureSpeed: CAPTURE_SPEEDS.includes(raw.captureSpeed) ? raw.captureSpeed : DEFAULTS.captureSpeed,
     filenameTemplate: template,
     actionClick: raw.actionClick === "menu" ? "menu" : "region",
     captureFlash: raw.captureFlash !== false,

@@ -12,7 +12,7 @@ import { addCapture, getCapture, formatBytes } from "./src/storage.js";
 import { getSettings, DEFAULTS as SETTINGS_DEFAULTS } from "./src/settings.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
 import { rangeFill } from "./src/shared.js";
-import { icon, hydrateIcons, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton } from "./src/pageKit.js";
+import { icon, hydrateIcons, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton, reveal } from "./src/pageKit.js";
 import {
   DEFAULT_PREFS,
   FORMATS,
@@ -35,6 +35,7 @@ import { ingestImageFile, convertImageItem } from "./src/converter/engine.js";
 const $ = (id) => document.getElementById(`cv-${id}`);
 const view = () => document.getElementById("convert-view");
 /** The converter only takes drops and pastes while its view is showing. */
+let _optionsPainted = false;
 export const isConverterActive = () => !!view() && !view().hidden;
 
 let prefs = { ...DEFAULT_PREFS };
@@ -95,30 +96,34 @@ function syncControls() {
   updateNamingPreview();
   $("bg-white").setAttribute("aria-checked", String(prefs.bgWhite));
 
+  // Option rows open and fold in place (src/motion.js reveal) so the panel
+  // glides to its new height instead of jumping; the first paint is instant.
+  const show = (el, on) => reveal(el, on, { instant: !_optionsPainted });
   const formatNote = $("format-note");
   if (isAuto) {
     formatNote.textContent = "Keeps JPG, PNG & WebP; converts AVIF, GIF, SVG, BMP & ICO to PNG.";
-    formatNote.hidden = false;
+    show(formatNote, true);
   } else if (isIco) {
     formatNote.textContent = "Standard Windows / favicon .ico (capped at 256 × 256).";
-    formatNote.hidden = false;
+    show(formatNote, true);
   } else if (isPng && !isLimitWeight) {
     formatNote.textContent = "Uses adaptive palette compression below 100%; set Best for lossless.";
-    formatNote.hidden = false;
+    show(formatNote, true);
   } else {
-    formatNote.hidden = true;
+    show(formatNote, false);
   }
 
   // ICO is always lossless PNG-in-ICO; JPG, WebP, Auto & PNG all support Quality and Target Size.
-  $("method-row").hidden = isIco;
-  $("quality-row").hidden = isIco || isLimitWeight;
-  $("weight-row").hidden = isIco || !isLimitWeight;
+  show($("method-row"), !isIco);
+  show($("quality-row"), !(isIco || isLimitWeight));
+  show($("weight-row"), !isIco && isLimitWeight);
   $("quality-row").classList.remove("is-off");
   $("quality").disabled = false;
 
-  $("bg-row").hidden = prefs.format !== "jpg" && prefs.format !== "auto";
-  $("fit-row").hidden = prefs.resize !== "fit";
-  $("scale-row").hidden = prefs.resize !== "scale";
+  show($("bg-row"), prefs.format === "jpg" || prefs.format === "auto");
+  show($("fit-row"), prefs.resize === "fit");
+  show($("scale-row"), prefs.resize === "scale");
+  _optionsPainted = true;
 
   view()
     .querySelectorAll('.cv-presets[data-key="quality"] .chip')

@@ -29,6 +29,7 @@ export function mountSettingsTab(root) {
         ${field("Colour", "uiColour", [["dynamic", "Dynamic"], ["calm", "Calm"], ["plain", "Plain"]])}
         ${field("Format", "outputFormat", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]])}
         ${field("Delay", "captureDelay", [["0", "Off"], ["3", "3 s"], ["5", "5 s"]])}
+        ${field("Full page", "captureSpeed", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]])}
       </div>
       <div class="qs-ps-field qs-ps-quality">
         <span class="qs-ps-label">Quality</span>

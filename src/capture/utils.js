@@ -59,6 +59,7 @@ function toOutputSettings(raw) {
     destination: n.outputDestination, // both | clipboard | download | none
     saveToGallery: n.saveToGallery,
     delay: n.captureDelay,
+    speed: n.captureSpeed,
     template: n.filenameTemplate,
     flash: n.captureFlash,
     toolbarShortcuts: n.toolbarShortcuts,

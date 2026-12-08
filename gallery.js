@@ -44,6 +44,7 @@ import {
   confirmButton,
   motion,
   reducedMotion,
+  morph,
 } from "./src/pageKit.js";
 
 const $ = (id) => document.getElementById(id);
@@ -501,8 +502,14 @@ function renderBulkBar() {
 
   const allShown = shown > 0 && n >= shown && visibleRecords().every((r) => state.selected.has(r.id));
   bar.querySelector('[data-bulk="all"]').disabled = allShown;
-  // The clipboard holds one image at a time.
-  bar.querySelector('[data-bulk="copy"]').hidden = n !== 1;
+  // The clipboard holds one image at a time. When Copy comes or goes the
+  // bar springs to its new width instead of jumping.
+  const copyKey = bar.querySelector('[data-bulk="copy"]');
+  const copyHidden = n !== 1;
+  if (copyKey.hidden !== copyHidden) {
+    if (wasOpen) morph(bar, () => (copyKey.hidden = copyHidden), { duration: 460, contents: false });
+    else copyKey.hidden = copyHidden;
+  }
 
   const allFav = [...state.selected].every((id) => byId(id)?.favorite);
   const favBtn = bar.querySelector('[data-bulk="favorite"]');

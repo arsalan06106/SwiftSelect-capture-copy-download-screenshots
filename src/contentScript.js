@@ -111,9 +111,7 @@ if (typeof window !== "undefined" && window === window.top && !window.__swiftSel
         if (action === "unroll-page") {
           sendResponse(fullpage.handleUnrollPage(data));
         } else if (action === "update-unroll") {
-          sendResponse(
-            fullpage.handleUpdateUnroll(data.scrollTop, data.scrollLeft),
-          );
+          Promise.resolve(fullpage.handleUpdateUnroll(data.scrollTop, data.scrollLeft)).then(sendResponse, () => sendResponse({ success: false }));
         } else if (action === "restore-unroll") {
           fullpage.handleRestoreUnroll();
           sendResponse({ success: true });

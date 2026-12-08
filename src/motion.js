@@ -246,3 +246,55 @@ export function tileArrive(tile, { delay = 0 } = {}) {
 export function liquidReset(el) {
   if (el) cancelOurs(el);
 }
+
+/**
+ * Show or hide a block in place: it opens to its height and fades in, or
+ * folds away and fades out, and whatever sits below glides with it instead
+ * of jumping. Safe to call again mid-way (the fold reverses from where it
+ * is). `instant` skips the motion (first render, reduced motion).
+ */
+export function reveal(el, show, { instant = false, duration = 320 } = {}) {
+  if (!el) return;
+  const want = !!show;
+  const running = el._revealAnim;
+  if (!running && el.hidden === !want) return;
+  if (running && el._revealWant === want) return;
+  const from = running ? el.getBoundingClientRect().height : null;
+  running?.cancel();
+  el._revealAnim = null;
+  el._revealWant = want;
+  if (instant || reducedMotion() || !el.isConnected) {
+    el.hidden = !want;
+    return;
+  }
+  el.hidden = false;
+  const cs = getComputedStyle(el);
+  const full = {
+    height: `${el.getBoundingClientRect().height}px`,
+    paddingTop: cs.paddingTop,
+    paddingBottom: cs.paddingBottom,
+    marginTop: cs.marginTop,
+    marginBottom: cs.marginBottom,
+    opacity: 1,
+  };
+  const shut = {
+    height: "0px",
+    paddingTop: "0px",
+    paddingBottom: "0px",
+    marginTop: "0px",
+    marginBottom: "0px",
+    opacity: 0,
+  };
+  const start = want ? { ...shut, ...(from != null ? { height: `${from}px`, opacity: 0.5 } : {}) } : { ...full, ...(from != null ? { height: `${from}px` } : {}) };
+  const anim = el.animate([{ ...start, overflow: "clip" }, { ...(want ? full : shut), overflow: "clip" }], {
+    duration,
+    easing: want ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)",
+  });
+  el._revealAnim = anim;
+  const done = () => {
+    if (el._revealAnim !== anim) return;
+    el._revealAnim = null;
+    if (!want) el.hidden = true;
+  };
+  anim.finished.then(done, () => {});
+}

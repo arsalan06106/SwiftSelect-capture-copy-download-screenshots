@@ -10035,7 +10035,7 @@ body.is-annotate > .app {
     var(--ss-lg-dark-rim),
     inset 0 0 0 0.5px rgb(255 255 255 / 0.3),
     0 1px 2px rgb(0 0 0 / 0.22),
-    0 4px 12px -4px color-mix(in srgb, var(--tone-a) 40%, rgb(0 0 0 / 0.45)) !important;
+    0 3px 10px -4px rgb(0 0 0 / 0.42) !important;
 }
 
 /* Pop-overs (dropdowns, notices, about): a light glass rim and a denser

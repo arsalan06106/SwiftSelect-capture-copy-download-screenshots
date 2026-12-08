@@ -927,6 +927,9 @@ function morphStatus(fromWidth, fromProgress) {
 
 export function showProgressStatus({ title = "Capturing page", total = 0 } = {}) {
   ensureStatusEl();
+  // Already showing progress (the Lazy pace's "Loading the page"): carry
+  // on in the same pill instead of popping a new one.
+  const already = currentStatus === "progress" && statusEl.classList.contains("qs-progressing");
   if (hideStatusTimer) clearTimeout(hideStatusTimer);
   statusTimeout = 0;
   statusEl.className = "qs-status ss-toast qs-progressing";
@@ -967,22 +970,20 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   line.innerHTML = "<i></i>";
   text.append(b, small, line);
   statusEl.style.setProperty("--pp", "0%");
-  // A tinted light travels round the inside of the rim while the page is
-  // being captured: a sharp line on the edge and its soft glow spilling
-  // inward. It turns as compositor-run transforms, so it keeps moving while
-  // the page is busy stitching.
+  // While the page is captured the glass itself is alive: pools of its
+  // tint drift slowly through the body, the way colour moves in liquid,
+  // and a soft band of light passes over it now and then. Transforms only,
+  // so it keeps moving while the page is busy stitching.
   const glow = document.createElement("span");
   glow.className = "qs-pglow";
   glow.setAttribute("aria-hidden", "true");
-  glow.innerHTML =
-    '<span class="qs-pglow-soft"><span class="qs-pglow-ring"><i></i></span></span>' +
-    '<span class="qs-pglow-ring is-edge"><i></i></span>';
+  glow.innerHTML = '<span class="qs-pglow-tint"><i></i><i></i></span><span class="qs-pglow-sheen"></span>';
   statusEl.append(glow, iconEl, text, pct);
 
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
   statusEl.style.display = "flex";
-  liquidEnter(statusEl, { tile: iconEl });
+  if (!already) liquidEnter(statusEl, { tile: iconEl });
   currentStatus = "progress";
 }
 
