@@ -438,12 +438,14 @@
 }
 
 /* ── The capture glass ─────────────────────────────────────────────────────
-   While a page is captured, a ribbon of colour runs round the inside of
-   the pill's rim, the way Siri's edge light does: blue, violet, rose,
-   amber and cyan on a turning conic gradient, cut to a 2 px band just
-   inside the edge, with a soft haze of the same colours bleeding a little
-   way into the glass and breathing. Transforms and opacity only, so it
-   keeps moving while the page is busy. Stitching quickens it. */
+   While a page is captured, soft colour glows in from the pill's rim, the
+   way Siri's edge light does: no line on the border, a wide blurred band
+   of colour that is brightest at the edge and fades into the glass about
+   a third of the way in, with a second, tighter glow over it. Pastel
+   blue, violet, rose, peach and mint turn slowly on a conic gradient, the
+   two layers at different speeds and directions so the colour wanders,
+   and the whole glow breathes. Transforms and opacity only, so it keeps
+   moving while the page is busy. Stitching quickens it a little. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
   inset: 0;
@@ -452,14 +454,22 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  animation: qsPglowIn 700ms var(--ss-ease-out, ease-out) 80ms forwards !important;
+  animation: qsPglowIn 900ms var(--ss-ease-out, ease-out) 80ms forwards !important;
 }
+.qs-pglow-haze,
+.qs-pglow-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* A band just inside the rim; the blur on its parent lets it bleed
+   inward softly, and the pill's own clip keeps it inside the glass. */
 .qs-pglow-band {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  padding: 2.5px;
+  padding: 14px;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -473,52 +483,54 @@
   translate: -50% -50%;
   background: conic-gradient(
     from 0deg,
-    #3d8bff,
-    #8a5cff 16%,
-    #ff5fa8 32%,
-    #ff9f45 46%,
-    #ffd35c 52%,
-    #3fe0d0 66%,
-    #3d8bff 80%,
-    #8a5cff 90%,
-    #3d8bff
+    #4f9bff,
+    #9a6bff 18%,
+    #ff6fb5 34%,
+    #ffa05c 48%,
+    #47dccb 64%,
+    #4f9bff 80%,
+    #b48cff 90%,
+    #4f9bff
   );
   will-change: transform;
-  animation: qsSiriTurn 4.2s linear infinite;
+  animation: qsSiriTurn 7s linear infinite;
 }
+/* Wide, very soft: the colour reaching into the glass */
 .qs-pglow-haze {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  filter: blur(10px) saturate(130%);
-  opacity: 0.7;
-  animation: qsSiriBreathe 2.6s ease-in-out infinite alternate;
+  filter: blur(14px) saturate(150%);
+  opacity: 0.95;
+  animation: qsSiriBreathe 3.2s ease-in-out infinite alternate;
 }
 .qs-pglow-haze > .qs-pglow-band {
-  padding: 9px;
+  padding: 20px;
 }
-.qs-pglow-haze .qs-pglow-band > i {
-  animation-duration: 6.4s;
+/* Tighter and a little brighter near the rim, still blurred: no line */
+.qs-pglow-edge {
+  filter: blur(5px) saturate(140%);
+  opacity: 0.8;
+}
+.qs-pglow-edge > .qs-pglow-band {
+  padding: 7px;
+}
+.qs-pglow-edge .qs-pglow-band > i {
+  animation-duration: 10s;
   animation-direction: reverse;
 }
-.qs-pglow-edge {
-  opacity: 0.95;
-}
 .ss-toast.qs-progressing.is-stitching .qs-pglow-band > i {
-  animation-duration: 2.2s;
+  animation-duration: 4s;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-haze .qs-pglow-band > i {
-  animation-duration: 3.4s;
+.ss-toast.qs-progressing.is-stitching .qs-pglow-edge .qs-pglow-band > i {
+  animation-duration: 6s;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-haze {
-  opacity: 0.75;
+  opacity: 0.85;
 }
 @keyframes qsSiriTurn {
   to { transform: rotate(1turn); }
 }
 @keyframes qsSiriBreathe {
-  from { opacity: 0.5; }
-  to { opacity: 0.92; }
+  from { opacity: 0.7; }
+  to { opacity: 1; }
 }
 @keyframes qsPglowIn {
   to { opacity: 1; }

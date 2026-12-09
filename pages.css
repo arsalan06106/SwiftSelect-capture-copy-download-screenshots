@@ -10205,3 +10205,72 @@ html[data-theme="dark"] .grid.is-list .card:not(.is-selected) .card-select:not(#
   color: color-mix(in srgb, var(--act-tint) 60%, var(--key-ink));
   background: color-mix(in srgb, var(--act-tint) 16%, var(--key-fill)) !important;
 }
+
+/* ==========================================================================
+   v2.5.4 · CHOSEN = CLEAR RAISED GLASS
+   A chosen segment, chip or sidebar place is a raised pane of clear liquid
+   glass, the way a segmented control is on the system: a bright lens
+   across the top, a crisp white rim, a soft lift off the track. No colour
+   fill. The words stay the page's ink; only the icon carries the accent.
+   ========================================================================== */
+:root {
+  --ch-fill:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.7);
+  --ch-edge:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.65),
+    inset 0 -2px 4px -2px rgb(20 24 50 / 0.07),
+    0 0 0 0.5px rgb(20 24 50 / 0.07),
+    0 3px 10px -4px rgb(20 24 50 / 0.2);
+  --ch-fill-hot:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 1), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.85);
+  --ch-ink: var(--text-1, #141522);
+  --ch-icon: color-mix(in srgb, var(--accent, #5b6cf0) 85%, #10121c);
+}
+html[data-theme="dark"]:root {
+  --ch-fill:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.1);
+  --ch-fill-hot:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.14);
+  --ch-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 3px 10px -4px rgb(0 0 0 / 0.5);
+  --ch-ink: #f3f4f9;
+  --ch-icon: color-mix(in srgb, var(--accent, #8b9cff) 70%, #ffffff);
+}
+:is(.seg > .liquid-pill, #nav > .liquid-pill, .nav .liquid-pill):not(#_):not(#__):not(#___):not(#____) {
+  background: var(--ch-fill) !important;
+  box-shadow: var(--ch-edge) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(180%) !important;
+  backdrop-filter: blur(8px) saturate(180%) !important;
+}
+.seg:not(:has(> .liquid-pill)) > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
+.chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):not(#_):not(#__):not(#___):not(#____) {
+  color: var(--ch-ink) !important;
+  background: var(--ch-fill) !important;
+  box-shadow: var(--ch-edge) !important;
+}
+.chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--ch-fill-hot) !important;
+}
+.seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
+.seg:has(> .liquid-pill.is-ready) > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____),
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) :is(.nav-count, span) {
+  color: var(--ch-ink) !important;
+}
+.seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) small {
+  color: color-mix(in srgb, var(--ch-ink) 60%, transparent) !important;
+}
+.seg button:is([aria-checked="true"], [aria-pressed="true"], .is-active) > .icon:not(#_):not(#__):not(#___):not(#____),
+.seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) .icon,
+.chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]) > .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--ch-icon) !important;
+  stroke: currentColor !important;
+  filter: none !important;
+}

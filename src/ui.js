@@ -970,8 +970,8 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   line.innerHTML = "<i></i>";
   text.append(b, small, line);
   statusEl.style.setProperty("--pp", "0%");
-  // While the page is captured, a ribbon of colour runs round the inside
-  // of the rim with a soft haze behind it, like Siri's edge light
+  // While the page is captured, soft colour glows in from the rim and
+  // fades into the glass, like Siri's edge light
   // (design/toast.css). Transforms only, so it keeps moving while the page
   // is busy stitching.
   const glow = document.createElement("span");
@@ -979,7 +979,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   glow.setAttribute("aria-hidden", "true");
   glow.innerHTML =
     '<span class="qs-pglow-haze"><span class="qs-pglow-band"><i></i></span></span>' +
-    '<span class="qs-pglow-band qs-pglow-edge"><i></i></span>';
+    '<span class="qs-pglow-edge"><span class="qs-pglow-band"><i></i></span></span>';
   statusEl.append(glow, iconEl, text, pct);
 
   applyElementTheme(statusEl, currentUserTheme);
