@@ -10310,3 +10310,45 @@ html[data-theme="dark"]:root {
 html[data-theme="dark"] :is(#nav, .nav) .nav-item[aria-current="true"] .nav-count:not(#_):not(#__):not(#___):not(#____) {
   color: color-mix(in srgb, var(--tone-a, var(--accent)) 70%, #ffffff) !important;
 }
+
+/* The current place, one step further: the pill takes a hairline of the
+   item's own colour and a fuller pool of it behind the tile, the words
+   lean toward that colour, and the tile sits a touch higher with a soft
+   coloured lift. Hover on the current place brightens the pool. */
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) {
+  background-image:
+    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 28%, transparent), transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 8%, transparent), transparent 80%) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-b, var(--accent)) 16%, transparent) !important;
+  color: color-mix(in srgb, var(--tone-b, var(--accent)) 38%, #10121c) !important;
+}
+html[data-theme="dark"] :is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) {
+  background-image:
+    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 30%, transparent), transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 10%, transparent), transparent 80%) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-a, var(--accent)) 22%, transparent) !important;
+  color: #fff !important;
+}
+:is(#nav, .nav) .nav-item[aria-current="true"] > span:not(.nav-count):not(#_):not(#__):not(#___):not(#____) {
+  color: inherit !important;
+}
+:is(#nav, .nav) .nav-item[aria-current="true"]:hover:not(#_):not(#__):not(#___):not(#____) {
+  background-image:
+    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 36%, transparent), transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 10%, transparent), transparent 80%) !important;
+}
+.nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
+  translate: 0 -0.5px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 0 0 2px rgb(255 255 255 / 0.7),
+    0 4px 10px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 60%, transparent) !important;
+}
+html[data-theme="dark"] .nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    0 0 0 2px rgb(255 255 255 / 0.12),
+    0 4px 10px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 60%, transparent) !important;
+}
