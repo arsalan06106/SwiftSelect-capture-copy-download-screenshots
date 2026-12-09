@@ -438,14 +438,12 @@
 }
 
 /* ── The capture glass ─────────────────────────────────────────────────────
-   While a page is captured, soft colour glows in from the pill's rim, the
-   way Siri's edge light does: no line on the border, a wide blurred band
-   of colour that is brightest at the edge and fades into the glass about
-   a third of the way in, with a second, tighter glow over it. Pastel
-   blue, violet, rose, peach and mint turn slowly on a conic gradient, the
-   two layers at different speeds and directions so the colour wanders,
-   and the whole glow breathes. Transforms and opacity only, so it keeps
-   moving while the page is busy. Stitching quickens it a little. */
+   While a page is captured, soft tints drift through the glass like dye
+   in water: four large, heavily blurred pools (sky blue, lavender, mint
+   and a touch of peach), each a pale tint rather than a colour, wander on
+   slow, unrelated paths across the whole pill, so the glass keeps gently
+   changing hue without any line, ring or flash. Transforms only, so it
+   keeps moving while the page is busy. Stitching quickens it a little. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
   inset: 0;
@@ -454,90 +452,81 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  animation: qsPglowIn 900ms var(--ss-ease-out, ease-out) 80ms forwards !important;
+  animation: qsPglowIn 1000ms var(--ss-ease-out, ease-out) 80ms forwards !important;
 }
-.qs-pglow-haze,
-.qs-pglow-edge {
+.qs-pglow-tint {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: -40% -10%;
+  filter: blur(22px);
 }
-/* A band just inside the rim; the blur on its parent lets it bleed
-   inward softly, and the pill's own clip keeps it inside the glass. */
-.qs-pglow-band {
+.qs-pglow-tint > i {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  padding: 14px;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-.qs-pglow-band > i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  background: conic-gradient(
-    from 0deg,
-    #4f9bff,
-    #9a6bff 18%,
-    #ff6fb5 34%,
-    #ffa05c 48%,
-    #47dccb 64%,
-    #4f9bff 80%,
-    #b48cff 90%,
-    #4f9bff
-  );
+  top: 5%;
+  bottom: 5%;
+  width: 52%;
+  border-radius: 50%;
   will-change: transform;
-  animation: qsSiriTurn 7s linear infinite;
+  animation: 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
-/* Wide, very soft: the colour reaching into the glass */
-.qs-pglow-haze {
-  filter: blur(14px) saturate(150%);
-  opacity: 0.95;
-  animation: qsSiriBreathe 3.2s ease-in-out infinite alternate;
+.qs-pglow-tint > i:nth-child(1) {
+  left: -8%;
+  background: radial-gradient(closest-side, rgb(120 170 255 / 0.5), transparent);
+  animation-name: qsTintA;
+  animation-duration: 11s;
 }
-.qs-pglow-haze > .qs-pglow-band {
-  padding: 20px;
+.qs-pglow-tint > i:nth-child(2) {
+  left: 20%;
+  background: radial-gradient(closest-side, rgb(176 150 255 / 0.46), transparent);
+  animation-name: qsTintB;
+  animation-duration: 14s;
 }
-/* Tighter and a little brighter near the rim, still blurred: no line */
-.qs-pglow-edge {
-  filter: blur(5px) saturate(140%);
-  opacity: 0.8;
+.qs-pglow-tint > i:nth-child(3) {
+  left: 46%;
+  background: radial-gradient(closest-side, rgb(120 222 205 / 0.42), transparent);
+  animation-name: qsTintC;
+  animation-duration: 12.5s;
 }
-.qs-pglow-edge > .qs-pglow-band {
-  padding: 7px;
+.qs-pglow-tint > i:nth-child(4) {
+  right: -10%;
+  background: radial-gradient(closest-side, rgb(255 190 160 / 0.38), transparent);
+  animation-name: qsTintD;
+  animation-duration: 15.5s;
 }
-.qs-pglow-edge .qs-pglow-band > i {
-  animation-duration: 10s;
-  animation-direction: reverse;
+.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i {
+  animation-duration: 7s;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-band > i {
-  animation-duration: 4s;
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow {
+  mix-blend-mode: screen;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-edge .qs-pglow-band > i {
-  animation-duration: 6s;
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-tint {
+  filter: blur(22px) saturate(170%) brightness(1.15);
+  opacity: 0.75;
 }
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-haze {
-  opacity: 0.85;
+@keyframes qsTintA {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(60%, -10%) scale(1.15); }
+  100% { transform: translate(120%, 8%) scale(0.95); }
 }
-@keyframes qsSiriTurn {
-  to { transform: rotate(1turn); }
+@keyframes qsTintB {
+  0% { transform: translate(0, 6%) scale(1.1); }
+  50% { transform: translate(-40%, -8%) scale(0.92); }
+  100% { transform: translate(80%, 4%) scale(1.12); }
 }
-@keyframes qsSiriBreathe {
-  from { opacity: 0.7; }
-  to { opacity: 1; }
+@keyframes qsTintC {
+  0% { transform: translate(0, -4%) scale(0.95); }
+  50% { transform: translate(50%, 10%) scale(1.15); }
+  100% { transform: translate(-70%, -2%) scale(1); }
+}
+@keyframes qsTintD {
+  0% { transform: translate(0, 4%) scale(1.1); }
+  50% { transform: translate(-80%, -10%) scale(1); }
+  100% { transform: translate(-140%, 6%) scale(1.08); }
 }
 @keyframes qsPglowIn {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qs-pglow-band > i,
-  .qs-pglow-haze {
+  .qs-pglow-tint > i {
     animation: none !important;
   }
 }
