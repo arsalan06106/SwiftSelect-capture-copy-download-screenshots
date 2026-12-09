@@ -426,11 +426,10 @@
 }
 
 /* ── The capture glass ─────────────────────────────────────────────────────
-   While a page is captured, soft tints drift through the glass like dye
-   in water: four large, heavily blurred pools (sky blue, lavender, mint
-   and a touch of peach), each a pale tint rather than a colour, wander on
-   slow, unrelated paths across the whole pill, so the glass keeps gently
-   changing hue without any line, ring or flash. Transforms only, so it
+   While a page is captured, tints drift through the glass like dye in
+   water: four large blurred pools (blue, violet, aqua and rose) wander on
+   unrelated paths across the whole pill, so the glass keeps changing hue
+   without any line, ring or flash. Transforms only, so it
    keeps moving while the page is busy. Stitching quickens it a little. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
@@ -445,7 +444,7 @@
 .qs-pglow-tint {
   position: absolute;
   inset: -40% -10%;
-  filter: blur(22px);
+  filter: blur(16px) saturate(140%);
 }
 .qs-pglow-tint > i {
   position: absolute;
@@ -458,37 +457,44 @@
 }
 .qs-pglow-tint > i:nth-child(1) {
   left: -8%;
-  background: radial-gradient(closest-side, rgb(120 170 255 / 0.5), transparent);
+  background: radial-gradient(closest-side, rgb(80 150 255 / 0.62), transparent);
   animation-name: qsTintA;
-  animation-duration: 11s;
+  animation-duration: 7s;
 }
 .qs-pglow-tint > i:nth-child(2) {
   left: 20%;
-  background: radial-gradient(closest-side, rgb(176 150 255 / 0.46), transparent);
+  background: radial-gradient(closest-side, rgb(160 110 255 / 0.56), transparent);
   animation-name: qsTintB;
-  animation-duration: 14s;
+  animation-duration: 9s;
 }
 .qs-pglow-tint > i:nth-child(3) {
   left: 46%;
-  background: radial-gradient(closest-side, rgb(120 222 205 / 0.42), transparent);
+  background: radial-gradient(closest-side, rgb(60 214 190 / 0.5), transparent);
   animation-name: qsTintC;
-  animation-duration: 12.5s;
+  animation-duration: 8s;
 }
 .qs-pglow-tint > i:nth-child(4) {
   right: -10%;
-  background: radial-gradient(closest-side, rgb(255 190 160 / 0.38), transparent);
+  background: radial-gradient(closest-side, rgb(255 140 170 / 0.48), transparent);
   animation-name: qsTintD;
-  animation-duration: 15.5s;
+  animation-duration: 10s;
 }
 .ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i {
-  animation-duration: 7s;
+  animation-duration: 4.5s;
+}
+/* The progress pill is the menu's glass with only the drifting tints in
+   it: no outcome pool beside the tile, so the colour that moves is the
+   colour you see. */
+.ss-toast.qs-progressing:not(#_):not(#__):not(#___):not(#____) {
+  background-color: var(--tg-body) !important;
+  background-image: var(--tg-wash) !important;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow {
   mix-blend-mode: screen;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-tint {
-  filter: blur(22px) saturate(170%) brightness(1.15);
-  opacity: 0.75;
+  filter: blur(16px) saturate(170%) brightness(1.15);
+  opacity: 0.85;
 }
 @keyframes qsTintA {
   0% { transform: translate(0, 0) scale(1); }

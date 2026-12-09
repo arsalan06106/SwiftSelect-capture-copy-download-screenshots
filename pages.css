@@ -10116,53 +10116,6 @@ html[data-theme="dark"] .select-menu .select-option[aria-selected="true"]:not(#_
   height: 26px;
 }
 
-/* The select ring and the star: clear smoked glass with a crisp white
-   rim, smaller and lighter than the old grey discs, a clear 10 px in. */
-.card :is(.card-select, .card-fav):not(#_):not(#__):not(#___) {
-  width: 30px;
-  height: 30px;
-}
-.card .card-select:not(#_):not(#__):not(#___) {
-  top: 10px;
-  left: 10px;
-}
-.card .card-fav:not(#_):not(#__):not(#___) {
-  top: 10px;
-  right: 10px;
-}
-.card:not(.is-selected) .card-select:not(#_):not(#__):not(#___) {
-  background: rgb(14 16 26 / 0.18) !important;
-  -webkit-backdrop-filter: blur(8px) saturate(170%);
-  backdrop-filter: blur(8px) saturate(170%);
-  box-shadow:
-    inset 0 0 0 2px rgb(255 255 255 / 0.92),
-    0 1px 4px rgb(0 0 0 / 0.25) !important;
-}
-
-/* The hover keys: tinted liquid glass on the smoked tray. Each key keeps
-   a breath of its own colour (copy blue, download teal, annotate violet,
-   trash red) that deepens on hover, instead of four identical grey panes. */
-.card .card-actions .act {
-  --act-tint: #6aa8ff;
-}
-.card .card-actions .act[data-action="download"] { --act-tint: #4fd8c4; }
-.card .card-actions .act[data-action="annotate"] { --act-tint: #b18aff; }
-.card .card-actions .act[data-action="restore"] { --act-tint: #4fd8e8; }
-.card .card-actions .act.act-danger { --act-tint: #ff7a7a; }
-.card .card-actions .act:not(#_):not(#__):not(#___):not(#____) {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 65%),
-    color-mix(in srgb, var(--act-tint) 24%, rgb(255 255 255 / 0.08)) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.32),
-    inset 0 0 0 1px color-mix(in srgb, var(--act-tint) 40%, rgb(255 255 255 / 0.1)) !important;
-}
-.card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____) {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 65%),
-    color-mix(in srgb, var(--act-tint) 52%, rgb(255 255 255 / 0.1)) !important;
-}
-
 /* List row: the label and the select ring used to stack on top of each
    other at the row's left edge (the label was still placed for the
    picture). In a row the label stands beside the thumbnail as its own
@@ -10201,91 +10154,66 @@ html[data-theme="dark"] .grid.is-list .card:not(.is-selected) .card-select:not(#
   background: var(--key-fill) !important;
   box-shadow: var(--key-edge) !important;
 }
-.grid.is-list .card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____) {
-  color: color-mix(in srgb, var(--act-tint) 60%, var(--key-ink));
-  background: color-mix(in srgb, var(--act-tint) 16%, var(--key-fill)) !important;
-}
+
 
 /* ==========================================================================
-   v2.5.4 · CHOSEN = CLEAR RAISED GLASS
-   A chosen segment, chip or sidebar place is a raised pane of clear liquid
-   glass, the way a segmented control is on the system: a bright lens
-   across the top, a crisp white rim, a soft lift off the track. No colour
-   fill. The words stay the page's ink; only the icon carries the accent.
+   v2.6.0 · PURE GLASS FOR EVERY CHOSEN STATE
+   A chosen segment, chip, sidebar place or main key is the same pure
+   liquid glass (design/tokens.css --ss-chosen-*): a clear body, a lens of
+   light across the top, the menus' reflex rim and a soft neutral lift. No
+   colour wash, no tinted words: the words and icons keep the page's ink.
+   The sidebar place keeps its own colour tile, as every other row does.
+   Switches that are on are the one exception: they keep the accent, since
+   "on" has to read at a glance.
    ========================================================================== */
-:root {
-  --ch-fill:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.7);
-  --ch-edge:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.65),
-    inset 0 -2px 4px -2px rgb(20 24 50 / 0.07),
-    0 0 0 0.5px rgb(20 24 50 / 0.07),
-    0 3px 10px -4px rgb(20 24 50 / 0.2);
-  --ch-fill-hot:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 1), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.85);
-  --ch-ink: var(--text-1, #141522);
-  --ch-icon: color-mix(in srgb, var(--accent, #5b6cf0) 85%, #10121c);
+html:root:not(#_):not(#__) {
+  --ss-chosen-ink: #1b1c2a;
 }
-html[data-theme="dark"]:root {
-  --ch-fill:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.1);
-  --ch-fill-hot:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.14);
-  --ch-edge:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    inset 0 0 0 1px rgb(255 255 255 / 0.07),
-    0 3px 10px -4px rgb(0 0 0 / 0.5);
-  --ch-ink: #f3f4f9;
-  --ch-icon: color-mix(in srgb, var(--accent, #8b9cff) 70%, #ffffff);
+html[data-theme="dark"]:root:not(#_):not(#__) {
+  --ss-chosen-ink: #ffffff;
+  --ss-chosen-glass: rgb(255 255 255 / 0.1);
+  --ss-chosen-lens: rgb(255 255 255 / 0.16);
 }
 :is(.seg > .liquid-pill, #nav > .liquid-pill, .nav .liquid-pill):not(#_):not(#__):not(#___):not(#____) {
-  background: var(--ch-fill) !important;
-  box-shadow: var(--ch-edge) !important;
-  -webkit-backdrop-filter: blur(8px) saturate(180%) !important;
-  backdrop-filter: blur(8px) saturate(180%) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost) !important;
+  backdrop-filter: var(--ss-chosen-frost) !important;
 }
 .seg:not(:has(> .liquid-pill)) > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
 .chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):not(#_):not(#__):not(#___):not(#____) {
-  color: var(--ch-ink) !important;
-  background: var(--ch-fill) !important;
-  box-shadow: var(--ch-edge) !important;
+  color: var(--ss-chosen-ink) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost) !important;
+  backdrop-filter: var(--ss-chosen-frost) !important;
 }
 .chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]):hover:not(#_):not(#__):not(#___):not(#____) {
-  background: var(--ch-fill-hot) !important;
+  background: var(--ss-chosen-fill-hot) !important;
 }
 .seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
 .seg:has(> .liquid-pill.is-ready) > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
 :is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____),
 :is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) :is(.nav-count, span) {
-  color: var(--ch-ink) !important;
+  color: var(--ss-chosen-ink) !important;
 }
 .seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) small {
-  color: color-mix(in srgb, var(--ch-ink) 60%, transparent) !important;
+  color: color-mix(in srgb, var(--ss-chosen-ink) 60%, transparent) !important;
 }
 .seg button:is([aria-checked="true"], [aria-pressed="true"], .is-active) > .icon:not(#_):not(#__):not(#___):not(#____),
 .seg > button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) .icon,
 .chip:is(.is-on, [aria-pressed="true"], [aria-checked="true"]) > .icon:not(#_):not(#__):not(#___):not(#____) {
-  color: var(--ch-icon) !important;
+  color: currentColor !important;
   stroke: currentColor !important;
   filter: none !important;
 }
-
-/* ── The current sidebar place, refined ───────────────────────────────────
-   On the clear glass pill the item keeps its own colour tile (it used to
-   turn into a blank white disc, made for the old coloured fills), lifted a
-   little with a lens of light. A soft pool of that colour sits behind the
-   tile and fades out across the pill, the words go semibold, and the count
-   takes the tile's colour, so the chosen place reads at a glance without a
-   fill. */
-:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___) {
-  background-image: radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 22%, transparent), transparent 70%) !important;
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) {
+  background: none !important;
+  box-shadow: none !important;
   font-weight: 650 !important;
 }
+/* The sidebar place keeps its colour tile (it used to turn into a blank
+   white disc, made for the old coloured fills) */
 .nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
   color: #fff !important;
   background:
@@ -10294,8 +10222,7 @@ html[data-theme="dark"]:root {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.55),
     inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 3px 8px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 55%, transparent) !important;
-  scale: 1.06;
+    0 2px 6px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 50%, transparent) !important;
 }
 .nav-item[aria-current="true"] > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__):not(#___) {
   stroke: #fff !important;
@@ -10303,52 +10230,148 @@ html[data-theme="dark"]:root {
 .nav-item[data-filter="favorites"][aria-current="true"] > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__):not(#___) {
   fill: #fff !important;
 }
-:is(#nav, .nav) .nav-item[aria-current="true"] .nav-count:not(#_):not(#__):not(#___):not(#____) {
-  color: color-mix(in srgb, var(--tone-b, var(--accent)) 80%, #10121c) !important;
-  font-weight: 700;
+/* The main key (Browse, Save, Restore…) is the same glass in the page's ink */
+.btn-primary:not(.is-confirmed):not(#_):not(#__):not(#___) {
+  color: var(--ss-chosen-ink) !important;
 }
-html[data-theme="dark"] :is(#nav, .nav) .nav-item[aria-current="true"] .nav-count:not(#_):not(#__):not(#___):not(#____) {
-  color: color-mix(in srgb, var(--tone-a, var(--accent)) 70%, #ffffff) !important;
+.btn-primary:not(.is-confirmed):not(#_):not(#__):not(#___) > .icon {
+  color: currentColor !important;
+}
+/* Switches that are on keep the accent: a lit track with a white bead */
+.switch[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent, #5b6cf0) 75%, #ffffff), var(--accent, #5b6cf0)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 1px rgb(0 0 0 / 0.06) !important;
 }
 
-/* The current place, one step further: the pill takes a hairline of the
-   item's own colour and a fuller pool of it behind the tile, the words
-   lean toward that colour, and the tile sits a touch higher with a soft
-   coloured lift. Hover on the current place brightens the pool. */
-:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) {
-  background-image:
-    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 28%, transparent), transparent 72%),
-    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 8%, transparent), transparent 80%) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-b, var(--accent)) 16%, transparent) !important;
-  color: color-mix(in srgb, var(--tone-b, var(--accent)) 38%, #10121c) !important;
+/* ── Card controls: one pure liquid glass ─────────────────────────────────
+   The select ring, the star, the tray of keys and the keys in it are all
+   the same glass, the menus' own: a clear body, a 14 px saturated frost
+   (dimmed a touch so a white glyph holds on a white screenshot), a lens
+   of light across the top and the reflex rim. Glyphs are bright white.
+   Keys inside the tray are clear until hovered, so the tray reads as one
+   piece. Chosen states are spelled by the glyph: a tick appears in the
+   ring, the star fills gold; deleting turns its key red on hover. */
+.card {
+  --cg-body: rgb(22 24 38 / 0.16);
+  --cg-frost: blur(14px) saturate(180%) brightness(0.76);
+  --cg-rim:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 1.5px 2.5px 0 -1.5px rgb(255 255 255 / 0.85),
+    inset -1.5px -1.5px 0 -1.5px rgb(255 255 255 / 0.7),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.5),
+    inset 0 2px 3px -2px rgb(0 0 0 / 0.16),
+    0 1px 3px rgb(0 0 0 / 0.14),
+    0 4px 12px -4px rgb(0 0 0 / 0.3);
+  --cg-lens: radial-gradient(110% 70% at 50% 0%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 62%);
 }
-html[data-theme="dark"] :is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___):not(#____) {
-  background-image:
-    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 30%, transparent), transparent 72%),
-    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 10%, transparent), transparent 80%) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-a, var(--accent)) 22%, transparent) !important;
+.card .card-actions:not(#_):not(#__):not(#___):not(#____),
+.card :is(.card-select, .card-fav):not(#_):not(#__):not(#___):not(#____) {
   color: #fff !important;
+  background: var(--cg-lens), linear-gradient(var(--cg-body), var(--cg-body)) !important;
+  -webkit-backdrop-filter: var(--cg-frost) !important;
+  backdrop-filter: var(--cg-frost) !important;
+  box-shadow: var(--cg-rim) !important;
+  border: 0 !important;
 }
-:is(#nav, .nav) .nav-item[aria-current="true"] > span:not(.nav-count):not(#_):not(#__):not(#___):not(#____) {
-  color: inherit !important;
+.card :is(.card-select, .card-fav):not(#_):not(#__):not(#___):not(#____) {
+  width: 32px;
+  height: 32px;
 }
-:is(#nav, .nav) .nav-item[aria-current="true"]:hover:not(#_):not(#__):not(#___):not(#____) {
-  background-image:
-    radial-gradient(80% 170% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 36%, transparent), transparent 72%),
-    linear-gradient(90deg, color-mix(in srgb, var(--tone-a, var(--accent)) 10%, transparent), transparent 80%) !important;
+.card .card-select:not(#_):not(#__):not(#___):not(#____) {
+  top: 10px;
+  left: 10px;
 }
-.nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
-  translate: 0 -0.5px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12),
-    0 0 0 2px rgb(255 255 255 / 0.7),
-    0 4px 10px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 60%, transparent) !important;
+.card .card-fav:not(#_):not(#__):not(#___):not(#____) {
+  top: 10px;
+  right: 10px;
 }
-html[data-theme="dark"] .nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -1px 0 rgb(0 0 0 / 0.2),
-    0 0 0 2px rgb(255 255 255 / 0.12),
-    0 4px 10px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 60%, transparent) !important;
+.card .card-actions:not(#_):not(#__):not(#___):not(#____) {
+  right: 10px;
+  bottom: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.card .card-actions .act:not(#_):not(#__):not(#___):not(#____) {
+  width: 34px;
+  height: 34px;
+  color: #fff !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____),
+.card :is(.card-select, .card-fav):hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--cg-lens), linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22)) !important;
+}
+.card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.18) !important;
+}
+.card .card-actions .act.act-danger:hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--cg-lens), linear-gradient(rgb(255 70 80 / 0.55), rgb(255 70 80 / 0.55)) !important;
+}
+.card :is(.card-actions .act, .card-select, .card-fav) .icon:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  stroke: currentColor !important;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.4)) !important;
+}
+/* The ring: an empty bead until chosen, then a white tick */
+.card:not(.is-selected) .card-select .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: transparent !important;
+  filter: none !important;
+}
+.card:not(.is-selected) .card-select:not(#_):not(#__):not(#___):not(#____) {
+  box-shadow: var(--cg-rim), inset 0 0 0 2px rgb(255 255 255 / 0.75) !important;
+}
+.card.is-selected .card-select:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--cg-lens), linear-gradient(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.34)) !important;
+  box-shadow: var(--cg-rim), inset 0 0 0 2px rgb(255 255 255 / 0.95) !important;
+}
+/* The star fills gold when it is a favourite */
+.card.is-favorite .card-fav .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: #ffc93d !important;
+  fill: #ffc93d !important;
+  filter: drop-shadow(0 1px 1.5px rgb(120 60 0 / 0.45)) !important;
+}
+/* In the list the keys sit on the card, not a picture: the same glass in
+   the page's ink */
+.grid.is-list .card .card-actions:not(#_):not(#__):not(#___):not(#____) {
+  padding: 0;
+  gap: 6px;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.grid.is-list .card :is(.card-actions .act, .card-select, .card-fav):not(#_):not(#__):not(#___):not(#____) {
+  color: var(--ss-chosen-ink) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost) !important;
+  backdrop-filter: var(--ss-chosen-frost) !important;
+}
+.grid.is-list .card :is(.card-actions .act, .card-select, .card-fav):hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--ss-chosen-fill-hot) !important;
+}
+.grid.is-list .card :is(.card-actions .act, .card-select, .card-fav) .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: currentColor !important;
+  filter: none !important;
+}
+.grid.is-list .card.is-selected .card-select .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--ss-chosen-ink) !important;
+}
+.grid.is-list .card:not(.is-selected) .card-select:not(#_):not(#__):not(#___):not(#____) {
+  box-shadow: var(--ss-chosen-edge), inset 0 0 0 1.5px color-mix(in srgb, var(--ss-chosen-ink) 24%, transparent) !important;
+}
+.grid.is-list .card .card-actions .act.act-danger:hover:not(#_):not(#__):not(#___):not(#____) {
+  color: #e23a45 !important;
+}
+.grid.is-list .card.is-favorite .card-fav .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: #f59a1a !important;
+  fill: #f59a1a !important;
 }

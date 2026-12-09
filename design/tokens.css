@@ -25,11 +25,11 @@
 #swiftselect-annotate-root {
   /* Grades of the chosen glass (see --ss-chosen-fill below); dark
      markers override these five and everything inside inherits them. */
-  --ss-chosen-glass: rgb(255 255 255 / 0.34);
-  --ss-chosen-lens: rgb(255 255 255 / 0.6);
+  --ss-chosen-glass: rgb(255 255 255 / 0.42);
+  --ss-chosen-lens: rgb(255 255 255 / 0.7);
   --ss-chosen-mix: 30%;
   --ss-chosen-rim: var(--ss-lg-light-rim);
-  --ss-chosen-lift: 0 2px 8px -3px rgb(16 20 40 / 0.18);
+  --ss-chosen-lift: 0 1px 3px rgb(16 20 40 / 0.08), 0 4px 12px -4px rgb(16 20 40 / 0.2);
 
   /* ── Neutrals ────────────────────────────────────────────────────────
      A cool graphite ramp for dark surfaces and a paper ramp for light.
@@ -429,35 +429,29 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  /* Chosen: tinted liquid glass, not a coat of paint. A clear body that
-     carries the look's colour as a tint, a lens of light across the top,
-     the same reflex rim as the menus, and a soft neutral lift. The light
-     and dark grades come from --ss-chosen-glass/-lens/-mix/-rim/-lift,
-     set once on the root (light) and by each dark marker, and inherited,
-     so the tint always resolves on the element that wears it. */
+  /* Chosen: pure liquid glass, no colour. A clear body, a lens of light
+     across the top, the menus' reflex rim and a soft neutral lift; the
+     words keep the surface's ink. The light and dark grades come from
+     --ss-chosen-glass/-lens/-rim/-lift, set once on the root (light) and by
+     each dark marker, and inherited. Switches that are on keep a colour
+     of their own (pages.css / styles.css, "Pure glass"). */
   --ss-chosen-fill:
     radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 62%),
-    linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) var(--ss-chosen-mix), var(--ss-chosen-glass)),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) calc(var(--ss-chosen-mix) - 6%), var(--ss-chosen-glass)));
+    linear-gradient(var(--ss-chosen-glass), var(--ss-chosen-glass));
   --ss-chosen-fill-hot:
     radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 66%),
-    linear-gradient(160deg,
-      color-mix(in srgb, var(--ss-tint-a, #7aa8ff) calc(var(--ss-chosen-mix) + 8%), var(--ss-chosen-glass)),
-      color-mix(in srgb, var(--ss-tint-b, #3a6cf4) calc(var(--ss-chosen-mix) + 2%), var(--ss-chosen-glass)));
+    linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)),
+    linear-gradient(var(--ss-chosen-glass), var(--ss-chosen-glass));
   --ss-chosen-edge:
     var(--ss-chosen-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 30%, rgb(255 255 255 / 0.25)),
     var(--ss-chosen-lift);
   --ss-chosen-edge-hot:
     var(--ss-chosen-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 42%, rgb(255 255 255 / 0.3)),
     var(--ss-chosen-lift);
   --ss-chosen-pressed:
     var(--ss-chosen-rim),
-    inset 0 1px 4px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 30%, rgb(0 0 0 / 0.12)),
-    inset 0 0 0 1px color-mix(in srgb, var(--ss-tint-b, #3a6cf4) 36%, transparent);
-  --ss-chosen-frost: blur(10px) saturate(180%);
+    inset 0 1px 4px rgb(0 0 0 / 0.12);
+  --ss-chosen-frost: blur(18px) saturate(180%);
 
   /* ── Highlight: the row under the pointer or the keyboard in any list
      or menu (save-as, selects, pickers, layers). A soft pane of the ink,

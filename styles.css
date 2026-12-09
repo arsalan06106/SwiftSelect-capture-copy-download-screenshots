@@ -11000,32 +11000,14 @@
   --ss-tint-b: color-mix(in oklab, var(--tba2, #3a6cf4) 18%, #6b7ff2);
 }
 
-/* A sliding chosen pane (panel tabs, segmented controls) is a raised pane
-   of clear liquid glass, the way a segmented control is on the system: a
-   bright lens, the menu's reflex rim, a soft lift. No colour fill; the
-   words stay the glass's ink and the chosen icon takes its own colour. */
+/* A sliding chosen pane (panel tabs, segmented controls) is the pure
+   chosen glass (design/tokens.css --ss-chosen-*): clear body, lens, the
+   menus' reflex rim, a soft lift. No colour; the words keep the ink. */
 :is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____) {
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.66) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.6),
-    inset 0 -2px 4px -2px rgb(20 24 50 / 0.08),
-    0 0 0 0.5px rgb(20 24 50 / 0.06),
-    0 3px 10px -4px rgb(20 24 50 / 0.22) !important;
-  -webkit-backdrop-filter: blur(8px) saturate(180%) !important;
-  backdrop-filter: blur(8px) saturate(180%) !important;
-}
-:is(.qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____),
-.qs-theme-glass-dark:is(.qs-peek-drawer) :is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____) {
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.1) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    inset 0 0 0 1px rgb(255 255 255 / 0.07),
-    0 3px 10px -4px rgb(0 0 0 / 0.5) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+  -webkit-backdrop-filter: var(--ss-chosen-frost) !important;
+  backdrop-filter: var(--ss-chosen-frost) !important;
 }
 :is(.qs-ps-seg, .qs-panel-tabs, .qs-seg):has(> :is(.qs-seg-pill, .qs-panel-tab-pill)) > :is(button, .qs-panel-tab):is([aria-checked="true"], [aria-selected="true"], .is-active):not(#_):not(#__):not(#___):not(#____),
 :is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill > button.is-active:not(#_):not(#__):not(#___):not(#____) {
@@ -11160,23 +11142,78 @@
   color: color-mix(in srgb, var(--lg-ink, #141522) 66%, transparent) !important;
 }
 
-/* Panel settings segments without a sliding pane: the same clear glass */
+/* Panel settings segments without a sliding pane: the same pure glass */
 .qs-peek-drawer .qs-ps-seg:not(.has-pill) button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) {
   color: var(--lg-ink, #141522) !important;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.66) !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.6),
-    0 0 0 0.5px rgb(20 24 50 / 0.06),
-    0 3px 10px -4px rgb(20 24 50 / 0.22) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
 }
-.qs-theme-glass-dark .qs-peek-drawer .qs-ps-seg:not(.has-pill) button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____),
-.qs-peek-drawer.qs-theme-glass-dark .qs-ps-seg:not(.has-pill) button[aria-checked="true"]:not(#_):not(#__):not(#___):not(#____) {
-  color: #f3f4f9 !important;
+
+/* ==========================================================================
+   v2.6.0 · PURE GLASS EVERYWHERE IT MEANS "CHOSEN"
+   Chosen keys, segments, chips, panel tabs and the studio's tools are the
+   pure chosen glass (design/tokens.css): no tint, the words keep the
+   surface's ink. Switches that are on keep the accent so "on" reads at a
+   glance. Keys over a picture (the panel's thumbnails) are the same glass
+   the gallery cards use.
+   ========================================================================== */
+.qs-theme-glass,
+.qs-peek-drawer,
+[data-look],
+#swiftselect-annotate-root {
+  --ss-chosen-ink: var(--lg-ink, #141522);
+}
+.qs-theme-glass-dark,
+.qs-theme-glass-dark :is(.qs-theme-glass, [data-look], .qs-peek-drawer),
+#swiftselect-annotate-root[data-tone="dark"],
+#swiftselect-annotate-root[data-tone="dark"] :is(.qs-theme-glass, [data-look]) {
+  --ss-chosen-ink: #ffffff;
+  --ss-chosen-glass: rgb(255 255 255 / 0.1);
+  --ss-chosen-lens: rgb(255 255 255 / 0.16);
+}
+/* The studio's chosen side key: the pure glass, no tinted inner glow; its
+   icon keeps its colour tile */
+#swiftselect-annotate-root .qs-wing-btn:is(.active, [aria-expanded="true"]):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color: var(--ss-chosen-ink) !important;
+  background: var(--ss-chosen-fill) !important;
+  box-shadow: var(--ss-chosen-edge) !important;
+}
+#swiftselect-annotate-root .qs-wing-btn:is(.active, [aria-expanded="true"]) > svg:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color: #fff !important;
   background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 70%),
-    rgb(255 255 255 / 0.1) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 3px 10px -4px rgb(0 0 0 / 0.5) !important;
+    radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 52%),
+    linear-gradient(160deg, var(--qs-ta, #7aa8ff), var(--qs-tb, #3a5fe6)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1.5px 2px rgb(0 0 0 / 0.16) !important;
+}
+/* Switches that are on keep the accent */
+.qs-peek-drawer .qs-ps-chip[aria-checked="true"] .qs-ps-knob:not(#_):not(#__):not(#___),
+#swiftselect-annotate-root .qs-switch-pill[aria-checked="true"]:not(#_):not(#__):not(#___) {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 62%),
+    linear-gradient(160deg, #7aa8ff, #3a6cf4) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(0 0 0 / 0.06) !important;
+}
+/* Panel thumbnail keys: the cards' glass, bright white glyphs */
+.qs-peek-act:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  background:
+    radial-gradient(110% 70% at 50% 0%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 62%),
+    rgb(22 24 38 / 0.16) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) brightness(0.76) !important;
+  backdrop-filter: blur(12px) saturate(180%) brightness(0.76) !important;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 1.5px 2px 0 -1.5px rgb(255 255 255 / 0.85),
+    inset -1.5px -1.5px 0 -1.5px rgb(255 255 255 / 0.7),
+    0 1px 3px rgb(0 0 0 / 0.18) !important;
+}
+.qs-peek-act:hover:not(#_):not(#__):not(#___) {
+  background:
+    radial-gradient(110% 70% at 50% 0%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 62%),
+    rgb(255 255 255 / 0.34) !important;
+}
+.qs-peek-act svg:not(#_):not(#__):not(#___) {
+  color: #fff !important;
+  stroke: currentColor !important;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
 }
