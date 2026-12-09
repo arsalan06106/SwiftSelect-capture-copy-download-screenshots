@@ -10274,3 +10274,39 @@ html[data-theme="dark"]:root {
   stroke: currentColor !important;
   filter: none !important;
 }
+
+/* ── The current sidebar place, refined ───────────────────────────────────
+   On the clear glass pill the item keeps its own colour tile (it used to
+   turn into a blank white disc, made for the old coloured fills), lifted a
+   little with a lens of light. A soft pool of that colour sits behind the
+   tile and fades out across the pill, the words go semibold, and the count
+   takes the tile's colour, so the chosen place reads at a glance without a
+   fill. */
+:is(#nav, .nav) .nav-item[aria-current="true"]:not(#_):not(#__):not(#___) {
+  background-image: radial-gradient(90% 160% at 0% 50%, color-mix(in srgb, var(--tone-a, var(--accent)) 22%, transparent), transparent 70%) !important;
+  font-weight: 650 !important;
+}
+.nav-item[aria-current="true"] > .icon:not(#_):not(#__):not(#___):not(#____) {
+  color: #fff !important;
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--tone-a, var(--accent)), var(--tone-b, var(--accent))) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(0 0 0 / 0.12),
+    0 3px 8px -3px color-mix(in srgb, var(--tone-b, var(--accent)) 55%, transparent) !important;
+  scale: 1.06;
+}
+.nav-item[aria-current="true"] > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__):not(#___) {
+  stroke: #fff !important;
+}
+.nav-item[data-filter="favorites"][aria-current="true"] > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__):not(#___) {
+  fill: #fff !important;
+}
+:is(#nav, .nav) .nav-item[aria-current="true"] .nav-count:not(#_):not(#__):not(#___):not(#____) {
+  color: color-mix(in srgb, var(--tone-b, var(--accent)) 80%, #10121c) !important;
+  font-weight: 700;
+}
+html[data-theme="dark"] :is(#nav, .nav) .nav-item[aria-current="true"] .nav-count:not(#_):not(#__):not(#___):not(#____) {
+  color: color-mix(in srgb, var(--tone-a, var(--accent)) 70%, #ffffff) !important;
+}
