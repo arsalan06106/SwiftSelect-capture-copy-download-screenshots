@@ -6,13 +6,13 @@
 
 # SwiftSelect
 
-Capture, copy, annotate and keep every screenshot. One motion, zero friction.
+Capture any area, a full scrolling page or a wide layout. Copy it instantly, mark it up in the Studio, keep it in a private gallery.
 
 <br>
 
 [![Chrome](https://raw.githubusercontent.com/creosB/creosB/refs/heads/main/assets/Chrome%20Web%20Store.svg)](https://chromewebstore.google.com/detail/swiftselect-capture-copy/aboceojignbeaclebdpjjgkocmdldoec)
 
-A fast, dependency-free screenshot extension for Chrome. Select a region, grab the viewport, or stitch an entire page. Each capture lands on your clipboard, in your Downloads folder and in a local gallery, according to the settings you choose.
+A fast, private, dependency-free screenshot extension for Chrome. Drag across a region, grab the viewport, stitch a whole page or a wide sideways layout. Each capture lands on your clipboard, in your Downloads folder and in a local gallery, according to the settings you choose, and Annotate Studio marks it up, frames it and exports it as PNG, JPG, WebP, ICO or PDF. No account, no uploads, no network requests.
 
 </div>
 
@@ -49,8 +49,8 @@ The whole page stitched seamlessly from top to bottom in a single pass.
 
 <br>
 
-### Built-in annotation editor
-Mark it up with arrows, step counters, text, or redactions before copying or sharing.
+### Annotate Studio
+Mark it up with arrows, callouts, step counters, a spotlight, text or redactions, then frame it on a backdrop before copying or sharing.
 
 <div align="center">
   <img src="https://lh3.googleusercontent.com/tVt2p7ap04yWP9YApzFpZF4_AS3pcean-XXnUNf7WieEI9foPGHWIV2YRObP2MluvwNUzzxUxT2ut-ew01S6BNHyDPE=s1280-w1280-h800" alt="Mark up screenshots before sharing" width="100%">
@@ -92,7 +92,7 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 | Region | <kbd>Alt</kbd>+<kbd>X</kbd>, then drag | The exact rectangle you drew | Frozen viewport frame, cropped at device pixel ratio |
 | Smart element | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd>, hover, click | The image, card or control under the cursor | `elementsFromPoint` hit test with a significance filter |
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | The viewport, scrollbars trimmed | One compositor snapshot |
-| Full page | <kbd>Alt</kbd>+<kbd>F</kbd> | The whole document, top to bottom | Scroll unroll plus 2D tile stitching |
+| Full page | <kbd>Alt</kbd>+<kbd>F</kbd> | The whole document, top to bottom, at the Fast, Optimal or Lazy pace from Settings | Scroll unroll plus 2D tile stitching |
 | Horizontal | <kbd>Alt</kbd>+<kbd>H</kbd> | The current band across the full content width | Horizontal unroll plus tile stitching |
 | Delayed | Popup, context menu, <kbd>T</kbd> | Visible area after a countdown | Countdown card, then visible capture |
 
@@ -100,7 +100,7 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 
 | Capability | Detail |
 | :--- | :--- |
-| Formats | PNG (lossless), JPG, WebP, with a 0.50 to 1.00 quality control for JPG and WebP |
+| Formats | PNG (lossless), JPG, WebP, with a 0.50 to 1.00 quality control for JPG and WebP. Annotate Studio also exports ICO (up to 256 px) and a paged A4 PDF |
 | Auto-copy | Clipboard always receives PNG, with an offscreen fallback when the page blocks clipboard access |
 | Auto-download | Native download with a filename template: `{date}` `{time}` `{title}` `{url}` `{type}`. Full page and horizontal captures are always saved as a file, whatever this switch says, so the status pill offers no Download button for them |
 | Gallery | Every capture stored locally in IndexedDB with a thumbnail, dimensions, source URL and size |
@@ -115,7 +115,7 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 | Swift Gallery | `gallery.html` | Full-tab dashboard: search, filter, preview, copy, download, annotate, delete |
 | Settings | `gallery.html#settings` | A view of the Gallery, opened from its sidebar, the toolbar menu or Chrome's Options. Saves as you go |
 | Batch Converter | `gallery.html#convert` | A view of the Gallery: convert, resize and compress many images, download them as separate files or one ZIP, save them to the Gallery as Converted |
-| Annotation editor | in-page or inline in Swift Gallery | Shared editor, layers, image sources, frames, filters and templates |
+| Annotate Studio | in-page or inline in Swift Gallery | Shared editor: tools, layers, added images, backdrops and window frames, looks and adjustments. Several captures selected in the Gallery open stitched into one |
 
 <br>
 
@@ -188,6 +188,7 @@ Editor shortcuts are **off by default** too (Settings › Shortcuts). <kbd>Esc</
 | <kbd>P</kbd> / <kbd>H</kbd> | Pen / Highlighter |
 | <kbd>A</kbd> / <kbd>R</kbd> / <kbd>O</kbd> | Arrow / Rectangle / Ellipse |
 | <kbd>S</kbd> / <kbd>B</kbd> / <kbd>T</kbd> | Step counter / Blur / Text |
+| <kbd>L</kbd> / <kbd>Q</kbd> | Spotlight / Callout |
 | <kbd>C</kbd> | Crop (<kbd>Enter</kbd> applies) |
 | <kbd>F</kbd> | Toggle fill |
 | <kbd>[</kbd> / <kbd>]</kbd> | Thinner / thicker stroke |
@@ -270,8 +271,8 @@ Settings are a view inside the Gallery (sidebar › Settings, the gear in the to
 
 | Group | Options |
 | :--- | :--- |
-| General | Language, Theme (System, Light, Dark), **Colour** (Dynamic: a fresh colour each time the Gallery or the capture toolbar opens; Calm: one soft colour; Plain: none), toolbar icon click |
-| Capture and export | Format, quality, auto-copy, auto-download, shutter flash, delay timer, filename template |
+| General | Language, Theme (System, Light, Dark), **Colour** (Dynamic: a fresh colour every half hour, shared by the Gallery and the capture toolbar; Calm: one soft colour; Plain: none), toolbar icon click |
+| Capture and export | Format, quality, auto-copy, auto-download, shutter flash, delay timer, full-page pace (Fast, Optimal, Lazy), filename template, save Batch Converter results to the Gallery |
 | Gallery and storage | Keep captures in the gallery, auto-delete after a week, month or three months, how long Trash keeps items, storage used, Empty Trash |
 | Shortcuts | Live table of Chrome's global shortcuts, opt-in switches for capture toolbar and editor shortcuts |
 
@@ -351,6 +352,11 @@ SwiftSelect/
 │   ├── panelSettings.js     Its Settings tab
 │   ├── issues.js            Notices kept for the Gallery
 │   ├── pageKit.js           Page toolkit: icons, pill, toast, dialog, locale
+│   ├── toastKit.js          Toast tones, glyphs and icon animations shared by pages and web pages
+│   ├── pdf.js               Paged A4 PDF export for Annotate Studio
+│   ├── downloadFile.js      Download helper and filename sanitiser for every context
+│   ├── settingsRedirect.js  Forwards settings.html to gallery.html#settings
+│   ├── convertRedirect.js   Forwards convert.html to gallery.html#convert
 │   ├── motion.js            The one motion module: springs, morph, FLIP, toast arrivals
 │   ├── shared.js            Helpers for every context: messaging, canvas/PNG, bytes, URLs
 │   ├── pageTheme.js         Pre-paint theme bootstrap for pages
@@ -419,6 +425,7 @@ SwiftSelect makes no network requests and collects nothing.
 | [ELEMENT_DETECTION.md](docs/ELEMENT_DETECTION.md) | Region snapping, bounding boxes, hit testing |
 | [LOADING_SEQUENCE.md](docs/LOADING_SEQUENCE.md) | Injection order, CSP strategy, iframes |
 | [QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md) | Commands, messages, payloads, storage schemas |
+| [STORE_LISTING.md](docs/STORE_LISTING.md) | The Chrome Web Store summary and description |
 
 <br>
 

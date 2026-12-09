@@ -426,11 +426,12 @@
 }
 
 /* ── The capture glass ─────────────────────────────────────────────────────
-   While a page is captured, tints drift through the glass like dye in
-   water: four large blurred pools (blue, violet, aqua and rose) wander on
-   unrelated paths across the whole pill, so the glass keeps changing hue
-   without any line, ring or flash. Transforms only, so it
-   keeps moving while the page is busy. Stitching quickens it a little. */
+   While a page is captured the glass carries one cool colour family, not a
+   rainbow: a sky-blue and an indigo pool breathe slowly from opposite ends,
+   and a soft band of light glides through the glass from left to right, as
+   if the page were passing behind it. Low alpha, wide blur, no lines and no
+   rings. Transforms only, so it keeps moving while the page is busy.
+   Stitching quickens the light. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
   inset: 0;
@@ -439,48 +440,47 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  animation: qsPglowIn 1000ms var(--ss-ease-out, ease-out) 80ms forwards !important;
+  animation: qsPglowIn 900ms var(--ss-ease-out, ease-out) 80ms forwards !important;
 }
 .qs-pglow-tint {
   position: absolute;
-  inset: -40% -10%;
-  filter: blur(16px) saturate(140%);
+  inset: -60% -20%;
+  filter: blur(18px);
 }
 .qs-pglow-tint > i {
   position: absolute;
-  top: 5%;
-  bottom: 5%;
-  width: 52%;
+  top: 10%;
+  bottom: 10%;
   border-radius: 50%;
-  will-change: transform;
-  animation: 12s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform, opacity;
+  animation: 6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
 .qs-pglow-tint > i:nth-child(1) {
-  left: -8%;
-  background: radial-gradient(closest-side, rgb(80 150 255 / 0.62), transparent);
+  left: 0;
+  width: 55%;
+  background: radial-gradient(closest-side, rgb(96 170 255 / 0.42), transparent);
   animation-name: qsTintA;
-  animation-duration: 7s;
 }
 .qs-pglow-tint > i:nth-child(2) {
-  left: 20%;
-  background: radial-gradient(closest-side, rgb(160 110 255 / 0.56), transparent);
+  right: 0;
+  width: 55%;
+  background: radial-gradient(closest-side, rgb(124 118 255 / 0.36), transparent);
   animation-name: qsTintB;
-  animation-duration: 9s;
+  animation-duration: 7s;
 }
+/* The light: a tall soft white band crossing the glass. */
 .qs-pglow-tint > i:nth-child(3) {
-  left: 46%;
-  background: radial-gradient(closest-side, rgb(60 214 190 / 0.5), transparent);
-  animation-name: qsTintC;
-  animation-duration: 8s;
+  left: 0;
+  width: 26%;
+  border-radius: 40%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.18) 60%, transparent);
+  animation: qsTintLight 3.2s cubic-bezier(0.4, 0, 0.3, 1) infinite;
 }
 .qs-pglow-tint > i:nth-child(4) {
-  right: -10%;
-  background: radial-gradient(closest-side, rgb(255 140 170 / 0.48), transparent);
-  animation-name: qsTintD;
-  animation-duration: 10s;
+  display: none;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i {
-  animation-duration: 4.5s;
+.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i:nth-child(3) {
+  animation-duration: 1.8s;
 }
 /* The progress pill is the menu's glass with only the drifting tints in
    it: no outcome pool beside the tile, so the colour that moves is the
@@ -492,29 +492,22 @@
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow {
   mix-blend-mode: screen;
 }
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-tint {
-  filter: blur(16px) saturate(170%) brightness(1.15);
-  opacity: 0.85;
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-tint > i:nth-child(3) {
+  opacity: 0.45;
 }
 @keyframes qsTintA {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(60%, -10%) scale(1.15); }
-  100% { transform: translate(120%, 8%) scale(0.95); }
+  from { transform: translateX(-10%) scale(0.95); opacity: 0.75; }
+  to { transform: translateX(30%) scale(1.1); opacity: 1; }
 }
 @keyframes qsTintB {
-  0% { transform: translate(0, 6%) scale(1.1); }
-  50% { transform: translate(-40%, -8%) scale(0.92); }
-  100% { transform: translate(80%, 4%) scale(1.12); }
+  from { transform: translateX(10%) scale(1.08); opacity: 1; }
+  to { transform: translateX(-30%) scale(0.94); opacity: 0.75; }
 }
-@keyframes qsTintC {
-  0% { transform: translate(0, -4%) scale(0.95); }
-  50% { transform: translate(50%, 10%) scale(1.15); }
-  100% { transform: translate(-70%, -2%) scale(1); }
-}
-@keyframes qsTintD {
-  0% { transform: translate(0, 4%) scale(1.1); }
-  50% { transform: translate(-80%, -10%) scale(1); }
-  100% { transform: translate(-140%, 6%) scale(1.08); }
+@keyframes qsTintLight {
+  0% { transform: translateX(-120%) skewX(-14deg); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(400%) skewX(-14deg); opacity: 0; }
 }
 @keyframes qsPglowIn {
   to { opacity: 1; }

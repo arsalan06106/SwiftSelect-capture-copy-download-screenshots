@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "2.6.0",
-  "description": "The all-in-one tool to snap, scroll-capture, copy and download screenshots instantly.",
+  "version": "2.6.1",
+  "description": "Capture any area, a full scrolling page or a wide layout. Copy it instantly, mark it up in the Studio, keep it in a private gallery.",
   "permissions": [
     "scripting",
     "activeTab",

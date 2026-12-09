@@ -66,7 +66,7 @@ One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/
 
 ### Toolbars
 
-The annotate bar's tools rest flat so a dozen of them read as one strip; hovering raises a key under the pointer and the chosen tool is the accent key. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
+The annotate bar's tools rest flat so a dozen of them read as one strip; hovering raises a key under the pointer and the chosen tool is pure liquid glass. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
 
 ### Shape
 
@@ -92,7 +92,9 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 
 ### Keys, sliders, floating glass
 
-* **Keys** are raised glass in three materials from `design/tokens.css`: `--ss-key-light-*`, `--ss-key-dark-*` and `--ss-key-accent-*` (the primary action, the selected tool, the active chip). Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
+* **Keys** are raised glass from `design/tokens.css`: `--ss-key-light-*` and `--ss-key-dark-*`.
+* **Chosen states** (the selected segment, chip, tab, tool, sidebar place and the primary key) are one pure liquid glass, `--ss-chosen-*` in `design/tokens.css`: a clear body, a lens of light, the menu's reflex rim and a soft lift, with no tint and the page's own ink. The sidebar place keeps its coloured tile. Switches that are on keep the accent so "on" reads at a glance.
+* **Gallery card controls** (the select ring, the star, the hover tray and its keys) share one glass with white glyphs; the tick and a gold star mark the chosen states. Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
 * **Segmented controls** get one raised key that glides to the chosen option (`slidePill()` in `src/shared.js`, `mountPill()` on pages).
 * **Sliders** are a 6 px groove filled to the value in the accent, with a glass knob. The fill is `--fill`, kept current by `rangeFill()` / `wireRangeFill()`.
 * **Floating glass** (toolbars, editor bar, wings, drawers, popovers, the gallery picker, caption and zoom pills) is one material per tone: `--ss-glass-light-*` keeps the palette's faint wash, `--ss-glass-dark-*` is neutral graphite for all of them.
@@ -147,7 +149,8 @@ Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pag
 * **Arrive:** the glass rises a little, lands slightly squashed and springs round; the icon, words and buttons follow in reading order.
 * **Leave:** the whole piece fades, shrinks slightly and drifts toward where it came from in one decelerating motion (a lift before the fall read as a blink). Other toasts glide into the gap.
 * Only transform and opacity animate. Animating `filter: blur()` or the width of a glass element makes its frosted backdrop drop out and flicker, and staggering the exit made icons blink out ahead of their panel.
-* Full-page captures: the **liquid line** under the text is the progress (a glossy fill flowing to the real percentage on the spring, a bright droplet riding its leading edge, light drifting through it; it ripples while the parts are stitched). The tile shows the act itself: a little page scrolling by, then a turning arc while stitching.
+* **Glass:** toasts and the status message wear the main menu's own glass (`--ss-lg-light-*` / `--ss-lg-dark-*` in `design/toast.css`) with a light tint of their outcome (success, saved, error, cancel and so on, `TOAST_TONES` in `src/toastKit.js`). Their keys are tinted liquid glass in the same tone.
+* Full-page captures: the glass carries one cool colour family, a sky-blue and an indigo pool breathing from opposite ends with a soft band of light gliding through (`.qs-pglow-tint`), never a rainbow or a ring. The **liquid line** under the text is the progress (a glossy fill flowing to the real percentage on the spring, a bright droplet riding its leading edge, light drifting through it; it ripples while the parts are stitched). The tile shows the act itself: a little page scrolling by, then a turning arc while stitching.
 * Hovering holds a toast open. A toast with an action (Undo) shows a hairline counting down its time, which pauses on hover.
 
 `.toast` has a single definition in `pages.css` (TOASTS); its motion lives only in `src/motion.js`.

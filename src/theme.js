@@ -622,9 +622,20 @@ export function samplePointTheme(x, y) {
 
     if (el instanceof HTMLCanvasElement && el.width > 0 && el.height > 0) {
       try {
-        const ctx =
-          el.getContext("2d", { willReadFrequently: true }) ||
-          el.getContext("2d");
+        // Never call getContext on the page's own canvas: that would create
+        // a 2D context on a canvas the page may want for WebGL, and reading
+        // a context the page made without willReadFrequently makes Chrome
+        // warn against this script. One pixel is copied into our own 1x1
+        // scratch canvas (made with the hint) and read there instead.
+        if (!_scratchCanvas) {
+          _scratchCanvas = document.createElement("canvas");
+          _scratchCanvas.width = 1;
+          _scratchCanvas.height = 1;
+          _scratchCtx = _scratchCanvas.getContext("2d", {
+            willReadFrequently: true,
+          });
+        }
+        const ctx = _scratchCtx;
         if (ctx) {
           const cRect = el.getBoundingClientRect();
           const cx = Math.max(
@@ -641,7 +652,9 @@ export function samplePointTheme(x, y) {
               Math.round((y - cRect.top) * (el.height / cRect.height)),
             ),
           );
-          const pixel = ctx.getImageData(cx, cy, 1, 1).data;
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.drawImage(el, cx, cy, 1, 1, 0, 0, 1, 1);
+          const pixel = ctx.getImageData(0, 0, 1, 1).data;
           const cpA = pixel[3] / 255;
           if (cpA > 0.01) {
             const aTop = aAcc;
