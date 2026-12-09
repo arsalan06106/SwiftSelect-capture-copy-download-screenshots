@@ -10977,3 +10977,185 @@
     display: inline !important;
   }
 }
+
+/* ==========================================================================
+   v2.5.3 · COOL CHOSEN GLASS, CLEAR TAB PILL, ICON-TILE KEYS, COLOUR LABELS
+   ========================================================================== */
+
+/* The chosen tint is always cool. It used to be the toolbar look's accent
+   as is, so the Sunset or Aurora looks turned every chosen key and panel
+   key pink. The look still colours it a little, mixed into a cool blue. */
+.qs-theme-glass,
+.qs-peek-drawer,
+[data-look],
+#swiftselect-annotate-root {
+  --ss-tint-a: color-mix(in oklab, var(--tba1, #7aa8ff) 22%, #84aaff);
+  --ss-tint-b: color-mix(in oklab, var(--tba2, #3a6cf4) 22%, #4d66ee);
+}
+.qs-theme-glass-dark,
+.qs-theme-glass-dark :is(.qs-theme-glass, [data-look], .qs-peek-drawer),
+#swiftselect-annotate-root[data-tone="dark"],
+#swiftselect-annotate-root[data-tone="dark"] :is(.qs-theme-glass, [data-look]) {
+  --ss-tint-a: color-mix(in oklab, var(--tba1, #7aa8ff) 18%, #a7c2ff);
+  --ss-tint-b: color-mix(in oklab, var(--tba2, #3a6cf4) 18%, #6b7ff2);
+}
+
+/* A sliding chosen pane (panel tabs, segmented controls) is a raised pane
+   of clear liquid glass, the way a segmented control is on the system: a
+   bright lens, the menu's reflex rim, a soft lift. No colour fill; the
+   words stay the glass's ink and the chosen icon takes its own colour. */
+:is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____) {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.66) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    inset 0 -2px 4px -2px rgb(20 24 50 / 0.08),
+    0 0 0 0.5px rgb(20 24 50 / 0.06),
+    0 3px 10px -4px rgb(20 24 50 / 0.22) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(180%) !important;
+  backdrop-filter: blur(8px) saturate(180%) !important;
+}
+:is(.qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____),
+.qs-theme-glass-dark:is(.qs-peek-drawer) :is(.qs-seg-pill, .qs-panel-tab-pill):not(#_):not(#__):not(#___):not(#____) {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 70%),
+    rgb(255 255 255 / 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 3px 10px -4px rgb(0 0 0 / 0.5) !important;
+}
+:is(.qs-ps-seg, .qs-panel-tabs, .qs-seg):has(> :is(.qs-seg-pill, .qs-panel-tab-pill)) > :is(button, .qs-panel-tab):is([aria-checked="true"], [aria-selected="true"], .is-active):not(#_):not(#__):not(#___):not(#____),
+:is(#swiftselect-annotate-root, .qs-peek-drawer, .qs-guide) .qs-seg.has-pill > button.is-active:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--lg-ink, #141522) !important;
+}
+.qs-panel-tabs > .qs-panel-tab > svg:not(#_):not(#__):not(#___):not(#____) {
+  transition: color var(--ss-dur-3) var(--ss-ease-standard) !important;
+}
+.qs-panel-tabs > .qs-panel-tab[data-tab="gallery"][aria-selected="true"] > svg:not(#_):not(#__):not(#___):not(#____) {
+  color: #2f6bf0 !important;
+  stroke: currentColor !important;
+}
+.qs-panel-tabs > .qs-panel-tab[data-tab="settings"][aria-selected="true"] > svg:not(#_):not(#__):not(#___):not(#____) {
+  color: #6b57ef !important;
+  stroke: currentColor !important;
+}
+.qs-theme-glass-dark .qs-panel-tabs > .qs-panel-tab[data-tab="gallery"][aria-selected="true"] > svg:not(#_):not(#__):not(#___):not(#____) {
+  color: #8cb8ff !important;
+}
+.qs-theme-glass-dark .qs-panel-tabs > .qs-panel-tab[data-tab="settings"][aria-selected="true"] > svg:not(#_):not(#__):not(#___):not(#____) {
+  color: #b9a6ff !important;
+}
+
+/* Studio / Open Gallery: the main menu's own keys. A raised pill of the
+   menu's clear glass with a small round tile of vivid colour holding the
+   icon, exactly like Visible Area or Annotate on the bar above. Studio is
+   violet, Open Gallery blue. */
+.qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____) {
+  --qs-ta: #6aa8ff;
+  --qs-tb: #2f62f0;
+  gap: 8px !important;
+  padding: 0 14px 0 5px !important;
+  color: var(--lg-ink, #141522) !important;
+  font-weight: 600 !important;
+  background: var(--lg-ctl) !important;
+  box-shadow: var(--lg-ctl-edge) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.qs-peek-head > .qs-peek-open.qs-peek-studio:not(#_):not(#__):not(#___):not(#____) {
+  --qs-ta: #b18aff;
+  --qs-tb: #6a45f0;
+}
+.qs-peek-head > .qs-peek-open:hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--lg-ctl-hover) !important;
+}
+.qs-peek-head > .qs-peek-open > svg:not(#_):not(#__):not(#___):not(#____) {
+  order: -1;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 6px;
+  border-radius: 50%;
+  color: #fff !important;
+  stroke: #fff !important;
+  background:
+    radial-gradient(120% 90% at 30% 12%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 52%),
+    linear-gradient(160deg, var(--qs-ta), var(--qs-tb)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.16),
+    0 2px 6px -3px color-mix(in srgb, var(--qs-tb) 70%, transparent) !important;
+  filter: none !important;
+  transition: scale var(--ss-dur-4) var(--ss-spring-bounce) !important;
+}
+.qs-peek-head > .qs-peek-open:hover > svg:not(#_):not(#__):not(#___):not(#____) {
+  scale: 1.06;
+}
+.qs-theme-glass-dark .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____),
+.qs-guide.qs-theme-glass-dark .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--lg-ink, #ececf1) !important;
+  background: var(--lg-ctl) !important;
+  box-shadow: var(--lg-ctl-edge) !important;
+}
+.qs-theme-glass-dark .qs-peek-head > .qs-peek-open:hover:not(#_):not(#__):not(#___):not(#____) {
+  background: var(--lg-ctl-hover) !important;
+}
+
+/* Picture labels in the panel: the kind of capture as a small vivid tile,
+   in the colour the main menu gives that capture, with a lens of light and
+   a white glass rim so it reads on any screenshot. */
+.qs-peek-badge {
+  --qs-ta: #d98bff;
+  --qs-tb: #9a45e0;
+}
+.qs-peek-badge[data-type="visible"] { --qs-ta: #4fd8e8; --qs-tb: #0f8fe0; }
+.qs-peek-badge[data-type="fullpage"] { --qs-ta: #b18aff; --qs-tb: #6a45f0; }
+.qs-peek-badge[data-type="horizontal"] { --qs-ta: #ffab5c; --qs-tb: #f2600c; }
+.qs-peek-badge[data-type="annotated"] { --qs-ta: #ff86ba; --qs-tb: #ec3f86; }
+.qs-peek-badge[data-type="converted"] { --qs-ta: #4fd8c4; --qs-tb: #0e9f8c; }
+.qs-peek-badge[data-type="imported"] { --qs-ta: #6aa8ff; --qs-tb: #2f62f0; }
+.qs-peek-badge:not(#_):not(#__):not(#___):not(#____) {
+  left: 8px !important;
+  bottom: 8px !important;
+  top: auto !important;
+  width: 26px;
+  height: 26px;
+  color: #fff !important;
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--qs-ta), var(--qs-tb)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.16),
+    0 0 0 1.5px rgb(255 255 255 / 0.55),
+    0 3px 8px -3px rgb(0 0 0 / 0.4) !important;
+}
+.qs-peek-badge svg:not(#_):not(#__):not(#___) {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.3;
+  filter: drop-shadow(0 1px 0.5px rgb(0 0 0 / 0.2));
+}
+
+/* The track under the tabs is a neutral well, never the look's colour */
+.qs-peek-head > .qs-panel-tabs:not(#_):not(#__):not(#___) {
+  background: rgb(20 24 50 / 0.06) !important;
+  box-shadow:
+    inset 0 1px 2px rgb(20 24 50 / 0.1),
+    inset 0 0 0 0.5px rgb(20 24 50 / 0.08) !important;
+}
+.qs-theme-glass-dark .qs-peek-head > .qs-panel-tabs:not(#_):not(#__):not(#___) {
+  background: rgb(0 0 0 / 0.22) !important;
+  box-shadow:
+    inset 0 1px 2px rgb(0 0 0 / 0.3),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.05) !important;
+}
+.qs-panel-tabs > .qs-panel-tab:not([aria-selected="true"]):not(#_):not(#__):not(#___) {
+  color: color-mix(in srgb, var(--lg-ink, #141522) 66%, transparent) !important;
+}

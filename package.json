@@ -1,6 +1,6 @@
 {
   "name": "swiftselect",
-  "version": "2.5.2",
+  "version": "2.5.3",
   "type": "module",
   "scripts": {
     "dev": "node server.js",

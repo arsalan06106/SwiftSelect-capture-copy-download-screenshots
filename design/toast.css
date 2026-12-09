@@ -71,7 +71,9 @@
      from the tile's side. Keys are the menu's raised pills. */
   --tg-body: rgb(250 251 255 / 0.74);
   --tg-blur: blur(28px) saturate(190%);
-  --tg-wash: linear-gradient(110deg, rgb(91 155 255 / 0.14), rgb(177 138 255 / 0.08) 50%, rgb(255 134 186 / 0.11));
+  /* The toolbar look's own wash (--tb1/2/3 on web pages), so a toast and
+     the menu it came from are one material. */
+  --tg-wash: linear-gradient(110deg, var(--tb1, rgb(91 155 255 / 0.18)), var(--tb2, rgb(177 138 255 / 0.11)) 50%, var(--tb3, rgb(255 134 186 / 0.14)));
   --tg-edge:
     inset 0 0 0 1px rgb(255 255 255 / 0.5),
     inset 1.8px 3px 0 -2px rgb(255 255 255 / 0.9),
@@ -91,15 +93,17 @@
     inset 0 0 0 1px rgb(255 255 255 / 0.55),
     inset 0 -2px 4px -2px rgb(20 24 50 / 0.08),
     0 1px 2px rgb(20 24 50 / 0.1);
-  background-color: color-mix(in srgb, var(--tone-a) 16%, var(--tg-body)) !important;
+  /* The outcome is a breath of colour in the glass, not a coat of it:
+     a few percent in the body and a soft pool beside the tile. */
+  background-color: color-mix(in srgb, var(--tone-a) 6%, var(--tg-body)) !important;
   background-image:
-    linear-gradient(105deg, color-mix(in srgb, var(--tone-a) 26%, transparent), color-mix(in srgb, var(--tone-b) 6%, transparent) 64%),
+    radial-gradient(70% 140% at 0% 50%, color-mix(in srgb, var(--tone-a) 13%, transparent), transparent 70%),
     var(--tg-wash) !important;
   -webkit-backdrop-filter: var(--tg-blur) !important;
   backdrop-filter: var(--tg-blur) !important;
   box-shadow:
     var(--tg-edge),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-a) 20%, transparent) !important;
+    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 12%, transparent) !important;
   pointer-events: auto;
   isolation: isolate;
   overflow: visible !important;
@@ -126,11 +130,11 @@
   --toast-ink: #f3f4f9;
   /* The menu's dark glass: translucent graphite with the colour mixed in,
      a dimmed lens, light only on the rim, a deep neutral shadow. */
-  --tg-body: color-mix(in srgb, var(--tone-b) 10%, rgb(20 21 28 / 0.68));
+  --tg-body: color-mix(in srgb, var(--tone-b) 5%, rgb(20 21 28 / 0.68));
   --tg-blur: blur(30px) saturate(170%) brightness(0.58);
   --tg-wash:
     linear-gradient(168deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.012) 38%, rgb(255 255 255 / 0) 62%),
-    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tone-a) 18%, transparent), transparent 60%);
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--tba1, #7aa2ff) 12%, transparent), transparent 60%);
   --tg-edge: var(--ss-dark-rim), var(--ss-dark-lift);
   --tg-ctl: rgb(255 255 255 / 0.07);
   --tg-ctl-hover: rgb(255 255 255 / 0.12);
@@ -260,8 +264,27 @@
 }
 
 /* ── Keys ──────────────────────────────────────────────────────────────────
-   The main menu's raised pills (--tg-ctl), with a breath of the outcome's
-   colour so they belong to the toast. Hover brightens, a press squeezes. */
+   Tinted liquid glass: the menu's raised pill (--tg-ctl, its reflex rim)
+   with the key's own colour poured into the glass and its glyph drawn in
+   a deep shade of it. Download is blue, Annotate violet, PDF coral; a
+   generic key takes the toast's outcome. Hover deepens the tint, a press
+   squeezes. */
+.ss-toast > :is(.ss-toast-key, .qs-save-btn) {
+  --key-tint: var(--tone-a);
+  --key-ink: color-mix(in srgb, var(--key-tint) 50%, #0f1220);
+}
+.ss-toast:is([data-kind="trash"], [data-kind="cancel"]) > .ss-toast-key {
+  --key-tint: #7aa8ff;
+}
+.ss-toast > .qs-save-btn:not(.qs-status-annotate-btn):not(.qs-status-pdf-btn) {
+  --key-tint: #6aa6ff;
+}
+.ss-toast > .qs-status-annotate-btn {
+  --key-tint: #a98bff;
+}
+.ss-toast > .qs-status-pdf-btn {
+  --key-tint: #ff9a7f;
+}
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
   position: relative;
   flex: 0 0 auto;
@@ -277,15 +300,34 @@
   border-radius: 999px !important;
   font: 600 14px/1 var(--ss-font, system-ui, sans-serif) !important;
   letter-spacing: -0.005em !important;
-  color: var(--toast-ink) !important;
-  background-color: color-mix(in srgb, var(--tone-a) 10%, var(--tg-ctl)) !important;
-  background-image: none !important;
-  box-shadow: var(--tg-ctl-edge) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  color: var(--key-ink) !important;
+  /* Real liquid glass, the menu's own: a frosted lens over whatever sits
+     behind (blur + saturate), the reflex rim (bright lip top-left, light
+     caught bottom-right, a soft inner shade), a lens of light across the
+     top, and the key's tint poured into the body. */
+  --key-rim:
+    inset 0 0 0 1px rgb(255 255 255 / 0.5),
+    inset 1.5px 2.5px 0 -1.5px rgb(255 255 255 / 0.95),
+    inset -1.5px -1.5px 0 -1.5px rgb(255 255 255 / 0.85),
+    inset -2px -6px 1px -5px rgb(255 255 255 / 0.6),
+    inset -0.3px -1px 3px 0 rgb(0 0 0 / 0.07),
+    inset -1px 2px 0 -1.5px rgb(0 0 0 / 0.12),
+    inset 0 2px 3px -2px rgb(0 0 0 / 0.1);
+  background-color: color-mix(in srgb, var(--key-tint) 16%, rgb(255 255 255 / 0.38)) !important;
+  background-image:
+    radial-gradient(110% 65% at 50% 0%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 60%),
+    radial-gradient(90% 60% at 50% 115%, color-mix(in srgb, var(--key-tint) 30%, transparent), transparent 70%) !important;
+  box-shadow:
+    var(--key-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--key-tint) 24%, transparent),
+    0 0 0 0.5px rgb(20 24 50 / 0.06),
+    0 4px 12px -6px color-mix(in srgb, var(--key-tint) 40%, rgb(20 24 50 / 0.3)) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.04) !important;
+  backdrop-filter: blur(10px) saturate(190%) brightness(1.04) !important;
   cursor: pointer;
   transition:
     background-color var(--ss-dur-2, 160ms) var(--ss-ease-standard, ease),
+    box-shadow var(--ss-dur-2, 160ms) var(--ss-ease-standard, ease),
     translate var(--ss-dur-3, 240ms) var(--ss-spring, ease),
     scale var(--ss-dur-3, 240ms) var(--ss-spring, ease) !important;
 }
@@ -294,7 +336,12 @@
   padding: 0 20px !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):hover:not(#_):not(#__):not(#___) {
-  background-color: color-mix(in srgb, var(--tone-a) 12%, var(--tg-ctl-hover)) !important;
+  background-color: color-mix(in srgb, var(--key-tint) 26%, rgb(255 255 255 / 0.5)) !important;
+  box-shadow:
+    var(--key-rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--key-tint) 38%, transparent),
+    0 0 0 0.5px rgb(20 24 50 / 0.06),
+    0 6px 14px -6px color-mix(in srgb, var(--key-tint) 50%, rgb(20 24 50 / 0.3)) !important;
   translate: 0 -1px;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):active:not(#_):not(#__):not(#___) {
@@ -304,6 +351,8 @@
 .ss-toast > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
   width: 22px !important;
   height: 22px !important;
+  color: var(--key-ink) !important;
+  stroke: currentColor !important;
   filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5));
 }
 /* Keys at the end sit as close to the rim as the tile does at the start */
@@ -313,13 +362,32 @@
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):first-of-type:not(#_):not(#__):not(#___) {
   margin-left: 6px !important;
 }
-/* Dark keys take the dark --tg-ctl from the toast; only the icon shadow
-   changes. */
+/* Dark keys: the same tinted glass on the dark --tg-ctl, a lighter glyph */
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn) {
+  --key-ink: color-mix(in srgb, var(--key-tint) 62%, #ffffff);
+}
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
+  --key-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.28),
+    inset -1px -1.5px 0 -1px rgb(255 255 255 / 0.12),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 0 -2px 4px -2px rgb(0 0 0 / 0.35);
+  background-color: color-mix(in srgb, var(--key-tint) 18%, rgb(255 255 255 / 0.06)) !important;
+  background-image:
+    radial-gradient(110% 65% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%),
+    radial-gradient(90% 60% at 50% 115%, color-mix(in srgb, var(--key-tint) 26%, transparent), transparent 70%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(170%) !important;
+  backdrop-filter: blur(10px) saturate(170%) !important;
+}
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):hover:not(#_):not(#__):not(#___) {
+  background-color: color-mix(in srgb, var(--key-tint) 28%, rgb(255 255 255 / 0.1)) !important;
+}
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):focus-visible {
-  outline: 2px solid var(--tone-b);
+  outline: 2px solid var(--key-tint);
   outline-offset: 2px;
 }
 
@@ -370,12 +438,12 @@
 }
 
 /* ── The capture glass ─────────────────────────────────────────────────────
-   While a page is captured, colour moves inside the glass like dye in
-   water: four soft pools (the outcome's two tones, a violet and a rose,
-   the hues of the menu's wash) wander on slow, unrelated paths, so the
-   blend never repeats the same way twice. No band of light, no flash;
-   transforms only, so it keeps moving while the page is busy. Stitching
-   quickens the drift a little. The pools leave with the progress pill. */
+   While a page is captured, a ribbon of colour runs round the inside of
+   the pill's rim, the way Siri's edge light does: blue, violet, rose,
+   amber and cyan on a turning conic gradient, cut to a 2 px band just
+   inside the edge, with a soft haze of the same colours bleeding a little
+   way into the glass and breathing. Transforms and opacity only, so it
+   keeps moving while the page is busy. Stitching quickens it. */
 .ss-toast > .qs-pglow:not(#_):not(#__):not(#___) {
   position: absolute;
   inset: 0;
@@ -384,77 +452,80 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  animation: qsPglowIn 1200ms var(--ss-ease-out, ease-out) 120ms forwards !important;
+  animation: qsPglowIn 700ms var(--ss-ease-out, ease-out) 80ms forwards !important;
 }
-.qs-pglow-tint {
+.qs-pglow-band {
   position: absolute;
-  inset: -60% -12%;
-  filter: blur(16px) saturate(130%);
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  padding: 2.5px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.qs-pglow-tint > i {
+.qs-pglow-band > i {
   position: absolute;
-  top: 10%;
-  bottom: 10%;
-  width: 46%;
-  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    #3d8bff,
+    #8a5cff 16%,
+    #ff5fa8 32%,
+    #ff9f45 46%,
+    #ffd35c 52%,
+    #3fe0d0 66%,
+    #3d8bff 80%,
+    #8a5cff 90%,
+    #3d8bff
+  );
   will-change: transform;
-  animation: 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  animation: qsSiriTurn 4.2s linear infinite;
 }
-.qs-pglow-tint > i:nth-child(1) {
-  left: -4%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone-a) 62%, transparent), transparent);
-  animation-name: qsPglowA;
-  animation-duration: 8s;
+.qs-pglow-haze {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  filter: blur(10px) saturate(130%);
+  opacity: 0.7;
+  animation: qsSiriBreathe 2.6s ease-in-out infinite alternate;
 }
-.qs-pglow-tint > i:nth-child(2) {
-  left: 22%;
-  background: radial-gradient(closest-side, rgb(150 112 255 / 0.5), transparent);
-  animation-name: qsPglowB;
-  animation-duration: 10.5s;
+.qs-pglow-haze > .qs-pglow-band {
+  padding: 9px;
 }
-.qs-pglow-tint > i:nth-child(3) {
-  left: 48%;
-  background: radial-gradient(closest-side, rgb(255 110 180 / 0.44), transparent);
-  animation-name: qsPglowC;
-  animation-duration: 9.2s;
+.qs-pglow-haze .qs-pglow-band > i {
+  animation-duration: 6.4s;
+  animation-direction: reverse;
 }
-.qs-pglow-tint > i:nth-child(4) {
-  right: -6%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone-b) 56%, transparent), transparent);
-  animation-name: qsPglowD;
-  animation-duration: 11.8s;
+.qs-pglow-edge {
+  opacity: 0.95;
 }
-.ss-toast.qs-progressing.is-stitching .qs-pglow-tint > i {
-  animation-duration: 5.5s;
+.ss-toast.qs-progressing.is-stitching .qs-pglow-band > i {
+  animation-duration: 2.2s;
 }
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-tint {
-  filter: blur(16px) saturate(140%) brightness(1.15);
+.ss-toast.qs-progressing.is-stitching .qs-pglow-haze .qs-pglow-band > i {
+  animation-duration: 3.4s;
 }
-@keyframes qsPglowA {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(70%, -14%) scale(1.2); }
-  100% { transform: translate(130%, 10%) scale(0.95); }
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > .qs-pglow .qs-pglow-haze {
+  opacity: 0.75;
 }
-@keyframes qsPglowB {
-  0% { transform: translate(0, 8%) scale(1.1); }
-  50% { transform: translate(-50%, -10%) scale(0.9); }
-  100% { transform: translate(90%, 6%) scale(1.15); }
+@keyframes qsSiriTurn {
+  to { transform: rotate(1turn); }
 }
-@keyframes qsPglowC {
-  0% { transform: translate(0, -6%) scale(0.95); }
-  50% { transform: translate(60%, 12%) scale(1.2); }
-  100% { transform: translate(-80%, -4%) scale(1); }
-}
-@keyframes qsPglowD {
-  0% { transform: translate(0, 4%) scale(1.15); }
-  50% { transform: translate(-90%, -12%) scale(1); }
-  100% { transform: translate(-150%, 8%) scale(1.1); }
+@keyframes qsSiriBreathe {
+  from { opacity: 0.5; }
+  to { opacity: 0.92; }
 }
 @keyframes qsPglowIn {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qs-pglow-tint > i {
+  .qs-pglow-band > i,
+  .qs-pglow-haze {
     animation: none !important;
   }
 }

@@ -10062,3 +10062,146 @@ html[data-theme="dark"] .select-menu .select-option[aria-selected="true"]:not(#_
   background: color-mix(in srgb, var(--accent) 26%, transparent) !important;
   color: #fff !important;
 }
+
+/* ==========================================================================
+   v2.5.3 · PICTURE LABELS, CARD KEYS AND THE LIST ROW
+   ========================================================================== */
+
+/* The kind of capture, as the main menu shows it: a small vivid tile in
+   that capture's colour (Visible cyan, Full page violet, Horizontal amber,
+   Annotated rose, Converted teal, Imported blue, Region orchid), a lens of
+   light across its top and a white glass rim, so it reads on a white or a
+   black screenshot alike. It sits a clear 10 px in from the corner. */
+.card-type[data-type] {
+  --lb-a: #d98bff;
+  --lb-b: #9a45e0;
+}
+.card-type[data-type="visible"] { --lb-a: #4fd8e8; --lb-b: #0f8fe0; }
+.card-type[data-type="fullpage"] { --lb-a: #b18aff; --lb-b: #6a45f0; }
+.card-type[data-type="horizontal"] { --lb-a: #ffab5c; --lb-b: #f2600c; }
+.card-type[data-type="annotated"] { --lb-a: #ff86ba; --lb-b: #ec3f86; }
+.card-type[data-type="converted"] { --lb-a: #4fd8c4; --lb-b: #0e9f8c; }
+.card-type[data-type="imported"] { --lb-a: #6aa8ff; --lb-b: #2f62f0; }
+.card-type[data-type]:not(#_):not(#__):not(#___):not(#____) {
+  left: 10px !important;
+  bottom: 10px !important;
+  top: auto !important;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% !important;
+  color: #fff;
+  background-color: var(--lb-b) !important;
+  background-image:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, var(--lb-a), var(--lb-b)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.16),
+    0 0 0 1.5px rgb(255 255 255 / 0.6),
+    0 4px 10px -4px rgb(0 0 0 / 0.45) !important;
+}
+.card-type[data-type] .icon:not(#_):not(#__):not(#___) {
+  width: 15px;
+  height: 15px;
+  color: #fff;
+  stroke-width: 2.3;
+  filter: drop-shadow(0 1px 0.5px rgb(0 0 0 / 0.22));
+}
+.grid[data-size="s"] .card-type[data-type]:not(#_):not(#__):not(#___):not(#____) {
+  left: 8px !important;
+  bottom: 8px !important;
+  width: 26px;
+  height: 26px;
+}
+
+/* The select ring and the star: clear smoked glass with a crisp white
+   rim, smaller and lighter than the old grey discs, a clear 10 px in. */
+.card :is(.card-select, .card-fav):not(#_):not(#__):not(#___) {
+  width: 30px;
+  height: 30px;
+}
+.card .card-select:not(#_):not(#__):not(#___) {
+  top: 10px;
+  left: 10px;
+}
+.card .card-fav:not(#_):not(#__):not(#___) {
+  top: 10px;
+  right: 10px;
+}
+.card:not(.is-selected) .card-select:not(#_):not(#__):not(#___) {
+  background: rgb(14 16 26 / 0.18) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(170%);
+  backdrop-filter: blur(8px) saturate(170%);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.92),
+    0 1px 4px rgb(0 0 0 / 0.25) !important;
+}
+
+/* The hover keys: tinted liquid glass on the smoked tray. Each key keeps
+   a breath of its own colour (copy blue, download teal, annotate violet,
+   trash red) that deepens on hover, instead of four identical grey panes. */
+.card .card-actions .act {
+  --act-tint: #6aa8ff;
+}
+.card .card-actions .act[data-action="download"] { --act-tint: #4fd8c4; }
+.card .card-actions .act[data-action="annotate"] { --act-tint: #b18aff; }
+.card .card-actions .act[data-action="restore"] { --act-tint: #4fd8e8; }
+.card .card-actions .act.act-danger { --act-tint: #ff7a7a; }
+.card .card-actions .act:not(#_):not(#__):not(#___):not(#____) {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 65%),
+    color-mix(in srgb, var(--act-tint) 24%, rgb(255 255 255 / 0.08)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 0 0 1px color-mix(in srgb, var(--act-tint) 40%, rgb(255 255 255 / 0.1)) !important;
+}
+.card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____) {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 65%),
+    color-mix(in srgb, var(--act-tint) 52%, rgb(255 255 255 / 0.1)) !important;
+}
+
+/* List row: the label and the select ring used to stack on top of each
+   other at the row's left edge (the label was still placed for the
+   picture). In a row the label stands beside the thumbnail as its own
+   tile, in place of the coloured dot before the title, and the ring has
+   a visible ink rim on the light card. */
+.grid.is-list .card-type[data-type]:not(#_):not(#__):not(#___):not(#____) {
+  position: static !important;
+  order: 0;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin: 0 -4px 0 0;
+  opacity: 1 !important;
+  translate: none !important;
+}
+.grid.is-list .card[data-tone] .card-title::before {
+  display: none !important;
+}
+.grid.is-list .card:not(.is-selected) .card-select:not(#_):not(#__):not(#___) {
+  background: rgb(255 255 255 / 0.5) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--text-1, #141522) 26%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.9) !important;
+}
+html[data-theme="dark"] .grid.is-list .card:not(.is-selected) .card-select:not(#_):not(#__):not(#___) {
+  background: rgb(255 255 255 / 0.06) !important;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.32) !important;
+}
+.grid.is-list .card :is(.card-select, .card-fav):not(#_):not(#__):not(#___) {
+  position: static !important;
+}
+.grid.is-list .card .card-actions .act:not(#_):not(#__):not(#___):not(#____) {
+  color: var(--key-ink);
+  background: var(--key-fill) !important;
+  box-shadow: var(--key-edge) !important;
+}
+.grid.is-list .card .card-actions .act:hover:not(#_):not(#__):not(#___):not(#____) {
+  color: color-mix(in srgb, var(--act-tint) 60%, var(--key-ink));
+  background: color-mix(in srgb, var(--act-tint) 16%, var(--key-fill)) !important;
+}

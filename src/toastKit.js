@@ -24,19 +24,19 @@ const SVG = "http://www.w3.org/2000/svg";
 
 /** Outcome colours: [light end, deep end] of the tile's glass. */
 export const TOAST_TONES = {
-  success: ["#4cd98a", "#11a65a"],
-  saved: ["#6aa6ff", "#2f62f0"],
-  error: ["#ff8080", "#e5323b"],
-  cancel: ["#b3b9c8", "#646d80"],
-  info: ["#8fb2ff", "#6b57ef"],
-  timer: ["#ffbd6e", "#f07a1a"],
-  trash: ["#b3b9c8", "#646d80"],
-  purge: ["#ff8080", "#e5323b"],
-  star: ["#ffd060", "#ff8619"],
-  restore: ["#6aa6ff", "#2f62f0"],
-  copy: ["#4cd98a", "#11a65a"],
-  annotated: ["#bf9cff", "#6a45f0"],
-  color: ["#4cd98a", "#11a65a"],
+  success: ["#5fdc9a", "#16a463"],
+  saved: ["#7ab4ff", "#2f6bf0"],
+  error: ["#ff8a8a", "#e23a45"],
+  cancel: ["#ffcf7a", "#e8901c"],
+  info: ["#9db8ff", "#5d6cf0"],
+  timer: ["#7fd8ff", "#1a8fe0"],
+  trash: ["#b9c0cf", "#5f6880"],
+  purge: ["#ff8a8a", "#e23a45"],
+  star: ["#ffd666", "#f59a1a"],
+  restore: ["#7fd8ff", "#1a8fe0"],
+  copy: ["#5fdc9a", "#16a463"],
+  annotated: ["#c3a2ff", "#7650f2"],
+  color: ["#5fdc9a", "#16a463"],
 };
 
 /** One stroke glyph per outcome (24 × 24, drawn in white on the tile). */
@@ -121,10 +121,13 @@ function tag(anim) {
 }
 
 /**
- * The tile arrives and acts out what happened: it pops in, the glyph
- * draws stroke by stroke, then the outcome's own beat (a small pop for a
- * success, the arrow landing for a save, a shake for an error, a turn for
- * a star or a restore, the clock hand sweeping for a timer).
+ * The tile arrives and acts out what happened, quietly: the glass settles
+ * in (a soft scale from 0.82, no overshoot past 1.03), the glyph draws
+ * stroke by stroke, and a dot (the "i" or "!") fades in instead of being
+ * drawn. Then one small beat that fits the outcome: the check settles,
+ * the arrow lands, the error gives two short shakes, the star and the
+ * restore arrow tip a little, the clock hand ticks, the lid lifts. No
+ * spins, no flash.
  */
 export function playTile(tile, { delay = 90 } = {}) {
   if (!tile || !tile.isConnected) return;
@@ -135,66 +138,70 @@ export function playTile(tile, { delay = 90 } = {}) {
     return;
   }
   const kind = tile.dataset.kind;
+  const glyph = tile.querySelector(".ss-toast-glyph");
   tag(
     tile.animate(
       [
-        { scale: "0.55", opacity: 0 },
-        { scale: "1.06", opacity: 1, offset: 0.6 },
+        { scale: "0.82", opacity: 0 },
+        { scale: "1.03", opacity: 1, offset: 0.55 },
         { scale: "1", opacity: 1 },
       ],
-      { duration: 460, delay, easing: OUT, fill: "backwards" },
+      { duration: 520, delay, easing: OUT, fill: "backwards" },
     ),
   );
-  const drawAt = delay + 170;
-  const each = paths.length > 2 ? 190 : 260;
-  paths.forEach((p, i) => {
+  const drawAt = delay + 140;
+  const strokes = paths.filter((p) => !/v\.01/.test(p.getAttribute("d") || ""));
+  const dots = paths.filter((p) => !strokes.includes(p));
+  const each = strokes.length > 2 ? 200 : 300;
+  strokes.forEach((p, i) => {
     tag(
       p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
         duration: each,
-        delay: drawAt + i * (each * 0.7),
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+        delay: drawAt + i * (each * 0.6),
+        easing: "cubic-bezier(0.55, 0, 0.25, 1)",
         fill: "backwards",
       }),
     );
   });
-  const after = drawAt + paths.length * each * 0.7 + each * 0.4;
-  const glyph = tile.querySelector(".ss-toast-glyph");
+  const after = drawAt + Math.max(1, strokes.length) * each * 0.6 + each * 0.4;
+  dots.forEach((p) => {
+    const at = /M([\d.]+)\s+([\d.]+)/.exec(p.getAttribute("d") || "");
+    if (at) p.style.transformOrigin = `${at[1]}px ${at[2]}px`;
+    tag(p.animate([{ opacity: 0, scale: "0.3" }, { opacity: 1, scale: "1" }], { duration: 260, delay: after - 140, easing: POP, fill: "backwards" }));
+  });
+  const soft = { duration: 420, delay: after - 80, easing: OUT };
   if (kind === "success" || kind === "copy" || kind === "color") {
-    // No ring of light flaring out of the tile: it read as a flash.
-    tag(glyph?.animate([{ scale: "1" }, { scale: "1.14" }, { scale: "1" }], { duration: 360, delay: after - 60, easing: POP }));
+    tag(glyph?.animate([{ scale: "1" }, { scale: "1.08", offset: 0.4 }, { scale: "1" }], soft));
   } else if (kind === "saved") {
-    const arrow = paths.slice(0, 2);
-    arrow.forEach((p) =>
-      tag(p.animate([{ translate: "0 -3px" }, { translate: "0 1.5px", offset: 0.6 }, { translate: "0 0" }], { duration: 420, delay: after - 120, easing: OUT })),
+    paths.slice(0, 2).forEach((p) =>
+      tag(p.animate([{ translate: "0 -2px" }, { translate: "0 1px", offset: 0.55 }, { translate: "0 0" }], soft)),
     );
   } else if (kind === "error" || kind === "purge") {
     tag(
-      tile.animate(
-        [
-          { translate: "0 0" },
-          { translate: "-3px 0" },
-          { translate: "3px 0" },
-          { translate: "-2px 0" },
-          { translate: "1.5px 0" },
-          { translate: "0 0" },
-        ],
-        { duration: 420, delay: after, easing: "ease-in-out" },
+      glyph?.animate(
+        [{ translate: "0 0" }, { translate: "-2px 0" }, { translate: "2px 0" }, { translate: "-1px 0" }, { translate: "0 0" }],
+        { duration: 340, delay: after, easing: "ease-in-out" },
       ),
     );
-  } else if (kind === "star" || kind === "restore") {
-    tag(glyph?.animate([{ rotate: kind === "star" ? "-72deg" : "-200deg" }, { rotate: "0deg" }], { duration: 640, delay: drawAt - 60, easing: OUT, fill: "backwards" }));
+  } else if (kind === "star") {
+    tag(glyph?.animate([{ scale: "1", rotate: "0deg" }, { scale: "1.1", rotate: "-8deg", offset: 0.45 }, { scale: "1", rotate: "0deg" }], soft));
+  } else if (kind === "restore") {
+    tag(glyph?.animate([{ rotate: "0deg" }, { rotate: "-24deg", offset: 0.45 }, { rotate: "0deg" }], soft));
   } else if (kind === "timer" && paths[1]) {
     paths[1].style.transformOrigin = "12px 12px";
-    tag(paths[1].animate([{ rotate: "-180deg" }, { rotate: "0deg" }], { duration: 700, delay: drawAt, easing: OUT, fill: "backwards" }));
-  } else if (kind === "trash") {
-    tag(paths[1]?.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "0 -2px", rotate: "-8deg", offset: 0.4 }, { translate: "0 0", rotate: "0deg" }], { duration: 460, delay: after - 60, easing: OUT }));
+    tag(paths[1].animate([{ rotate: "-90deg" }, { rotate: "0deg" }], { duration: 520, delay: drawAt + 120, easing: OUT, fill: "backwards" }));
+  } else if (kind === "trash" && paths[1]) {
+    paths[1].style.transformOrigin = "12px 7px";
+    tag(paths[1].animate([{ translate: "0 0" }, { translate: "0 -1.5px", offset: 0.45 }, { translate: "0 0" }], soft));
+  } else if (kind === "cancel" || kind === "info" || kind === "annotated") {
+    tag(glyph?.animate([{ scale: "1" }, { scale: "1.06", offset: 0.45 }, { scale: "1" }], soft));
   }
 }
 
 /** The tile leaves a beat ahead of its glass. */
 export function leaveTile(tile) {
   if (!tile || !tile.isConnected || reducedMotion()) return;
-  tag(tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.6", opacity: 0 }], { duration: 180, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }));
+  tag(tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.85", opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }));
 }
 
 /**

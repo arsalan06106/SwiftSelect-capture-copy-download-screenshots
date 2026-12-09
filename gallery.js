@@ -272,6 +272,7 @@ function buildCard(r, index) {
   type.setAttribute("role", "img");
   type.setAttribute("aria-label", TYPE_LABEL[r.type] || "Capture");
   type.dataset.tone = TYPE_TONE[r.type] || "slate";
+  type.dataset.type = r.type || "region";
   card.dataset.tone = type.dataset.tone;
 
   const copied = document.createElement("span");
