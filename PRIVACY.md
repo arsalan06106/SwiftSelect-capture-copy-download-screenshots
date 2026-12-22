@@ -35,7 +35,15 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 
 ## Permissions
 
-What each permission is for is listed in the [README](README.md#permissions).
+| Permission | What it is for |
+| :--- | :--- |
+| Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used only after you start a capture |
+| `activeTab`, `scripting` | Adding the capture toolbar to that page |
+| `tabs` | The page's title and address, to name the capture; finding the tab to capture |
+| `tabCapture`, `offscreen` | Capturing very long pages at the Fast pace, and copying when the page itself blocks it |
+| `clipboardWrite`, `downloads` | Copying and saving your captures |
+| `storage`, `unlimitedStorage` | Your settings, and room for the gallery |
+| `contextMenus` | The right-click menu |
 
 ## Limited use
 
