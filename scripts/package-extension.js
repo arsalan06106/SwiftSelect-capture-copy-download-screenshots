@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { transformSync } from "esbuild";
 import { CHROME_STORE_FILES, verifyPackageFiles, createZipBuffer } from "./package-manifest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -61,16 +62,15 @@ for (const item of report.included) {
   const srcAbs = path.join(rootDir, item.path);
   const dstAbs = path.join(unpackedDir, item.path);
   fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
-  fs.copyFileSync(srcAbs, dstAbs);
-
-  const stat = fs.statSync(srcAbs);
-  zipEntries.push({
-    name: item.path,
-    data: fs.readFileSync(srcAbs),
-    mtime: stat.mtime,
-  });
+  let data = fs.readFileSync(srcAbs);
+  // The stylesheets are thoroughly commented; Chrome need not read that.
+  if (item.path.endsWith(".css")) data = Buffer.from(transformSync(data.toString(), { loader: "css", minify: true, target: "chrome116" }).code);
+  fs.writeFileSync(dstAbs, data);
+  item.bytes = data.length;
+  zipEntries.push({ name: item.path, data, mtime: fs.statSync(srcAbs).mtime });
 }
 
+report.stats.totalUnpackedBytes = zipEntries.reduce((sum, e) => sum + e.data.length, 0);
 const zipBuffer = createZipBuffer(zipEntries);
 fs.writeFileSync(zipPath, zipBuffer);
 

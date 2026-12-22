@@ -14,7 +14,7 @@
     globalThis.__SWIFTSELECT_MANIFEST__ || {
       manifest_version: 3,
       name: "SwiftSelect - Capture, Copy & Download Screenshots",
-      version: "2.2.0",
+      version: "3.0.0",
       commands: {},
     };
 

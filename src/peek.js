@@ -34,7 +34,7 @@ const TYPE_LABEL = {
   region: "Region",
   visible: "Visible",
   fullpage: "Full page",
-  horizontal: "Horizontal",
+  horizontal: "Full width",
   annotated: "Annotated",
   imported: "Imported",
   converted: "Converted",
@@ -244,6 +244,14 @@ function iconBtn(act, label, svg) {
   return b;
 }
 
+/** Leave the page for one of the extension's own pages. */
+export function leaveFor(type) {
+  closePeek({ immediate: true });
+  window.SwiftSelect.events.cleanup();
+  ui().cleanup();
+  send({ type });
+}
+
 const TABS = {
   gallery: { label: "Gallery", open: "Open Gallery", message: "open-gallery", sub: "Drag in, or click to copy" },
   settings: { label: "Settings", open: "All settings", message: "open-settings", sub: "Applies straight away" },
@@ -324,12 +332,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   openBtn.type = "button";
   openBtn.addEventListener("click", () => {
     const cfg = TABS[s.tab];
-    closePeek({ immediate: true });
-    window.SwiftSelect?.events?.cleanup?.();
-    U?.cleanup?.();
-    try {
-      chrome.runtime.sendMessage({ type: cfg.message }, () => void chrome.runtime.lastError);
-    } catch {}
+    leaveFor(cfg.message);
   });
   // Annotate Studio, empty and ready for any image (not this page): the
   // toolbar's way into the full editor.
@@ -341,12 +344,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   studioBtn.type = "button";
   studioBtn.setAttribute("aria-label", "Open Annotate Studio");
   studioBtn.addEventListener("click", () => {
-    closePeek({ immediate: true });
-    window.SwiftSelect?.events?.cleanup?.();
-    U?.cleanup?.();
-    try {
-      chrome.runtime.sendMessage({ type: "open-annotate" }, () => void chrome.runtime.lastError);
-    } catch {}
+    leaveFor("open-annotate");
   });
   const sub = el("div", "qs-peek-sub");
   head.append(tabs, sub, studioBtn, openBtn);
@@ -654,9 +652,7 @@ async function downloadItem(item, card) {
 /** Open the Batch Converter in the Gallery with this capture in it. */
 function convertItem(item, card) {
   flash(card, "Opening converter", "ok");
-  try {
-    chrome.runtime.sendMessage({ type: "open-convert", ids: [item.id] }, () => void chrome.runtime.lastError);
-  } catch {}
+  send({ type: "open-convert", ids: [item.id] });
 }
 
 async function annotateItem(item, card) {
@@ -667,7 +663,7 @@ async function annotateItem(item, card) {
     closePeek({ immediate: true });
     window.SwiftSelect?.events?.cleanup?.();
     ui()?.cleanup?.();
-    openAnnotationEditor(file, { title: item.title, url: item.url, fromGallery: true });
+    openAnnotationEditor(file, { title: item.title, url: item.url });
   } catch {
     card?.classList.remove("is-busy");
     flash(card, "Could not open", "error");
@@ -812,11 +808,7 @@ export function closePeek({ immediate = false, finish = false } = {}) {
   const guide = s.guide;
   const done = () => {
     teardown();
-    if (finish) {
-      const U = ui();
-      U?.hideGuide?.();
-      setTimeout(() => U?.cleanup?.(), 200);
-    }
+    if (finish) ui()?.cleanup();
   };
   if (!guide || !guide.isConnected || immediate) return done();
   // One continuous fold: the drawer, the panel's width, its corners and

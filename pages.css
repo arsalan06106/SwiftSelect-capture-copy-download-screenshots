@@ -188,33 +188,32 @@ svg {
   initial-value: 0;
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]) {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen]) {
   position: relative;
   isolation: isolate;
   --glow: 0;
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]):hover {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen]):hover {
   --glow: 1;
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]):active {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen]):active {
   --glow: 0.6;
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen])::before {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen])::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: inherit;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--rim-a) * 0.9));
   opacity: 0;
   transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
   pointer-events: none;
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]):hover::before {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen]):hover::before {
   opacity: 1;
 }
 
@@ -351,8 +350,6 @@ svg {
   padding: 4px;
   gap: 2px;
   border-radius: var(--r-pill);
-  background-color: var(--tint-well);
-  box-shadow: var(--reflex-well);
   isolation: isolate;
 }
 
@@ -416,7 +413,6 @@ svg {
   transform: translate3d(var(--pill-x, 0), var(--pill-y, 0), 0);
   border-radius: var(--r-pill);
   background-color: var(--tint-hover);
-  box-shadow: var(--reflex-control);
   pointer-events: none;
   opacity: 0;
 }
@@ -495,12 +491,10 @@ svg {
 
 .switch[aria-checked="true"] {
   background-color: var(--c-content);
-  box-shadow: none;
 }
 
 .switch[aria-checked="true"]::after {
   transform: translateX(18px);
-  background: var(--c-bg);
 }
 
 .switch[aria-checked="true"]:active::after {
@@ -514,8 +508,6 @@ svg {
   padding: 0 16px;
   border: 0;
   border-radius: 14px;
-  background-color: var(--tint-well);
-  box-shadow: var(--reflex-well);
   color: var(--text);
   transition: box-shadow var(--ss-dur-1) var(--ss-ease-standard),
     background-color var(--ss-dur-1) var(--ss-ease-standard);
@@ -552,11 +544,6 @@ svg {
 .range::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: var(--r-pill);
-  background: linear-gradient(
-    90deg,
-    var(--c-content) var(--fill-pct, 50%),
-    color-mix(in srgb, var(--c-content) 14%, transparent) var(--fill-pct, 50%)
-  );
 }
 
 .range::-webkit-slider-thumb {
@@ -601,8 +588,6 @@ svg {
   border-radius: var(--r-pill);
   font-size: 13.5px;
   font-weight: 500;
-  background-color: var(--tint-control);
-  box-shadow: var(--reflex-control);
   transition: scale var(--ss-dur-2) var(--release),
     background-color var(--ss-dur-1) var(--ss-ease-standard),
     box-shadow var(--ss-dur-2) var(--ss-ease-standard),
@@ -1012,17 +997,9 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   font-weight: 600;
 }
 
-.nav-item .icon {
-  color: var(--text-2);
-}
-
 .nav-item:hover .icon,
 .nav-item[aria-current="true"] .icon {
   color: var(--text);
-}
-
-.nav-item[data-filter="favorites"][aria-current="true"] .icon {
-  color: var(--c-fav);
 }
 
 .nav-item span:first-of-type {
@@ -1050,14 +1027,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 
 .nav-item[data-filter="trash"].is-over {
   color: var(--c-danger);
-}
-
-.nav-item[data-filter="trash"].is-over .icon {
-  color: var(--c-danger);
-}
-
-.nav-item[data-filter="favorites"].is-over .icon {
-  color: var(--c-fav);
 }
 
 .nav-sep {
@@ -1224,8 +1193,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   border-radius: 16px;
   font-size: 13.5px;
   color: var(--text-2);
-  background-color: var(--tint-well);
-  box-shadow: var(--reflex-well);
 }
 
 .canvas-note .icon {
@@ -1283,9 +1250,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 
 .card.is-selected {
   background-color: var(--tint-control);
-  box-shadow:
-    var(--reflex-panel),
-    0 0 0 2px var(--c-content);
 }
 
 .card.is-dragging {
@@ -1320,7 +1284,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: var(--r-inner);
-  box-shadow: inset 0 0 0 1px var(--hairline);
   cursor: zoom-in;
 }
 
@@ -1446,10 +1409,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 .card-fav:active {
   scale: 0.9;
   transition-duration: var(--ss-dur-1);
-}
-
-.card.is-selected .card-select {
-  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 }
 
 .card.is-selected .card-select .p-check {
@@ -1678,7 +1637,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 .grid.is-list .card {
   flex-direction: row;
   align-items: center;
-  border-radius: 20px;
   contain-intrinsic-size: auto 80px;
 }
 
@@ -1726,9 +1684,7 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 }
 
 .grid.is-list .card-meta {
-  flex: 1;
   order: 1;
-  padding: 0 16px;
 }
 
 .grid.is-list .card-when {
@@ -1780,13 +1736,11 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 .empty-art .pane-1 {
   inset: 14px 34px -8px -20px;
   transform: rotate(-8deg);
-  opacity: 0.72;
 }
 
 .empty-art .pane-2 {
   inset: 14px -20px -8px 34px;
   transform: rotate(8deg);
-  opacity: 0.72;
 }
 
 .empty-art .pane-3 {
@@ -1842,7 +1796,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   transform: translate(-50%, 140%);
   opacity: 0;
   pointer-events: none;
-  box-shadow: var(--reflex-panel), var(--lift);
   transition: transform var(--ss-dur-2) var(--release),
     opacity var(--ss-dur-1) var(--ss-ease-standard);
 }
@@ -1886,7 +1839,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 }
 
 .dock-zone[data-drop="favorite"].is-over .icon {
-  color: var(--c-fav);
   fill: var(--c-fav);
 }
 
@@ -2166,10 +2118,6 @@ body.has-selection .canvas {
   gap: 14px;
 }
 
-.settings-head.is-stuck {
-  background-color: var(--tint-dense);
-}
-
 .settings-head h1 {
   font-size: 28px;
   font-weight: 600;
@@ -2340,8 +2288,6 @@ body.has-selection .canvas {
   font-family: var(--mono);
   font-size: 12px;
   color: var(--text-2);
-  background-color: var(--tint-control);
-  box-shadow: var(--reflex-control);
   transition: scale var(--ss-dur-2) var(--release),
     color var(--ss-dur-1) var(--ss-ease-standard),
     background-color var(--ss-dur-1) var(--ss-ease-standard),
@@ -2542,8 +2488,6 @@ html:has(body.popup) {
   padding: 18px 18px 16px;
   border-radius: 22px;
   background-color: var(--c-warn-tint);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   box-shadow:
     var(--reflex-panel),
     inset 0 0 0 1px var(--c-warn-edge);
@@ -2555,12 +2499,6 @@ html:has(body.popup) {
     opacity: 0;
     transform: translateY(-8px) scale(0.96);
   }
-}
-
-.notice-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
 }
 
 .notice-glyph {
@@ -2626,69 +2564,6 @@ html:has(body.popup) {
   flex-direction: column;
   gap: 6px;
   margin-top: 14px;
-}
-
-.notice-cta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: 16px;
-  text-align: left;
-  color: var(--c-bg);
-  background-color: var(--c-content);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 8px 20px -10px rgba(0, 0, 0, 0.5);
-  --sheen-a: 0.22;
-  transition: scale var(--ss-dur-2) var(--release),
-    --glow var(--ss-dur-2) var(--ss-ease-standard);
-}
-.notice-cta:active {
-  scale: 0.97;
-  transition-duration: var(--ss-dur-1);
-}
-
-.notice-cta .icon {
-  width: 20px;
-  height: 20px;
-}
-
-.notice-cta span {
-  flex: 1;
-  min-width: 0;
-}
-
-.notice-cta b {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.notice-cta small {
-  display: block;
-  font-size: 12px;
-  opacity: 0.68;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.notice-link {
-  align-self: center;
-  margin-top: 4px;
-  padding: 4px 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
-  border-radius: 8px;
-  transition: color var(--ss-dur-1) var(--ss-ease-standard);
-}
-
-.notice-link:hover {
-  color: var(--text);
 }
 
 .actions {
@@ -3165,7 +3040,6 @@ body.annotate-page {
 
 /* A tone tile: white glyph on the gradient, with a lit top edge. */
 .nav-item .icon,
-.tone-tile,
 .capture-group .btn:not(.btn-primary) .icon,
 .popup-foot .btn .icon,
 .dock-zone .icon {
@@ -3315,7 +3189,6 @@ body.annotate-page {
   border: 0;
   border-radius: 24px;
   scroll-margin-top: 96px;
-  background-color: var(--tint-panel);
   animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
@@ -3350,23 +3223,12 @@ body.annotate-page {
    so rounded .row hover boxes never bend a top border around their corners. */
 
 /* A setting that is on takes its card's colour */
-.group .switch[aria-checked="true"] {
-  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.group .switch[aria-checked="true"]::after {
-  background: #fff;
-}
 
 .settings-foot {
   justify-content: center;
   margin: 4px 0 0;
   padding: 0;
   border: 0;
-}
-
-@media (max-width: 640px) {
 }
 
 /* Popup: the CTA treatment for the main action list */
@@ -3393,14 +3255,7 @@ body.annotate-page {
    blur (they sit on the canvas anyway), which lets the action buttons and
    badges on each thumbnail blur the image under them. The lightbox moves
    its page blur to a pseudo layer, so its bar and arrows blur the photo. */
-
-.card.glass {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background-color: color-mix(in srgb, var(--tint-control) 92%, transparent);
-}
 .lightbox {
-  background: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -3522,13 +3377,13 @@ body.annotate-page {
    light and lift, and a quicker 110 ms press. Icons inside keep their own,
    livelier timing (section 4), so the glyph reacts first and the surface
    follows. */
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, .seg button, .card) {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, .seg button, .card) {
   transition-property: background-color, box-shadow, color, transform, opacity, filter, --glow;
   transition-duration: var(--ss-dur-3);
   transition-timing-function: var(--ss-ease-standard);
 }
 
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .seg button):active {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .seg button):active {
   transition-duration: var(--ss-dur-1);
 }
 
@@ -3632,17 +3487,6 @@ body.is-settings .topbar .sync {
 
 /* Cards carry a whisper of their capture type's colour along the bottom,
    so a wall of thumbnails reads by kind at a glance. */
-.card.glass[data-tone] {
-  background-image: linear-gradient(
-    180deg,
-    transparent 40%,
-    color-mix(in srgb, var(--tone-a) 9%, transparent) 78%,
-    color-mix(in srgb, var(--tone-a) 16%, transparent)
-  );
-  box-shadow:
-    var(--reflex-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 10%, transparent);
-}
 
 .card-title {
   color: var(--text);
@@ -3655,13 +3499,6 @@ body.is-settings .topbar .sync {
 
 /* View changes: the stage glides in rather than popping. */
 
-@keyframes stage-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 .settings-canvas .group {
   animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
@@ -3673,15 +3510,6 @@ body.is-settings .topbar .sync {
 }
 .settings-canvas .group:nth-of-type(4) {
   animation-delay: 135ms;
-}
-
-.group .range::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    90deg,
-    var(--tone-a) 0,
-    var(--tone-b) var(--fill-pct, 50%),
-    color-mix(in srgb, var(--c-content) 14%, transparent) var(--fill-pct, 50%)
-  );
 }
 
 /* Sidebar rhythm: every view fits without scrolling on a laptop screen */
@@ -3719,14 +3547,6 @@ body.is-settings .topbar .sync {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
-.card.glass[data-tone]:hover {
-  box-shadow:
-    var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 30%, transparent),
-    0 18px 38px -18px color-mix(in srgb, var(--tone-b) calc(55% * var(--glow-k, 1)), transparent);
 }
 
 .card[data-tone] .card-meta {
@@ -3738,25 +3558,11 @@ body.is-settings .topbar .sync {
   background: color-mix(in srgb, var(--c-content) 5%, transparent);
 }
 
-.grid.is-list .card[data-tone] .card-meta {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 12px;
-}
-
 /* Settings sections: tinted glass with the section's colour pooling in the
    header corner and a hairline of it around the edge. */
-.group {
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
 .group .row-label b {
   color: var(--text);
   font-weight: 600;
-}
-
-.group .seg {
-  background-color: color-mix(in srgb, var(--tone-b) 8%, var(--tint-well));
 }
 
 /* List view: one calm row per capture. Select, thumbnail, title with a dot
@@ -3803,7 +3609,6 @@ body.is-settings .topbar .sync {
 
 .grid.is-list .card[data-tone] .card-title::before {
   content: "";
-  display: inline-block;
   width: 8px;
   height: 8px;
   margin: 0 9px 1px 0;
@@ -3813,8 +3618,7 @@ body.is-settings .topbar .sync {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-a) 22%, transparent);
 }
 
-.grid.is-list .card-sub,
-.grid.is-list .card-info {
+.grid.is-list .card-sub {
   margin-top: 4px;
   padding-left: 17px;
 }
@@ -3838,11 +3642,6 @@ body.is-settings .topbar .sync {
 
 /* Settings sections */
 .group-title .tile {
-  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.1),
-    0 5px 12px -5px color-mix(in srgb, var(--tone-b) calc(75% * var(--glow-k, 1)), transparent);
   transition: transform var(--ss-dur-4) var(--bounce);
 }
 
@@ -3851,39 +3650,13 @@ body.is-settings .topbar .sync {
 }
 
 .group {
-  background-color: color-mix(in srgb, var(--tone-a) 15%, color-mix(in srgb, #fff 42%, transparent));
-  background-image:
-    radial-gradient(120% 210px at 0 0, color-mix(in srgb, var(--tone-a) 36%, transparent), transparent 72%),
-    linear-gradient(140deg, transparent 45%, color-mix(in srgb, var(--tone-b) 11%, transparent));
-  box-shadow:
-    var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 24%, transparent),
-    0 22px 46px -30px color-mix(in srgb, var(--tone-b) calc(70% * var(--glow-k, 1)), transparent);
   transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard);
 }
 
 /* Divider tint handled by ::before straight hairlines below. */
 
 /* Sidebar and top bar: the brand's blue → violet → rose, kept quiet */
-.sidebar.glass {
-  background-image:
-    radial-gradient(140% 240px at 0 0, rgba(91, 155, 255, 0.26), transparent 70%),
-    radial-gradient(120% 220px at 100% 100%, rgba(255, 134, 186, 0.16), transparent 72%);
-}
-
-.topbar.glass {
-  background-image: linear-gradient(
-    100deg,
-    rgba(91, 155, 255, 0.16),
-    rgba(177, 138, 255, 0.09) 48%,
-    rgba(255, 134, 186, 0.14)
-  );
-}
 /* Capture cards: more of the type's colour in the glass and the footer */
-
-.grid.is-list .card[data-tone] .card-meta {
-  background: none;
-}
 
 /* Popup panels */
 .actions.glass {
@@ -4072,69 +3845,6 @@ body.is-settings .topbar .sync {
    settings; every size on screen is the real result, updated as you tune. */
 
 /* Entry points */
-.tool-link {
-  --tone-a: #48dcc4;
-  --tone-b: #0e9f8c;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 0 0 12px;
-  padding: 9px 12px 9px 9px;
-  border-radius: 16px;
-  background-color: color-mix(in srgb, var(--tone-a) 14%, var(--tint-control));
-  box-shadow:
-    var(--reflex-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 22%, transparent);
-  transition: transform var(--ss-dur-3) var(--glide),
-    box-shadow var(--ss-dur-3) var(--ss-ease-standard),
-    background-color var(--ss-dur-3) var(--ss-ease-standard),
-    --glow var(--ss-dur-2) var(--ss-ease-standard);
-}
-
-.tool-link:hover {
-  transform: translateY(-1px);
-  background-color: color-mix(in srgb, var(--tone-a) 22%, var(--tint-hover));
-  box-shadow:
-    var(--reflex-control),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 34%, transparent),
-    0 12px 22px -14px color-mix(in srgb, var(--tone-b) calc(80% * var(--glow-k, 1)), transparent);
-}
-
-.tool-link:active {
-  transform: scale(0.98);
-}
-
-.tool-link > .icon:first-child {
-  box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  padding: 6.5px;
-  border-radius: 9px;
-  stroke-width: 2.1;
-  color: #fff;
-  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 3px 7px -3px color-mix(in srgb, var(--tone-b) calc(70% * var(--glow-k, 1)), transparent);
-}
-
-.tool-link span {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.tool-link b {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.tool-link small {
-  display: block;
-  font-size: 11.5px;
-  color: var(--text-3);
-}
 
 .popup-head {
   padding: 2px 2px 9px;
@@ -4142,10 +3852,7 @@ body.is-settings .topbar .sync {
 }
 
 .popup-head-tools {
-  margin-left: auto;
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -4164,49 +3871,6 @@ body.is-settings .topbar .sync {
 .popup-head .popup-tool:hover {
   color: var(--text);
   background-color: var(--tint-hover);
-}
-
-.cv-app {
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  padding: 16px 20px 96px;
-}
-
-.cv-bar {
-  position: sticky;
-  top: 16px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 10px 10px 18px;
-  border-radius: var(--r-pill);
-  background-image: linear-gradient(100deg, rgba(72, 220, 196, 0.2), rgba(91, 155, 255, 0.1) 48%, rgba(177, 138, 255, 0.16));
-}
-
-.cv-bar .logo {
-  --logo-h: 30px;
-}
-
-.cv-bar-title {
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.cv-bar-title b {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.cv-bar-title span {
-  display: block;
-  font-size: 12.5px;
-  color: var(--text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .cv-layout {
@@ -4246,14 +3910,6 @@ body.is-settings .topbar .sync {
   border-radius: var(--r-panel);
   text-align: center;
   cursor: pointer;
-  background-color: color-mix(in srgb, var(--tone-a) 13%, var(--tint-panel));
-  background-image:
-    radial-gradient(90% 220px at 50% 0, color-mix(in srgb, var(--tone-a) 34%, transparent), transparent 72%),
-    linear-gradient(140deg, transparent 50%, color-mix(in srgb, #5b9bff 12%, transparent));
-  box-shadow:
-    var(--reflex-panel),
-    inset 0 0 0 1px color-mix(in srgb, var(--tone-b) 24%, transparent),
-    0 22px 46px -30px color-mix(in srgb, var(--tone-b) calc(70% * var(--glow-k, 1)), transparent);
   transition: min-height var(--ss-dur-4) var(--glide),
     padding var(--ss-dur-4) var(--glide),
     transform var(--ss-dur-3) var(--glide),
@@ -4384,7 +4040,6 @@ body.is-settings .topbar .sync {
   gap: 8px 10px;
   padding: 9px 10px 9px 14px;
   border-radius: 22px;
-  background-color: var(--tint-dense);
   animation: rise-in var(--ss-dur-4) var(--glide) backwards;
 }
 
@@ -4515,7 +4170,6 @@ body.is-settings .topbar .sync {
   cursor: zoom-in;
   background:
     repeating-conic-gradient(color-mix(in srgb, var(--c-content) 9%, transparent) 0 25%, transparent 0 50%) 0 0 / 12px 12px;
-  box-shadow: inset 0 0 0 1px var(--hairline);
   transition: box-shadow var(--ss-dur-2) var(--ss-ease-standard);
 }
 
@@ -4671,14 +4325,6 @@ body.is-settings .topbar .sync {
 
 .cv-presets .chip {
   font-family: var(--font);
-}
-
-.cv-presets .chip.is-on {
-  color: #fff;
-  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 4px 10px -4px color-mix(in srgb, var(--tone-b) calc(70% * var(--glow-k, 1)), transparent);
 }
 
 .cv-dims {
@@ -4879,19 +4525,6 @@ body.is-settings .topbar .sync {
   letter-spacing: 0.03em;
   color: #fff;
 }
-.dev-avatar {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
-}
-.dev-avatar.is-loaded {
-  opacity: 1;
-}
 .dev-ident {
   display: flex;
   flex-direction: column;
@@ -4940,7 +4573,6 @@ body.is-settings .topbar .sync {
   border-radius: 16px;
   color: var(--text-2);
   text-decoration: none;
-  transition: color var(--ss-dur-2) var(--ss-ease-standard);
 }
 .dev-link-icon {
   display: grid;
@@ -5012,11 +4644,6 @@ body.is-settings .topbar .sync {
 }
 .cv-info-pop.is-open .dev-foot {
   --d: 260ms;
-}
-
-.cv-credit-link .icon {
-  width: 12px;
-  height: 12px;
 }
 
 /* Inline PNG expansion hint */
@@ -5272,25 +4899,6 @@ body.is-settings .topbar .sync {
   }
 }
 
-/* In the sidebar the converter link stays one line tall, so the views above
-   keep their room. */
-.sidebar-foot .tool-link {
-  margin-bottom: 10px;
-  padding: 6px 10px 6px 6px;
-  border-radius: 14px;
-}
-
-.sidebar-foot .tool-link small {
-  display: none;
-}
-
-.sidebar-foot .tool-link > .icon:first-child {
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  border-radius: 8.5px;
-}
-
 /* 18. GALLERY TOOLS · thumbnail sizes, box selection, selection bar ──────
    Three thumbnail sizes (also on − / + and Ctrl+wheel), a selection box
    drawn across empty space, a "Select" button on every day heading, and a
@@ -5492,10 +5100,6 @@ body.is-settings .topbar .sync {
   gap: 4px;
   padding: 6px;
   border-radius: 24px;
-  box-shadow:
-    var(--reflex-panel),
-    0 22px 48px -20px rgba(15, 20, 40, 0.42),
-    0 6px 16px -8px rgba(15, 20, 40, 0.22);
 }
 .bulk-bar.is-open {
   animation: bulk-in var(--ss-dur-3) var(--glide) backwards;
@@ -5568,7 +5172,6 @@ body.is-settings .topbar .sync {
 .bulk-pick {
   padding: 3px;
   border-radius: var(--r-pill);
-  background-color: var(--tint-well);
 }
 
 .bulk-btn {
@@ -5595,7 +5198,6 @@ body.is-settings .topbar .sync {
 }
 
 .bulk-btn:hover {
-  background-color: var(--tint-hover);
   box-shadow: var(--reflex-control);
 }
 
@@ -5655,7 +5257,6 @@ body.is-settings .topbar .sync {
   margin-left: 4px;
   border-radius: 50%;
   color: var(--text-2);
-  background-color: var(--tint-well);
   transition: background-color var(--ss-dur-1) var(--ss-ease-standard),
     color var(--ss-dur-1) var(--ss-ease-standard),
     rotate var(--ss-dur-3) var(--bounce);
@@ -6210,9 +5811,6 @@ html[data-tint="none"] .range::-webkit-slider-runnable-track {
   color: #fff;
   background: linear-gradient(160deg, #ff8a8a, #e5323b);
 }
-.issue.is-warn .issue-glyph {
-  background: linear-gradient(160deg, #ffc548, #e88a00);
-}
 .issue-glyph .icon {
   width: 16px;
   height: 16px;
@@ -6397,9 +5995,6 @@ body.is-convert .topbar .sync {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px;
   overflow: hidden;
   background: color-mix(in srgb, var(--c-content) 8%, transparent);
   opacity: 0;
@@ -6410,8 +6005,6 @@ body.is-convert .topbar .sync {
   height: 100%;
   width: var(--pct, 0%);
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  transition: width var(--ss-dur-3) var(--glide);
 }
 .cv-summary.is-busy .cv-progress {
   opacity: 1;
@@ -6967,7 +6560,7 @@ html[data-vt="up"]::view-transition-new(stage) {
 }
 
 /* Light arrives at once and leaves gently. */
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen]):hover::before {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen]):hover::before {
   transition-duration: var(--ss-dur-1);
 }
 
@@ -7080,8 +6673,6 @@ html[data-vt="up"]::view-transition-new(stage) {
   left: 16px;
   right: 16px;
   bottom: 0;
-  height: 2px;
-  border-radius: 2px;
   overflow: hidden;
   background: color-mix(in srgb, var(--c-content) 8%, transparent);
   opacity: 0;
@@ -7094,8 +6685,6 @@ html[data-vt="up"]::view-transition-new(stage) {
   width: var(--pct, 0%);
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--tone-a, var(--accent)), var(--tone-b, var(--accent-2)));
-  transition: width var(--ss-dur-2) var(--ss-ease-out);
 }
 
 .cv-item[data-state="working"] .cv-row-bar {
@@ -7128,14 +6717,6 @@ html[data-vt="up"]::view-transition-new(stage) {
 
 .cv-reconvert-btn:hover {
   background: color-mix(in srgb, var(--accent) 16%, var(--tint-control)) !important;
-}
-
-/* Tactile confirmation flash on "To Gallery" button */
-#cv-save-gallery.is-saved-flash {
-  color: #fff !important;
-  background: linear-gradient(160deg, #4cd98a, #11a65a) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
 }
 
 /* Smooth glide reveal for conditional Batch Converter setting rows */
@@ -7903,9 +7484,6 @@ body.popup .action-keys .kbd {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--studio-veil);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
 }
 #annotate-view[hidden] {
   display: none !important;
@@ -7930,8 +7508,8 @@ body.popup .action-keys .kbd {
 /* Keys: pills for text, circles for icons */
 :is(
   .btn, .seg > button, .chip, .chip-over, .bulk-btn, .bulk-close, .act, .lb-nav,
-  .nav-item, .tool-link, .popup-tool, .action, .select-trigger, .select-option,
-  .input, .group-pick, .notice-cta, .dock-zone, .search-clear,
+  .nav-item, .popup-tool, .action, .select-trigger, .select-option,
+  .input, .group-pick, .dock-zone, .search-clear,
   .toast button, .cv-template-link, .issues-clear, .recent-head button,
   .seg > .liquid-pill, #nav > .liquid-pill, .nav .liquid-pill
 ):not(#_) {
@@ -7943,9 +7521,8 @@ body.popup .action-keys .kbd {
 
 /* Icon tiles inside keys and rows */
 :is(
-  .nav-item .icon, .tone-tile, .capture-group .btn .icon, .popup-foot .btn .icon,
-  .dock-zone .icon, .action-glyph, .link-row > .icon:first-child,
-  .tool-link > .icon:first-child, .dev-link-icon
+  .nav-item .icon, .capture-group .btn .icon, .popup-foot .btn .icon,
+  .dock-zone .icon, .action-glyph, .link-row > .icon:first-child, .dev-link-icon
 ):not(#_) {
   border-radius: var(--ss-r-tile);
 }
@@ -7983,7 +7560,7 @@ body.popup .action-keys .kbd {
   border-radius: var(--ss-r-surface);
 }
 /* Sheen rims follow whatever corner their host has */
-:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .dock-zone, [data-sheen])::before {
+:is(.btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .dock-zone, [data-sheen])::before {
   border-radius: inherit;
 }
 
@@ -8087,10 +7664,6 @@ body.popup .action-keys .kbd {
 /* Fields: a recessed pane that lights its edge with the accent on focus */
 .input:not(#_) {
   color: var(--text);
-  background-color: color-mix(in srgb, var(--key-ink) 4%, transparent);
-  box-shadow:
-    inset 0 1px 2px color-mix(in srgb, #000 10%, transparent),
-    inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 16%, transparent);
   transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard), background-color var(--ss-dur-2) var(--ss-ease-standard);
 }
 .input:focus:not(#_) {
@@ -8112,7 +7685,7 @@ body.popup .action-keys .kbd {
 }
 
 /* Keyboard focus: one clear ring, offset from the key, on every page */
-:is(.btn, .seg > button, .chip, .bulk-btn, .act, .nav-item, .tool-link, .action, .link-row, .select-trigger, .recent-item, .card-select, .card-fav, .lb-nav, .toast button):focus-visible {
+:is(.btn, .seg > button, .chip, .bulk-btn, .act, .nav-item, .action, .link-row, .select-trigger, .recent-item, .card-select, .card-fav, .lb-nav, .toast button):focus-visible {
   outline: 2px solid var(--accent, #3a7bff);
   outline-offset: 2px;
 }
@@ -8125,12 +7698,9 @@ body.popup .action-keys .kbd {
 .range:not(#_) {
   -webkit-appearance: none;
   appearance: none;
-  height: 26px;
   background: transparent;
 }
 .range:not(#_)::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
   background:
     var(--ss-slider-fill) 0 0 / var(--fill, var(--fill-pct, 50%)) 100% no-repeat,
     var(--slider-groove);
@@ -8138,9 +7708,6 @@ body.popup .action-keys .kbd {
 }
 .range:not(#_)::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -7px;
   border-radius: 50%;
   background: linear-gradient(180deg, #ffffff, #eef0f5);
   box-shadow: var(--ss-slider-knob);
@@ -8168,18 +7735,6 @@ body.popup .action-keys .kbd {
    lens closes and evaporates) are choreographed in src/motion.js so the
    gallery and web pages move identically.
    ========================================================================== */
-.toast-rail {
-  position: fixed;
-  z-index: 200;
-  left: 50%;
-  bottom: 32px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  pointer-events: none;
-}
 .toast {
   --tone-a: #4cd98a;
   --tone-b: #11a65a;
@@ -8231,11 +7786,6 @@ body.popup .action-keys .kbd {
     inset 0 1.5px 0 rgb(255 255 255 / 0.42),
     inset 0 -1px 0 rgb(0 0 0 / 0.14);
 }
-.toast-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .toast button {
   flex-shrink: 0;
   height: 44px;
@@ -8260,18 +7810,6 @@ body.popup .action-keys .kbd {
   transition-duration: var(--ss-dur-1);
 }
 /* The time an Undo has left, as a hairline along the bottom edge */
-.toast-life {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 2.5px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--tone-a), var(--tone-b));
-  opacity: 0.75;
-  transform-origin: left center;
-  pointer-events: none;
-}
 html[data-theme="dark"] .toast {
   background-color: color-mix(in srgb, var(--tone-a) 8%, var(--tint-dense));
   background-image:
@@ -8316,7 +7854,6 @@ html[data-theme="dark"] .toast button:hover {
 .toast:not(#_) {
   -webkit-backdrop-filter: var(--lg-frost);
   backdrop-filter: var(--lg-frost);
-  background-color: color-mix(in srgb, var(--tone-a) 12%, rgb(255 255 255 / 0.5));
   box-shadow:
     var(--ss-lg-light-rim),
     0 0 0 1px color-mix(in srgb, var(--tone-b) 14%, transparent);
@@ -8357,7 +7894,6 @@ html[data-theme="dark"] :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sid
   box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
 }
 html[data-theme="dark"] .toast:not(#_) {
-  background-color: color-mix(in srgb, var(--tone-a) 8%, rgb(18 19 26 / 0.62));
   box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
 }
 html[data-theme="dark"] :is(.topbar.glass, .bulk-bar, .lightbox-bar, .dock, .sidebar.glass, .actions.glass, .recent.glass, .toast):not(#_)::after {
@@ -8538,7 +8074,7 @@ html[data-theme="dark"] .input:not(#_) {
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* Panels and frame: one graphite surface, lit from above */
-html[data-theme="dark"] :is(.group, .cv-drop, .cv-summary, .canvas-note, .cv-item.glass, .annotate-empty, .sidebar.glass, .topbar.glass, .actions.glass, .recent.glass, .pane.glass) {
+html[data-theme="dark"] :is(.group, .cv-drop, .cv-summary, .canvas-note, .cv-item.glass, .sidebar.glass, .topbar.glass, .actions.glass, .recent.glass, .pane.glass) {
   background-color: var(--tint-panel);
   background-image: var(--dark-sheen);
   box-shadow: var(--reflex-panel);
@@ -8653,10 +8189,6 @@ html[data-theme="dark"] .group .row:hover {
 }
 
 /* Component-specific dark values (semantic colours, inverted tooltip) */
-html[data-theme="dark"] .notice-cta {
-  --sheen-a: 0;
-  --rim-a: 0.5;
-}
 html[data-theme="dark"] .cv-delta.is-smaller {
   color: #4cd98a;
 }
@@ -8772,31 +8304,6 @@ html[data-theme="dark"] .cv-name-preview code {
   --tone-b: #0e9f8c;
 }
 
-/* The protected-page notice's actions are keys like every other button:
-   raised glass, the first one carrying the palette's colour as the main
-   action (they were solid inverted blocks) */
-.notice-cta:not(#_) {
-  color: var(--key-ink);
-  background-color: transparent;
-  background-image: var(--key-fill);
-  box-shadow: var(--key-edge);
-}
-.notice-cta:not(#_):hover {
-  background-image: var(--key-fill-hot);
-  box-shadow: var(--key-edge-hot);
-}
-.notice-cta:first-child:not(#_) {
-  color: #fff;
-  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 72%, #fff), var(--accent));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.36),
-    inset 0 0 0 1px rgb(255 255 255 / 0.12),
-    inset 0 -1px 0 rgb(0 0 0 / 0.14);
-}
-.notice-cta:first-child:not(#_) small {
-  color: rgb(255 255 255 / 0.8);
-}
-
 /* Sidebar: Annotate and Batch Converter are rows like every other item in
    the list (left-aligned, the same 40 px height), not centred buttons */
 .nav-item:is([data-filter="annotate"], [data-filter="convert"]):not(#_) {
@@ -8831,48 +8338,6 @@ html[data-theme="dark"] .cv-name-preview code {
 }
 .toast:has(button):not(#_) {
   padding-right: 15px;
-}
-.toast-ic {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 999px;
-  color: #fff;
-  background: linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.42),
-    inset 0 -1px 0 rgb(0 0 0 / 0.14);
-}
-.toast .toast-ic .icon:not(#_) {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  stroke-width: 2.4;
-  color: #fff !important;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
-}
-.toast-text:not(#_) {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  line-height: 1.24;
-}
-.toast-text b {
-  font: inherit;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.toast-text small {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  opacity: 0.66;
 }
 .toast button:not(#_) {
   height: 44px;
@@ -9053,37 +8518,6 @@ html[data-theme="dark"] .toast:not(#_) {
 
 /* The protected-page notice: its quieter ways out are glass keys too,
    not bare text (the main way out is the coloured key above them). */
-.notice-link:not(#_) {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  margin-top: 0;
-  padding: 0 14px;
-  border-radius: var(--ss-r-key, 14px);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--key-ink);
-  background-image: var(--key-fill);
-  box-shadow: var(--key-edge);
-  transition: box-shadow var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-3) var(--ss-spring);
-}
-.notice-link:hover:not(#_) {
-  color: var(--key-ink);
-  background-image: var(--key-fill-hot);
-  box-shadow: var(--key-edge-hot);
-}
-.notice-link:active:not(#_) {
-  scale: 0.97;
-  box-shadow: var(--key-pressed);
-}
-.notice-link .icon {
-  width: 16px;
-  height: 16px;
-  opacity: 0.8;
-}
 .notice-actions:not(#_) {
   gap: 8px;
 }
@@ -9096,15 +8530,6 @@ html[data-theme="dark"] .toast:not(#_) {
    ========================================================================== */
 :root:root,
 html[data-look] {
-  --ss-key-accent-fill: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 74%, rgb(255 255 255 / 0.2)),
-    color-mix(in srgb, var(--accent) 90%, transparent));
-  --ss-key-accent-fill-hot: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 80%, rgb(255 255 255 / 0.3)),
-    var(--accent));
-  --ss-key-accent-edge: var(--ss-glass-edge);
-  --ss-key-accent-edge-hot: var(--ss-glass-edge-hot);
-  --ss-key-accent-pressed: var(--ss-glass-edge-pressed);
   /* sliders fill in the same colour as every other chosen state */
   --ss-slider-fill: linear-gradient(90deg, color-mix(in srgb, var(--accent) 62%, white), var(--accent));
 }
@@ -9238,7 +8663,7 @@ html[data-look] {
   padding: var(--ss-well-pad) !important;
 }
 /* Rows of separate keys breathe */
-:is(.capture-group, .notice-actions, .modal-actions, .cv-actions, .settings-actions):not(#_) {
+:is(.capture-group, .notice-actions, .modal-actions):not(#_) {
   gap: var(--ss-row-gap) !important;
 }
 
@@ -9296,15 +8721,6 @@ html[data-look] {
 }
 
 /* The main action: coloured liquid glass (translucent accent, the lit rim) */
-:root:root,
-html[data-look] {
-  --ss-key-accent-fill: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 66%, rgb(255 255 255 / 0.18)),
-    color-mix(in srgb, var(--accent) 74%, transparent));
-  --ss-key-accent-fill-hot: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 74%, rgb(255 255 255 / 0.24)),
-    color-mix(in srgb, var(--accent) 84%, transparent));
-}
 
 /* Sliders: one groove and one knob */
 .range:not(#_) {
@@ -9330,26 +8746,9 @@ html[data-look] {
 }
 
 /* The toast's time line carries the progress line's drifting light */
-.toast-life {
-  overflow: hidden;
-  bottom: 6px;
-  height: 3px;
-  border-radius: 999px;
-}
-.toast-life::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 36%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
-  animation: toast-life-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
 @keyframes toast-life-drift {
   from { transform: translateX(-100%); }
   to { transform: translateX(280%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .toast-life::before { animation: none; }
 }
 
 /* Converter summary in dark: the frosted-light isolation above carried
@@ -9496,7 +8895,7 @@ html[data-theme="dark"]:root {
 }
 
 /* ── Highlight: one look for the row under the pointer ─────────────────── */
-:is(.select-option, .menu-item, .group-pick button, .cv-menu button):is(:hover, :focus-visible):not(#_):not(#__) {
+:is(.select-option, .group-pick button):is(:hover, :focus-visible):not(#_):not(#__) {
   background: var(--ss-hl-fill) !important;
   box-shadow: var(--ss-hl-edge) !important;
   outline: none;
@@ -9827,12 +9226,6 @@ html[data-theme="dark"] .ss-notice {
   height: 23px;
 }
 
-/* The old toast rules no longer have an element to style; the toast now
-   lives in design/toast.css. */
-.toast-rail {
-  display: none !important;
-}
-
 /* The studio in the gallery: its backdrop is a field, not a window. The
    gallery behind it is put away once the studio has faded in, so it never
    shows through as a dim second set of menus. */
@@ -9984,7 +9377,7 @@ body.is-annotate > .app {
 /* A chosen key's icon tile turns to white glass with the accent glyph.
    A coloured tile on a fill of the same family (blue on blue, red on
    orange) muddied both; white on colour reads at a glance. */
-:is(.nav-item[aria-current="true"], .capture-group .btn-primary, .btn-primary:has(> .icon-tile)) > .icon:not(#_):not(#__):not(#___) {
+:is(.nav-item[aria-current="true"], .btn-primary:has(> .icon-tile)) > .icon:not(#_):not(#__):not(#___) {
   color: color-mix(in srgb, var(--accent) 88%, #000) !important;
   background: linear-gradient(180deg, #ffffff, rgb(255 255 255 / 0.86)) !important;
   box-shadow:
@@ -9992,7 +9385,7 @@ body.is-annotate > .app {
     0 1px 3px rgb(0 0 0 / 0.16) !important;
   filter: none !important;
 }
-:is(.nav-item[aria-current="true"], .capture-group .btn-primary) > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__) {
+.nav-item[aria-current="true"] > .icon :is(path, circle, rect, line, polyline):not(#_):not(#__) {
   stroke: currentColor !important;
 }
 /* Chosen icon keys: full white glyph, never a faded one */

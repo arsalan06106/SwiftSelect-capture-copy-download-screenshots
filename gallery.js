@@ -54,7 +54,7 @@ const TYPE_LABEL = {
   region: "Region",
   visible: "Visible",
   fullpage: "Full page",
-  horizontal: "Horizontal",
+  horizontal: "Full width",
   annotated: "Annotated",
   imported: "Imported",
   converted: "Converted",
@@ -80,7 +80,7 @@ const FILTER_TITLE = {
   region: "Region Captures",
   visible: "Visible Captures",
   fullpage: "Full Page Captures",
-  horizontal: "Horizontal Captures",
+  horizontal: "Full Width Captures",
   annotated: "Annotated",
   converted: "Converted",
   trash: "Trash",
@@ -1366,7 +1366,7 @@ async function openAnnotateWith(ids = []) {
     const dark = pageTheme === "dark" ||
       (pageTheme !== "light" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
     for (const element of [toolbar, crop].filter(Boolean)) {
-      element.classList.remove("qs-theme-dark", "qs-theme-glass", "qs-theme-glass-dark");
+      element.classList.remove("qs-theme-glass", "qs-theme-glass-dark");
       element.classList.add("qs-theme-glass");
       if (dark) element.classList.add("qs-theme-glass-dark");
     }
@@ -1986,18 +1986,6 @@ function wireDevInfo() {
     const v = $("dev-version");
     if (v) v.textContent = `SwiftSelect v${chrome.runtime.getManifest().version}`;
   } catch {}
-  const avatar = $("dev-avatar");
-  if (avatar) {
-    const markLoaded = () => avatar.classList.add("is-loaded");
-    const markFailed = () => avatar.setAttribute("hidden", "");
-    if (avatar.complete) {
-      if (avatar.naturalWidth > 0) markLoaded();
-      else markFailed();
-    } else {
-      avatar.addEventListener("load", markLoaded, { once: true });
-      avatar.addEventListener("error", markFailed, { once: true });
-    }
-  }
   // Portal outside .topbar.glass so backdrop-filter genuinely refracts & blurs content beneath
   if (pop.parentElement !== document.body) {
     pop.classList.add("is-portaled");

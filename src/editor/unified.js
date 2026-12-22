@@ -421,7 +421,7 @@ function createTooltipHelper() {
       ${desc ? `<div class="qs-tooltip-desc">${escapeHtml(desc)}</div>` : ""}`;
 
     const isDark = _root?.dataset?.tone === "dark";
-    tipEl.classList.remove("qs-theme-dark", "qs-theme-glass", "qs-theme-glass-dark");
+    tipEl.classList.remove("qs-theme-glass", "qs-theme-glass-dark");
     tipEl.classList.add("qs-theme-glass");
     if (isDark) tipEl.classList.add("qs-theme-glass-dark");
     tipEl.dataset.look = _root?.dataset?.look || "clear";
@@ -787,12 +787,19 @@ function mutateFramePreservingAnnotations(mutator, coalesceKey = "") {
 
 // ─── Zoom & Viewport Fitting ──────────────────────────────────────────
 
+/**
+ * The room for a fitted picture: the stage minus its padding, and minus the
+ * size label under the picture (32) with its gap (14). The zoom keys sit
+ * beside that label, so they never cover the picture.
+ */
 function stageRoom() {
-  const wrapped = _root?.classList.contains("qs-wings-wrapped");
-  const topPad = wrapped ? 176 : 104;
+  const cs = _viewportEl && getComputedStyle(_viewportEl);
+  const pad = (side) => parseFloat(cs?.[`padding${side}`]) || 0;
+  const width = _viewportEl?.clientWidth || window.innerWidth;
+  const height = _viewportEl?.clientHeight || window.innerHeight;
   return {
-    w: Math.max(120, window.innerWidth - 112),
-    h: Math.max(120, window.innerHeight - topPad - 112),
+    w: Math.max(120, width - pad("Left") - pad("Right")),
+    h: Math.max(120, height - pad("Top") - pad("Bottom") - 46),
   };
 }
 
@@ -817,8 +824,9 @@ function applyZoom() {
   if (_zoom == null) {
     c.style.width = "";
     c.style.height = "";
-    c.style.maxWidth = "calc(100vw - 112px)";
-    c.style.maxHeight = "calc(100vh - 196px)";
+    const room = stageRoom();
+    c.style.maxWidth = `${room.w}px`;
+    c.style.maxHeight = `${room.h}px`;
   } else {
     c.style.maxWidth = "none";
     c.style.maxHeight = "none";
@@ -2884,11 +2892,11 @@ function syncTheme() {
           document.documentElement?.dataset?.theme === "dark" ||
           (document.documentElement?.dataset?.theme !== "light" &&
             window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-        _toolbarEl.classList.remove("qs-theme-dark", "qs-theme-glass-dark");
+        _toolbarEl.classList.remove("qs-theme-glass-dark");
         _toolbarEl.classList.add("qs-theme-glass");
         if (dark) _toolbarEl.classList.add("qs-theme-glass-dark");
         if (_cropControlsEl) {
-          _cropControlsEl.classList.remove("qs-theme-dark", "qs-theme-glass-dark");
+          _cropControlsEl.classList.remove("qs-theme-glass-dark");
           _cropControlsEl.classList.add("qs-theme-glass");
           if (dark) _cropControlsEl.classList.add("qs-theme-glass-dark");
         }
@@ -2959,7 +2967,9 @@ function fitToolbarAndWings() {
   const lwW = _leftWingEl?.offsetWidth || 0;
   const rwW = _rightWingEl?.offsetWidth || 0;
   const collides = 20 + lwW + 14 > tbRect.left || window.innerWidth - 20 - rwW - 14 < tbRect.right || window.innerWidth <= 720;
+  if (collides === _root.classList.contains("qs-wings-wrapped")) return;
   _root.classList.toggle("qs-wings-wrapped", collides);
+  if (_zoom == null) applyZoom(); // the stage has more or less room now
 }
 
 // ─── History UI Sync ──────────────────────────────────────────────────
@@ -3456,7 +3466,7 @@ function buildUI() {
   opacitySlider.addEventListener("input", (e) => applyOpacity(parseInt(e.target.value, 10) / 100));
 
   function syncDetachedTheme(el) {
-    el.classList.remove("qs-theme-dark", "qs-theme-glass", "qs-theme-glass-dark");
+    el.classList.remove("qs-theme-glass", "qs-theme-glass-dark");
     toolbar.classList.forEach((c) => {
       if (c.startsWith("qs-theme")) el.classList.add(c);
     });
@@ -4711,7 +4721,7 @@ function wireGlobalListeners() {
 
   const onResize = () => {
     fitToolbarAndWings();
-    if (_zoom == null) updateZoomUi();
+    if (_zoom == null) applyZoom();
   };
   window.addEventListener("resize", onResize);
 

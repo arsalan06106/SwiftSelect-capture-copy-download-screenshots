@@ -7,34 +7,36 @@ A one-page sheet for working on SwiftSelect. Deeper explanations live in [ARCHIT
 ## Build and run
 
 ```bash
-npm run build           # CSS, shared editor, contentScript.js, then annotatePage.js
-npm run build:css       # styles.css -> src/styles.min.css
-npm run build:editor    # src/editor/unified.js -> unified-editor.js (lazy-loaded on web pages)
-npm run build:content   # src/contentScript.js -> contentScript.js
-npm run build:annotate  # src/annotatePage.js -> annotatePage.js
-npm run check           # node --check on every unbundled script
+npm install         # once: esbuild
+npm run build       # styles and bundles, in one go
+npm test            # unit tests
+npm run lint        # syntax check of every source file
+npm run package     # build, then dist/unpacked and the store zip, verified
 ```
 
-Load unpacked from `chrome://extensions/`, then use the reload button after each change. Service worker logs are under "Inspect views: service worker". The offscreen document appears in the same list while it is alive.
+Load `dist/unpacked` from `chrome://extensions/` and press its reload button after each `npm run package`. The repository folder itself also loads as it is; after `npm run build`, reload it there.
 
-| You changed | Rebuild | Reload extension |
-| :--- | :---: | :---: |
-| `src/**` used in pages, `styles.css` | yes | yes |
-| `src/settings.js`, `src/storage.js` | yes | yes |
-| `background.js`, `offscreen.js`, `gallery.js`, `options.js`, `popup.js`, `src/pageKit.js`, `src/pageTheme.js` | no | yes |
-| `pages.css`, `*.html` | no | refresh the page |
+| You changed | Build |
+| :--- | :---: |
+| `src/**`, `styles.css`, `design/tokens.css`, `design/toast.css` | yes |
+| `background.js`, `offscreen.js`, `gallery.js`, `options.js`, `popup.js`, `pages.css`, any `.html` | no, reload only |
+
+Worker logs are under "Inspect views: service worker". The offscreen document is in the same list while it is open.
 
 <br>
 
 ## Chrome commands (`manifest.json`)
 
-| Command id | Default | macOS | Message sent to tab |
+| Command id | Default | macOS | Mode |
 | :--- | :--- | :--- | :--- |
-| `activate-selection` | <kbd>Alt</kbd>+<kbd>X</kbd> | <kbd>Ctrl</kbd>+<kbd>X</kbd> | `start-selection` |
-| `capture-visible-download` | <kbd>Alt</kbd>+<kbd>S</kbd> | <kbd>Ctrl</kbd>+<kbd>S</kbd> | `capture-visible` |
-| `capture-horizontal` | <kbd>Alt</kbd>+<kbd>H</kbd> | <kbd>Ctrl</kbd>+<kbd>H</kbd> | `capture-horizontal` |
-| `capture-full-page` | <kbd>Alt</kbd>+<kbd>F</kbd> | <kbd>Ctrl</kbd>+<kbd>F</kbd> | `capture-full` |
-| `capture-timer` | unassigned | unassigned | `capture-timer` |
+| `activate-selection` | <kbd>Alt</kbd>+<kbd>X</kbd> | <kbd>Ctrl</kbd>+<kbd>X</kbd> | `region` |
+| `capture-visible-download` | <kbd>Alt</kbd>+<kbd>S</kbd> | <kbd>Ctrl</kbd>+<kbd>S</kbd> | `visible` |
+| `capture-horizontal` | <kbd>Alt</kbd>+<kbd>H</kbd> | <kbd>Ctrl</kbd>+<kbd>H</kbd> | `horizontal` |
+| `capture-full-page` | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>Ctrl</kbd>+<kbd>F</kbd> | `full` |
+| `capture-last-region` | unassigned | unassigned | `last` |
+| `capture-timer` | unassigned | unassigned | `timer` |
+
+<kbd>Alt</kbd>+<kbd>F</kbd> opens Chrome's own menu on Windows and Linux, and Chrome refuses it as a default: Full Page had no shortcut there before 3.0.
 
 Chrome binds at most four suggested shortcuts and skips any that collide. Read the real bindings with `chrome.commands.getAll()`.
 
@@ -42,13 +44,13 @@ Chrome binds at most four suggested shortcuts and skips any that collide. Read t
 
 ## Context menu ids
 
+Built from `ACTIONS` and `MENU_CHOICES` in `src/actions.js`.
+
 | Id | Action |
 | :--- | :--- |
-| `ss-select-area`, `ss-capture-visible`, `ss-capture-timer`, `ss-capture-horizontal`, `ss-capture-full` | Start that capture |
-| `ss-format-jpg`, `ss-format-png`, `ss-format-webp` | Set `outputFormat` |
-| `ss-dest-both`, `ss-dest-clipboard`, `ss-dest-download`, `ss-dest-none` | Set `outputDestination` |
-| `ss-theme-system`, `ss-theme-light`, `ss-theme-dark` | Set `userTheme` and broadcast `apply-theme` |
-| `ss-gallery`, `ss-options`, `ss-help` | Open Gallery, Settings, Settings at `#shortcuts` |
+| `run:<mode>` | Start that capture |
+| `set:<key>:<value>` | Store a setting: `outputFormat`, `outputDestination`, `userTheme` |
+| `open:<hash>` | Open the Gallery at that view |
 
 <br>
 
@@ -58,62 +60,58 @@ Responses are `{ success, error? }` plus the fields listed.
 
 ### To the service worker
 
-| `type` | Request fields | Response fields |
+| `type` | Request | Response |
 | :--- | :--- | :--- |
 | `capture-visible-tab` | | `dataUrl` (PNG) |
-| `start-fullpage-capture` | `mode`, `frameInterval`, `format` (MIME), `quality` | `dataUrl?`, `blobUrl?`, `abort?` |
-| `write-image-to-clipboard` | `dataUrl` | |
-| `fetch-blob-url` | `blobUrl` | `dataUrl` |
-| `download-file` | `url`, `filename` | `downloadId` |
-| `update-badge` | `text`, `color?` | none |
-| `gallery-save` | `dataUrl`, `meta` | `id` |
-| `gallery-save-chunk` | `key`, `index`, `total`, `chunk`, `meta?` (last chunk) | `id` (last chunk) |
-| `gallery-peek` | `limit?` | `enabled`, `more`, `items[]` (`id`, `title`, `url`, `type`, `width`, `height`, `size`, `mime`, `name`, `createdAt`, `thumb` data URL) |
-| `gallery-peek-chunk` | `id`, `index` | `mime`, `size`, `total`, `index`, `data` (base64 of a 6 MiB slice) |
 | `run-capture` | `mode`, `tabId?` | `tabId`, or `error: "no-target"` |
-| `open-gallery` | `id?` (opens that capture's preview) | |
+| `start-fullpage-capture` | `mode`, `frameInterval`, `format` (MIME), `quality` | `width`, `height`, or `reason`: `no-stream`, `cancelled`, `tab-gone`, `error` |
+| `write-image-to-clipboard` | `dataUrl` | |
+| `register-download-name` | `url`, `filename` | `filename` (made safe) |
+| `download-file` | `url`, `filename` | `downloadId`, `filename` |
+| `update-badge` | `text`, `color?` | |
+| `gallery-save` | `dataUrl`, `meta` | `id` |
+| `gallery-save-chunk` | `key`, `index`, `total`, `chunk`, `meta` | `id` with the last slice |
+| `gallery-peek` | `limit?` | `enabled`, `more`, `items[]` |
+| `gallery-peek-chunk` | `id`, `index` | `mime`, `size`, `total`, `index`, `data` (base64) |
+| `record-issue` | `issue: { kind, title, detail, source? }` | |
+| `open-gallery` | `id?` (opens its preview) | |
 | `open-settings` | `hash?` | |
-| `open-annotate` | `id` | |
-| `restore-tab-action` | | none |
-| `record-issue` | `issue: { kind, title, detail, source? }` | Kept in `chrome.storage.local.issues` (newest first, 30 at most) for the Gallery's notices |
+| `open-convert` | `ids?` | |
+| `open-annotate` | `ids` or `id` | |
+| `offscreen-to-page` | `tabId`, `action`, `data` | the page's answer |
 
 ```js
 // meta
 { title: string, url: string, type: CaptureType, width: number, height: number }
 
-// mode
-"region" | "visible" | "full" | "horizontal" | "timer"
+// mode (src/actions.js)
+"region" | "last" | "visible" | "full" | "horizontal" | "timer" | "annotate"
 
 // CaptureType (stored in the gallery)
-"region" | "visible" | "fullpage" | "horizontal" | "annotated" | "screenshot"
+"region" | "visible" | "fullpage" | "horizontal" | "annotated" | "imported" | "converted" | "screenshot"
 ```
 
 ### To the content script
 
-| `type` | Fields |
-| :--- | :--- |
-| `start-selection` | |
-| `capture-visible`, `capture-download`, `capture-full`, `capture-horizontal`, `capture-timer` | |
-| `show-help-modal`, `show-settings-modal` | |
-| `fullpage-progress` | `progress`, `current`, `total` |
-| `fullpage-action` | `action`: `unroll-page` \| `update-unroll` \| `restore-unroll`, `data` |
-| `apply-theme` | `theme` |
-
-### Worker and offscreen document
-
-| Direction | `type` | Fields |
+| `type` | Fields | Response |
 | :--- | :--- | :--- |
-| worker → offscreen | `start-offscreen-capture` | `streamId`, `tabId`, `mode`, `frameInterval`, `format`, `quality` |
-| worker → offscreen | `write-image-clipboard` | `dataUrl` |
-| offscreen → worker | `offscreen-to-content` | `tabId`, `action`, `data` |
-| offscreen → worker | `offscreen-progress` | `tabId`, `progress`, `current`, `total` |
+| `ss-ping` | | `{ pong: true }` when it is on the page |
+| `ss-run` | `mode` | `success` |
+| `ss-stream` | `action`: `unroll` \| `show-part` \| `restore`, `data` | measurements, or `cancelled` |
+
+### To the offscreen document
+
+| `type` | Fields | Response |
+| :--- | :--- | :--- |
+| `offscreen-capture` | `streamId`, `tabId`, `mode`, `frameInterval`, `format`, `quality` | `width`, `height` |
+| `offscreen-read` | `index` | `dataUrl` (a 6 MiB slice), `total` |
+| `offscreen-clipboard` | `dataUrl` | |
 
 ### Other channels
 
 | Channel | Payload | Purpose |
 | :--- | :--- | :--- |
 | `BroadcastChannel("swiftselect-gallery")` | `{ kind: "add" \| "update" \| "delete" \| "clear" \| "retention", id?, ids? }` | Gallery change notices between extension contexts |
-| `runtime.connect({ name: "popup-lifecycle" })` | none | Lets the worker restore per-tab action state when the popup closes |
 
 <br>
 
@@ -131,6 +129,8 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `outputQuality` | number | `0.92` | 0.5 to 1.0 |
 | `outputDestination` | string | `"both"` | `both`, `clipboard`, `download`, `none` |
 | `saveToGallery` | boolean | `true` | |
+| `captureSpeed` | string | `"optimal"` | `fast`, `optimal`, `lazy` (full-page pace) |
+| `autoSaveConvertedToGallery` | boolean | `false` | Keep Batch Converter results in the Gallery |
 | `captureDelay` | number | `0` | `0`, `3`, `5` |
 | `filenameTemplate` | string | `"{title} - {type} - {date}-{time}"` | Tags below |
 | `actionClick` | string | `"region"` | `region`, `menu` |
@@ -138,10 +138,11 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `toolbarShortcuts` | boolean | `false` | Single-key shortcuts while the capture toolbar is open |
 | `editorShortcuts` | boolean | `false` | Tool keys and Ctrl shortcuts in the editor |
 | `toolbarPosition` | `{ x, y }` | none | Where the capture toolbar was dragged, as fractions of the window |
-| `retentionDays` | number | `90` | `0` (keep forever), `7`, `30`, `90`. Schema 4 moves existing installs from `0` to `90` once |
+| `retentionDays` | number | `90` | `0` (keep forever), `7`, `30`, `90` |
 | `trashDays` | number | `30` | `7`, `30` |
 | `uiColour` | string | `dynamic` | `dynamic` (a new palette per page and per toolbar opening), `calm` (one soft palette), `plain` (no colour) |
-| `settingsSchema` | number | `3` | Migration marker, written by the worker. Schema 3 sets `actionClick` to `region` and both shortcut switches off |
+| `settingsSchema` | number | `7` | Migration marker, written by the worker |
+| `lastArea` | `{ x, y, width, height }` | none | The last area captured, in CSS pixels, for Repeat Last Area |
 
 The Auto-copy and Auto-download switches are two views of `outputDestination`:
 
@@ -241,20 +242,21 @@ Retention (`applyRetention`) runs in the worker at start-up, a few seconds after
 | `wantsCopy(dest)`, `wantsDownload(dest)`, `destinationFromToggles(copy, download)` | Destination helpers |
 | `buildFilename(template, { title, url, type, ext, date })` | Safe filename |
 
-### `src/capture/deliver.js`
+### Capture modules
 
 | Function | Purpose |
 | :--- | :--- |
-| `deliverCanvas(canvas, { type, flash, flashRect })` | Encode, copy, download, store, report |
-| `saveToGallery(blob, meta, { force })` | Hand a capture to the worker. Never throws |
+| `run(mode, { delay })` in `src/run.js` | Start any capture on this page |
+| `takeSnapshot()`, `decodeImage()`, `snapshotScale()` in `snapshot.js` | Get a picture of the window, and its density |
+| `captureArea(rect)`, `captureLastArea()`, `captureVisible()` in `region.js` | Captures that fit in the window |
+| `captureFullPage()`, `captureFullWidth()` in `fullpage.js` | Captures that do not |
+| `measurePage()`, `unrollPage()`, `restorePage()` in `unroll.js` | Prepare a page and put it back |
+| `planCapture()`, `createStitcher()`, `cropToCanvas()` in `stitch.js` | Arithmetic and drawing |
+| `deliver({ canvas \| blob, type })` in `deliver.js` | Clipboard, file, message, gallery |
+| `saveToGallery(blob, meta, { force })` in `deliver.js` | Hand a capture to the worker. Never throws |
+| `openAnnotationEditor(blob?, { title, url })` in `annotate.js` | Open the Studio on a picture, or on the visible page |
 
-### `src/capture/annotate.js`
-
-| Function | Purpose |
-| :--- | :--- |
-| `openAnnotationEditor(source?, { standalone, title, url, fromGallery })` | Opens the unified editor (`unified-editor.js`, loaded on demand). `source`: `Blob`, `HTMLImageElement`, URL string, or nothing to capture the visible tab |
-
-The editor itself lives in `src/editor/`: `model.js` (document, layers, history, layout), `renderer.js` (canvas drawing) and `unified.js` (the UI, exported as `openUnifiedEditor` / `closeUnifiedEditor`). The Gallery imports the same bundle.
+The Studio is in `src/editor/`: `model.js` (document, layers, history), `renderer.js` (drawing) and `unified.js` (the interface, `openUnifiedEditor`). The Gallery uses the same bundle.
 
 <br>
 
@@ -262,8 +264,8 @@ The editor itself lives in `src/editor/`: `model.js` (document, layers, history,
 
 | Marker | Meaning |
 | :--- | :--- |
-| `window.__swiftSelectInjected_v2` | Content bundle already initialised in this document |
-| `window.SwiftSelect` | `{ theme, ui, events, capture }` |
+| `window.__swiftSelect` | The content script is on this page (isolated world) |
+| `window.SwiftSelect` | `{ theme, ui, events }` |
 | `.qs-shadow-host`, `[data-qs-role]` | A SwiftSelect shadow host |
 | `#swiftselect-annotate-root` | The editor is open |
 | `style[data-swiftselect-unroll]` | A stitched capture is in progress |
@@ -275,10 +277,11 @@ The editor itself lives in `src/editor/`: `model.js` (document, layers, history,
 
 | Limit | Value | Handled in |
 | :--- | :--- | :--- |
-| Canvas side | 32,767 px (stream path clamps at 16,384) | `fullpage.js`, `offscreen.js` |
-| Canvas area | 268,435,456 px | `fullpage.js`, `offscreen.js` |
-| Compositor tiles before switching to the stream path | 12 | `fullpage.js` |
-| Gallery message chunk | 8 MB of data URL text | `deliver.js` |
-| Offscreen idle timeout | 30 s | `background.js` |
-| Chunk reassembly timeout | 120 s | `background.js` |
-| `captureVisibleTab` retries | 3, backing off from 600 ms | `region.js` |
+| Canvas side | 32,767 px | `stitch.js` |
+| Canvas area | 268,435,456 px | `stitch.js` |
+| Parts before the stream is used (Fast pace only) | 12 | `fullpage.js` |
+| Snapshots | 2 a second, waited out | `background.js` |
+| Gallery message slice | 8 MB of text | `deliver.js` |
+| Offscreen idle time | 20 s | `background.js` |
+| Unfinished transfer kept | 120 s | `background.js` |
+| Oldest Chrome | 116 | `manifest.json` |

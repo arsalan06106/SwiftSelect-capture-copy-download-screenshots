@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "2.6.1",
+  "version": "3.0.0",
   "description": "Capture any area, a full scrolling page or a wide layout. Copy it instantly, mark it up in the Studio, keep it in a private gallery.",
   "permissions": [
     "scripting",
@@ -48,44 +48,47 @@
         "default": "Alt+X",
         "mac": "MacCtrl+X"
       },
-      "description": "Activate selection mode"
+      "description": "Select an area"
+    },
+    "capture-last-region": {
+      "description": "Capture the last area again"
     },
     "capture-visible-download": {
       "suggested_key": {
         "default": "Alt+S",
         "mac": "MacCtrl+S"
       },
-      "description": "Capture visible area & download"
+      "description": "Capture the visible area"
     },
     "capture-horizontal": {
       "suggested_key": {
         "default": "Alt+H",
         "mac": "MacCtrl+H"
       },
-      "description": "Capture horizontal view & download"
+      "description": "Capture the full width"
     },
     "capture-full-page": {
       "suggested_key": {
-        "default": "Alt+F",
+        "default": "Alt+Shift+F",
         "mac": "MacCtrl+F"
       },
-      "description": "Capture full page & download"
+      "description": "Capture the full page"
     },
     "capture-timer": {
-      "description": "Delayed capture (uses the delay from Settings, 3 seconds by default)"
+      "description": "Delayed capture (3 seconds, or the delay in Settings)"
     }
   },
   "web_accessible_resources": [
     {
       "resources": [
         "unified-editor.js",
-        "styles.css",
-        "icons/*",
+        "studio.css",
         "fonts/*"
       ],
       "matches": [
         "<all_urls>"
       ]
     }
-  ]
+  ],
+  "minimum_chrome_version": "116"
 }

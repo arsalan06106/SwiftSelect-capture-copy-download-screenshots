@@ -14,7 +14,7 @@
  *   runRing(tile, ms)          the time left, draining round the tile
  *   showToast({...})           a complete stacked toast (pages, studio)
  *
- * The status message on web pages (src/ui.js setStatus) keeps its own
+ * The status message on web pages (src/status.js setStatus) keeps its own
  * lifecycle, because it morphs in place from progress to result, but it is
  * built from toastTile / playTile / runRing and wears the same classes.
  */

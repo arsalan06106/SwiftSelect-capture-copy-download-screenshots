@@ -3,15 +3,7 @@
  */
 
 import { SETTING_KEYS, normalizeSettings, formatInfo, buildFilename } from "../settings.js";
-
-export function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
+import { sendMessage } from "../shared.js";
 
 export function getSmartFilename(type, ext = "jpg", meta = {}) {
   const rawTitle = meta.title !== undefined ? meta.title : typeof document !== "undefined" ? document.title : "";
@@ -23,27 +15,6 @@ export function getSmartFilename(type, ext = "jpg", meta = {}) {
     type,
     ext,
   });
-}
-
-let _cursorStyleTag = null;
-
-export function toggleCursor(hide) {
-  if (hide) {
-    if (!_cursorStyleTag) {
-      _cursorStyleTag = document.createElement("style");
-      _cursorStyleTag.id = "qs-cursor-hide";
-      _cursorStyleTag.textContent = `
-        * { cursor: none !important; }
-        .qs-ovl, .qs-guide, .qs-status-host { cursor: none !important; }
-      `;
-      (document.head || document.documentElement).appendChild(_cursorStyleTag);
-    }
-  } else {
-    if (_cursorStyleTag) {
-      _cursorStyleTag.remove();
-      _cursorStyleTag = null;
-    }
-  }
 }
 
 let _cachedSettings = null;
@@ -65,11 +36,9 @@ function toOutputSettings(raw) {
     toolbarShortcuts: n.toolbarShortcuts,
     editorShortcuts: n.editorShortcuts,
     colour: n.uiColour,
-    raw: n,
   };
 }
 
-/** The full normalized settings (for the in-page settings tab). */
 // ─── Toolbar look ────────────────────────────────────────────────────
 // The in-page surfaces (capture toolbar, its panel, the editor, tooltips)
 // wear one of the glass looks. On Colour: Dynamic the whole extension
@@ -179,175 +148,64 @@ export async function blobToDataUrl(blob) {
 
 export async function writeImageBlobToClipboard(blob) {
   try {
-    await navigator.clipboard.write([
-      new ClipboardItem({ "image/png": blob }),
-    ]);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     return true;
-  } catch (clipErr) {
-    console.debug("Clipboard write from content failed:", clipErr);
+  } catch (err) {
+    console.debug("SwiftSelect: clipboard refused here, trying the worker", err);
   }
-
   try {
-    const dataUrl = await blobToDataUrl(blob);
-    const resp = await new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        { type: "write-image-to-clipboard", dataUrl },
-        (response) => {
-          if (chrome.runtime.lastError) {
-            resolve({
-              success: false,
-              error: chrome.runtime.lastError.message,
-            });
-            return;
-          }
-          resolve(response);
-        },
-      );
-    });
-    return !!resp?.success;
-  } catch (offscreenErr) {
-    console.debug("Clipboard write from offscreen failed:", offscreenErr);
+    // The page has no focus, or its own rules forbid it: the service worker
+    // writes through the offscreen document instead.
+    const resp = await sendMessage({ type: "write-image-to-clipboard", dataUrl: await blobToDataUrl(blob) });
+    return !!resp.success;
+  } catch {
     return false;
   }
 }
 
-export function detectStandaloneMediaOrActiveBounds() {
-  if (typeof document === "undefined" || !document.body) {
-    return {
-      isStandaloneMedia: false,
-      mediaElement: null,
-      activeRect: null,
-      cropRect: null,
-      hasMargins: false,
-    };
-  }
-
-  const winW = window.innerWidth;
-  const winH = window.innerHeight;
-
-  const contentType = document.contentType || "";
-  const isMediaContentType =
-    contentType.startsWith("image/") || contentType.startsWith("video/");
-
-  const bodyChildren = Array.from(document.body.children).filter((el) => {
-    if (!el || el.nodeType !== 1) return false;
-    const tag = el.tagName;
-    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "TEMPLATE") {
-      return false;
-    }
-    if (
-      el.hasAttribute("data-swiftselect-unroll") ||
-      el.id === "swift-select-filters" ||
-      String(el.getAttribute?.("id") || "").startsWith("qs-") ||
-      el.classList?.contains("qs-shadow-host") ||
-      el.dataset?.qsRole
-    ) {
-      return false;
-    }
-    try {
-      const style = window.getComputedStyle(el);
-      if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
-        return false;
-      }
-    } catch {}
-    return true;
+/**
+ * The rectangle of the image or video on a page that is nothing but that
+ * (a picture opened on its own), or null when there is nothing to trim.
+ * Chrome draws grey margins around such media; captures leave them out.
+ */
+export function standaloneMediaRect() {
+  if (!document.body) return null;
+  const isMedia = (el) => /^(IMG|SVG|VIDEO|CANVAS)$/i.test(el?.tagName || "");
+  const shown = [...document.body.children].filter((el) => {
+    if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || el.classList.contains("qs-shadow-host")) return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
   });
-
-  let standaloneMediaEl = null;
-
-  if (bodyChildren.length === 1) {
-    const child = bodyChildren[0];
-    const tag = child.tagName;
-    if (tag === "IMG" || tag === "SVG" || tag === "VIDEO" || tag === "CANVAS") {
-      standaloneMediaEl = child;
-    }
+  let media = shown.length === 1 && isMedia(shown[0]) ? shown[0] : null;
+  if (!media && /^(image|video)\//.test(document.contentType || "")) {
+    media = document.querySelector("body > img, body > video, body > svg, body > canvas") || document.querySelector("img, video, svg, canvas");
   }
+  if (!media) return null;
+  const r = media.getBoundingClientRect();
+  const x = Math.max(0, Math.round(r.left));
+  const y = Math.max(0, Math.round(r.top));
+  const width = Math.round(r.width);
+  const height = Math.round(r.height);
+  const fills = x <= 1 && y <= 1 && width >= window.innerWidth - 2 && height >= window.innerHeight - 2;
+  return fills ? null : { x, y, width, height };
+}
 
-  if (!standaloneMediaEl && isMediaContentType) {
-    standaloneMediaEl =
-      document.querySelector("body > img, body > video, body > svg, body > canvas") ||
-      document.querySelector("img, video, svg, canvas");
-  }
-
-  if (standaloneMediaEl) {
-    const rect = standaloneMediaEl.getBoundingClientRect();
-    const activeLeft = Math.max(0, Math.round(rect.left));
-    const activeTop = Math.max(0, Math.round(rect.top));
-    const activeWidth = Math.round(rect.width);
-    const activeHeight = Math.round(rect.height);
-
-    const hasMargins =
-      activeLeft > 1 ||
-      activeTop > 1 ||
-      activeWidth < winW - 2 ||
-      activeHeight < winH - 2;
-
-    const activeRect = {
-      left: activeLeft,
-      top: activeTop,
-      width: activeWidth,
-      height: activeHeight,
-    };
-
-    return {
-      isStandaloneMedia: true,
-      mediaElement: standaloneMediaEl,
-      activeRect,
-      cropRect: hasMargins
-        ? {
-            x: activeLeft,
-            y: activeTop,
-            width: activeWidth,
-            height: activeHeight,
-          }
-        : null,
-      hasMargins,
-    };
-  }
-
+/** The part of the window worth keeping, in CSS pixels, without scrollbars. */
+export function visibleRect() {
+  const media = standaloneMediaRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  if (!media) return { x: 0, y: 0, width: clientWidth || innerWidth, height: clientHeight || innerHeight };
   return {
-    isStandaloneMedia: false,
-    mediaElement: null,
-    activeRect: null,
-    cropRect: null,
-    hasMargins: false,
+    x: media.x,
+    y: media.y,
+    width: Math.max(1, Math.min(media.width, innerWidth - media.x)),
+    height: Math.max(1, Math.min(media.height, innerHeight - media.y)),
   };
 }
 
-/**
- * Crop a snapshot of the visible tab to the standalone media on it (an image
- * or video opened on its own), so the grey margins Chrome draws around it
- * never end up in the capture. Returns the input when there is nothing to trim.
- */
-export async function cropSnapshotToMedia(dataUrl) {
-  try {
-    const info = detectStandaloneMediaOrActiveBounds();
-    if (!info.cropRect) return dataUrl;
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = rej;
-      i.src = dataUrl;
-    });
-    const scale = img.width / window.innerWidth;
-    const x = Math.max(0, Math.round(info.cropRect.x * scale));
-    const y = Math.max(0, Math.round(info.cropRect.y * scale));
-    const w = Math.min(img.width - x, Math.round(Math.min(info.cropRect.width, window.innerWidth - info.cropRect.x) * scale));
-    const h = Math.min(img.height - y, Math.round(Math.min(info.cropRect.height, window.innerHeight - info.cropRect.y) * scale));
-    if (w < 2 || h < 2) return dataUrl;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    c.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
-    return c.toDataURL("image/png");
-  } catch {
-    return dataUrl;
-  }
-}
-
-/** Keep a capture failure for the Gallery's notices (never throws). */
 const FRIENDLY = [
   [/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/i, "Chrome allows only a couple of captures per second. Wait a moment and try again."],
+  [/tab was switched/i, "You moved to another tab while the picture was being taken, so it was dropped. Stay on the page until the capture is done."],
   [/timed out/i, "The browser took too long to hand over the picture. Try again; if it keeps happening, reload the page."],
   [/cannot access|cannot be scripted|chrome:\/\/|webstore/i, "Chrome does not let extensions capture this kind of page."],
   [/Extension context invalidated/i, "SwiftSelect was updated or reloaded. Reload the page, then capture again."],
@@ -360,9 +218,7 @@ export function friendlyError(err) {
   return hit ? hit[1] : raw;
 }
 
+/** Keep a capture failure for the Gallery's notices (never throws). */
 export function reportIssue(title, err, kind = "error") {
-  try {
-    const detail = err ? friendlyError(err) : "";
-    chrome.runtime.sendMessage({ type: "record-issue", issue: { kind, title, detail, source: location.href } }, () => void chrome.runtime.lastError);
-  } catch {}
+  sendMessage({ type: "record-issue", issue: { kind, title, detail: friendlyError(err), source: location.href } });
 }

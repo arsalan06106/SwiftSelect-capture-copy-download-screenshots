@@ -30,11 +30,11 @@ export function mountSettingsTab(root) {
         ${field("Format", "outputFormat", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]])}
         ${field("Delay", "captureDelay", [["0", "Off"], ["3", "3 s"], ["5", "5 s"]])}
         ${field("Full page", "captureSpeed", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]])}
-      </div>
-      <div class="qs-ps-field qs-ps-quality">
-        <span class="qs-ps-label">Quality</span>
-        <input type="range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality">
-        <b class="qs-ps-q"></b>
+        <div class="qs-ps-field qs-ps-quality">
+          <span class="qs-ps-label">Quality</span>
+          <b class="qs-ps-q"></b>
+          <input type="range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality">
+        </div>
       </div>
       <div class="qs-ps-field">
         <span class="qs-ps-label">After a capture</span>

@@ -8,6 +8,7 @@
  * the screenshot.
  */
 import { getSettings } from "./src/settings.js";
+import { ACTIONS } from "./src/actions.js";
 import { listCaptures } from "./src/storage.js";
 import { icon, hydrateIcons, formatNumber, send } from "./src/pageKit.js";
 import { isRestrictedUrl, keysToHtml } from "./src/shared.js";
@@ -135,11 +136,6 @@ async function renderRecent() {
 async function init() {
   hydrateIcons();
 
-  // Lets the worker restore the per-tab action state when the popup closes.
-  try {
-    chrome.runtime.connect({ name: "popup-lifecycle" });
-  } catch {}
-
   const view = new URLSearchParams(location.search).get("view");
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url || "";
@@ -209,18 +205,14 @@ async function init() {
     });
   }
 
-  // Live key bindings, exactly as Chrome has them.
-  try {
-    const commands = await chrome.commands.getAll();
-    for (const cmd of commands) {
-      const row = document.querySelector(`.action[data-command="${cmd.name}"] .action-keys`);
-      if (row && cmd.shortcut) row.innerHTML = keysToHtml(cmd.shortcut);
-    }
-  } catch {}
-
-  getSettings().then((s) => {
-    $("timer-label").textContent = `Delayed Capture (${s.captureDelay || 3}s)`;
-  });
+  // Names come from the one table of captures, keys as Chrome has them now.
+  const [commands, { captureDelay }] = await Promise.all([chrome.commands.getAll().catch(() => []), getSettings()]);
+  for (const btn of document.querySelectorAll(".action")) {
+    const { menu, command, mode } = ACTIONS.find((a) => a.mode === btn.dataset.mode);
+    btn.querySelector(".action-text").textContent = mode === "timer" ? `${menu} (${captureDelay || 3} s)` : menu;
+    const keys = commands.find((c) => c.name === command)?.shortcut;
+    if (keys) btn.querySelector(".action-keys").innerHTML = keysToHtml(keys);
+  }
 
   renderRecent();
 

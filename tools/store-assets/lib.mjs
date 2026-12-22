@@ -1,33 +1,98 @@
+// Drives the packaged extension (dist/unpacked) in its own headless Chrome and
+// serves the made-up demo sites. Nothing here touches your own browser.
 import puppeteer from 'puppeteer-core';
-import http from 'node:http'; import { fileURLToPath, pathToFileURL } from 'node:url'; import fs from 'node:fs'; import path from 'node:path';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const HERE = fileURLToPath(new URL('./', import.meta.url));
 export const EXT = fileURLToPath(new URL('../../', import.meta.url));
+export const PACKED = path.join(EXT, 'dist/unpacked');
+export const OUT = path.join(HERE, 'out');
+export const DEST = process.env.ASSETS_DIR || path.join(EXT, 'Chrome Web Store assets/v3');
 export const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
-export const SITE = fileURLToPath(new URL('./site/', import.meta.url));
-export function serve(port=8765){
-  const types={'.html':'text/html','.css':'text/css','.woff2':'font/woff2','.png':'image/png'};
-  const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);const f=u.startsWith('/fonts/')?path.join(EXT,u):path.join(SITE,u);
-    if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}
-    r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});
-  return new Promise(res=>srv.listen(port,()=>res(srv)));
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PHOTOS = {
+  'fjord.jpg': 'editorial_nordic_fjord_1795345825548.jpg',
+  'pavilion.jpg': 'editorial_arch_pavilion_1795345826546.jpg',
+  'ceramics.jpg': 'editorial_ceramic_studio_1795345827182.jpg',
+};
+// Made-up addresses on the reserved .example domain, answered locally.
+export const SITES = ['northbound.example', 'atelierform.example', 'tally.example', 'saltmarsh.example'];
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
+
+function resolve(url) {
+  const u = decodeURIComponent(url.split('?')[0]);
+  if (u.startsWith('/fonts/')) return path.join(EXT, u);
+  if (u.startsWith('/img/')) return path.join(HERE, '../store-assets-v2/images', PHOTOS[u.slice(5)] || '-');
+  return path.join(HERE, 'site', u);
 }
-export async function launch({w=1120,h=620,dpr=2,dark=false}={}){
-  const browser = await puppeteer.launch({ executablePath:CHROME, headless:true, pipe:true,
-    enableExtensions:[EXT], args:['--no-first-run',`--window-size=${w},${h+200}`,'--hide-scrollbars','--force-color-profile=srgb'],
-    defaultViewport:{width:w,height:h,deviceScaleFactor:dpr} });
-  const swT = await browser.waitForTarget(t=>t.type()==='service_worker');
-  const extId = new URL(swT.url()).host;
-  const sw = await browser.newPage();
-  await sw.goto(`chrome-extension://${extId}/offscreen.html`);
-  return {browser, sw, extId};
+
+export async function serve() {
+  const srv = http.createServer((q, r) => {
+    const f = resolve(q.url);
+    if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
+    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(r);
+  });
+  await new Promise((res) => srv.listen(0, res));
+  return { url: `http://localhost:${srv.address().port}/`, close: () => srv.close() };
 }
-export async function setSettings(sw, s){ await sw.evaluate(s=>chrome.storage.local.set(s), s); }
-export async function sendToTab(sw, urlPart, type){
-  return sw.evaluate(async (urlPart,type)=>{
-    const tabs=await chrome.tabs.query({}); const t=tabs.find(t=>t.url.includes(urlPart));
-    await chrome.tabs.update(t.id,{active:true});
-    let alive=false; try{alive=!!(await chrome.tabs.sendMessage(t.id,{type:'ss-ping'}))?.pong}catch{}
-    if(!alive) await chrome.scripting.executeScript({target:{tabId:t.id},files:['contentScript.js']});
-    return chrome.tabs.sendMessage(t.id,{type});
-  }, urlPart, type);
+
+/** Chrome with the extension, plus the helpers every capture script needs. */
+export async function start({ w = 1120, h = 660, dpr = 2, args = [] } = {}) {
+  const srv = await serve();
+  const at = '127.0.0.1:' + new URL(srv.url).port;
+  const browser = await puppeteer.launch({
+    executablePath: CHROME, headless: true, pipe: true, enableExtensions: [PACKED],
+    args: ['--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', `--window-size=${w},${h + 90}`,
+      '--host-resolver-rules=' + SITES.map((d) => `MAP ${d}:80 ${at}`).join(','),
+      '--unsafely-treat-insecure-origin-as-secure=' + SITES.map((d) => 'http://' + d).join(','), ...args],
+    defaultViewport: { width: w, height: h, deviceScaleFactor: dpr },
+  });
+  const downloads = fs.mkdtempSync(path.join(OUT, 'dl-'));
+  const cdp = await browser.target().createCDPSession();
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  const worker = await browser.waitForTarget((t) => t.type() === 'service_worker');
+  const id = new URL(worker.url()).host;
+  // An extension page to give orders from. Never offscreen.html: a second copy
+  // would answer the messages meant for the real one.
+  const ctl = await browser.newPage();
+  await ctl.goto(`chrome-extension://${id}/popup.html?view=restricted`);
+  for (let i = 0; i < 40 && !(await ctl.evaluate(() => chrome.storage.local.get('settingsSchema'))).settingsSchema; i++) await sleep(50);
+
+  const open = async (url) => {
+    const p = await browser.newPage();
+    await p.goto(url.includes('://') ? url : 'http://' + url, { waitUntil: 'networkidle0' });
+    await p.bringToFront();
+    await sleep(250);
+    return p;
+  };
+  return {
+    browser, id, ctl, downloads, open,
+    page: (name) => open(`chrome-extension://${id}/${name}`),
+    set: (patch) => ctl.evaluate((s) => chrome.storage.local.set(s), patch),
+    /** Starts a capture on the demo page, as the toolbar icon would. */
+    run: (part, mode) => ctl.evaluate(async (part, mode) => {
+      const tab = (await chrome.tabs.query({})).find((t) => t.url.includes(part));
+      await chrome.tabs.update(tab.id, { active: true });
+      let alive = false;
+      try { alive = !!(await chrome.tabs.sendMessage(tab.id, { type: 'ss-ping' }))?.pong; } catch {}
+      if (!alive) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['contentScript.js'] });
+      return chrome.tabs.sendMessage(tab.id, { type: 'ss-run', mode });
+    }, part, mode),
+    /** Clicks a button of the capture toolbar or its panel. */
+    tap: (p, sel) => p.evaluate((sel) => document.querySelector('#qs-guide-host').shadowRoot.querySelector(sel).click(), sel),
+    seed: (shots) => ctl.evaluate(async (shots) => {
+      const st = await import('/src/storage.js').catch(() => import('/storage.js'));
+      for (const s of shots) {
+        const blob = await (await fetch('data:image/jpeg;base64,' + s.b)).blob();
+        const bm = await createImageBitmap(blob);
+        await st.addCapture({ blob, title: s.title, url: s.url, type: s.type, width: bm.width, height: bm.height, createdAt: Date.now() - s.ago * 60000 });
+      }
+    }, shots),
+    close: async () => { await browser.close(); srv.close(); fs.rmSync(downloads, { recursive: true, force: true }); },
+  };
 }
-export const sleep = ms=>new Promise(r=>setTimeout(r,ms));

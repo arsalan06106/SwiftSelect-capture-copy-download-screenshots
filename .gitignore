@@ -13,7 +13,7 @@ Desktop.ini
 /dist
 /build
 /out
-src/styles.min.css
+src/styles.core.min.css
 
 # Node dependencies and logs
 node_modules/

@@ -1,20 +1,17 @@
 # Loading Sequence
 
-What happens between a key press and an interactive capture UI, why the content script is a single pre-built file, and how frames are handled.
+What happens between a key press and a ready toolbar, how extension code gets past a page's security policy, and what the build produces.
 
 <br>
 
 ## 1. Entry points
 
-| Trigger | Handler in `background.js` | Result |
-| :--- | :--- | :--- |
-| Keyboard command | `chrome.commands.onCommand` → `handleCommand()` | `injectAndStart(tab, type)` |
-| Context menu item | `chrome.contextMenus.onClicked` → `handleContextMenuClick()` | `injectAndStart(tab, type)` or a settings write |
-| Toolbar icon, `actionClick = "region"` | `chrome.action.onClicked` | `injectAndStart(tab, "start-selection")` |
-| Toolbar icon, `actionClick = "menu"` | none, Chrome opens `popup.html` | Popup sends `run-capture` |
-| Gallery or Settings capture buttons | `runtime.onMessage` (`run-capture`) | `findCaptureTarget()` → `injectAndStart()` |
-
-Every path converges on `injectAndStart(tab, messageType)`.
+| Trigger | In `background.js` |
+| :--- | :--- |
+| Keyboard shortcut | `commands.onCommand` → `start(tab, mode)` |
+| Right-click menu | `contextMenus.onClicked` → `start(tab, mode)` |
+| Toolbar icon | `action.onClicked` → `start(tab, "region")` |
+| Popup or Gallery | `run-capture` → `findCaptureTarget()` → `start(tab, mode)` |
 
 <br>
 
@@ -26,165 +23,78 @@ sequenceDiagram
     participant U as User
     participant W as Service worker
     participant P as Web page (isolated world)
-    U->>W: command / menu / popup
-    W->>W: isRestrictedUrl(tab.url)?
-    W->>W: file:// ? isAllowedFileSchemeAccess()
-    W->>P: scripting.executeScript({ files: ["contentScript.js"] })
-    Note over P: guard: window === top and not yet injected
-    P->>P: build window.SwiftSelect, theme.init(), register onMessage
-    W->>P: tabs.sendMessage({ type })
-    P->>P: route message
-    alt start-selection
-        P->>P: ui.ensureUi(): shadow hosts, adopt stylesheet, freeze frame
-        P->>P: events.addListeners()
-    else capture-*
-        P->>P: optional countdown, then capture
+    U->>W: shortcut, menu, icon or popup
+    W->>W: protected page? file access?
+    W->>P: ss-ping
+    alt no answer: first capture on this page
+        W->>P: inject contentScript.js
+        P->>P: theme.init(), build the stylesheet, listen
     end
-    P-->>W: { success: true }
+    W->>P: ss-run { mode }
+    P->>P: run(mode)
 ```
 
-### Step 1: URL validation
+**Protected pages.** `isRestrictedUrl()` stops at Chrome's own pages, other extensions and the Chrome Web Store. The popup opens there and explains why. The same happens on `file://` pages without file access.
 
-`isRestrictedUrl()` rejects pages Chrome does not let extensions script:
+**Injection.** Nothing is declared under `content_scripts`: pages you never capture never run SwiftSelect code. The script is injected at the first capture and stays, so the next one only costs a message. A guard (`window.__swiftSelect`) makes a second injection harmless.
 
-`chrome://`, `edge://`, `about:`, `chrome-extension://`, `view-source:`, `devtools://`, and both Chrome Web Store hosts.
+**Listening** is set up synchronously, because the worker sends `ss-run` the moment injection finishes.
 
-The same check runs continuously in `updateTabBadge()`, which is why the toolbar icon already shows the "protected page" popup on those tabs before anything is clicked.
+**The toolbar.** `ensureUi()` sets the crosshair, opens the overlay (which photographs the page for the frozen frame) and shows the toolbar. The theme is applied before the toolbar is first drawn, so it never flashes in the wrong colours.
 
-### Step 2: File access
+**The Studio** is not part of the content script. `unified-editor.js` and `studio.css` are fetched when Annotate is pressed, or a moment earlier, when the pointer reaches its key.
 
-For `file://` URLs the worker calls `chrome.extension.isAllowedFileSchemeAccess()`. Without the permission it sets an amber `FILE` badge and stops. The popup for that tab explains how to enable access.
-
-### Step 3: Injection
-
-```js
-await chrome.scripting.executeScript({ target: { tabId }, files: ["contentScript.js"] });
-```
-
-The script is injected on demand, never declared under `content_scripts`. Pages that are never captured never run a line of SwiftSelect code.
-
-Injection happens on every activation. The bundle makes that safe with an idempotency guard:
-
-```js
-if (window === window.top && !window.__swiftSelectInjected_v2) {
-  window.__swiftSelectInjected_v2 = true;
-  // set up once
-}
-```
-
-A second injection evaluates the bundle, fails the guard and does nothing. The listener registered the first time receives the new message.
-
-### Step 4: Synchronous bootstrap
-
-Inside the guard, in one synchronous run:
-
-1. `window.SwiftSelect = { theme, ui, events, capture }`
-2. `theme.init()`
-3. `chrome.runtime.onMessage.addListener(...)`
-
-Registering the listener synchronously matters. `executeScript` resolves as soon as the script has run, and the worker sends its message immediately afterwards. A listener registered after an `await` could miss it.
-
-### Step 5: Routing
-
-| Message | Action |
-| :--- | :--- |
-| `start-selection` | `ui.ensureUi()` then `events.addListeners()`. Ignored while the editor is open |
-| `capture-visible`, `capture-download` | `afterDelay()` → `region.handleCaptureVisible()` |
-| `capture-full` | `afterDelay()` → `fullpage.handleCaptureFullPage()` |
-| `capture-horizontal` | `afterDelay()` → `fullpage.handleCaptureHorizontal()` |
-| `capture-timer` | `region.handleTimedCapture(delay or 3)` |
-| `show-help-modal` | `ui.showShortcutsHelpModal()` |
-| `show-settings-modal` | Opens the Settings tab |
-| `fullpage-progress` | Updates the progress label and badge |
-| `fullpage-action` | `unroll-page`, `update-unroll`, `restore-unroll` |
-
-`afterDelay()` reads `captureDelay`. A non-zero value shows the countdown card first. Region selection is interactive and is never delayed.
-
-### Step 6: UI materialisation
-
-`ui.ensureUi()`:
-
-1. `loadStyles()` builds one constructable `CSSStyleSheet` from the bundled CSS text.
-2. `makeShadowOverlay()` creates each host (`overlay`, `guide`, `status`, `highlighter`, HUD) as a fixed, `pointer-events: none`, initially hidden `div` with an open shadow root.
-3. Each root adopts the shared sheet through `adoptedStyleSheets`.
-4. The first viewport snapshot is requested for the freeze frame.
-5. `theme.applyTheme()` picks light or dark glass per element.
-6. Hosts are revealed.
-
-Hosts start at `display: none` and their inner element at `opacity: 0` until the sheet is attached, so there is never a flash of unstyled UI.
-
-### Step 7: Cleanup
-
-Capture, <kbd>Esc</kbd> and navigation all run `events.cleanup()` and `ui.cleanup()`: listeners removed, hosts detached, crosshair cursor restored, freeze frame released. Safety listeners on `beforeunload` and `visibilitychange` remove any overlay that would otherwise outlive the session.
+**Clearing up.** A capture, <kbd>Esc</kbd> or cancelling runs `events.cleanup()` and `ui.cleanup()`.
 
 <br>
 
-## 3. CSP strategy
+## 3. Page security policies
 
-A content script runs in an isolated world, but anything it adds to the DOM is subject to the **page's** Content Security Policy. Strict policies (GitHub, YouTube, Google apps, banking sites) block the obvious ways of loading extension code and styles. SwiftSelect avoids each one.
+A content script is isolated, but what it adds to the page is subject to the page's Content Security Policy.
 
-| Naive approach | Blocked by | What SwiftSelect does |
+| Obvious approach | Blocked by | What SwiftSelect does |
 | :--- | :--- | :--- |
-| Assuming a relative editor import resolves inside a page | It resolves against the host page | The shared editor is a separate bundle loaded through `runtime.getURL()`, prewarmed after page idle, and declared web-accessible in the manifest |
-| `<link rel="stylesheet" href="chrome-extension://...">` | `style-src` | CSS is compiled into the bundle as a string (`--loader:.css=text`) |
-| `fetch("chrome-extension://.../styles.css")` | `connect-src` | Not needed, the text is already in memory |
-| Global `<style>` rules in the document | Collisions with page CSS in both directions | Constructable stylesheets (`new CSSStyleSheet()` + `adoptedStyleSheets`) scoped to shadow roots. No style element is added to the page for the capture UI |
-| Page CSS leaking into the UI | n/a | Every surface is in its own shadow root and begins with `all: initial` |
-| Fetching an extension `blob:` URL from the page | `connect-src`, origin | `fetch-blob-url` asks the worker to resolve it |
-| `navigator.clipboard.write` denied | Permissions Policy, lost focus | `write-image-to-clipboard` writes from the offscreen document |
-| `<a download>` blocked or unreliable on `file://` | page context | `download-file` uses `chrome.downloads` |
+| `<link>` to an extension stylesheet | `style-src` | CSS is compiled into the script and adopted by shadow roots as a constructed stylesheet |
+| Extension fonts in the toolbar | Some sites log errors | The toolbar uses the system font |
+| `navigator.clipboard.write` | Permissions policy, lost focus | The offscreen document writes it |
+| `<a download>` on `file://` | Page context | The worker saves it |
+| Styles leaking in or out | Not applicable | Each surface has its own shadow root |
 
-The annotation editor is the one surface that renders in the light DOM (it needs a full-screen canvas and a native colour input). Its container starts with `all: initial`, carries the highest z-index, and receives the stylesheet text in a style element that the content script creates from its isolated world, scoped by `qs-` prefixed class names.
+The Studio is the one surface in the page's own DOM. Everything in it is scoped to `#swiftselect-annotate-root`.
 
-Extension pages (`gallery.html`, `settings.html`, `popup.html`, `annotate.html`) run under the default Manifest V3 extension CSP. They contain no inline scripts and load only local files.
+Extension pages run under the default extension policy: no inline scripts, local files only.
 
 <br>
 
 ## 4. Frames
 
-**The content script runs in the top frame only.** `executeScript` is called without `allFrames`, and the guard checks `window === window.top`.
+The script runs in the top frame only. The browser photographs every frame anyway, including cross-origin ones, so no code is needed inside them.
 
-This is deliberate:
-
-- Captures are taken by the browser compositor (`captureVisibleTab`, `tabCapture`), which renders every frame, including cross-origin ones, into one image. No code needs to run inside an iframe to photograph it.
-- One overlay in the top document covers the entire viewport. An overlay per frame would produce nested toolbars and split selections.
-- Cross-origin frames stay untouched, so SwiftSelect never reads or modifies third-party embedded content.
-
-| Scenario | Behaviour |
+| Scenario | Result |
 | :--- | :--- |
-| Region drawn across an iframe | Captured as displayed. The pixels come from the compositor |
-| Smart snap over an iframe | The `IFRAME` element is the candidate. Its inner elements are not inspected |
-| Full page capture with a scrolling iframe | The iframe appears as it is currently scrolled. Its inner content is not unrolled |
-| Page whose main content is one full-size iframe | Full page capture yields one viewport. Open the frame's URL in its own tab to capture all of it |
-| Theme sampling over a cross-origin frame | `elementsFromPoint` returns the iframe element. Sampling falls back to the last tab screenshot or the surrounding surface |
+| Area across an iframe | Captured as shown |
+| Snapping over an iframe | The iframe snaps as one box |
+| Full page with a scrolling iframe | The iframe appears as currently scrolled |
+| A page that is one full-size iframe | One window. Open the frame in its own tab to capture all of it |
 
 <br>
 
 ## 5. Extension pages
 
-Pages load in a different order from the content script because they have direct access to extension APIs.
-
-```text
-<head>
-  src/pageTheme.js   classic, blocking: sets html[data-theme] before first paint
-  pages.css
-<body>
-  markup with <i data-icon> placeholders
-  <script type="module">   gallery.js | options.js | popup.js
-      hydrateIcons() → getSettings() → render → subscribe to storage and gallery changes
-```
-
-`annotate.html` is a compatibility redirect to `gallery.html#annotate`. Gallery mounts the shared editor inline. In-page Annotate loads `unified-editor.js` as an extension resource; the manifest declares that bundle web-accessible.
+`src/pageTheme.js` runs first, as a blocking script, and sets the theme before the first paint. Then the page's module loads, reads the settings and renders. `annotate.html`, `convert.html`, `settings.html` and `options.html` are kept for old links and forward to the matching view of the Gallery.
 
 <br>
 
 ## 6. Build outputs
 
-| Output | Source entry | Command |
-| :--- | :--- | :--- |
-| `src/styles.min.css` | `styles.css` | `npm run build:css` |
-| `unified-editor.js` | `src/editor/unified.js` | `npm run build:editor` |
-| `contentScript.js` | `src/contentScript.js` | `npm run build:content` |
-| `annotatePage.js` | `src/annotatePage.js` | `npm run build:annotate` |
+`npm run build` runs `scripts/build.js`, which makes everything in one go:
 
-`npm run build` runs all four in order. The CSS step must come first because `contentScript.js` embeds the bundled CSS text.
+| Output | From | Used by |
+| :--- | :--- | :--- |
+| `studio.css` | `styles.css` and its imports, minified | The Studio, on web pages and in the Gallery |
+| `src/styles.core.min.css` | The rules in it that the page interface uses | Inlined in `contentScript.js` (git-ignored) |
+| `contentScript.js` | `src/contentScript.js` | Injected into pages |
+| `unified-editor.js` | `src/editor/unified.js` | The Studio |
+| `annotatePage.js` | `src/annotatePage.js` | Old annotate links |
+
+`scripts/css-subset.js` picks the core rules by looking for each `qs-` class name in the page sources. A class name built from pieces at run time would be missed: write names out in full.

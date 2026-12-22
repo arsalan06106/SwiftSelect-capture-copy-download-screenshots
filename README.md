@@ -91,9 +91,10 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 | :--- | :--- | :--- | :--- |
 | Region | <kbd>Alt</kbd>+<kbd>X</kbd>, then drag | The exact rectangle you drew | Frozen viewport frame, cropped at device pixel ratio |
 | Smart element | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd>, hover, click | The image, card or control under the cursor | `elementsFromPoint` hit test with a significance filter |
+| Repeat last area | <kbd>R</kbd>, menus, or a shortcut you choose | The same rectangle again, on this page or another | Fresh snapshot, stored position |
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | The viewport, scrollbars trimmed | One compositor snapshot |
-| Full page | <kbd>Alt</kbd>+<kbd>F</kbd> | The whole document, top to bottom, at the Fast, Optimal or Lazy pace from Settings | Scroll unroll plus 2D tile stitching |
-| Horizontal | <kbd>Alt</kbd>+<kbd>H</kbd> | The current band across the full content width | Horizontal unroll plus tile stitching |
+| Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | The whole document, top to bottom, at the Fast, Optimal or Lazy pace from Settings | The page is unrolled, photographed in parts and stitched |
+| Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | The current band across the full content width | The same, sideways |
 | Delayed | Popup, context menu, <kbd>T</kbd> | Visible area after a countdown | Countdown card, then visible capture |
 
 ### Output
@@ -102,9 +103,9 @@ Every capture is automatically saved to a searchable, local-only gallery right i
 | :--- | :--- |
 | Formats | PNG (lossless), JPG, WebP, with a 0.50 to 1.00 quality control for JPG and WebP. Annotate Studio also exports ICO (up to 256 px) and a paged A4 PDF |
 | Auto-copy | Clipboard always receives PNG, with an offscreen fallback when the page blocks clipboard access |
-| Auto-download | Native download with a filename template: `{date}` `{time}` `{title}` `{url}` `{type}`. Full page and horizontal captures are always saved as a file, whatever this switch says, so the status pill offers no Download button for them |
+| Auto-download | Native download with a filename template: `{date}` `{time}` `{title}` `{url}` `{type}`. Full page and full width captures are always saved as a file, whatever this switch says, so the status pill offers no Download button for them |
 | Gallery | Every capture stored locally in IndexedDB with a thumbnail, dimensions, source URL and size |
-| Delay timer | Instant, 3 seconds or 5 seconds before visible, full page and horizontal captures |
+| Delay timer | Instant, 3 seconds or 5 seconds before visible, full page and full width captures |
 
 ### Surfaces
 
@@ -137,7 +138,7 @@ flowchart LR
     I -->|Save to Gallery| G
 ```
 
-Very long pages take a second route: when a page needs more than twelve viewport tiles, the stitching moves into an offscreen document that reads frames from a tab capture stream. [CAPTURE_ENGINE.md](docs/CAPTURE_ENGINE.md) covers both paths.
+At the Fast pace, pages over twelve parts take a second route: an offscreen document reads them from the tab's video stream, which is much quicker but dulls strong colours slightly. Optimal and Lazy always use exact snapshots. [CAPTURE_ENGINE.md](docs/CAPTURE_ENGINE.md) covers both paths.
 
 <br>
 
@@ -149,17 +150,18 @@ Very long pages take a second route: when a page needs more than twelve viewport
 | :--- | :--- |
 | <kbd>Alt</kbd>+<kbd>X</kbd> | Start region selection and open the capture toolbar |
 | <kbd>Alt</kbd>+<kbd>S</kbd> | Capture the visible area |
-| <kbd>Alt</kbd>+<kbd>H</kbd> | Capture the horizontal view |
-| <kbd>Alt</kbd>+<kbd>F</kbd> | Capture the full page |
+| <kbd>Alt</kbd>+<kbd>H</kbd> | Capture the full width |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Capture the full page |
+| unassigned | Repeat last area |
 | unassigned | Delayed capture |
 
-On macOS the defaults use <kbd>Ctrl</kbd> in place of <kbd>Alt</kbd>. Chrome may leave a default unbound if another extension already holds it. The Settings page always shows the bindings Chrome actually registered.
+On macOS the defaults are <kbd>Ctrl</kbd> with <kbd>X</kbd>, <kbd>S</kbd>, <kbd>H</kbd> and <kbd>F</kbd>. Chrome may leave a default unbound if another extension already holds it. The Settings page always shows the bindings Chrome actually registered.
 
 ### While the capture toolbar is open
 
 The capture toolbar can be **moved**: press anywhere on it and drag. A press that does not move is still a click. The spot is remembered across pages; double-click the empty glass to send it home.
 
-An image opened on its own in a tab is captured **without Chrome's grey margins** in every mode: Visible, Full page, Horizontal and Annotate. Full page measures the image as displayed, so a picture fitted to the window is captured once instead of being scrolled into a half-black stitch.
+An image opened on its own in a tab is captured **without Chrome's grey margins** in every mode: Visible, Full page, Full width and Annotate. Full page measures the image as displayed, so a picture fitted to the window is captured once instead of being scrolled into a half-black stitch.
 
 Single-key shortcuts are **off by default** so typing on a page never triggers a capture. Turn them on in Settings › Shortcuts. The modifiers (snap, square, move) and <kbd>Esc</kbd> always work.
 
@@ -167,7 +169,8 @@ Single-key shortcuts are **off by default** so typing on a page never triggers a
 | :--- | :--- |
 | <kbd>V</kbd> or <kbd>S</kbd> | Capture visible area |
 | <kbd>F</kbd> | Capture full page |
-| <kbd>H</kbd> | Capture horizontal view |
+| <kbd>H</kbd> | Capture full width |
+| <kbd>R</kbd> | Repeat the last area |
 | <kbd>T</kbd> | Delayed capture |
 | <kbd>A</kbd> | Annotate the current view |
 | <kbd>C</kbd> | Copy the colour under the cursor |
@@ -176,6 +179,9 @@ Single-key shortcuts are **off by default** so typing on a page never triggers a
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + hover | Snap to the element under the cursor |
 | <kbd>Shift</kbd> while dragging | Constrain to a square |
 | <kbd>Space</kbd> while dragging | Move the selection |
+| Arrow keys while dragging | Adjust by 1 px (10 px with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>) |
+| Right button while dragging | Cancel |
+| <kbd>Tab</kbd>, then <kbd>←</kbd> <kbd>→</kbd> | Reach the toolbar, then move along it |
 | <kbd>Esc</kbd> | Cancel |
 
 ### In the annotation editor
@@ -259,7 +265,7 @@ The capture toolbar holds **Visible Area**, **Full page** and **Annotate**, then
 - **Gallery**: the newest captures in one row, each card as wide as its picture (within limits), scrolling sideways. Drag one into the page, where it arrives as an image file, or out of the browser to save it. Click to copy; hover for Download, Convert and Annotate. After a copy or a drag, capture mode ends so the page is usable again, while the toolbar stays until <kbd>Esc</kbd> or a click elsewhere. An empty gallery, or gallery saving turned off, is said plainly with the fix one click away.
 - **Settings**: theme, colour, format, quality, delay, and what happens after a capture, all on one screen. Shortcuts and retention stay on the full Settings page.
 
-Horizontal capture left the toolbar to make room; it is still on <kbd>Alt</kbd>+<kbd>H</kbd>, the <kbd>H</kbd> key, the quick menu and the right-click menu.
+Full width capture is not on the toolbar; it is on <kbd>Alt</kbd>+<kbd>H</kbd>, the <kbd>H</kbd> key, the quick menu and the right-click menu.
 
 ### Notices
 
@@ -300,7 +306,7 @@ Settings are a view inside the Gallery (sidebar › Settings, the gear in the to
 git clone https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots.git
 ```
 
-The repository ships with its bundles already built, so the folder loads as is: open `chrome://extensions/`, enable Developer mode, click Load unpacked and select the cloned directory.
+The repository ships with its bundles already built, so the folder loads as is (Chrome 116 or newer): open `chrome://extensions/`, enable Developer mode, click Load unpacked and select the cloned directory.
 
 <br>
 
@@ -318,7 +324,7 @@ The repository ships with its bundles already built, so the folder loads as is: 
 │        ▼            ▼                         │                 │
 │  Content script     Offscreen document   Extension pages        │
 │  contentScript.js   offscreen.js         gallery / settings /   │
-│  (bundled src/*)    tab stream stitch,   popup / annotate       │
+│  (bundled src/*)    very long captures,  popup                  │
 │  UI, capture,       clipboard fallback                          │
 │  annotation                                                     │
 └─────────────────────────────────────────────────────────────────┘
@@ -327,52 +333,54 @@ The repository ships with its bundles already built, so the folder loads as is: 
 ```text
 SwiftSelect/
 ├── manifest.json            MV3 manifest
-├── background.js            Service worker (ES module)
-├── contentScript.js         BUILT: in-page bundle of src/contentScript.js
-├── unified-editor.js        BUILT: lazy-loaded shared editor for in-page Annotate
-├── annotatePage.js          BUILT: legacy annotation URL redirect bundle
-├── offscreen.html / .js     Offscreen document: tab stream stitching, clipboard
-├── popup.html / popup.js    Toolbar popup: protected-page notice, quick menu, recent captures
-├── gallery.html / gallery.js   Swift Gallery dashboard
-├── settings.html            Forwards to gallery.html#settings
-├── options.js               Settings view controller (mounted by the Gallery)
-├── annotate.html            Redirect shell for older annotation links
-├── options.html             Redirect to settings.html (kept for old links)
-├── pages.css                Extension page components (imports design/theme.css and design/motion.css)
-├── styles.css               In-page capture UI and editor styles (bundled into contentScript.js)
-├── design/                  tokens.css (raw values), theme.css (light/dark), motion.css
-├── docs/                    Architecture, capture engine, theme system and reference docs
+├── background.js            Service worker: snapshots, downloads, gallery, menus
+├── offscreen.html / .js     Very long captures, clipboard fallback
+├── popup.html / popup.js    Quick menu, protected-page notice
+├── gallery.html / gallery.js   Swift Gallery
+├── options.js, convert.js   Its Settings and Batch Converter views
+├── settings.html, options.html, annotate.html, convert.html   Forward old links to the Gallery
+├── pages.css                Styles of the extension pages
+├── styles.css               Styles of the toolbar, the selection and the Studio
+├── design/                  Shared tokens, theme, motion and toasts
+├── contentScript.js         BUILT: what is injected into a page
+├── unified-editor.js        BUILT: Annotate Studio
+├── studio.css               BUILT: its styles
+├── annotatePage.js          BUILT: redirect for old annotate links
+├── scripts/                 build, check, package, CSS subset
+├── docs/                    Reference documents
 ├── src/
-│   ├── contentScript.js     Content entry: namespace, message router, delay
-│   ├── annotatePage.js      Legacy annotation URL redirect entry
-│   ├── settings.js          Settings schema, normalisation, filename template
-│   ├── storage.js           IndexedDB gallery engine
-│   ├── peekData.js          Worker side of the recent-captures tray
-│   ├── peek.js              The capture toolbar's panel (Gallery tab, tabs, drag and copy)
-│   ├── panelSettings.js     Its Settings tab
-│   ├── issues.js            Notices kept for the Gallery
-│   ├── pageKit.js           Page toolkit: icons, pill, toast, dialog, locale
-│   ├── toastKit.js          Toast tones, glyphs and icon animations shared by pages and web pages
-│   ├── pdf.js               Paged A4 PDF export for Annotate Studio
-│   ├── downloadFile.js      Download helper and filename sanitiser for every context
-│   ├── settingsRedirect.js  Forwards settings.html to gallery.html#settings
-│   ├── convertRedirect.js   Forwards convert.html to gallery.html#convert
-│   ├── motion.js            The one motion module: springs, morph, FLIP, toast arrivals
-│   ├── shared.js            Helpers for every context: messaging, canvas/PNG, bytes, URLs
-│   ├── pageTheme.js         Pre-paint theme bootstrap for pages
-│   ├── ui.js                Shadow DOM hosts, toolbar, status pill, tooltips
-│   ├── events.js            Pointer and keyboard handling, element snapping
-│   ├── editor/              The unified Annotate editor (model, renderer, UI)
+│   ├── actions.js           Every capture mode, in one table
+│   ├── run.js               Starts any of them on a page
+│   ├── contentScript.js     Entry point on a page
+│   ├── events.js            Pointer, keys, snapping
+│   ├── ui.js                Opens and clears the in-page interface
+│   ├── overlay.js           Shadow roots, frozen frame, selection, flash
+│   ├── toolbar.js           The capture toolbar
+│   ├── tooltip.js, status.js, icons.js   Its tooltips, status message and icons
+│   ├── peek.js, panelSettings.js   The toolbar's panel: Gallery and Settings
+│   ├── theme.js             Light or dark glass, from the page beneath
+│   ├── capture/
+│   │   ├── snapshot.js      Asks for and decodes snapshots
+│   │   ├── region.js        Area, last area, visible page
+│   │   ├── fullpage.js      Full page and full width
+│   │   ├── unroll.js        Prepares a page and puts it back
+│   │   ├── stitch.js        Part positions, canvas limits, drawing
+│   │   ├── progress.js      Progress of long captures
+│   │   ├── deliver.js       Clipboard, file, message, gallery
+│   │   ├── download.js      Saving files
+│   │   ├── annotate.js      Opens the Studio
+│   │   └── utils.js         Cached settings and helpers
+│   ├── editor/              Annotate Studio: model, renderer, interface
 │   ├── converter/           Batch converter rules and engine
-│   ├── theme.js             Adaptive in-page theming
-│   └── capture/
-│       ├── region.js        Region and visible capture
-│       ├── fullpage.js      Unroll, sticky mitigation, tile stitching
-│       ├── deliver.js       Clipboard, download and gallery fan-out
-│       ├── download.js      Download strategies
-│       ├── annotate.js      Opens the unified editor on a web page
-│       └── utils.js         Shared helpers and cached settings
-├── tools/                   Chrome Web Store asset generators (not packaged)
+│   ├── settings.js          Settings schema and file names
+│   ├── storage.js           Gallery database
+│   ├── peekData.js          Recent captures for the toolbar's panel
+│   ├── issues.js            Notices kept for the Gallery
+│   ├── pageKit.js, pageTheme.js   Toolkit and first-paint theme of the pages
+│   ├── motion.js, toastKit.js     Springs, toasts
+│   ├── pdf.js, downloadFile.js    PDF export, safe file names
+│   └── shared.js            Helpers for every context
+├── tools/                   Store asset generators (not packaged)
 └── icons/
 ```
 
@@ -380,20 +388,22 @@ SwiftSelect/
 
 ## Development
 
-There are no runtime dependencies. The only tool is esbuild, fetched on demand by `npx`.
+There are no runtime dependencies. The build uses esbuild.
 
 ```bash
-npm run build     # styles.css -> src/styles.min.css, then both bundles
-npm run check     # syntax check of every unbundled script
+npm install         # once
+npm run build       # styles and bundles
+npm test            # unit tests
+npm run lint        # syntax check
+npm run package     # build, then dist/unpacked and the store zip, verified
 ```
 
 | Edit | Then |
 | :--- | :--- |
-| Anything under `src/` used in the page, or `styles.css` | `npm run build`, reload the extension |
+| `src/`, `styles.css`, `design/` | `npm run build`, reload the extension |
 | `background.js`, `offscreen.js`, `popup.js`, `gallery.js`, `options.js`, `pages.css`, any `.html` | Reload the extension |
-| `src/settings.js`, `src/storage.js` | `npm run build` (both are also bundled), reload |
 
-`contentScript.js`, `unified-editor.js` and `annotatePage.js` are build outputs. Edit their sources, never the bundles.
+If you load `dist/unpacked` in Chrome, run `npm run package` instead of `build`. Files marked BUILT above are outputs: edit their sources.
 
 <br>
 
@@ -411,7 +421,7 @@ npm run check     # syntax check of every unbundled script
 | `unlimitedStorage` | Let the gallery hold large full-page captures without hitting the default quota |
 | `contextMenus` | Right-click capture and quick preference menus |
 
-SwiftSelect makes no network requests and collects nothing.
+SwiftSelect makes no network requests and sends nothing anywhere. See the [privacy policy](PRIVACY.md).
 
 <br>
 

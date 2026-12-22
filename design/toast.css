@@ -208,14 +208,6 @@
   fill: none !important;
 }
 /* The halo a success rings out with */
-.ss-toast-halo {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 2px var(--tone-a);
-  opacity: 0;
-  pointer-events: none;
-}
 /* The time left: a ring round the tile, draining clockwise from the top */
 .ss-toast-ring {
   position: absolute;

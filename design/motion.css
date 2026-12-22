@@ -2,10 +2,10 @@
 
 /* ── 2. Icon engine ─────────────────────────────────────────────────────── */
 
-:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .notice-link, .tool-link, .cv-drop) {
+:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .cv-drop) {
   --icon-hot: 0;
 }
-:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .notice-cta, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .notice-link, .tool-link, .cv-drop):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]),
+:where(button, a[href], summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="option"], [role="switch"], .btn, .act, .nav-item, .action, .link-row, .select-trigger, .chip, .recent-item, .dock-zone, .lb-nav, .card-fav, .card-select, .cv-drop):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]),
 .is-over {
   --icon-hot: 1;
 }

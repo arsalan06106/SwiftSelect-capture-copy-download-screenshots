@@ -56,7 +56,7 @@ function readManifest() {
   try {
     return JSON.parse(fs.readFileSync(path.join(__dirname, "manifest.json"), "utf-8"));
   } catch {
-    return { manifest_version: 3, name: "SwiftSelect", version: "2.2.0", commands: {} };
+    return { manifest_version: 3, name: "SwiftSelect", version: "3.0.0", commands: {} };
   }
 }
 

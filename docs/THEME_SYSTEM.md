@@ -4,7 +4,7 @@ Everything about how SwiftSelect looks and moves is defined in three small files
 
 | File | What it owns | Used by |
 | :--- | :--- | :--- |
-| `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (esbuild inlines it into the content script) |
+| `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (built into the content script and `studio.css`) |
 | `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
 | `design/motion.css` | How things move on the pages: control press physics, the icon motion engine, reduced motion | `pages.css` (imported second) |
 
@@ -144,7 +144,7 @@ Every pressable control changes colour and light in `dur-2`, presses in `dur-1` 
 
 ### Toasts and the status message
 
-Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/ui.js`) share one choreography in `src/motion.js`, the module every script animates through (springs, `morph`, `flip`, `reducedMotion()`, `motionToken()`):
+Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pages (`setStatus()` in `src/status.js`) share one choreography in `src/motion.js`, the module every script animates through (springs, `morph`, `flip`, `reducedMotion()`, `motionToken()`):
 
 * **Arrive:** the glass rises a little, lands slightly squashed and springs round; the icon, words and buttons follow in reading order.
 * **Leave:** the whole piece fades, shrinks slightly and drifts toward where it came from in one decelerating motion (a lift before the fall read as a blink). Other toasts glide into the gap.
@@ -186,5 +186,5 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 
 ## 6. Known leftovers
 
-* `styles.css` still carries the legacy flat theme (`qs-theme-dark`, `--qs-standard-*`), honoured only for installs that saved `userTheme: "standard"` before 2.0.
-* Component rules in `pages.css` and `styles.css` were layered by many passes. Declarations that a later rule with the same selector always overrides have been removed (verified by comparing the computed style of every element before and after). What remains are overrides through *different* selectors for the same element, which need a person to merge.
+* Component rules in `pages.css` and `styles.css` were layered by many passes. Rules that nothing uses, and declarations a later rule always overrides, have been removed (checked by comparing the computed style of every element before and after). What remains are overrides through *different* selectors for the same element, which need a person to merge.
+* Chains such as `:not(#_)` raise a rule's priority on purpose. Do not tidy them away.

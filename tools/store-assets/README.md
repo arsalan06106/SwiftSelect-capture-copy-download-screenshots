@@ -9,42 +9,25 @@ npm install        # once: puppeteer-core only, uses your installed Chrome
 npm run build      # capture the UI, then compose the store images
 ```
 
-Output goes to `Chrome Web Store assets/` at the repo root, overwriting the
-files there.
+Output goes to `Chrome Web Store assets/v3/`. Run `npm run package` in the repo
+root first: the scripts photograph `dist/unpacked`.
 
-## How it works
+- **`raw.mjs`** drives the packaged extension in its own headless Chrome on
+  made-up demo sites (`site/`) and saves 2x photographs in `out/`.
+  `node raw.mjs studio,panel` takes only some.
+- **`render.mjs`** adds the headlines and colours (`templates/`) and writes the
+  final sizes. `node render.mjs studio` writes only one.
 
-1. **`raw.mjs`** loads the unpacked extension (the repo root) into headless
-   Chrome, serves the fictional demo sites in `site/` on `localhost:8765`, seeds
-   the gallery with captures of them, then drives the extension. It opens the
-   toolbar, drags a region, Ctrl-snaps a card, opens the panel tabs, draws in
-   the annotate editor, and opens the gallery and quick menu. Each state is
-   saved as a 2× PNG in `out/`.
-2. **`render.mjs`** places those captures into `templates/compose.html`
-   (1280×800 screenshots) and `templates/promo.html` (440×280 and 1400×560
-   tiles) and screenshots them at their exact store sizes.
+## The video
 
-Run part of it:
+`npm run video` films the extension and renders the promo (needs `ffmpeg`).
 
-```bash
-node raw.mjs annotate,panel   # only some states: region, smart, panel,
-                              # gallery, popup, annotate, toolbar
-node render.mjs annotate      # only outputs whose filename contains "annotate"
-```
+- **`record.mjs`** films each feature in the real extension: `out/film/`.
+- **`timeline.mjs`** is the cut: order, lengths, headlines, camera moves.
+- **`audio.mjs`** writes the music and sounds from scratch, in step with the cut.
+- **`film.mjs`** renders the 1920x1080 video. `node film.mjs 5.2 12` gives stills
+  at those seconds instead, which is the quick way to try a change.
+- **`thumb.mjs`** makes the YouTube thumbnail.
 
-Headlines, captions and accent colours live in the `L` table in
-`templates/compose.html`.
-
-## Notes
-
-- Chrome path defaults to `/usr/bin/google-chrome`. Override with
-  `CHROME_PATH=...`. The output folder can be overridden with `ASSETS_DIR=...`.
-- The run uses its own temporary Chrome profile, so your real gallery and
-  settings are never touched. Captures use the Light theme and Calm colour.
-- The demo sites (Northbound, Tally, Saltmarsh Kitchen) and the email in the
-  annotate shot are made up.
-- The quick-menu (popup) shot treats the demo tab as the active tab. Without
-  that, the popup shows its "can't capture this page" notice.
-- The Chrome Web Store accepts at most 5 screenshots and this builds 6. Choose
-  which 5 to upload.
-- If you package the extension by zipping the repo, leave `tools/` out.
+`CHROME_PATH` and `ASSETS_DIR` override the browser and the output folder. Your
+own gallery and settings are never touched.

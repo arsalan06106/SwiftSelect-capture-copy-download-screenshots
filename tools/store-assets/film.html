@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(../../fonts/inter-latin.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased;color:#fff}
+#bg{position:absolute;inset:0}
+.head{position:absolute;left:120px;right:120px;top:46px;height:100px;display:flex;justify-content:space-between;align-items:center}
+.head h1{font-size:78px;letter-spacing:-.045em;font-weight:720;line-height:1.1;white-space:nowrap}
+.head h1 span{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .06em .12em 0;margin-right:.16em}.head h1 i{display:inline-block;font-style:normal}
+.head p{font-size:30px;font-weight:520;letter-spacing:-.015em;white-space:nowrap}
+kbd{font:650 25px Inter;padding:6px 14px 8px;border-radius:11px;background:#ffffff26;box-shadow:inset 0 0 0 1.5px #ffffff59,inset 0 -3px 0 #0002;margin:0 3px}
+#win{position:absolute;left:120px;top:172px;width:1680px;height:880px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1.5px #ffffff40,0 50px 110px -24px #000a}
+#bar{height:40px;background:#ffffffe8;color:#4b4f5c;font-size:19px;display:flex;align-items:center;justify-content:center}
+canvas{display:block}
+#strip{position:absolute;left:1300px;top:0;width:400px;border-radius:14px;box-shadow:0 0 0 1.5px #ffffffa0,0 40px 90px -10px #000c}
+#fast{position:absolute;right:146px;top:232px;font-size:22px;font-weight:620;padding:9px 18px;border-radius:99px;background:#1c1530c9}
+#mark{position:absolute;left:0;right:0;top:398px;height:200px;display:flex;justify-content:center;align-items:center;gap:44px;font-size:168px;font-weight:740;letter-spacing:-.05em;white-space:nowrap}
+#mark svg,#mark img{width:172px;height:172px;filter:drop-shadow(0 12px 26px #0005)}
+#sel{position:absolute;border:4px solid #fff;border-radius:10px;box-shadow:0 0 0 1.5px #0003,0 12px 50px #0003}
+#dim{position:absolute;font-size:25px;font-weight:650;padding:8px 18px;border-radius:99px;background:#fff;color:#1c1a17;font-variant-numeric:tabular-nums}
+#tag{position:absolute;left:0;right:0;top:660px;text-align:center;font-size:52px;font-weight:600;letter-spacing:-.03em}
+#tag2{position:absolute;left:0;right:0;top:752px;text-align:center;font-size:34px;font-weight:520}
+#cross{position:absolute;width:44px;height:44px;margin:-22px}
+</style></head><body><canvas id="bg" width="1920" height="1080"></canvas>
+<div id="scene"><div class="head"><h1></h1><p></p></div><div id="win"><div id="bar"></div><canvas id="cv" width="1680" height="840"></canvas></div><div id="fast">Sped up</div><img id="strip"></div>
+<div id="title"><div id="mark"><img src="../../icons/app128.png"><span>SwiftSelect</span></div><div id="sel"></div><div id="dim"></div><svg id="cross" viewBox="0 0 44 44"><path d="M22 3v38M3 22h38" stroke="#0006" stroke-width="6"/><path d="M22 3v38M3 22h38" stroke="#fff" stroke-width="3"/></svg><div id="tag"></div><div id="tag2"></div></div>
+<script type="module">
+import { SCENES, footageTime } from './timeline.mjs';
+const $=(s)=>document.querySelector(s), cl=(x)=>Math.max(0,Math.min(1,x)), out=(x)=>1-(1-cl(x))**4, io=(x)=>{x=cl(x);return x<.5?4*x**3:1-(-2*x+2)**3/2}, mix=(a,b,u)=>a+(b-a)*u;
+const film={}, imgs=new Map(), ctx=$('#cv').getContext('2d'), bg=$('#bg').getContext('2d');
+const load=(src)=>{ if(!imgs.has(src)){const i=new Image(); i.src=src; imgs.set(src,i.decode().then(()=>i)); if(imgs.size>24){const k=imgs.keys().next().value; imgs.delete(k);} } return imgs.get(src); };
+const hex=(h)=>[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16)), blend=(a,b,u)=>{const A=hex(a),B=hex(b);return A.map((x,i)=>Math.round(mix(x,B[i],u)))};
+const last=(list,t)=>{let a=0,b=list.length-1;while(a<b){const m=(a+b+1)>>1;list[m][0]<=t?a=m:b=m-1}return a};
+
+function field(t,i){
+  const s=SCENES[i],p=SCENES[Math.max(0,i-1)],u=io((t-s.at+.15)/.75), c=[0,1,2].map((k)=>blend(p.colour[k],s.colour[k],u)), rgb=(c,a)=>`rgba(${c},${a})`;
+  bg.fillStyle=rgb(c[0],1); bg.fillRect(0,0,1920,1080);
+  const glow=(x,y,r,col)=>{const g=bg.createRadialGradient(x,y,0,x,y,r); for(let k=0;k<=8;k++)g.addColorStop(k/8,rgb(col,(Math.cos(Math.PI*k/8)+1)/2)); bg.fillStyle=g; bg.fillRect(0,0,1920,1080)};
+  glow(1740+90*Math.sin(t*.5),-190+50*Math.cos(t*.4),1080,c[1]); glow(60+90*Math.cos(t*.37),1160+50*Math.sin(t*.45),1100,c[2]);
+}
+function pointer(x,y,k,look,down){
+  if(look==='none')return; ctx.save(); ctx.translate(x,y); ctx.scale(k*(down?.9:1),k*(down?.9:1)); ctx.lineJoin='round';
+  if(look==='cross'){ for(const [w,c] of [[4,'#fffd'],[1.6,'#111']]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(0,11);ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke()} }
+  else { ctx.shadowColor='#0006';ctx.shadowBlur=5*k;ctx.shadowOffsetY=2*k; const P=new Path2D('M0 0v17.5l4.2-4 2.7 6.3 2.9-1.2-2.7-6.2h5.8z'); ctx.fillStyle='#111';ctx.fill(P);ctx.shadowColor='transparent';ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke(P); }
+  ctx.restore();
+}
+async function footage(s,t){
+  film[s.id]??=await (await fetch(`out/film/${s.id}/film.json`)).json();
+  const F=film[s.id], ft=footageTime(s,t-s.at), im=await load(`out/film/${s.id}/${F.frames[last(F.frames,ft)][1]}`);
+  let z=1,cx=.5,cy=.5; for(const [a,d,Z,X,Y] of s.camera||[]){const u=io((ft-a)/d);z=mix(z,Z,u);cx=mix(cx,X,u);cy=mix(cy,Y,u)}
+  const W=1680*z,H=840*z,x=-(W-1680)*cx,y=-(H-840)*cy; ctx.imageSmoothingQuality='high'; ctx.drawImage(im,x,y,W,H);
+  const M=F.mouse,mt=ft-.03,i=last(M,mt),a=M[i],b=M[Math.min(i+1,M.length-1)],u=b[0]>a[0]&&b[0]-a[0]<.12?cl((mt-a[0])/(b[0]-a[0])):0, k=W/s.width, px=x+mix(a[1],b[1],u)*k, py=y+mix(a[2],b[2],u)*k;
+  const click=M.findLast((m,j)=>m[0]<=mt&&m[3]&&!M[j-1]?.[3]); if(click&&s.ripple&&mt-click[0]<.45){const r=(mt-click[0])/.45;ctx.beginPath();ctx.arc(x+click[1]*k,y+click[2]*k,(6+22*out(r))*k*.8,0,7);ctx.fillStyle=`rgba(255,255,255,${.55*(1-r)})`;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=`rgba(20,20,30,${.35*(1-r)})`;ctx.stroke()}
+  pointer(px,py,k*1.05,a[4],a[3]);
+  if(s.id==='snap'){const on=cl((ft-.05)/.2)*(1-cl((ft-F.marks.release-.15)/.25)); if(on){ctx.save();ctx.globalAlpha=on;ctx.translate(px+30,py+20);ctx.beginPath();ctx.roundRect(0,0,82,50,13);ctx.fillStyle='#1b1a18';ctx.fill();ctx.fillStyle='#fff';ctx.font='650 26px Inter';ctx.textAlign='center';ctx.fillText('Ctrl',41,34);ctx.restore()}}
+  return {ft,F};
+}
+async function scene(s,t){
+  const u=t-s.at,left=s.at+s.for-t, inn=out(u/.85), off=io((.38-left)/.38);
+  if($('#scene').dataset.id!==s.id){ $('#scene').dataset.id=s.id; $('.head h1').innerHTML=s.title.split(' ').map((w)=>`<span><i>${w}</i></span>`).join(''); $('.head p').innerHTML=s.text; $('#bar').textContent=s.url; }
+  document.querySelectorAll('.head i').forEach((e,k)=>e.style.transform=`translateY(${(1-out((u-.12-k*.06)/.7))*115-off*0}%)`);
+  $('.head p').style.opacity=cl((u-.45)/.4)*(1-off); $('.head p').style.transform=`translateY(${(1-out((u-.45)/.6))*16}px)`; $('.head h1').style.opacity=1-off;
+  $('#win').style.transform=`translateY(${(1-inn)*220-off*50}px) scale(${mix(.94,1,inn)-off*.03})`; $('#win').style.opacity=cl(u/.22)*(1-off);
+  const {ft,F}=await footage(s,t);
+  $('#fast').style.opacity=s.id==='full'?cl((ft-s.fast[0])/.3)*(1-cl((ft-s.fast[1]+.3)/.3)):0;
+  const st=$('#strip'); if(s.id==='full'){ if(!st.src){st.src='out/film/full/result.jpg';await st.decode()} const v=out((ft-F.marks.release-.55)/1.1); $('.head p').style.opacity*=1-cl(v*2); st.style.display='block'; st.style.opacity=1-off; st.style.transform=`translateY(${mix(1120,24,v)-off*50}px)`; } else st.style.display='none';
+}
+function title(s,t){
+  const u=t-s.at,left=s.at+s.for-t,open=s.id==='intro',off=open?io((.35-left)/.35):0, R=$('#mark').querySelector('span').getBoundingClientRect(), I=$('#mark img').getBoundingClientRect();
+  const x0=I.left-56,y0=386,x1=R.right+60,y1=612, d=open?io((u-.35)/1.15):1, X=mix(x0,x1,d),Y=mix(y0,y1,d);
+  $('#title').style.opacity=(open?1:cl(u/.35))*(1-off); $('#title').style.transform=`translateY(${open?-off*40:(1-out(u/.8))*40}px)`;
+  $('#mark').style.clipPath=open?`inset(-30px ${1920-X}px ${598-Y}px ${x0}px)`:'none';
+  const gone=open?cl((u-1.75)/.25):1; $('#sel').style.cssText=`left:${x0}px;top:${y0}px;width:${Math.max(0,X-x0)}px;height:${Math.max(0,Y-y0)}px;opacity:${(1-gone)*cl((u-.33)/.06)}`;
+  $('#dim').style.cssText=`left:${x0}px;top:${y0-58}px;opacity:${(1-gone)*cl((u-.4)/.1)}`; $('#dim').textContent=`${Math.round(X-x0)} × ${Math.round(Y-y0)}`;
+  $('#cross').style.cssText=`left:${X}px;top:${Y}px;opacity:${1-cl((u-1.6)/.2)};display:${open?'block':'none'}`;
+  const a=open?1.75:.45; [['#tag',s.title,a],['#tag2',s.text,a+.3]].forEach(([q,h,d])=>{$(q).innerHTML=h;$(q).style.opacity=cl((u-d)/.4);$(q).style.transform=`translateY(${(1-out((u-d)/.7))*24}px)`});
+}
+window.seek=async(t)=>{ let i=SCENES.findLastIndex((s)=>t>=s.at); if(i<0)i=0; const s=SCENES[i], big=s.id==='intro'||s.id==='outro';
+  field(t,i); $('#title').style.display=big?'block':'none'; $('#scene').style.display=big?'none':'block'; big?title(s,t):await scene(s,t); };
+await Promise.all([document.fonts.load('720 78px Inter'),$('#mark img').decode()]); window.ready=true;
+</script></body></html>

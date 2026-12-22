@@ -7,7 +7,7 @@
  */
 
 export const DEFAULTS = Object.freeze({
-  userTheme: "system", // system | light | dark   (legacy: glass | standard)
+  userTheme: "system", // system | light | dark
   uiLanguage: "auto", // auto | en
   outputFormat: "jpg", // png | jpg | webp
   outputQuality: 0.92, // 0.5 – 1.0, ignored for png
@@ -39,16 +39,17 @@ export const COLOURS = ["dynamic", "calm", "plain"];
  *   settle   ms the page gets to repaint after each scroll before the shot
  *   gap      the least time between two shots (Chrome allows two a second;
  *            staying under that keeps the pace even instead of stalling)
- *   stream   ms per part on very long pages (the tab-stream path, which
- *            has no per-second limit of its own)
+ *   stream   ms per part when a very long page is read from the tab's video
+ *            stream, which has no per-second limit; 0 = never. Video dulls
+ *            strong colours a little, so only Fast makes that trade
  *   preload  scroll the whole page once first so lazy images start loading
  *   images   wait (up to this many ms) for images in view to finish
  */
 export const CAPTURE_SPEEDS = ["fast", "optimal", "lazy"];
 export const CAPTURE_PACE = Object.freeze({
   fast: { settle: 90, gap: 520, stream: 90, preload: false, images: 0 },
-  optimal: { settle: 260, gap: 620, stream: 420, preload: false, images: 900 },
-  lazy: { settle: 520, gap: 760, stream: 700, preload: true, images: 2400 },
+  optimal: { settle: 260, gap: 620, stream: 0, preload: false, images: 900 },
+  lazy: { settle: 520, gap: 760, stream: 0, preload: true, images: 2400 },
 });
 
 export const RETENTION_CHOICES = [0, 7, 30, 90];
@@ -62,10 +63,9 @@ const FORMATS = {
   webp: { ext: "webp", mime: "image/webp" },
 };
 
+/** Anything unknown, older names included, means System. */
 export function normalizeTheme(value) {
-  if (value === "light" || value === "dark" || value === "standard" || value === "system") return value;
-  if (value === "glass") return "system"; // pre-2.0 name
-  return "system"; // nothing stored: follow the OS and the page
+  return value === "light" || value === "dark" ? value : "system";
 }
 
 export function normalizeSettings(raw = {}) {

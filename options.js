@@ -186,16 +186,7 @@ function wireSegments() {
       settings = { ...settings, [key]: cast(btn.dataset.value) };
       render();
       btn.focus();
-      const patch = { [key]: cast(btn.dataset.value) };
-      save(patch);
-      if (key === "userTheme") {
-        // Nudge tabs that already have the capture UI injected.
-        chrome.tabs.query({}, (tabs) => {
-          for (const t of tabs || []) {
-            if (t.id) chrome.tabs.sendMessage(t.id, { type: "apply-theme", theme: patch.userTheme }).catch(() => {});
-          }
-        });
-      }
+      save({ [key]: cast(btn.dataset.value) });
     };
 
     seg.addEventListener("click", (e) => {

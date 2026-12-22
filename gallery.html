@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="64x64" href="icons/tab-icon-64.png" />
     <script src="src/pageTheme.js"></script>
     <link rel="stylesheet" href="pages.css" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="studio.css" />
   </head>
   <body>
     <div class="app">
@@ -49,7 +49,7 @@
               <i data-icon="fullpage"></i><span>Full page</span><b class="nav-count" data-count="fullpage">0</b>
             </button>
             <button type="button" class="nav-item nav-types" data-filter="horizontal">
-              <i data-icon="horizontal"></i><span>Horizontal</span><b class="nav-count" data-count="horizontal">0</b>
+              <i data-icon="horizontal"></i><span>Full width</span><b class="nav-count" data-count="horizontal">0</b>
             </button>
             <button type="button" class="nav-item nav-types" data-filter="annotated">
               <i data-icon="annotated"></i><span>Annotated</span><b class="nav-count" data-count="annotated">0</b>
@@ -165,16 +165,6 @@
               <div class="dev-card-head">
                 <span class="dev-avatar-wrap">
                   <span class="dev-monogram" aria-hidden="true">MA</span>
-                  <img
-                    class="dev-avatar"
-                    id="dev-avatar"
-                    src="https://avatars.githubusercontent.com/u/93029775?v=4"
-                    alt="Muhammad Arsalan"
-                    width="56"
-                    height="56"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                  />
                 </span>
                 <div class="dev-ident">
                   <b>Muhammad Arsalan</b>
@@ -356,7 +346,7 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-speed">Full-page pace</b>
-                <span>Optimal suits most pages. Lazy scrolls the page first and waits for images that load late.</span>
+                <span>Optimal suits most pages. Fast can dull strong colours on very long ones. Lazy scrolls the page first and waits for images that load late.</span>
               </div>
               <div class="seg" role="radiogroup" aria-labelledby="l-speed" data-key="captureSpeed">
                 <button type="button" role="radio" data-value="fast">Fast</button>
@@ -463,8 +453,9 @@
               <table class="shortcuts">
                 <tbody>
                   <tr><td>Capture visible area</td><td><kbd class="kbd">V</kbd><span class="kbd-sep">/</span><kbd class="kbd">S</kbd></td></tr>
+                  <tr><td>Capture the last area again</td><td><kbd class="kbd">R</kbd></td></tr>
                   <tr><td>Capture full page</td><td><kbd class="kbd">F</kbd></td></tr>
-                  <tr><td>Capture horizontal view</td><td><kbd class="kbd">H</kbd></td></tr>
+                  <tr><td>Capture full width</td><td><kbd class="kbd">H</kbd></td></tr>
                   <tr><td>Delayed capture</td><td><kbd class="kbd">T</kbd></td></tr>
                   <tr><td>Annotate the current view</td><td><kbd class="kbd">A</kbd></td></tr>
                   <tr><td>Copy the colour under the cursor</td><td><kbd class="kbd">C</kbd></td></tr>

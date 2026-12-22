@@ -1,8 +1,8 @@
 # Architecture
 
-SwiftSelect is a Manifest V3 Chrome extension written in vanilla JavaScript. It has no runtime dependencies. The only build step is esbuild, which produces two self-contained bundles so that code injected into web pages never depends on a page's Content Security Policy.
+SwiftSelect is a Manifest V3 Chrome extension in vanilla JavaScript with no runtime dependencies. One build script (esbuild) bundles the code and styles that run inside web pages, so they never depend on a page's Content Security Policy.
 
-This document describes the execution contexts, how they talk to each other, and who owns which piece of state.
+This document covers the execution contexts, how they talk to each other, and who owns which piece of state.
 
 <br>
 
@@ -10,17 +10,18 @@ This document describes the execution contexts, how they talk to each other, and
 
 | Context | Entry files | Origin | Lifetime | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| Service worker | `background.js` (ES module) | extension | Event driven, may stop after about 30 s idle | Privileged APIs, routing, gallery writes |
-| Content script | `contentScript.js` (bundle of `src/contentScript.js`) | isolated world of the page | Until the tab navigates | Capture UI, capture engine, in-page editor |
-| Offscreen document | `offscreen.html`, `offscreen.js` | extension | Created on demand, closed after 30 s idle | Tab stream stitching, clipboard fallback |
-| Extension pages | `popup`, `gallery`, `settings`, legacy `annotate` redirect | extension | While open | Quick menu, dashboard, preferences, old-link routing |
+| Service worker | `background.js` (ES module) | extension | Event driven, stopped by Chrome when idle | Snapshots, downloads, gallery writes, icon and menus |
+| Content script | `contentScript.js` (bundle of `src/contentScript.js`) | isolated world of the page | From the first capture until the tab navigates | Toolbar, selection, capture engine |
+| Studio | `unified-editor.js`, `studio.css` | the page, or the Gallery | Fetched when it is opened | Annotate, design, export |
+| Offscreen document | `offscreen.html`, `offscreen.js` | extension | On demand, closed after 20 s without work | Fast captures of very long pages, clipboard fallback |
+| Extension pages | `popup`, `gallery` (Settings and the converter are views of it) | extension | While open | Quick menu, dashboard, preferences |
 
 ```mermaid
 flowchart TB
     subgraph EXT[Extension origin]
         SW[Service worker]
         OFF[Offscreen document]
-        PG[Pages: popup, gallery, settings, annotate]
+        PG[Pages: popup, gallery]
         DB[(IndexedDB)]
         ST[(chrome.storage.local)]
     end
@@ -29,6 +30,7 @@ flowchart TB
     end
     SW <-- runtime messages --> CS
     SW <-- runtime messages --> OFF
+    CS -- reads the finished picture --> OFF
     PG -- runtime messages --> SW
     SW --> DB
     PG --> DB
@@ -37,195 +39,152 @@ flowchart TB
     CS <--> ST
 ```
 
-Two facts shape the whole design:
+Two facts shape the design:
 
-1. **Contexts share no memory.** Everything crosses a JSON message boundary, so images travel as data URLs or as blob URLs resolved inside the extension origin.
-2. **IndexedDB is partitioned by origin.** A content script runs in the page's storage partition and cannot see the extension database. Captures are therefore handed to the service worker, which is the single writer on the capture path.
+1. **Contexts share no memory.** Everything crosses a JSON message boundary, so images travel as data URLs, in slices when they are large.
+2. **IndexedDB is partitioned by origin.** A content script cannot see the extension's database, so captures are handed to the service worker, the only writer on the capture path.
 
 <br>
 
-## 2. Module graph
+## 2. One list of actions
+
+`src/actions.js` holds everything SwiftSelect can capture, in one table. The keyboard commands, the right-click menu, the popup, the Gallery's buttons, the single keys and the message that starts a capture all read it.
+
+| `mode` | Command id | Menu title | Single keys |
+| :--- | :--- | :--- | :--- |
+| `region` | `activate-selection` | Select Area | |
+| `last` | `capture-last-region` | Repeat Last Area | <kbd>R</kbd> |
+| `visible` | `capture-visible-download` | Visible Area | <kbd>V</kbd> <kbd>S</kbd> |
+| `full` | `capture-full-page` | Full Page | <kbd>F</kbd> |
+| `horizontal` | `capture-horizontal` | Full Width | <kbd>H</kbd> |
+| `timer` | `capture-timer` | Delayed Capture | <kbd>T</kbd> <kbd>3</kbd> |
+| `annotate` | none | Annotate This Page (pages only) | <kbd>A</kbd> |
+
+On the page, every route ends in `run(mode, { delay })` in `src/run.js`.
+
+**To add a mode:** a row in `ACTIONS`, a function in `RUN` (`src/run.js`), and a command in `manifest.json` if it should have a shortcut.
+
+<br>
+
+## 3. Module map
 
 ```text
-src/contentScript.js                 src/annotatePage.js
-├── theme.js                         ├── theme.js
-├── ui.js ── styles.min.css (text)   ├── ui.js
-├── events.js                        ├── capture/annotate.js
-└── capture/                         └── storage.js
-    ├── region.js ── deliver.js
-    ├── fullpage.js ── deliver.js
-    ├── annotate.js ── deliver.js, loads unified-editor.js on demand
-    ├── download.js
-    └── utils.js ── ../settings.js
+src/contentScript.js          message handlers, window.SwiftSelect
+├── run.js                    starts a capture by mode
+├── actions.js                the table above
+├── events.js                 pointer, keys, snapping
+├── ui.js                     opens and clears the interface; re-exports:
+│   ├── overlay.js            shadow roots, frozen frame, selection, flash
+│   ├── toolbar.js            the capture toolbar, its keys and dragging
+│   ├── tooltip.js            its tooltips
+│   └── status.js             status message and long-capture progress
+├── peek.js, panelSettings.js the toolbar's Gallery and Settings panel
+├── theme.js                  light or dark glass for what lies beneath
+└── capture/
+    ├── snapshot.js           ask for and decode a snapshot
+    ├── region.js             area, last area, visible page
+    ├── fullpage.js           full page and full width, start to finish
+    ├── unroll.js             prepares the page, puts it back exactly
+    ├── stitch.js             part positions, canvas limits, drawing
+    ├── progress.js           progress in the status message
+    ├── deliver.js            clipboard, file, gallery, and what is said
+    ├── download.js           saving a file from a page
+    ├── annotate.js           fetches and opens the Studio
+    └── utils.js              cached settings, clipboard, media bounds
 
-src/editor/unified.js ── build:editor ── unified-editor.js
-└── Shared editor module used inline by Gallery and lazy-loaded by in-page Annotate
-
-background.js ── src/storage.js, src/settings.js          (native ES modules)
-gallery.js    ── src/storage.js, src/settings.js, src/pageKit.js
-options.js    ── src/storage.js, src/settings.js, src/pageKit.js
-popup.js      ── src/storage.js, src/settings.js, src/pageKit.js
+src/editor/unified.js ── model.js, renderer.js      the Studio
+background.js         ── actions.js, settings.js, storage.js, peekData.js, issues.js
+offscreen.js          ── capture/stitch.js, shared.js
+gallery.js, options.js, popup.js, convert.js ── pageKit.js, settings.js, storage.js
 ```
 
-`src/settings.js` and `src/storage.js` are written as pure modules with no DOM or CSS imports, so the same file is loaded natively by the worker and pages and is also bundled into the page bundles.
+`stitch.js` is used by both the page and the offscreen document, so a capture is put together the same way whichever route it took. `settings.js`, `actions.js`, `shared.js` and `storage.js` have no CSS imports: the worker and the pages load them as they are, and the bundles include them.
 
-Inside the page, modules reach each other through `window.SwiftSelect` (`theme`, `ui`, `events`, `capture`). That namespace exists to break import cycles: the capture modules call UI functions and the UI imports capture functions. The shared editor is loaded from `unified-editor.js` by in-page Annotate and imported directly by Gallery. Old `annotate.html` links redirect to Gallery's inline Annotate view.
+Modules that would import each other in a circle meet at run time through `window.SwiftSelect` (`theme`, `ui`, `events`). It lives in the isolated world, so the page cannot see it.
 
 <br>
 
-## 3. Service worker lifecycle
+## 4. Service worker lifecycle
 
-A Manifest V3 worker is not a background page. Chrome starts it for an event and may terminate it once idle. SwiftSelect is built around that.
+Chrome starts the worker for an event and stops it when idle. Nothing in memory is relied on to outlive an event.
 
 | Concern | Approach |
 | :--- | :--- |
-| Listener registration | Every `chrome.*.addListener` call sits at module top level, so events that wake the worker are never missed |
+| Listeners | Registered at module top level, so the event that wakes the worker is never missed |
 | Durable state | Preferences in `chrome.storage.local`, captures in IndexedDB |
 | Session state | Last capturable tab per window in `chrome.storage.session` |
-| In-memory state | Only short-lived items: the offscreen creation promise, the offscreen idle timer, and partially received gallery chunks (auto-discarded after 120 s) |
-| Wake-up work | `applyActionMode()` and `setupContextMenus()` run on every start because they are idempotent |
-| Keep-alive | None. An open message channel (`return true` from a listener) keeps the worker alive for the duration of that request, which is all a capture needs |
+| In memory | Short-lived only: the offscreen timer, wanted download names (120 s), half-received gallery slices (120 s) |
+| Install and browser start | `settleIn()`: `migrateSettings()` to schema 7, icons, menus, retention |
+| Waking up | Nothing. Chrome keeps menus and popups between runs, so they are not rebuilt |
 
-### Start-up sequence
+Messages go through one `HANDLERS` table. What a handler returns is the reply; what it throws becomes `{ success: false, error }`.
 
-```mermaid
-sequenceDiagram
-    participant C as Chrome
-    participant W as Service worker
-    C->>W: start (install, browser start, or any event)
-    W->>W: register listeners (synchronous)
-    W->>W: applyActionMode(): read actionClick, set popup, refresh per-tab state
-    W->>W: setupContextMenus(): removeAll, then create
-    Note over W: onInstalled only: migrateSettings() to schema 6
-```
+### Toolbar icon
 
-### Toolbar action
-
-The `actionClick` setting chooses between two behaviours.
-
-| Value | Default popup | Click result |
-| :--- | :--- | :--- |
-| `region` (default) | none | `action.onClicked` fires and region selection starts immediately |
-| `menu` | `popup.html` | Quick menu opens |
-
-Per-tab overrides always win: restricted pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` plus an amber `FILE` badge.
-
-<br>
-
-## 4. Offscreen document
-
-Workers have no DOM, no `getUserMedia` and no clipboard. One offscreen document covers all three needs with reasons `USER_MEDIA` and `CLIPBOARD`.
-
-- **Creation** is guarded by `ensureOffscreen()`, which checks `hasDocument()` and shares one in-flight creation promise so concurrent requests cannot create two documents.
-- **Stitching** for long pages: the worker obtains a stream id with `tabCapture.getMediaStreamId({ targetTabId })`, the document opens it with `getUserMedia`, and frames are read through `ImageCapture.grabFrame()`. The document drives scrolling by relaying `unroll-page`, `update-unroll` and `restore-unroll` actions to the content script through the worker.
-- **Canvas processing** happens entirely inside the offscreen document: tiles are drawn onto one canvas, clamped to Chromium's canvas limits, encoded, and returned as a blob URL (plus a data URL when the result is under 20 MB of text).
-- **Clipboard fallback**: `write-image-clipboard` writes a PNG when a page blocks the content script's own clipboard call.
-- **Teardown**: `scheduleCloseOffscreen(30000)` closes the document after 30 seconds without work.
-
-<br>
-
-## 5. Message passing contracts
-
-All messages are plain objects with a `type`. Async handlers return `true` and answer exactly once. A response is `{ success: boolean, error?: string, ... }` unless noted.
-
-### Content script or page to service worker
-
-| `type` | Payload | Response | Notes |
-| :--- | :--- | :--- | :--- |
-| `capture-visible-tab` | none | `{ success, dataUrl }` | PNG of the sender's window |
-| `start-fullpage-capture` | `mode`, `frameInterval`, `format`, `quality` | `{ success, dataUrl?, blobUrl?, abort? }` | Starts the offscreen stream path |
-| `write-image-to-clipboard` | `dataUrl` | `{ success }` | Clipboard fallback |
-| `fetch-blob-url` | `blobUrl` | `{ success, dataUrl }` | Resolves an extension blob URL for a page that cannot fetch it |
-| `download-file` | `url`, `filename` | `{ success, downloadId }` | `chrome.downloads.download` |
-| `update-badge` | `text`, `color?` | none | Per-tab badge |
-| `gallery-save` | `dataUrl`, `meta` | `{ success, id }` | Store one capture |
-| `gallery-save-chunk` | `key`, `index`, `total`, `chunk`, `meta?` | `{ success, id? }` | Ordered chunks, `meta` on the last |
-| `gallery-peek` | `limit?` | `{ success, enabled, more, items }` | Newest live captures with small previews, for the recent-captures tray (`src/peekData.js`) |
-| `gallery-peek-chunk` | `id`, `index` | `{ success, mime, size, total, index, data }` | One base64 slice of a capture's file; the tray reassembles it into a `File` |
-| `run-capture` | `mode`, `tabId?` | `{ success, tabId }` or `error: "no-target"` | From popup, gallery, settings |
-| `open-gallery` | `id?` | `{ success }` | Focus or open the dashboard, on that capture's preview when `id` is given |
-| `open-settings` | `hash?` | `{ success }` | Focus or open the Gallery on `#settings` (plus `/section`) |
-| `open-annotate` | `id` | `{ success }` | Open Gallery's inline Annotate view |
-| `restore-tab-action` | none | none | Popup closed, restore per-tab state |
-| `record-issue` | `issue` | `{ success }` | Keep a notice (failed capture, full-page capture cut short) for the Gallery (`src/issues.js`) |
-| `open-convert` | `ids?` | `{ success }` | Focus or open the Gallery on the Batch Converter (`#convert`), with those captures added |
-
-`meta` is `{ title, url, type, width, height }`. `mode` is one of `region`, `visible`, `full`, `horizontal`, `timer`, `annotate`.
-
-### Service worker to content script
-
-| `type` | Effect |
+| `actionClick` | Click |
 | :--- | :--- |
-| `start-selection` | Build the capture UI and attach listeners |
-| `capture-visible`, `capture-download` | Visible capture, after the configured delay |
-| `capture-full`, `capture-horizontal` | Stitched capture, after the configured delay |
-| `capture-timer` | Countdown (configured delay, or 3 s), then visible capture |
-| `show-help-modal` | Shortcut help overlay |
-| `show-settings-modal` | Opens the Settings tab |
-| `fullpage-progress` | `{ progress, current, total }` for the progress label |
-| `fullpage-action` | `{ action, data }` with `unroll-page`, `update-unroll`, `restore-unroll` |
-| `apply-theme` | `{ theme }` applied immediately |
-| `ss-ping` | Answers `{ pong: true }`; the worker injects the content bundle only when no answer comes |
+| `region` (default) | Selection starts at once |
+| `menu` | `popup.html` opens |
 
-### Service worker to offscreen document
+Some tabs override this: protected pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` with an amber `FILE` badge.
 
-| `type` | Payload |
+### Snapshots
+
+`captureTab()` is the only caller of `captureVisibleTab`. Chrome allows two calls a second, so past that it waits and asks again. Chrome photographs whichever tab is in front, so it also checks that the tab is still the one that asked: switching tabs can never put another page in your picture.
+
+<br>
+
+## 5. Offscreen document
+
+Workers have no DOM, no `getUserMedia` and no clipboard. `withOffscreen(work)` opens one document (reasons `USER_MEDIA`, `CLIPBOARD`), runs the work, and closes it after 20 idle seconds. That is under the 30 seconds after which Chrome stops the worker, so the timer always gets to fire.
+
+- **Very long pages at the Fast pace.** See [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md). The finished picture stays there until the page has read it in 6 MiB slices (`offscreen-read`).
+- **Clipboard fallback.** Writes the PNG when a page may not.
+
+It can only use `chrome.runtime`, so the worker relays what it asks of the page.
+
+<br>
+
+## 6. Messages
+
+Plain objects with a `type`. Field-by-field tables are in [QUICK_REFERENCE.md](QUICK_REFERENCE.md#runtime-messages).
+
+| To | Messages |
 | :--- | :--- |
-| `start-offscreen-capture` | `streamId`, `tabId`, `mode`, `frameInterval`, `format`, `quality` |
-| `write-image-clipboard` | `dataUrl` |
+| Content script | `ss-ping`, `ss-run`, `ss-stream` |
+| Service worker | captures: `capture-visible-tab`, `run-capture`, `start-fullpage-capture`; files: `register-download-name`, `download-file`; gallery: `gallery-save`, `gallery-save-chunk`, `gallery-peek`, `gallery-peek-chunk`, `record-issue`; pages: `open-gallery`, `open-settings`, `open-convert`, `open-annotate`; other: `write-image-to-clipboard`, `update-badge`, `offscreen-to-page` |
+| Offscreen document | `offscreen-capture`, `offscreen-read`, `offscreen-clipboard` |
 
-### Offscreen document to service worker
+**Why gallery saves are sliced.** `runtime.sendMessage` is JSON with a hard size limit, and a full-page picture can exceed it. `deliver.js` sends any data URL longer than 8 MB of text as ordered slices and waits for each answer.
 
-| `type` | Payload | Relayed as |
+<br>
+
+## 7. State
+
+Each kind of state has one owner.
+
+| State | Owner | Propagation |
 | :--- | :--- | :--- |
-| `offscreen-to-content` | `tabId`, `action`, `data` | `fullpage-action` to the tab, response passed back |
-| `offscreen-progress` | `tabId`, `progress`, `current`, `total` | `fullpage-progress` to the tab |
+| Preferences | `chrome.storage.local`, schema in `src/settings.js` | `storage.onChanged` |
+| Last area | `chrome.storage.local.lastArea` (numbers only) | read on demand |
+| Captures | IndexedDB `swiftselect_db`, `src/storage.js` | `BroadcastChannel("swiftselect-gallery")` |
+| Last capturable tab | `chrome.storage.session` | read on demand |
+| Selection | `src/events.js`, drawn by `src/overlay.js` | cleared by `cleanup()` |
+| Changes made to a page while unrolled | `src/capture/unroll.js` | played back by `restorePage()` |
+| Studio document | `src/editor/model.js` | cleared on close |
 
-### Why gallery saves are chunked
+Settings are normalised on every read, so an unknown or old value never reaches the code. The content script keeps a synchronous copy (`getOutputSettingsSync()`), because code inside a click cannot wait for storage. No context broadcasts a change itself: writing the setting is enough.
 
-`runtime.sendMessage` serialises to JSON and has a hard size ceiling. A full-page PNG can exceed it. `deliver.js` therefore sends any data URL longer than 8 MB of text as ordered `gallery-save-chunk` messages and waits for each acknowledgement. The worker reassembles the string, converts it with `fetch(dataUrl).blob()`, builds the thumbnail and writes one record.
-
-<br>
-
-## 6. State management
-
-There is no global store. Each kind of state has exactly one owner and one propagation mechanism.
-
-| State | Owner | Read by | Propagation |
-| :--- | :--- | :--- | :--- |
-| Preferences | `chrome.storage.local` (schema in `src/settings.js`) | all contexts | `storage.onChanged` |
-| Captures | IndexedDB `swiftselect_db` (`src/storage.js`) | worker, pages | `BroadcastChannel("swiftselect-gallery")` |
-| Last capturable tab | `chrome.storage.session` | worker | read on demand |
-| Capture session (selection rect, drag flags, freeze frame) | module variables in `events.js` and `ui.js` | content script | direct, reset by `cleanup()` |
-| Editor document (layers, frame, filters, history) | `src/editor/model.js` document held by `src/editor/unified.js` | editor | direct, reset on close |
-| Last captured blob | `download.js` | status pill, editor | direct |
-
-### Settings flow
-
-```mermaid
-flowchart LR
-    U[User changes a control] --> S[chrome.storage.local.set]
-    S --> E{storage.onChanged}
-    E --> CS[content: utils.js cache, theme.js]
-    E --> SW[worker: context menu checks, action mode]
-    E --> PG[pages: re-render, theme bootstrap]
-```
-
-`normalizeSettings()` is applied on every read. Unknown or legacy values (for example the 1.x theme name `glass`) collapse to a valid value, so no context ever acts on a malformed setting.
-
-The content script keeps a synchronous cache (`getOutputSettingsSync()`), because the code that decides how to encode a capture runs inside a user gesture and should not wait on storage.
-
-### Gallery flow
-
-Writes go through `addCapture()`, `updateCapture()`, `setFavorite()`, `trashCaptures()`, `restoreCaptures()`, `deleteCaptures()` and `emptyTrash()`. Each one posts a small change notice on the broadcast channel. The gallery page debounces those notices and reloads its list, which is how a capture taken in another tab appears without a refresh.
-
-Deleting is two-stage. A delete sets `deletedAt` and the capture moves to Trash; only Trash operations remove records. `applyRetention()` enforces both clocks (auto-delete for old captures, expiry for Trash) in one cursor pass. The worker runs it at start-up, a few seconds after each stored capture and when the retention settings change; the gallery runs it before its first paint.
+Deleting a capture is two-stage. It moves to Trash first, and only Trash removes records. `applyRetention()` runs both clocks (old captures to Trash, old Trash away) in one pass.
 
 <br>
 
-## 7. Failure containment
+## 8. When something fails
 
-- **Capture never depends on the gallery.** `saveToGallery()` catches everything and returns a boolean. It runs alongside clipboard and download delivery and never delays the status pill.
-- **Nothing is silently lost.** If auto-copy is the only destination and the clipboard refuses the image, the capture is downloaded instead and the status says so.
-- **Restricted pages fail closed.** `isRestrictedUrl()` is checked before every injection and when choosing a capture target.
-- **Oversized output is scaled, not dropped.** See the canvas limits in [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md).
+- **Nothing is silently lost.** If the clipboard refuses a capture that was only to be copied, it is saved as a file, and the message says so.
+- **The message tells what happened,** not what was meant to: `describeOutcome()` words it from the real results.
+- **The gallery never delays a capture.** It is written after the message is shown, and its failures are contained.
+- **The page is always put back.** Success, failure and <kbd>Esc</kbd> all go through `restorePage()`.
+- **Protected pages fail closed.** `isRestrictedUrl()` is checked before anything is injected.
+- **Pictures too large for Chrome are scaled down,** never dropped.
+- **Failures are kept** as notices in the Gallery (`src/issues.js`), in plain words.

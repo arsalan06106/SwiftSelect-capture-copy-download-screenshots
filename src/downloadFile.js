@@ -75,7 +75,7 @@ export function sanitizeDownloadFilename(filename, fallbackExt = "png", fallback
   return `${stem}.${finalExt}`;
 }
 
-function triggerAnchorDownload(url, safeFilename) {
+export function triggerAnchorDownload(url, safeFilename) {
   try {
     const a = document.createElement("a");
     a.style.display = "none";

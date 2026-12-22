@@ -1,226 +1,133 @@
 # Capture Engine
 
-Every capture mode ends in the same place: a canvas or blob handed to the delivery layer. What differs is how the pixels are gathered. This document walks through each pipeline, the coordinate maths, and the safeguards that keep large captures from exhausting memory.
+Every capture ends in the same place: a picture handed to `deliver()`. What differs is how the pixels are gathered.
 
 | Mode | Source of pixels | Module |
 | :--- | :--- | :--- |
-| Region, smart element | One viewport snapshot, cropped | `src/capture/region.js` |
-| Visible area | One viewport snapshot | `src/capture/region.js` |
-| Full page, horizontal (up to 12 tiles) | Repeated viewport snapshots of an unrolled page | `src/capture/fullpage.js` |
-| Full page, horizontal (more than 12 tiles) | Frames from a tab capture stream | `offscreen.js` |
+| Area, element, last area | One snapshot, cropped | `src/capture/region.js` |
+| Visible area, delayed | One snapshot | `src/capture/region.js` |
+| Full page, full width | A snapshot per part | `src/capture/fullpage.js` |
+| The same, Fast pace, over 12 parts | Frames of the tab's video stream | `offscreen.js` |
 
 <br>
 
-## 1. Device pixel ratio
+## 1. Snapshots and pixel density
 
-`chrome.tabs.captureVisibleTab` returns an image at the display's native resolution. A 1280 × 800 CSS-pixel viewport on a 2× display produces a 2560 × 1600 image. All geometry the user interacts with is in CSS pixels, so every mapping multiplies by `window.devicePixelRatio`:
+`takeSnapshot()` in `src/capture/snapshot.js` is the one way page code asks for a snapshot. The two-a-second limit is waited out in the service worker, so callers ask once.
 
-```js
-const dpr = window.devicePixelRatio || 1;
-const sx = Math.round(viewRect.left * dpr);
-const sy = Math.round(viewRect.top * dpr);
-const sw = Math.round(viewRect.width * dpr);
-const sh = Math.round(viewRect.height * dpr);
-ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-```
+A snapshot has the display's own resolution: a 1280 × 800 window on a 2× screen gives 2560 × 1600. Selections are in CSS pixels, and `snapshotScale()` measures the factor from the snapshot itself (`image.width / innerWidth`), which stays right under browser zoom and on emulated displays where `devicePixelRatio` can differ.
 
-Rules the engine follows:
-
-- **Output is always in device pixels.** Nothing is downscaled to CSS size, so text stays sharp on high-density displays.
-- **Round once, at the edge.** Tile origins use `Math.floor(logical * dpr)` and slice boundaries use `Math.round`, and the last row and column are snapped to the canvas edge. That removes the one-pixel seams that fractional ratios (1.25, 1.5) otherwise create.
-- **Browser zoom is part of the ratio.** At 150% zoom on a 1× display `devicePixelRatio` is 1.5, and the same code path handles it.
-- **Scrollbars are trimmed arithmetically.** The crop width is `min(image.width, clientWidth * dpr)`, which excludes a classic scrollbar without touching page styles.
+- **Output is in device pixels.** Nothing is reduced to CSS size, so text stays sharp.
+- **Scrollbars are trimmed by arithmetic** (`visibleRect()`), without touching the page.
+- **A lone image or video is cropped to itself** (`standaloneMediaRect()`), without Chrome's grey margins.
 
 <br>
 
-## 2. Region capture
+## 2. Area
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant E as events.js
-    participant UI as ui.js
-    participant R as region.js
-    participant W as Service worker
-    U->>E: pointerdown, drag, pointerup
-    E->>UI: updateSelection(rect) every animation frame
-    E->>R: captureAndCrop(rect)
-    R->>UI: getFreezeFrameDataUrl()
-    alt no frozen frame yet
-        R->>UI: hideUiForCapture()
-        R->>W: capture-visible-tab
-        W-->>R: PNG data URL
-    end
-    R->>R: crop at device pixel ratio
-    R->>R: deliverCanvas(type: "region")
-```
+The page is photographed when the toolbar opens, and the area is cut from that **frozen frame**. A menu or tooltip that closes while you aim is still in it, and releasing the button needs no second trip. Scrolling or resizing makes the frame stale, so it is dropped and a live snapshot is taken instead.
 
-**Freeze frame.** When the capture UI opens it requests one viewport snapshot (`freezeFramePromise` in `ui.js`). The crop is taken from that frame, so the result matches what was on screen when selection began, even on pages with animation or video, and no second round trip is needed at pointer-up. If the frame is missing, the engine hides its UI and takes a live snapshot instead.
-
-**Cursor.** `toggleCursor(true)` injects a temporary rule that hides the cursor for the duration of a live snapshot.
-
-**Smart element capture** uses the same function. The rectangle simply comes from the element detector instead of a drag. See [ELEMENT_DETECTION.md](ELEMENT_DETECTION.md).
+After each area, its position is stored as four numbers. **Repeat Last Area** cuts the same rectangle again from a fresh snapshot, on this page or another. If the window is smaller now, the rectangle keeps its size where it can and slides into view. With no area stored, a selection starts instead.
 
 <br>
 
-## 3. Visible area capture
+## 3. Full page
 
-1. `hideUiForCapture()` removes every extension surface from the frame.
-2. One `capture-visible-tab` request, with a 4 second timeout so a stalled worker cannot hang the page.
-3. `detectStandaloneMediaOrActiveBounds()` checks whether the tab is showing a bare image, video, SVG or canvas. If it is, the crop tightens to the media element so the result has no letterbox margins.
-4. The canvas is filled white before drawing, so transparent regions do not turn black in JPG.
-5. `deliverCanvas(type: "visible")`.
+### 3.1 Why it does not scroll
 
-`MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND` errors are retried with exponential backoff (600 ms, 1200 ms, 2400 ms) by `captureFrame()`.
+Scrolling a page while capturing it goes wrong on real sites: headers repeat, scroll listeners move things halfway through, and the last part overlaps. SwiftSelect **unrolls** the page instead. `<html>` is made as tall as its content and slid under the window with a transform. No scroll event fires.
 
-<br>
+### 3.2 Finding what scrolls
 
-## 4. Full page capture
+`findScroller(mode)` looks for the panel that app-style pages scroll inside a still document. A panel must be large and visible, **and hide more than the document itself does in the direction being captured**. Without that rule, a big code block on a long article was mistaken for the page.
 
-### Why not scroll and snap
+`measurePage()` returns the real width and height. If it all fits in the window, one snapshot is taken.
 
-Calling `window.scrollTo()` in a loop fails on real sites:
+### 3.3 Unrolling, and putting it back
 
-- Single-page apps scroll an inner container, not the document.
-- Sticky and fixed headers repeat in every frame.
-- Scroll listeners trigger lazy loading, animations and layout shifts mid-capture.
-- Scroll position is clamped at the bottom, so the last tile overlaps unpredictably.
+`src/capture/unroll.js` owns every change made to a page. Each goes through `override()` or `onRestore()`, which remember what was there, and `restorePage()` plays them back in reverse. Nothing else needs undoing.
 
-SwiftSelect never scrolls. It **unrolls** the page and slides it with a transform.
+| Page feature | What happens |
+| :--- | :--- |
+| Inner scroller | Opened to full size; everything around it grows by the same amount |
+| Sticky bars | Back to their natural place in the flow, so they appear once |
+| Fixed bars, full page | Nothing needed: the transform makes them part of the page |
+| Fixed bars, full width | Held at the height where they were seen |
+| Transitions, animations | Paused |
+| Scroll positions | Page and inner scroller both return to where they were |
 
-### 4.1 Measure
+### 3.4 Planning and stitching
 
-`findInnerScrollContainer()` locates the element that actually scrolls. `measureFullContentHeight()` then returns one of three things: the natural height of a standalone image, the inner scroller's `scrollHeight` plus the fixed chrome around it, or the larger of the document and body scroll heights. `measureFullContentWidth()` does the same for the X axis.
+`planCapture()` in `src/capture/stitch.js` turns the measurements into part positions, the final size and a scale. Parts overlap by 2 CSS pixels and each is drawn only up to where the next begins, so rounding leaves no seam.
 
-If the content fits the viewport (within 5 px) the whole pipeline is skipped and a plain visible capture is used.
+Each part is drawn as it arrives and its bitmap released. A long page never holds more than one full-size frame next to the result.
 
-### 4.2 Unroll
+Chrome refuses canvases above 32,767 px on a side or 268,435,456 px in area. `fitScale()` gives the largest scale that fits, so a huge page is reduced evenly.
 
-`applyUnrollCSS()` injects one `<style data-swiftselect-unroll>` element that:
-
-- sets `overflow: visible` on the root and on the inner scroller, and gives the scroller its full content height,
-- hides scrollbars,
-- applies `transform: translate3d(var(--scroll-left), var(--scroll-top), 0)` to the content.
-
-Moving to a tile is then a single custom-property write in `setUnrollPosition()`. No scroll event fires, so the page's own scroll logic stays asleep.
-
-### 4.3 Sticky and fixed element mitigation
-
-`neutralizeStickyElements()` runs before the first tile.
-
-1. **Read phase.** A `TreeWalker` visits every element (skipping `script`, `style`, `noscript` and SwiftSelect's own nodes) and collects those whose computed `position` is `fixed` or `sticky`, with their bounding rects. All reads happen first, which avoids layout thrashing.
-2. **Write phase.** Each candidate becomes `position: absolute` with its width and height frozen and its `top` and `left` set to the document coordinates it currently occupies (relative to its offset parent). It then appears once, where the user saw it, instead of in every tile.
-3. **Restore.** Original inline styles are recorded and put back by `restoreStickyElements()` on success, failure and abort.
-
-Horizontal mode locks fixed sidebars to their current viewport position instead, so a fixed navigation rail stays at the left edge of the panorama.
-
-### 4.4 Tile grid
-
-`computeGridPoints(totalSize, viewportSize, overlap = 2)` produces tile origins for one axis:
-
-```text
-step   = viewportSize - 2          (2 CSS px overlap hides sub-pixel rounding)
-points = 0, step, 2*step, ...  while < totalSize - viewportSize
-last   = totalSize - viewportSize  (final tile is flush with the end)
-```
-
-The full grid is the product of the X and Y point lists. Horizontal mode uses a single Y point.
-
-### 4.5 Two stitching paths
+### 3.5 Two routes
 
 ```mermaid
 flowchart TD
-    A[Unroll + measure] --> B{tiles <= 12<br>and canvas within limits?}
-    B -- yes --> C[Compositor path<br>captureVisibleTab per tile<br>stitch in the page]
-    B -- no --> D[Stream path<br>tabCapture + ImageCapture<br>stitch in offscreen document]
-    C --> E[Encode in chosen format]
-    D --> E
-    E --> F[Deliver]
+    A[Measure and unroll] --> B{Fast pace and<br>over 12 parts?}
+    B -- no --> C[Snapshots, stitched in the page]
+    B -- yes --> D{Chrome gives the tab stream?}
+    D -- yes --> E[Stream, stitched offscreen]
+    D -- no --> C
+    C --> F[deliver]
+    E --> F
 ```
 
-**Compositor path (most pages).** For each tile: set the unroll position, force layout, wait 60 ms for paint, call `captureFrame()`. These are lossless PNG snapshots straight from the compositor. Tiles are drawn so that each one contributes only the slice up to the next tile's origin, which makes the overlap irrelevant and the seams exact.
+**Snapshots** are the normal route, whatever the length. They are lossless, with exact colours, and paced under Chrome's two-a-second limit.
 
-**Stream path (very long pages).** `captureVisibleTab` is rate limited, so dozens of tiles would take a long time. Instead:
+**The stream** has no such limit: a page of 23 parts took 5.6 s, against 15.8 s at Optimal. It is video, though, and Chrome labels its colours slightly wrong, so strong colours come out duller (pure green `#00FF00` measured `#00D701`). That is why only Fast uses it. The offscreen document opens it, asks the page to show each part, waits for the pace, and grabs a frame. Each frame is shrunk to 16 × 16 and compared with the last to tell whether the page has repainted. Chrome only hands over the stream after a click or shortcut on that page; otherwise snapshots do the whole job.
 
-1. The worker requests a stream id for the tab and ensures the offscreen document exists.
-2. The offscreen document opens the stream with `getUserMedia` (`chromeMediaSource: "tab"`, cursor never) and wraps the track in `ImageCapture`.
-3. For each tile it relays `update-unroll` to the content script, waits `frameInterval` (60 ms), then calls `grabFrame()`.
-4. `FrameDetector` downsamples each frame to 10 × 10 pixels and compares it byte for byte with the previous one. An identical frame means the compositor has not repainted yet, so the grab is retried.
-5. Progress is relayed to the page and to the toolbar badge.
+### 3.6 Pace
 
-### 4.6 Canvas limits
+| Setting | Wait per part | Images in view | First |
+| :--- | :--- | :--- | :--- |
+| Fast | 90 ms | not waited for | |
+| Optimal | 260 ms | up to 0.9 s | |
+| Lazy | 520 ms | up to 2.4 s | Walks down the page once, so lazy images load |
 
-Chromium refuses canvases above 32,767 px on a side or 268,435,456 px in area, and `toBlob` returns `null` when either is exceeded.
+### 3.7 Progress, cancelling, switching tabs
 
-| Path | Safeguard |
+Progress shows in the status message. On a full page it sits in a strip at the foot of the window (`PROGRESS_BAND`) that is never stitched, so it never appears in the picture.
+
+<kbd>Esc</kbd> cancels between parts. If you switch to another tab, the capture waits and carries on when you return.
+
+<br>
+
+## 4. Full width
+
+Captures the band on screen across the whole content width: wide tables, boards, timelines. Only the sideways axis is unrolled, your vertical position is kept, and the result is `contentWidth × innerHeight`.
+
+<br>
+
+## 5. Delivery
+
+`deliver({ canvas | blob, type })` in `src/capture/deliver.js` is the single way out.
+
+1. The shutter flashes as soon as the pixels are in the canvas.
+2. The file and the clipboard's PNG are encoded side by side.
+3. The PNG is copied. If the page may not write to the clipboard, the offscreen document does.
+4. The file is saved, if asked for, **or if the copy was refused**.
+5. The status message says what really happened, with size, format and weight.
+6. The capture goes to the Gallery once the browser is idle.
+
+| Setting | Effect |
 | :--- | :--- |
-| Compositor | Chosen only when the projected canvas fits both limits. Anything larger is routed to the stream path |
-| Stream | `MAX_CANVAS_DIM = 16384`, `MAX_CANVAS_AREA = 268435456`. A single `scaleRatio` is computed for both axes and applied with `ctx.scale`, so an oversized page is scaled down proportionally instead of failing |
+| `outputFormat`, `outputQuality` | The file and the Gallery copy. PNG ignores quality |
+| `outputDestination` | `both`, `clipboard`, `download`, `none` |
+| `saveToGallery` | Keep it in the Gallery |
+| `captureFlash` | Shutter flash |
+| `filenameTemplate` | File name, see [QUICK_REFERENCE.md](QUICK_REFERENCE.md#filename-template-tags) |
 
-### 4.7 Cleanup
+**The clipboard always gets PNG,** the only image type browsers accept there. **Full page and full width are always saved as files,** whatever the setting: they are the captures people most regret losing.
 
-Success, failure and <kbd>Esc</kbd> all run the same teardown: restore sticky elements, remove the unroll style, restore the scroll position, clear the cursor override, reset the badge and restore the toolbar button. The abort flag is checked between tiles, so cancelling is immediate.
-
-<br>
-
-## 5. Horizontal capture
-
-Horizontal mode captures the band currently on screen across the full content width. It is built for wide tables, timelines and zoomed pages.
-
-- If `measureFullContentWidth() <= innerWidth + 5`, nothing is unrolled and a visible capture is returned.
-- Otherwise only the X axis is unrolled (`translate3d(var(--scroll-left), 0, 0)`), with a single Y tile.
-- The output canvas is `contentWidth × innerHeight` in device pixels.
+Files are saved with a plain download link on ordinary pages, and through the worker on `file://` pages.
 
 <br>
 
-## 6. Memory-safe offscreen rendering
+## 6. Tests
 
-Stitching a long page touches a lot of pixels. The stream path is written to keep peak memory low and to keep the page responsive.
-
-| Technique | Effect |
-| :--- | :--- |
-| Stitch in the offscreen document | The page's main thread and heap are not involved. A heavy web app keeps running |
-| `ImageBitmap` frames | Frames come from `grabFrame()` as GPU-backed bitmaps. No intermediate data URL or base64 copy per tile |
-| Close on draw | Frames wait as bitmaps only until stitching. Each one is closed the moment it has been drawn, and the stream tracks are stopped before encoding begins |
-| `imageSmoothingEnabled = false` at 1:1 | Tiles are blitted without resampling when no scale-down is needed |
-| Proportional clamp | One scale factor keeps the canvas inside Chromium's limits |
-| Blob URL hand-off | The result returns as `blob:` URL. A data URL is added only when it is under 20 MB of text, to avoid large message copies |
-| Direct download | `chrome.downloads.download` takes the extension blob URL as is, so the file is written without passing through the page |
-| Idle teardown | The offscreen document closes after 30 s, releasing the stream and canvas |
-
-In the page, intermediate canvases are local variables that go out of scope after `toBlob`, and object URLs are revoked on a timer.
-
-<br>
-
-## 7. Delivery
-
-`src/capture/deliver.js` is the single fan-out point. `deliverCanvas(canvas, { type, flash, flashRect })` reads the cached settings and then:
-
-```mermaid
-flowchart TD
-    A[canvas] --> B[Encode once in the chosen format]
-    B --> G[saveToGallery, not awaited]
-    B --> C{destination}
-    C -- both --> D[copy PNG + download]
-    C -- clipboard --> E[copy PNG]
-    E -- refused --> F[download instead]
-    C -- download --> H[download]
-    C -- none --> I[gallery only]
-```
-
-| Setting | Values | Effect |
-| :--- | :--- | :--- |
-| `outputFormat` | `png`, `jpg`, `webp` | Encoding of the file and the gallery copy |
-| `outputQuality` | 0.5 to 1.0 | Passed to `toBlob` for JPG and WebP. PNG ignores it |
-| `outputDestination` | `both`, `clipboard`, `download`, `none` | Derived from the Auto-copy and Auto-download switches |
-| `saveToGallery` | boolean | Store the capture in the gallery |
-| `captureDelay` | 0, 3, 5 | Countdown before visible, full page and horizontal captures |
-| `filenameTemplate` | string | Download name |
-
-**Clipboard is always PNG.** The async clipboard API accepts only `image/png`, so a JPG or WebP capture is encoded a second time for the clipboard. If the page blocks the write (lost focus, permissions policy), the PNG goes to the offscreen document, which writes it from the extension origin.
-
-**Downloads** try, in order: `chrome.downloads` with an extension blob URL (stream path), the downloads API directly (extension pages), an anchor click (ordinary pages), then `chrome.downloads` with a data URL (`file://` pages).
-
-**Filenames** come from `buildFilename()`: tags are expanded, characters illegal on Windows are stripped, empty tags collapse cleanly, and the result is capped at 180 characters.
-
-Full page and horizontal captures follow the same switches. A long capture with auto-copy only still downloads when the clipboard write fails.
+`npm test` covers the arithmetic: part positions, fractional densities, canvas limits and cropping (`stitch.test.js`), and what the status message says for each outcome (`deliver.test.js`).

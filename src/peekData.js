@@ -80,20 +80,3 @@ export async function peekChunk(id, index = 0) {
   const data = bytesToBase64(new Uint8Array(await slice.arrayBuffer()));
   return { success: true, mime: r.blob.type || "image/png", size, total, index: i, data };
 }
-
-/** Wire both messages into a runtime.onMessage listener. Returns true when handled. */
-export function handlePeekMessage(message, sendResponse) {
-  if (message?.type === "gallery-peek") {
-    peekList(message.limit).then(sendResponse, (err) =>
-      sendResponse({ success: false, error: err?.message || "Gallery unavailable" }),
-    );
-    return true;
-  }
-  if (message?.type === "gallery-peek-chunk") {
-    peekChunk(message.id, message.index).then(sendResponse, (err) =>
-      sendResponse({ success: false, error: err?.message || "Read failed" }),
-    );
-    return true;
-  }
-  return false;
-}

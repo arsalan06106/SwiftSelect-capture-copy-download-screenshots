@@ -28,8 +28,8 @@ export const CHROME_STORE_FILES = [
   "annotatePage.js",
   "unified-editor.js",
 
-  // Stylesheets (styles.css is also in web_accessible_resources)
-  "styles.css",
+  // Stylesheets (studio.css is also in web_accessible_resources)
+  "studio.css",
   "pages.css",
   "design/tokens.css",
   "design/theme.css",
@@ -51,6 +51,8 @@ export const CHROME_STORE_FILES = [
   // Unbundled runtime ES modules & redirect scripts imported by extension pages
   "src/storage.js",
   "src/settings.js",
+  "src/actions.js",
+  "src/capture/stitch.js",
   "src/capture/utils.js",
   "src/downloadFile.js",
   "src/pageTheme.js",
@@ -87,6 +89,10 @@ export const CHROME_STORE_FILES = [
   "vendor/mazanoke/ATTRIBUTIONS.md",
 ];
 
+/** Sources that ship inside contentScript.js, unified-editor.js or studio.css. */
+const BUNDLED =
+  /^(styles\.css|src\/(contentScript|annotatePage|events|run|overlay|toolbar|tooltip|status|icons|peek|panelSettings|theme|ui)\.js|src\/capture\/(?!(stitch|utils)\.js$).*|src\/editor\/.*|src\/styles\.core\.min\.css)$/;
+
 /**
  * Patterns that must NEVER appear in a Chrome Web Store ZIP.
  */
@@ -106,10 +112,7 @@ export const FORBIDDEN_PATTERNS = [
   /^\./,
   /\.test\.js$/,
   /\.spec\.js$/,
-  /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/,
-  /^src\/capture\/(?!utils\.js$)/,
-  /^src\/editor\//,
-  /^src\/styles\.min\.css$/,
+  BUNDLED,
 ];
 
 /**
@@ -141,12 +144,7 @@ export function explainExclusion(relPath) {
   if (/\.test\.js$|\.spec\.js$/.test(norm)) {
     return "Unit test file";
   }
-  if (
-    /^src\/(contentScript|annotatePage|events|peek|panelSettings|theme|ui)\.js$/.test(norm) ||
-    (norm.startsWith("src/capture/") && norm !== "src/capture/utils.js") ||
-    norm.startsWith("src/editor/") ||
-    norm === "src/styles.min.css"
-  ) {
+  if (BUNDLED.test(norm)) {
     return "Already bundled into contentScript.js / unified-editor.js / annotatePage.js by esbuild";
   }
   if (norm.endsWith(".md")) {
@@ -185,10 +183,10 @@ export function extractHtmlAssetRefs(html, htmlFile) {
   while ((m = attrRe.exec(html))) {
     const raw = m[1].trim();
     if (/^https?:\/\//i.test(raw)) {
-      // Allow outbound <a href="https://..."> links (like GitHub credits), flag external <script>/<link>
+      // Allow outbound <a href="https://..."> links (like GitHub credits), flag anything the page would load
       const tagStart = html.lastIndexOf("<", m.index);
       const tagSnippet = html.slice(tagStart, m.index + m[0].length);
-      if (/^<(script|link)\b/i.test(tagSnippet)) {
+      if (/^<(script|link|img|source|video|audio|iframe)\b/i.test(tagSnippet)) {
         externalUrls.push(raw);
       }
       continue;

@@ -1,78 +1,140 @@
-import {serve,launch,sendToTab,sleep,setSettings} from './lib.mjs';
+// Photographs the real extension at 2x into out/. node raw.mjs [area,full,…]
+import { start, sleep, OUT } from './lib.mjs';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-process.chdir(fileURLToPath(new URL('.', import.meta.url))); fs.mkdirSync('out',{recursive:true});
-const steps = (process.argv[2]||'all').split(',');
-const want = s => steps.includes('all')||steps.includes(s);
-const srv=await serve(); const W=1120,H=620;
-const {browser,sw,extId}=await launch({w:W,h:H});
-await setSettings(sw,{userTheme:'light', uiColour:'calm'});
-const U=p=>`http://localhost:8765/${p}`;
-async function open(p,vp={width:W,height:H}){const pg=await browser.newPage();await pg.setViewport({...vp,deviceScaleFactor:2});await pg.goto(U(p),{waitUntil:'networkidle0'});await pg.bringToFront();await sleep(300);return pg;}
-const shadowEl = (pg, sel) => pg.evaluateHandle(sel=>document.querySelector('#qs-guide-host').shadowRoot.querySelector(sel), sel);
-const rectOf = (pg, sel) => pg.evaluate(sel=>{const r=document.querySelector(sel).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}, sel);
+import path from 'node:path';
 
-// ---- seed gallery (oldest first)
-{
-  const shots=[];
-  const add=async(pg,type,title,clip,full)=>{const b=await pg.screenshot({encoding:'base64',clip,fullPage:!!full,captureBeyondViewport:!!full});shots.push({b,type,title,url:pg.url()});};
-  let p=await open('travel.html');
-  await add(p,'fullpage','Northbound — Slow travel journal',null,true);
-  await add(p,'visible','Seven valleys, one slow train north · Northbound');
-  await add(p,'region','Lofoten · Northbound',{x:590,y:124,width:480,height:412}); await p.close();
-  p=await open('recipe.html'); await add(p,'visible','Roast squash with brown butter · Saltmarsh Kitchen');
-  await add(p,'region','Roast squash · Saltmarsh Kitchen',{x:50,y:84,width:512,height:432}); await p.close();
-  p=await open('dash.html'); await add(p,'region','Revenue by month · Tally',{x:250,y:222,width:550,height:330});
-  await add(p,'visible','Revenue overview · Tally'); await p.close();
-  const now=Date.now();
-  await sw.evaluate(async(shots,now)=>{const st=await import('/src/storage.js');
-    for(const [i,s] of shots.entries()){const blob=await (await fetch('data:image/png;base64,'+s.b)).blob();const bm=await createImageBitmap(blob);
-      await st.addCapture({blob,title:s.title,url:s.url,type:s.type,width:bm.width,height:bm.height,createdAt:now-(shots.length-i)*6*60000});}
-  },shots,now);
+fs.mkdirSync(OUT, { recursive: true });
+const steps = (process.argv[2] || 'area,full,snap,studio,panel,settings,gallery,converter,popup').split(',');
+const J = 'northbound.example/journal.html', S = 'atelierform.example/shop.html', D = 'tally.example/dash.html', R = 'saltmarsh.example/recipe.html';
+const file = (n) => path.join(OUT, n);
+const rect = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+
+async function drag(p, a, b, release = true) {
+  await p.mouse.move(...a); await p.mouse.down();
+  await p.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 5 });
+  await p.mouse.move(...b, { steps: 8 });
+  if (release) await p.mouse.up();
 }
-await setSettings(sw,{saveToGallery:false});
-if(want('region')){ const p=await open('travel.html'); await sendToTab(sw,'travel.html','start-selection'); await sleep(1400);
-  const a=await p.evaluate(()=>{const r=document.querySelector('.art').getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}});
-  await p.mouse.move(a.l-14,a.t-14); await p.mouse.down(); await p.mouse.move(800,300,{steps:6}); await p.mouse.move(a.r+14,a.b+14,{steps:12}); await sleep(700);
-  await p.screenshot({path:'out/raw-region.png'}); await p.mouse.up(); await sleep(1500);
-  await p.screenshot({path:'out/raw-region-done.png'}); await p.close(); }
-if(want('smart')){ const p=await open('travel.html'); await p.evaluate(()=>scrollTo(0,600)); await sleep(300); await sendToTab(sw,'travel.html','start-selection'); await sleep(1400);
-  const c=await p.evaluate(()=>{const r=document.querySelectorAll('.card')[1].getBoundingClientRect();return {x:r.left+r.width*0.6,y:r.bottom-4}});
-  await p.keyboard.down('Control'); await p.mouse.move(c.x-60,c.y-40); await p.mouse.move(c.x,c.y,{steps:5}); await sleep(700);
-  await p.screenshot({path:'out/raw-smart.png'}); await p.keyboard.up('Control'); await p.close(); }
-if(want('panel')){ await setSettings(sw,{saveToGallery:true}); const p=await open('dash.html'); await sendToTab(sw,'dash.html','start-selection'); await sleep(1400);
-  const g=await shadowEl(p,'.qs-tile-gallery'); await g.click(); await p.mouse.move(150,600); await sleep(2500);
-  await p.screenshot({path:'out/raw-panel-gallery.png'});
-  const t=await shadowEl(p,'[data-tab="settings"]'); await t.click(); await p.mouse.move(150,600); await sleep(1500);
-  await p.screenshot({path:'out/raw-panel-settings.png'}); await p.close(); }
-if(want('gallery')){ const p=await browser.newPage(); await p.setViewport({width:1400,height:775,deviceScaleFactor:1.6}); await p.goto(`chrome-extension://${extId}/gallery.html`); await sleep(2500); await p.mouse.move(5,770);
-  await p.screenshot({path:'out/raw-gallery.png'}); await p.close(); }
-if(want('popup')){ const t=await open('travel.html');
-  const p=await browser.newPage();
-  await p.evaluateOnNewDocument(()=>{const o=chrome.tabs.query.bind(chrome.tabs);chrome.tabs.query=(q,cb)=>{const pr=o({}).then(ts=>ts.filter(t=>t.url.includes('travel.html')));if(cb){pr.then(cb);return;}return pr;};});
-  await p.setViewport({width:360,height:600,deviceScaleFactor:2}); await p.goto(`chrome-extension://${extId}/popup.html`); await sleep(1500);
-  const box=await p.evaluate(()=>{const r=document.querySelector('.popup-shell').getBoundingClientRect();return {w:Math.ceil(document.documentElement.scrollWidth),h:Math.ceil(r.bottom)}});
-  await p.setViewport({width:box.w,height:box.h+16,deviceScaleFactor:2}); await sleep(600);
-  await p.screenshot({path:'out/raw-popup.png'}); console.log('popup',box); await p.close(); await t.close(); }
-if(want('annotate')){ const p=await open('travel.html');
-  const R=await p.evaluate(()=>{const g=s=>{const e=document.querySelector(s);const rg=document.createRange();rg.selectNodeContents(e);const r=s==='.kick'?rg.getBoundingClientRect():e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height}};return {kick:g('.kick'),btn:g('.btn.p'),sun:g('.sun'),cta:g('nav .cta'),h1:g('h1')};});
-  await sendToTab(sw,'travel.html','start-annotate'); await sleep(2500);
-  const info=await p.evaluate(()=>{const c=[...document.querySelectorAll('#swiftselect-annotate-root canvas')].map(c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});return {c,iw:innerWidth};});
-  const cv=info.c.sort((a,b)=>b.w*b.h-a.w*a.h)[0]; const k=cv.w/info.iw;
-  const P=(x,y)=>[cv.x+x*k, cv.y+y*k];
-  const tool=async id=>{await p.click(`#swiftselect-annotate-root [data-tool="${id}"]`); await sleep(200);};
-  const drag=async(a,b,steps=12)=>{await p.mouse.move(...P(...a)); await p.mouse.down(); await p.mouse.move(...P(...b),{steps}); await p.mouse.up(); await sleep(250);};
-  const {kick,btn,sun,cta}=R; const kc=kick.t+kick.h/2;
-  await tool('highlighter'); await drag([kick.l-2,kc],[kick.r+2,kc]);
-  await tool('rect'); await drag([btn.l-9,btn.t-9],[btn.r+9,btn.b+9]);
-  await tool('ellipse'); await drag([sun.l-16,sun.t-16],[sun.r+16,sun.b+16]);
-  await tool('blur'); await drag([cta.l-4,cta.t-4],[cta.r+4,cta.b+4]);
-  await tool('arrow'); await drag([btn.r+70,btn.b+44],[btn.r+14,btn.b+6]);
-  await tool('counter'); for (const pt of [[kick.r+22,kc],[btn.r+12,btn.t-10],[sun.r+14,sun.t-6]]) { await p.mouse.click(...P(...pt)); await sleep(200); }
-  await tool('text'); await p.mouse.click(...P(btn.r+80,btn.b+30)); await sleep(300); await p.keyboard.type('Make this bigger'); await p.keyboard.press('Enter'); await sleep(300);
-  await tool('select'); await p.mouse.click(...P(700,600)); await p.mouse.move(5,5); await sleep(600);
-  await p.screenshot({path:'out/raw-annotate.png'}); await p.close(); }
-if(want('toolbar')){ const p=await open('blank.html'); await sendToTab(sw,'blank.html','start-selection'); await sleep(1500);
-  const r=await p.evaluate(()=>{const e=document.querySelector('#qs-guide-host').shadowRoot.querySelector('.qs-guide-buttons').parentElement;const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}});
-  console.log(r); await p.screenshot({path:'out/raw-toolbar.png',omitBackground:true,clip:{x:r.x-30,y:r.y-20,width:r.width+60,height:r.height+50}}); await p.close(); }
-await browser.close(); srv.close();
+
+export async function seedGallery(b) {
+  const shots = [];
+  const add = async (p, type, title, ago, clip, full) => shots.push({
+    b: await p.screenshot({ encoding: 'base64', type: 'jpeg', quality: 90, ...(clip ? { clip, captureBeyondViewport: true } : full ? { fullPage: true } : { captureBeyondViewport: false }) }), type, title, url: p.url(), ago,
+  });
+  const clip = async (p, s, pad = 0) => { const r = await rect(p, s); const y = await p.evaluate(() => scrollY); return { x: r.l - pad, y: r.t + y - pad, width: r.w + pad * 2, height: r.h + pad * 2 }; };
+  let p = await b.open(J);
+  await add(p, 'fullpage', 'Seven valleys, one slow train north · Northbound', 4, undefined, true);
+  await add(p, 'region', 'Lofoten at first light · Northbound', 11, await clip(p, '#hero'));
+  await add(p, 'visible', 'Issue 14, autumn routes · Northbound', 95);
+  await add(p, 'region', 'A house on still water · Northbound', 38, await clip(p, '.wide'));
+  await p.close();
+  p = await b.open(S);
+  await add(p, 'annotated', 'Autumn stoneware · Atelier Form', 52);
+  await add(p, 'region', 'Plinth set of three · Atelier Form', 19, await clip(p, '.c img'));
+  await p.close();
+  p = await b.open(D);
+  await add(p, 'visible', 'Revenue overview · Tally', 27);
+  await add(p, 'region', 'Revenue by month · Tally', 74, await clip(p, '.panel'));
+  await p.close();
+  p = await b.open(R);
+  await add(p, 'visible', 'Roast squash with brown butter · Saltmarsh Kitchen', 130);
+  await p.close();
+  await b.seed(shots.sort((x, y) => y.ago - x.ago));
+}
+
+const SHOTS = {
+  async area(b) {
+    const p = await b.open(J); await b.run('journal', 'region'); await sleep(1300);
+    const r = await rect(p, '#hero');
+    await drag(p, [r.l - 12, r.t + 34], [r.r + 12, r.b + 12], false); await sleep(500);
+    await p.screenshot({ path: file('area.png') });
+    await p.mouse.up(); await sleep(1500);
+    await p.screenshot({ path: file('area-done.png') });
+  },
+  async full(b) {
+    await b.set({ outputDestination: 'download' });
+    const p = await b.open(J); await b.run('journal', 'full');
+    await p.waitForFunction(() => /Part [34]/.test(document.querySelector('[data-qs-role=qs-status]')?.shadowRoot.textContent || ''), { polling: 30, timeout: 15000 });
+    await p.screenshot({ path: file('full.png') });
+    let f; for (let i = 0; i < 200 && !(f = fs.readdirSync(b.downloads).find((n) => /\.(jpg|png)$/.test(n))); i++) await sleep(100);
+    await sleep(300); fs.copyFileSync(path.join(b.downloads, f), file('full-result.jpg')); // what SwiftSelect saved
+    await sleep(500); await p.screenshot({ path: file('full-done.png') });
+  },
+  async snap(b) {
+    const p = await b.open(S); await b.run('shop', 'region'); await sleep(1300);
+    const r = await rect(p, '#snap');
+    await p.keyboard.down('Control'); await p.mouse.move(r.l + r.w * 0.4, r.b - 30); await p.mouse.move(r.l + r.w * 0.6, r.b - 8, { steps: 6 }); await sleep(700);
+    await p.screenshot({ path: file('snap.png') }); await p.keyboard.up('Control');
+  },
+  async studio(b) {
+    const p = await b.open(J);
+    const T = { k: await rect(p, '.k'), btn: await rect(p, '.btn.p'), me: await rect(p, '.me'), hero: await rect(p, '#hero') };
+    await b.run('journal', 'annotate'); await p.waitForSelector('#swiftselect-annotate-root canvas', { timeout: 12000 }); await sleep(1500);
+    const { cv, iw } = await p.evaluate(() => ({ iw: innerWidth, cv: [...document.querySelectorAll('#swiftselect-annotate-root canvas')].map((c) => c.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })).sort((a, b) => b.w * b.h - a.w * a.h)[0] }));
+    const k = cv.w / iw, P = (x, y) => [cv.x + x * k, cv.y + y * k];
+    const tool = async (t) => { await p.click(`#swiftselect-annotate-root [data-tool="${t}"]`); await sleep(180); };
+    const mark = async (t, a, c) => { await tool(t); await drag(p, P(...a), P(...c)); await sleep(220); };
+    const { k: K, btn, me, hero } = T, cx = hero.l + hero.w * 0.685, cy = hero.t + hero.h * 0.55;
+    await mark('blur', [me.l - 6, me.t - 5], [me.r + 6, me.b + 5]);
+    await mark('rect', [btn.l - 9, btn.t - 9], [btn.r + 9, btn.b + 9]);
+    await mark('ellipse', [cx - 62, cy - 52], [cx + 62, cy + 52]);
+    await mark('arrow', [btn.r + 88, btn.b + 58], [btn.r + 16, btn.b + 12]);
+    await tool('counter');
+    for (const pt of [[btn.l - 9, btn.t - 9], [cx + 48, cy - 44]]) { await p.mouse.click(...P(...pt)); await sleep(200); }
+    await tool('text'); await p.mouse.click(...P(btn.r + 100, btn.b + 46)); await sleep(300);
+    await p.keyboard.type('Make this bigger'); await sleep(300);
+    await tool('select'); await p.mouse.click(8, 420); await sleep(700);
+    await p.screenshot({ path: file('studio.png') });
+  },
+  async panel(b) {
+    const p = await b.open(D); await b.run('dash', 'region'); await sleep(1200);
+    await b.tap(p, '[data-action=gallery]'); await p.mouse.move(120, 600); await sleep(1800);
+    await p.screenshot({ path: file('panel.png') });
+  },
+  async settings(b) {
+    const p = await b.open(D); await b.run('dash', 'region'); await sleep(1200);
+    await b.tap(p, '[data-action=settings]'); await p.mouse.move(120, 600); await sleep(1300);
+    await p.screenshot({ path: file('settings.png') });
+  },
+  async gallery(b) {
+    for (const theme of ['dark', 'light']) {
+      await b.set({ userTheme: theme });
+      const p = await b.page('gallery.html'); await p.setViewport({ width: 1240, height: 720, deviceScaleFactor: 2 }); await sleep(1800);
+      await p.screenshot({ path: file(`gallery-${theme}.png`) }); await p.close();
+    }
+  },
+  async converter(b) {
+    const p = await b.page('gallery.html#convert'); await p.setViewport({ width: 1240, height: 720, deviceScaleFactor: 2 }); await sleep(900);
+    const input = await p.$('input[type=file][multiple]');
+    const dir = fs.mkdtempSync(path.join(OUT, 'in-')), src = new URL('../store-assets-v2/images/', import.meta.url);
+    const files = [['fjord', 'lofoten-first-light'], ['pavilion', 'house-on-still-water'], ['ceramic', 'plinth-set-of-three']].map(([k, n]) => {
+      const to = path.join(dir, n + '.jpg'); fs.copyFileSync(new URL(fs.readdirSync(src).find((f) => f.includes(k)), src), to); return to;
+    });
+    await input.uploadFile(...files); await sleep(1500);
+    await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'WebP')?.click()); await sleep(3500);
+    await p.screenshot({ path: file('converter.png') }); fs.rmSync(dir, { recursive: true });
+  },
+  async popup(b) {
+    const t = await b.open(J), p = await b.browser.newPage();
+    await p.evaluateOnNewDocument(() => { const q = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = async () => (await q({})).filter((x) => x.url.includes('journal')); });
+    await p.setViewport({ width: 380, height: 640, deviceScaleFactor: 2 }); await p.goto(`chrome-extension://${b.id}/popup.html`); await sleep(1200);
+    const h = await p.evaluate(() => Math.ceil(Math.max(...[...document.body.children].map((e) => e.getBoundingClientRect().bottom))));
+    await p.screenshot({ path: file('popup.png'), clip: { x: 0, y: 0, width: 380, height: Math.min(h, 640) } }); await t.close();
+  },
+};
+
+if (process.argv[1].endsWith('raw.mjs')) {
+  // Two browsers, half the shots each.
+  const half = (n) => steps.filter((_, i) => i % 2 === n);
+  await Promise.all([half(0), half(1)].filter((x) => x.length).map(async (list) => {
+    const b = await start();
+    await b.set({ userTheme: 'light', uiColour: 'calm', outputFormat: 'jpg', outputDestination: 'clipboard' });
+    if (list.some((s) => ['panel', 'gallery', 'popup', 'settings'].includes(s))) await seedGallery(b);
+    await b.set({ saveToGallery: false });
+    for (const s of list) {
+      try { await SHOTS[s](b); console.log('ok', s); } catch (e) { console.log('FAILED', s, e.message); process.exitCode = 1; }
+      await b.set({ userTheme: 'light', outputDestination: 'clipboard' });
+    }
+    await b.close();
+  }));
+}
