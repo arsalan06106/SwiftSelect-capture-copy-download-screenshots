@@ -15,7 +15,7 @@
     <div class="app">
       <aside class="sidebar glass" aria-label="Gallery navigation">
         <div class="brand">
-          <span class="logo" aria-hidden="true"><img src="icons/icon128.png" alt="" /></span>
+          <span class="logo" data-logo aria-hidden="true"></span>
           <div>
             <div class="brand-name">SwiftSelect</div>
             <div class="brand-sub">Swift Gallery</div>
@@ -26,60 +26,89 @@
           <nav class="nav" id="nav" aria-label="Filters">
             <div class="nav-label nav-types">Library</div>
             <button type="button" class="nav-item" data-filter="all" aria-current="true">
-              <i data-icon="all"></i><span>All</span><b class="nav-count" data-count="all">0</b>
+              <i data-icon="all" data-bead></i><span>All</span><b class="nav-count" data-count="all">0</b>
             </button>
             <button type="button" class="nav-item" data-filter="favorites" data-drop="favorite">
-              <i data-icon="favorites"></i><span>Favorites</span><b class="nav-count" data-count="favorites">0</b>
+              <i data-icon="favorites" data-bead></i><span>Favorites</span><b class="nav-count" data-count="favorites">0</b>
             </button>
             <button type="button" class="nav-item" data-filter="recent">
-              <i data-icon="recent"></i><span>Recent</span><b class="nav-count" data-count="recent">0</b>
+              <i data-icon="recent" data-bead></i><span>Recent</span><b class="nav-count" data-count="recent">0</b>
             </button>
             <button type="button" class="nav-item" data-filter="earlier">
-              <i data-icon="earlier"></i><span>Earlier</span><b class="nav-count" data-count="earlier">0</b>
-            </button>
-
-            <div class="nav-label nav-types">Capture type</div>
-            <button type="button" class="nav-item nav-types" data-filter="region">
-              <i data-icon="region"></i><span>Region</span><b class="nav-count" data-count="region">0</b>
-            </button>
-            <button type="button" class="nav-item nav-types" data-filter="visible">
-              <i data-icon="visible"></i><span>Visible</span><b class="nav-count" data-count="visible">0</b>
-            </button>
-            <button type="button" class="nav-item nav-types" data-filter="fullpage">
-              <i data-icon="fullpage"></i><span>Full page</span><b class="nav-count" data-count="fullpage">0</b>
-            </button>
-            <button type="button" class="nav-item nav-types" data-filter="horizontal">
-              <i data-icon="horizontal"></i><span>Full width</span><b class="nav-count" data-count="horizontal">0</b>
-            </button>
-            <button type="button" class="nav-item nav-types" data-filter="annotated">
-              <i data-icon="annotated"></i><span>Annotated</span><b class="nav-count" data-count="annotated">0</b>
-            </button>
-            <button type="button" class="nav-item nav-types" data-filter="converted">
-              <i data-icon="convert"></i><span>Converted</span><b class="nav-count" data-count="converted">0</b>
+              <i data-icon="earlier" data-bead></i><span>Earlier</span><b class="nav-count" data-count="earlier">0</b>
             </button>
 
             <div class="nav-label nav-types">Tools</div>
             <button type="button" class="nav-item" data-filter="annotate">
-              <i data-icon="annotated"></i><span>Annotate</span>
+              <i data-icon="annotated" data-bead></i><span>Annotate</span>
             </button>
             <button type="button" class="nav-item" data-filter="convert">
-              <i data-icon="sparkle"></i><span>Batch Converter</span>
+              <i data-icon="convert" data-bead></i><span>Batch Converter</span>
+            </button>
+            <button type="button" class="nav-item" id="open-clips">
+              <i data-icon="clipboard" data-bead></i><span>Clipboard</span>
             </button>
 
-            <div class="nav-sep nav-types"></div>
-            <button type="button" class="nav-item" data-filter="trash" data-drop="trash">
-              <i data-icon="trash"></i><span>Trash</span><b class="nav-count" data-count="trash">0</b>
-            </button>
-            <button type="button" class="nav-item" data-filter="settings">
-              <i data-icon="settings"></i><span>Settings</span>
-            </button>
+            <div class="nav-label nav-types nav-label-key">Collections
+              <button type="button" class="nav-key" id="new-collection" data-drop="new-collection" aria-label="New collection" data-tip="New collection" data-tip-pos="right"><i data-icon="plus"></i></button>
+            </div>
+            <div class="nav-part" id="nav-collections"></div>
+
+            <div class="nav-label nav-types" id="kinds-label">Capture type</div>
+            <div class="nav-kinds nav-types" role="group" aria-labelledby="kinds-label">
+              <button type="button" class="nav-item" data-filter="region" data-if-any hidden>
+                <i data-icon="region" data-bead></i><span>Region</span><b class="nav-count" data-count="region">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="visible" data-if-any hidden>
+                <i data-icon="visible" data-bead></i><span>Visible</span><b class="nav-count" data-count="visible">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="fullpage" data-if-any hidden>
+                <i data-icon="fullpage" data-bead></i><span>Full page</span><b class="nav-count" data-count="fullpage">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="horizontal" data-if-any hidden>
+                <i data-icon="horizontal" data-bead></i><span>Full width</span><b class="nav-count" data-count="horizontal">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="panel" data-if-any hidden>
+                <i data-icon="panel" data-bead></i><span>Panel</span><b class="nav-count" data-count="panel">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="recording" data-if-any hidden>
+                <i data-icon="record" data-bead></i><span>Videos</span><b class="nav-count" data-count="recording">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="text" data-if-any hidden>
+                <i data-icon="words" data-bead></i><span>Texts</span><b class="nav-count" data-count="text">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="annotated" data-if-any hidden>
+                <i data-icon="annotated" data-bead></i><span>Annotated</span><b class="nav-count" data-count="annotated">0</b>
+              </button>
+              <button type="button" class="nav-item" data-filter="converted" data-if-any hidden>
+                <i data-icon="convert" data-bead></i><span>Converted</span><b class="nav-count" data-count="converted">0</b>
+              </button>
+            </div>
+
+            <div class="nav-label nav-types nav-label-key" id="sites-label" hidden>Sites
+              <button type="button" class="nav-key nav-key-text" id="more-sites" hidden></button>
+            </div>
+            <div class="nav-part" id="nav-sites"></div>
           </nav>
         </div>
+        <button type="button" class="nav-tour" id="open-tour">
+          <i data-icon="tour" data-bead></i><span><b>Take the tour</b><small>Learn it by doing, in a minute</small></span>
+        </button>
+        <nav class="nav" id="nav-foot" aria-label="Trash and settings">
+          <button type="button" class="nav-item" data-filter="trash" data-drop="trash">
+            <i data-icon="trash" data-bead></i><span>Trash</span><b class="nav-count" data-count="trash">0</b>
+          </button>
+          <button type="button" class="nav-item" data-filter="settings">
+            <i data-icon="settings" data-bead></i><span>Settings</span>
+          </button>
+        </nav>
 
         <div class="sidebar-foot">
-          <p class="telemetry" id="telemetry" aria-live="polite">Total <b>0</b> screenshots, occupying <b>0 KB</b> of space.</p>
-          <div class="meter" id="meter" role="presentation"><i></i></div>
-          <button type="button" class="btn btn-danger btn-block" id="clear-all" disabled>
+          <div class="sidebar-room">
+            <p class="telemetry" id="telemetry" aria-live="polite"></p>
+            <div class="meter" id="meter" role="presentation"><i></i></div>
+          </div>
+          <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled>
             <i data-icon="trash"></i>Clear All
           </button>
         </div>
@@ -98,7 +127,7 @@
           </label>
 
           <div class="topbar-title" aria-hidden="true">
-            <b id="topbar-title">Settings</b><span id="topbar-sub">SwiftSelect <span id="version"></span></span>
+            <b id="topbar-title">Settings</b><span id="topbar-sub"><span id="version" class="ss-label is-small" data-hue="indigo"></span></span>
           </div>
 
           <div class="topbar-spacer"></div>
@@ -108,13 +137,13 @@
 
           <div class="capture-group" role="group" aria-label="Quick capture">
             <button type="button" class="btn" data-capture="visible" data-tip="Capture the visible area" data-tip-pos="bottom">
-              <i data-icon="visible"></i><span>Visible</span>
+              <i data-icon="visible" data-bead></i><span>Visible</span>
             </button>
             <button type="button" class="btn" data-capture="full" data-tip="Capture the full page" data-tip-pos="bottom">
-              <i data-icon="fullpage"></i><span>Full page</span>
+              <i data-icon="fullpage" data-bead></i><span>Full page</span>
             </button>
             <button type="button" class="btn btn-primary" data-capture="region" data-tip="Select a region" data-tip-pos="bottom">
-              <i data-icon="region"></i><span>Region</span>
+              <i data-icon="region" data-bead></i><span>Region</span>
             </button>
           </div>
 
@@ -141,7 +170,7 @@
 
           <div class="issues" id="issues" hidden>
             <button type="button" class="btn btn-icon issues-btn" id="issues-btn" aria-label="Notices" aria-expanded="false" aria-controls="issues-pop" data-tip="Notices" data-tip-pos="bottom">
-              <i data-icon="bell"></i><b class="issues-count" id="issues-count"></b>
+              <i data-icon="bell" data-bead></i><b class="issues-count" id="issues-count"></b>
             </button>
             <div class="issues-pop glass glass-dense" id="issues-pop" role="dialog" aria-label="Notices" aria-hidden="true">
               <div class="issues-head">
@@ -152,53 +181,53 @@
             </div>
           </div>
 
+          <button type="button" class="btn btn-icon" id="open-feedback" aria-label="Send feedback" data-tip="Send feedback" data-tip-pos="bottom">
+            <i data-icon="chat" data-bead></i>
+          </button>
+
           <button type="button" class="btn btn-icon" id="open-settings" aria-label="Settings" data-tip="Settings" data-tip-pos="bottom">
-            <i data-icon="settings"></i>
+            <i data-icon="settings" data-bead></i>
           </button>
 
           <div class="cv-info-wrap" id="cv-info-wrap">
-            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About developer" aria-expanded="false" aria-controls="cv-info-pop" data-tip="About developer" data-tip-pos="left">
-              <i data-icon="info"></i>
+            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About and help" aria-expanded="false" aria-controls="cv-info-pop" data-tip="About and help" data-tip-pos="left">
+              <i data-icon="info" data-bead></i>
             </button>
-            <div class="cv-info-pop glass glass-dense" id="cv-info-pop" role="dialog" aria-label="About developer" aria-hidden="true">
-              <div class="dev-banner" aria-hidden="true"></div>
-              <div class="dev-card-head">
-                <span class="dev-avatar-wrap">
-                  <span class="dev-monogram" aria-hidden="true">MA</span>
-                </span>
-                <div class="dev-ident">
-                  <b>Muhammad Arsalan</b>
-                  <span>@arsalan06106</span>
+            <div class="cv-info-pop glass glass-dense" id="cv-info-pop" role="dialog" aria-label="About SwiftSelect" aria-hidden="true">
+              <header class="ab-top">
+                <span class="ab-logo" data-logo></span>
+                <div>
+                  <b class="ab-name">SwiftSelect</b>
+                  <div class="ss-facts" id="about-facts"></div>
                 </div>
-                <p class="dev-role">Designs and builds SwiftSelect</p>
+              </header>
+              <div class="ab-keys">
+                <button type="button" class="ab-key" data-help="tour"><i data-icon="tour" data-bead></i>Take the tour</button>
+                <button type="button" class="ab-key" data-help="guide"><i data-icon="book" data-bead></i>User guide</button>
+                <button type="button" class="ab-key is-wide" data-help="feedback"><i data-icon="chat" data-bead></i>Problem or idea? Tell me</button>
+                <button type="button" class="ab-key is-wide" data-help="review"><i data-icon="star" data-bead></i>Rate it on the Chrome Web Store</button>
               </div>
-              <nav class="dev-links" aria-label="Developer profiles">
-                <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer" class="dev-link" style="--i: 0">
-                  <span class="dev-link-icon"><i data-icon="github"></i></span>
-                  <span class="dev-link-label">GitHub</span>
-                </a>
-                <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer" class="dev-link" style="--i: 1">
-                  <span class="dev-link-icon"><i data-icon="behance"></i></span>
-                  <span class="dev-link-label">Behance</span>
-                </a>
-                <a href="https://x.com/arsalan06106" target="_blank" rel="noopener noreferrer" class="dev-link" style="--i: 2">
-                  <span class="dev-link-icon"><i data-icon="x"></i></span>
-                  <span class="dev-link-label">X</span>
-                </a>
-              </nav>
-              <p class="dev-foot"><span id="dev-version">SwiftSelect</span> · Runs on your device</p>
+              <footer class="ab-maker">
+                <img class="ab-face" src="icons/developer.webp" alt="" width="40" height="40" />
+                <div class="ab-who"><small>Designed and built by</small><b>Muhammad Arsalan</b></div>
+                <nav class="ab-links" aria-label="Muhammad Arsalan elsewhere">
+                  <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i data-icon="github"></i></a>
+                  <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="Behance"><i data-icon="behance"></i></a>
+                  <a href="https://x.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="X"><i data-icon="x"></i></a>
+                </nav>
+              </footer>
             </div>
           </div>
         </header>
 
         <section class="canvas" id="canvas" aria-labelledby="section-title">
           <div class="canvas-head">
-            <h1 id="section-title">All Screenshots</h1>
+            <h1 id="section-title">All Captures</h1>
             <p id="section-count"></p>
             <div class="canvas-actions" id="canvas-actions"></div>
           </div>
           <div class="canvas-note" id="canvas-note" hidden></div>
-          <div class="drop-import" aria-hidden="true"><i data-icon="download"></i><b>Drop images to add them to the gallery</b></div>
+          <div class="drop-import" aria-hidden="true"><i data-icon="download" data-bead></i><b>Drop images or texts to add them to the gallery</b></div>
 
           <div class="grid" id="grid"></div>
 
@@ -220,23 +249,7 @@
           <div class="settings-shell">
           <!-- 1. General -->
           <section class="group glass" data-tone="amber" aria-labelledby="g-general">
-            <h2 class="group-title" id="g-general"><span class="tile tile-slate"><i data-icon="settings"></i></span>General</h2>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-language">Language</b>
-                <span>Dates and numbers follow this choice. Interface text is English.</span>
-              </div>
-              <div class="select" id="language" data-key="uiLanguage">
-                <button type="button" class="select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="l-language language-value">
-                  <span id="language-value">Use browser language</span><i data-icon="chevron"></i>
-                </button>
-                <div class="select-menu glass glass-dense" role="listbox" aria-labelledby="l-language">
-                  <button type="button" class="select-option" role="option" data-value="auto">Use browser language<i data-icon="check"></i></button>
-                  <button type="button" class="select-option" role="option" data-value="en">English<i data-icon="check"></i></button>
-                </div>
-              </div>
-            </div>
+            <h2 class="group-title" id="g-general"><i data-icon="settings" data-bead></i>General</h2>
 
             <div class="row row-stack">
               <div class="row-label">
@@ -258,8 +271,8 @@
 
             <div class="row">
               <div class="row-label">
-                <b id="l-colour">Colour</b>
-                <span><em>Dynamic</em> picks a fresh colour every half hour, shared by the Gallery and the capture toolbar. <em>Calm</em> keeps one soft colour. <em>Plain</em> has none.</span>
+                <b id="l-colour">Color</b>
+                <span><em>Dynamic</em> picks a fresh color every half hour, shared by the Gallery and the capture toolbar. <em>Calm</em> keeps one soft color. <em>Plain</em> has none.</span>
               </div>
               <div class="seg" role="radiogroup" aria-labelledby="l-colour" data-key="uiColour">
                 <button type="button" role="radio" data-value="dynamic">Dynamic</button>
@@ -282,7 +295,7 @@
 
           <!-- 2. Capture & export -->
           <section class="group glass" data-tone="orange" aria-labelledby="g-capture">
-            <h2 class="group-title" id="g-capture"><span class="tile tile-blue"><i data-icon="region"></i></span>Capture &amp; Export Preferences</h2>
+            <h2 class="group-title" id="g-capture"><i data-icon="region" data-bead></i>Capture &amp; Export Preferences</h2>
 
             <div class="row row-stack">
               <div class="row-label">
@@ -318,17 +331,9 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-download">Auto-download screenshot file to disk</b>
-                <span>Saved to your Downloads folder. Full page and horizontal captures are always saved as files.</span>
+                <span>Saved to your Downloads folder. Full page and full width captures are always saved as files.</span>
               </div>
               <button type="button" class="switch" role="switch" id="auto-download" aria-labelledby="l-download"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-flash">Shutter flash</b>
-                <span>A brief flash over the captured area confirms the shot.</span>
-              </div>
-              <button type="button" class="switch" role="switch" id="flash" data-bool="captureFlash" aria-labelledby="l-flash"></button>
             </div>
 
             <div class="row">
@@ -346,7 +351,7 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-speed">Full-page pace</b>
-                <span>Optimal suits most pages. Fast can dull strong colours on very long ones. Lazy scrolls the page first and waits for images that load late.</span>
+                <span>Optimal suits most pages. Fast can dull strong colors on very long ones. Lazy scrolls the page first and waits for images that load late.</span>
               </div>
               <div class="seg" role="radiogroup" aria-labelledby="l-speed" data-key="captureSpeed">
                 <button type="button" role="radio" data-value="fast">Fast</button>
@@ -376,7 +381,7 @@
 
           <!-- 3. Gallery & storage -->
           <section class="group glass" data-tone="pink" id="gallery" aria-labelledby="g-gallery">
-            <h2 class="group-title" id="g-gallery"><span class="tile tile-violet"><i data-icon="gallery"></i></span>Gallery &amp; Storage</h2>
+            <h2 class="group-title" id="g-gallery"><i data-icon="gallery" data-bead></i>Gallery &amp; Storage</h2>
 
             <div class="row">
               <div class="row-label">
@@ -394,9 +399,59 @@
               <button type="button" class="switch" role="switch" id="auto-save-converted" data-bool="autoSaveConvertedToGallery" aria-labelledby="l-auto-save-converted"></button>
             </div>
 
+            <div class="row">
+              <div class="row-label">
+                <b id="l-keep-text">Keep the text of captures</b>
+                <span id="keep-text-note">Find a capture by any word in it, and copy or select its text later.</span>
+              </div>
+              <button type="button" class="btn btn-quiet" id="delete-texts" hidden>Delete kept text</button>
+              <button type="button" class="switch" role="switch" id="keep-text" data-bool="keepText" aria-labelledby="l-keep-text"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-sound">Record the tab's sound</b>
+                <span>What a tab plays goes into its recording. You keep hearing it.</span>
+              </div>
+              <button type="button" class="switch" role="switch" id="record-sound" data-bool="recordSound" aria-labelledby="l-record-sound"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-voice">Record your voice</b>
+                <span>The microphone goes into recordings and nowhere else. Chrome asks you once.</span>
+              </div>
+              <button type="button" class="switch" role="switch" id="record-voice" data-bool="recordVoice" aria-labelledby="l-record-voice"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-clicks">Show clicks in recordings</b>
+                <span>A ring marks where you click, for whoever watches it.</span>
+              </div>
+              <button type="button" class="switch" role="switch" id="record-clicks" data-bool="recordClicks" aria-labelledby="l-record-clicks"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-shelf">Clipboard on every page</b>
+                <span>A small drop at the edge of the window with what you pinned and copied. Click it to open, drag it anywhere.</span>
+                <span class="row-note" id="clip-closed" hidden>You closed it. Switch it on to bring it back.</span>
+              </div>
+              <button type="button" class="switch" role="switch" id="clip-shelf" data-bool="clipShelf" aria-labelledby="l-clip-shelf"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-all">Remember what you copy</b>
+                <span>Text and pictures copied on web pages go on the clipboard too, for a week, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
+              </div>
+              <button type="button" class="switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
+            </div>
+
             <div class="row row-stack">
               <div class="row-label">
-                <b id="l-retention">Auto-delete screenshots</b>
+                <b id="l-retention">Auto-delete captures</b>
                 <span>Older captures move to Trash on their own. Favorites are never auto-deleted.</span>
               </div>
               <div class="seg seg-full" role="radiogroup" aria-labelledby="l-retention" data-key="retentionDays" data-type="number">
@@ -418,8 +473,18 @@
               </div>
             </div>
 
+            <div class="row">
+              <div class="row-label">
+                <b>Backup</b>
+                <span id="backup-note">Removing SwiftSelect from Chrome also deletes the Gallery. A backup keeps all of it in one ZIP file.</span>
+              </div>
+              <button type="button" class="btn" id="backup-restore"><i data-icon="restore"></i><span>Restore</span></button>
+              <button type="button" class="btn" id="backup-save"><i data-icon="download"></i><span>Save backup</span></button>
+              <input type="file" id="backup-file" accept=".zip,application/zip" hidden />
+            </div>
+
             <div class="storage-line">
-              <span id="storage-summary">Reading storage…</span>
+              <span class="ss-facts" id="storage-summary">Reading storage…</span>
               <button type="button" class="btn btn-danger" id="empty-trash" hidden><i data-icon="trash"></i>Empty Trash</button>
             </div>
 
@@ -427,7 +492,7 @@
 
           <!-- 4. Shortcuts -->
           <section class="group glass" data-tone="violet" id="shortcuts" aria-labelledby="g-shortcuts">
-            <h2 class="group-title" id="g-shortcuts"><span class="tile tile-amber"><i data-icon="keyboard"></i></span>Shortcuts</h2>
+            <h2 class="group-title" id="g-shortcuts"><i data-icon="keyboard" data-bead></i>Shortcuts</h2>
 
             <div class="row row-stack">
               <div class="row-label">
@@ -458,9 +523,10 @@
                   <tr><td>Capture full width</td><td><kbd class="kbd">H</kbd></td></tr>
                   <tr><td>Delayed capture</td><td><kbd class="kbd">T</kbd></td></tr>
                   <tr><td>Annotate the current view</td><td><kbd class="kbd">A</kbd></td></tr>
-                  <tr><td>Copy the colour under the cursor</td><td><kbd class="kbd">C</kbd></td></tr>
+                  <tr><td>Copy the color under the cursor</td><td><kbd class="kbd">C</kbd></td></tr>
+                  <tr><td>Open the clipboard</td><td><kbd class="kbd">B</kbd></td></tr>
                   <tr><td>Open Gallery</td><td><kbd class="kbd">G</kbd></td></tr>
-                  <tr><td>Open Settings</td><td><kbd class="kbd">,</kbd><span class="kbd-sep">/</span><kbd class="kbd">O</kbd></td></tr>
+                  <tr><td>Open Settings</td><td><kbd class="kbd">,</kbd></td></tr>
                 </tbody>
               </table>
             </div>
@@ -501,7 +567,7 @@
             <div class="cv-main">
               <label class="cv-drop glass" id="cv-drop" tabindex="0">
                 <input type="file" id="cv-file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml,image/bmp,image/x-icon,image/vnd.microsoft.icon,.ico,.avif,.webp,.svg,.gif,.bmp" multiple hidden />
-                <span class="cv-drop-glyph" aria-hidden="true"><i data-icon="convert"></i></span>
+                <span class="cv-drop-glyph" aria-hidden="true"><i data-icon="convert" data-bead></i></span>
                 <span class="cv-drop-text">
                   <b class="cv-drop-title-full">Drop images to convert &amp; optimize</b>
                   <b class="cv-drop-title-short">Add more images</b>
@@ -540,7 +606,7 @@
 
             <aside class="cv-side" aria-label="Conversion settings">
               <section class="group glass" data-tone="orange">
-                <h2 class="group-title"><span class="tile"><i data-icon="convert"></i></span>Format &amp; Compression</h2>
+                <h2 class="group-title"><i data-icon="convert" data-bead></i>Format &amp; Compression</h2>
                 <div class="row row-stack">
                   <div class="seg seg-full cv-seg-formats" role="radiogroup" aria-label="Output format" data-key="format">
                     <button type="button" role="radio" data-value="auto" title="Keep source format (maps AVIF/GIF/SVG/BMP/ICO to PNG)">Auto</button>
@@ -602,7 +668,7 @@
               </section>
 
               <section class="group glass" data-tone="pink">
-                <h2 class="group-title"><span class="tile"><i data-icon="fit"></i></span>Size &amp; output</h2>
+                <h2 class="group-title"><i data-icon="fit" data-bead></i>Size &amp; output</h2>
                 <div class="row row-stack">
                   <div class="seg seg-full" role="radiogroup" aria-label="Resize" data-key="resize">
                     <button type="button" role="radio" data-value="none">Original</button>
@@ -667,45 +733,35 @@
             </aside>
           </div>
 
-          <!-- Interactive Split / Original / Converted quality inspector -->
-          <div class="cv-compare-backdrop" id="cv-compare" hidden>
-            <div class="cv-compare glass glass-dense" role="dialog" aria-modal="true" aria-labelledby="cv-compare-title">
-              <div class="cv-compare-head">
-                <div class="cv-compare-meta">
-                  <b id="cv-compare-title">Preview</b>
-                  <span id="cv-compare-stats"></span>
-                </div>
-                <div class="seg cv-compare-seg" id="cv-compare-seg" role="radiogroup" aria-label="Preview mode">
-                  <button type="button" role="radio" data-mode="split" aria-checked="true">Split</button>
-                  <button type="button" role="radio" data-mode="converted" aria-checked="false">Converted</button>
-                  <button type="button" role="radio" data-mode="original" aria-checked="false">Original</button>
-                </div>
-                <button type="button" class="btn btn-primary cv-compare-dl" id="cv-compare-dl" data-tip="Download this image" data-tip-pos="bottom"><i data-icon="download"></i><span>Download</span></button>
-                <button type="button" class="btn btn-icon" id="cv-compare-close" aria-label="Close preview" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
+          <!-- One picture, before and after. The bar and the stage are the preview's. -->
+          <div class="lightbox compare cv-compare is-fit" id="cv-compare" role="dialog" aria-modal="true" aria-labelledby="cv-compare-title" hidden>
+            <div class="lightbox-bar glass glass-dense">
+              <div class="lightbox-title">
+                <b id="cv-compare-title">Preview</b>
+                <span class="lightbox-facts" id="cv-compare-stats"></span>
               </div>
-              <div class="cv-compare-stage" id="cv-compare-stage">
-                <img id="cv-compare-img" alt="" hidden />
-                <div class="cv-split" id="cv-split" style="--split: 50%" tabindex="0" role="slider" aria-label="Before and after split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-                  <img class="cv-split-base" id="cv-split-conv" alt="Converted result" draggable="false" />
-                  <div class="cv-split-overlay" id="cv-split-overlay">
-                    <img class="cv-split-top" id="cv-split-orig" alt="Original image" draggable="false" />
-                  </div>
-                  <div class="cv-split-divider" aria-hidden="true">
-                    <span class="cv-split-knob"><i data-icon="horizontal"></i></span>
-                  </div>
-                  <span class="cv-split-badge is-left" id="cv-split-badge-l">Original</span>
-                  <span class="cv-split-badge is-right" id="cv-split-badge-r">Converted</span>
-                </div>
+              <div class="seg" id="cv-compare-seg" role="radiogroup" aria-label="What to show">
+                <button type="button" role="radio" data-mode="split" aria-checked="true">Slider</button>
+                <button type="button" role="radio" data-mode="converted" aria-checked="false">Converted</button>
+                <button type="button" role="radio" data-mode="original" aria-checked="false">Original</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="cv-compare-dl"><i data-icon="download"></i>Download</button>
+              <button type="button" class="btn btn-icon" id="cv-compare-close" aria-label="Close preview" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
+            </div>
+            <div class="lightbox-stage compare-stage">
+              <div class="compare-picture" id="cv-split">
+                <figure class="compare-side"><figcaption class="compare-label"><b>Original</b><span id="cv-split-facts-l"></span></figcaption><div class="compare-shot"><img id="cv-split-orig" alt="Original image" draggable="false" /></div></figure>
+                <figure class="compare-side"><figcaption class="compare-label"><b>Converted</b><span id="cv-split-facts-r"></span></figcaption><div class="compare-shot"><img id="cv-split-conv" alt="Converted result" draggable="false" /></div></figure>
+                <div class="compare-line"><button type="button" class="compare-knob" id="cv-split-knob" role="slider" aria-label="Original and converted" aria-valuemin="0" aria-valuemax="100"><i data-icon="compare" data-bead></i></button></div>
               </div>
             </div>
           </div>
         </section>
 
         <!-- Drop targets, shown while a capture is being dragged -->
-        <p class="dock-hint" aria-hidden="true">Drop on a target · Esc cancels</p>
         <div class="dock glass glass-dense" id="dock" aria-hidden="true">
-          <div class="dock-zone" data-drop="favorite"><i data-icon="star"></i><span>Add to Favorites</span></div>
-          <div class="dock-zone" data-drop="trash"><i data-icon="trash"></i><span>Move to Trash</span></div>
+          <div class="dock-zone" data-drop="favorite" data-hue="amber"><i data-icon="star" data-bead></i><span>Favorites</span></div>
+          <div class="dock-zone" data-drop="trash" data-hue="red"><i data-icon="trash" data-bead></i><span>Trash</span></div>
         </div>
 
         <!-- Bulk actions for a selection -->
@@ -720,16 +776,18 @@
           </div>
           <span class="bulk-sep"></span>
           <div class="bulk-group" id="bulk-live">
-            <button type="button" class="bulk-btn" data-bulk="copy" data-tip="Copy to clipboard"><i data-icon="copy"></i><span>Copy</span></button>
-            <button type="button" class="bulk-btn" data-bulk="favorite" data-tip="Add to Favorites"><i data-icon="star"></i><span class="bulk-fav-label">Favorite</span></button>
-            <button type="button" class="bulk-btn" data-bulk="download" data-tip="Download the files"><i data-icon="download"></i><span>Download</span></button>
-            <button type="button" class="bulk-btn" data-bulk="annotate" data-tip="Open or stitch in Annotate Studio"><i data-icon="annotated"></i><span>Annotate</span></button>
-            <button type="button" class="bulk-btn" data-bulk="convert" data-tip="Open in the Batch Converter"><i data-icon="convert"></i><span>Convert</span></button>
-            <button type="button" class="bulk-btn bulk-btn-danger" data-bulk="trash" data-tip="Move to Trash · Del"><i data-icon="trash"></i><span>Trash</span></button>
+            <button type="button" class="bulk-btn" data-bulk="copy" data-tip="Copy to clipboard"><i data-icon="copy" data-bead></i><span>Copy</span></button>
+            <button type="button" class="bulk-btn" data-bulk="favorite" data-tip="Add to Favorites"><i data-icon="star" data-bead></i><span class="bulk-fav-label">Favorite</span></button>
+            <button type="button" class="bulk-btn" data-bulk="download" data-tip="Download the files"><i data-icon="download" data-bead></i><span>Download</span></button>
+            <button type="button" class="bulk-btn" data-bulk="collect" data-tip="Add to a collection" aria-haspopup="menu" aria-expanded="false"><i data-icon="folder" data-bead></i><span>Collect</span></button>
+            <button type="button" class="bulk-btn" data-bulk="compare" data-tip="Compare these two" hidden><i data-icon="compare" data-bead></i><span>Compare</span></button>
+            <button type="button" class="bulk-btn" data-bulk="annotate" data-tip="Open or stitch in Annotate Studio"><i data-icon="annotated" data-bead></i><span>Annotate</span></button>
+            <button type="button" class="bulk-btn" data-bulk="convert" data-tip="Open in the Batch Converter"><i data-icon="convert" data-bead></i><span>Convert</span></button>
+            <button type="button" class="bulk-btn bulk-btn-danger" data-bulk="trash" data-tip="Move to Trash · Del"><i data-icon="trash" data-bead></i><span>Trash</span></button>
           </div>
           <div class="bulk-group" id="bulk-trash" hidden>
-            <button type="button" class="bulk-btn" data-bulk="restore" data-tip="Put back in the gallery"><i data-icon="restore"></i><span>Restore</span></button>
-            <button type="button" class="bulk-btn bulk-btn-danger" data-bulk="purge" data-tip="Delete forever · Del"><i data-icon="trash"></i><span>Delete forever</span></button>
+            <button type="button" class="bulk-btn" data-bulk="restore" data-tip="Put back in the gallery"><i data-icon="restore" data-bead></i><span>Restore</span></button>
+            <button type="button" class="bulk-btn bulk-btn-danger" data-bulk="purge" data-tip="Delete forever · Del"><i data-icon="trash" data-bead></i><span>Delete forever</span></button>
           </div>
           <button type="button" class="bulk-close" data-bulk="clear" aria-label="Clear selection" data-tip="Clear selection · Esc"><i data-icon="close"></i></button>
         </div>
@@ -740,11 +798,12 @@
       <div class="lightbox-bar glass glass-dense">
         <div class="lightbox-title">
           <b id="lb-title"></b>
-          <a id="lb-url" target="_blank" rel="noopener noreferrer"></a>
+          <span class="lightbox-facts"><span id="lb-facts"></span><a id="lb-url" target="_blank" rel="noopener noreferrer"></a></span>
         </div>
         <button type="button" class="btn btn-icon" id="lb-fav" aria-label="Favorite" data-tip="Favorite" data-tip-pos="bottom"><i data-icon="star"></i></button>
         <button type="button" class="btn btn-icon" id="lb-fit" aria-label="Toggle fit" data-tip="Fit / actual size" data-tip-pos="bottom"><i data-icon="fit"></i></button>
         <button type="button" class="btn" id="lb-copy"><i data-icon="copy"></i>Copy</button>
+        <button type="button" class="btn btn-icon" id="lb-text" aria-label="Read and copy its text" data-tip="Read and copy its text" data-tip-pos="bottom" hidden><i data-icon="words"></i></button>
         <button type="button" class="btn" id="lb-download"><i data-icon="download"></i>Download</button>
         <button type="button" class="btn btn-icon" id="lb-pdf" aria-label="Save as PDF" data-tip="Save as PDF · paged A4" data-tip-pos="bottom"><i data-icon="pdf"></i></button>
         <button type="button" class="btn" id="lb-convert" data-tip="Optimize or change format" data-tip-pos="bottom"><i data-icon="convert"></i>Convert</button>
@@ -752,7 +811,7 @@
         <button type="button" class="btn btn-icon" id="lb-trash" aria-label="Move to Trash" data-tip="Move to Trash" data-tip-pos="bottom"><i data-icon="trash"></i></button>
         <button type="button" class="btn btn-icon" id="lb-close" aria-label="Close preview" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
       </div>
-      <div class="lightbox-stage" id="lb-stage"><img id="lb-img" alt="" /></div>
+      <div class="lightbox-stage" id="lb-stage"><div class="lightbox-picture"><img id="lb-img" alt="" /><div id="lb-marks" aria-hidden="true"></div></div></div>
       <button type="button" class="btn btn-icon lb-nav prev glass" id="lb-prev" aria-label="Previous" data-tip="Previous · ←" data-tip-pos="right"><i data-icon="prev"></i></button>
       <button type="button" class="btn btn-icon lb-nav next glass" id="lb-next" aria-label="Next" data-tip="Next · →" data-tip-pos="left"><i data-icon="next"></i></button>
     </div>
@@ -761,5 +820,7 @@
     <section class="st-overlay" id="annotate-view" role="dialog" aria-modal="true" aria-label="Annotate" hidden></section>
 
     <script type="module" src="gallery.js"></script>
+    <!-- The clipboard's glass, as on any page; after the Gallery, which says what it opens -->
+    <script defer src="clipPage.js"></script>
   </body>
 </html>

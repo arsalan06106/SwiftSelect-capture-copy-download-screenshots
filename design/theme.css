@@ -105,12 +105,17 @@
     #f5f6fa;
 
   /* Tooltip: ink bubble on light pages */
-  --tip-bg: var(--ss-tip-ink-bg);
-  --tip-text: var(--ss-tip-ink-text);
-  --tip-muted: var(--ss-tip-ink-muted);
-  --tip-key-bg: var(--ss-tip-ink-key-bg);
-  --tip-key-edge: var(--ss-tip-ink-key-edge);
-  --tip-shadow: var(--ss-tip-ink-shadow);
+  --tip-bg: var(--ss-tip-light-bg);
+  --tip-frost: var(--ss-tip-light-frost);
+  --tip-text: var(--ss-tip-light-text);
+  --tip-muted: var(--ss-tip-light-muted);
+  --tip-key-bg: var(--ss-tip-light-key-bg);
+  --tip-key-edge: var(--ss-tip-light-key-edge);
+  --tip-inner: rgb(0 0 0 / 0.16);
+  --tip-lit: 0.95;
+  --tip-dim: 0.3;
+  --tip-back: 0.8;
+  --tip-shade: rgb(0 0 0 / 0.13);
 
   /* Keys (see design/tokens.css) */
   --key-fill: var(--ss-key-light-fill);
@@ -120,7 +125,6 @@
   --key-edge-hot: var(--ss-key-light-edge-hot);
   --key-pressed: var(--ss-key-light-pressed);
   --slider-groove: var(--ss-slider-groove-light);
-
 
   /* Shape and type (aliases of the shared tokens) */
   --font: var(--ss-font);
@@ -133,11 +137,11 @@
   /* Motion (aliases of the shared tokens; older rules use these names) */
   --ease: var(--ss-ease-standard);
   --liquid: var(--ss-spring);
-  --liquid-bounce: var(--ss-spring-bounce);
+  --liquid-bounce: var(--ss-jelly);
   --spring: var(--ss-spring);
   --release: var(--ss-spring);
   --glide: var(--ss-spring);
-  --bounce: var(--ss-spring-bounce);
+  --bounce: var(--ss-jelly);
   --pop-out: var(--ss-ease-in);
 }
 
@@ -204,12 +208,17 @@ html[data-theme="dark"] {
     var(--c-bg);
 
   /* Tooltip: paper bubble on dark pages */
-  --tip-bg: var(--ss-tip-paper-bg);
-  --tip-text: var(--ss-tip-paper-text);
-  --tip-muted: var(--ss-tip-paper-muted);
-  --tip-key-bg: var(--ss-tip-paper-key-bg);
-  --tip-key-edge: var(--ss-tip-paper-key-edge);
-  --tip-shadow: var(--ss-tip-paper-shadow);
+  --tip-bg: var(--ss-tip-dark-bg);
+  --tip-frost: var(--ss-tip-dark-frost);
+  --tip-text: var(--ss-tip-dark-text);
+  --tip-muted: var(--ss-tip-dark-muted);
+  --tip-key-bg: var(--ss-tip-dark-key-bg);
+  --tip-key-edge: var(--ss-tip-dark-key-edge);
+  --tip-inner: rgb(0 0 0 / 0.22);
+  --tip-lit: 0.56;
+  --tip-dim: 0.1;
+  --tip-back: 0.42;
+  --tip-shade: rgb(0 0 0 / 0.42);
 
   /* Keys: a white film with light's lit rim, tuned for dark. Colour is for
      the main action and chosen states only. */
@@ -220,7 +229,6 @@ html[data-theme="dark"] {
   --key-edge-hot: var(--ss-key-dark-edge-hot);
   --key-pressed: var(--ss-key-dark-pressed);
   --slider-groove: var(--ss-slider-groove-dark);
-
 }
 
 /* ── Palettes ───────────────────────────────────────────────────────────
@@ -359,4 +367,20 @@ html[data-theme="dark"][data-tint="none"] {
 
 html[data-theme="dark"] {
   --studio-veil: var(--canvas);
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    /* 0s, not 1ms: every element transitions "all" by default, so a 1 ms
+       duration turned every style change into an animation and scripts that
+       measure right after a change (the studio's canvas fit) read stale
+       sizes. Scripts listen for animationend only, which still fires. */
+    transition-duration: 0s !important;
+  }
 }

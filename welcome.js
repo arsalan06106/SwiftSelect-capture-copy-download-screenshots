@@ -1,0 +1,156 @@
+/**
+ * The practice page: opened once, after the install, and whenever it is
+ * asked for. SwiftSelect runs on it as on any web page, so each step is
+ * done for real, and ticked when it has really happened.
+ */
+import { hydrateIcons, bead, send } from "./src/pageKit.js";
+import { getCapture, isText, onGalleryChange } from "./src/storage.js";
+import { isRecording } from "./src/record/video.js";
+import * as clips from "./src/clips/store.js";
+import { play } from "./src/icons/index.js";
+import { jellyIn, softKeys, wobble } from "./src/jelly.js";
+import { turnInto } from "./src/motion.js";
+import { keysToHtml } from "./src/shared.js";
+import { LINKS } from "./src/links.js";
+import { cheer } from "./src/cheer.js";
+import { openFeedback } from "./src/gallery/feedback.js";
+
+const $ = (id) => document.getElementById(id);
+const steps = [...document.querySelectorAll(".wl-step")];
+const done = new Set(JSON.parse(sessionStorage.getItem("tour") || "[]"));
+
+function openStep(step, { still = false } = {}) {
+  for (const other of steps) {
+    const open = other === step;
+    if (open && !other.classList.contains("is-open") && !still) wobble(other, { x: 0.015 });
+    other.classList.toggle("is-open", open);
+    other.querySelector(".wl-line").setAttribute("aria-expanded", String(open));
+    other.querySelector(".wl-more").inert = !open;
+  }
+}
+
+function show(step) {
+  step.classList.add("is-done");
+  const tile = step.querySelector(".wl-tile");
+  tile.outerHTML = bead("check", "wl-tile", "green");
+  step.querySelector(".wl-name").dataset.said = "done";
+  return step.querySelector(".wl-tile");
+}
+
+function tell() {
+  const dots = $("wl-dots");
+  dots.setAttribute("aria-label", `${done.size} of ${steps.length} done`);
+  [...dots.children].forEach((dot, i) => dot.classList.toggle("is-on", i < done.size));
+}
+
+function tick(name) {
+  if (done.has(name)) return;
+  done.add(name);
+  sessionStorage.setItem("tour", JSON.stringify([...done]));
+  tell();
+  const step = steps.find((s) => s.dataset.step === name);
+  jellyIn(show(step), { from: "0.4 0.4" });
+  const next = steps.find((s) => !done.has(s.dataset.step));
+  // What the step gave is read first; the next one waits a moment.
+  setTimeout(() => (next ? openStep(next) : finish()), 900);
+}
+
+function finish({ still = false } = {}) {
+  openStep(null);
+  const change = () => {
+    $("wl-title").textContent = "That is all of it";
+    $("wl-sub").textContent = "You know enough for every page on the web. The rest shows itself as you go.";
+  };
+  if (still) change();
+  else {
+    turnInto($("wl-head"), change);
+    cheer($("wl-mark"));
+  }
+  play($("wl-mark"), 1200);
+  $("wl-skip").textContent = "Open the Gallery";
+  $("wl-settings").hidden = false;
+}
+
+// ─── What has happened ───────────────────────────────────────────────
+
+/** Which step a new capture belongs to; whatever else it is, it is a capture. */
+const STEP_OF = { text: "text", fullpage: "full", recording: "record", annotated: "annotate" };
+
+/** The Studio lay over the page and is gone again. */
+let marking = false;
+const studio = new MutationObserver(() => {
+  const open = !!document.getElementById("swiftselect-annotate-root");
+  if (marking && !open) tick("annotate");
+  marking = open;
+});
+for (const home of [document.documentElement, document.body]) studio.observe(home, { childList: true });
+
+onGalleryChange(async ({ kind, id }) => {
+  if (kind !== "add") return;
+  const made = await getCapture(id).catch(() => null);
+  // Only what was made here: this page may lie open behind another for days.
+  if (!made?.url?.startsWith(location.origin + location.pathname)) return;
+  tick(made.areas ? "several" : STEP_OF[made.type] || "capture");
+  if (isRecording(made)) return;
+  // So that the clipboard has something to show when its turn comes.
+  if (isText(made)) await clips.addText(await made.blob.text());
+  else await clips.addPicture(made.blob, { name: made.title, width: made.width, height: made.height, scale: made.scale });
+});
+
+/** The icon hides behind the puzzle piece until it is pinned. */
+async function lookForIcon() {
+  const { isOnToolbar = true } = (await chrome.action.getUserSettings?.()) || {};
+  $("wl-pin").hidden = isOnToolbar;
+}
+
+async function showKeys() {
+  const commands = await chrome.commands.getAll();
+  for (const el of document.querySelectorAll("[data-key]")) {
+    const { shortcut } = commands.find((c) => c.name === el.dataset.key) || {};
+    if (shortcut) el.innerHTML = `${el.matches("u") ? "" : ", or "}${keysToHtml(shortcut)}`;
+  }
+}
+
+document.addEventListener("click", async (e) => {
+  const line = e.target.closest(".wl-line");
+  if (line) return openStep(line.parentElement);
+  const { run, open } = e.target.closest("[data-run], [data-open]")?.dataset || {};
+  if (run === "clipboard") {
+    await send({ type: "clips-show" });
+    tick("clipboard");
+  } else if (run) {
+    const tab = await chrome.tabs.getCurrent();
+    send({ type: "run-capture", mode: run, tabId: tab?.id });
+  }
+  if (open === "gallery") {
+    if (e.target.closest(".wl-step")) tick("gallery");
+    send({ type: "open-gallery" });
+  }
+  if (open === "settings") send({ type: "open-settings" });
+  if (open === "feedback") openFeedback({ dark: document.documentElement.dataset.theme === "dark" });
+  if (open === "keys") send({ type: "open-shortcuts" });
+  if (open === "convert") send({ type: "open-convert", ids: [] });
+  if (open === "annotate") send({ type: "open-annotate" });
+  const link = e.target.closest("[data-link]")?.dataset.link;
+  if (link) chrome.tabs.create({ url: LINKS[link] });
+});
+
+const film = $("wl-film");
+if (LINKS.film) $("wl-film-note").textContent = "A short video, on YouTube.";
+film.addEventListener("click", () => {
+  if (LINKS.film) chrome.tabs.create({ url: LINKS.film });
+  else play(film, 1200);
+});
+
+hydrateIcons();
+tell();
+softKeys(document);
+chrome.storage.local.set({ tourSeen: true });
+for (const step of steps) if (done.has(step.dataset.step)) show(step);
+const next = steps.find((s) => !done.has(s.dataset.step));
+if (next) openStep(next, { still: true });
+else finish({ still: true });
+showKeys().catch(() => {});
+lookForIcon().catch(() => {});
+chrome.action.onUserSettingsChanged?.addListener(() => lookForIcon().catch(() => {}));
+document.addEventListener("visibilitychange", () => document.hidden || lookForIcon().catch(() => {}));

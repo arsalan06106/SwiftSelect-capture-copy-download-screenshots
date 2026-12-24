@@ -1,11 +1,12 @@
 /**
  * Builds everything the extension loads as a bundle, in one go:
  *
- *   studio.css            styles.css with its imports inlined, minified: the
- *                         Studio's stylesheet, on web pages and in the Gallery
- *   src/styles.core.min.css  the part of it the toolbar, the selection and
- *                         the status message use (inlined in contentScript.js)
+ *   studio.css            the part of styles.css the Studio uses, with its
+ *                         imports inlined, on web pages and in the Gallery
+ *   src/styles.core.min.css  the part the toolbar, the selection and the
+ *                         status message use (inlined in contentScript.js)
  *   contentScript.js      what is injected into a page
+ *   clipPage.js           the clipboard at the edge of a page, by itself
  *   unified-editor.js     the Studio, fetched when it is opened
  *   annotatePage.js       redirect for old annotate.html links
  *
@@ -22,23 +23,40 @@ const at = (...p) => path.join(root, ...p);
 const target = "chrome116";
 const common = { absWorkingDir: root, bundle: true, minify: true, target, legalComments: "none", logLevel: "warning" };
 
-/** Sources of the in-page surfaces, i.e. all of contentScript.js. */
-function coreSources() {
-  const inDir = (dir) => fs.readdirSync(at(dir)).filter((f) => f.endsWith(".js") && !f.endsWith(".test.js")).map((f) => `${dir}/${f}`);
-  return [...inDir("src"), ...inDir("src/capture")].map((f) => fs.readFileSync(at(f), "utf8")).join("\n");
+/** The text of every module a bundle takes in: what may name a class. */
+async function sourcesOf(entry) {
+  const { metafile } = await build({ ...common, entryPoints: [entry], format: "esm", external: ["*.css"], write: false, metafile: true });
+  return Object.keys(metafile.inputs).map((f) => fs.readFileSync(at(f), "utf8")).join("\n");
 }
 
+/** The parts of the icons (`i-${part}` in src/icons/set.js): without them no icon moves. */
+const always = /^i-/;
 const css = await build({ ...common, entryPoints: ["styles.css"], external: ["fonts/*"], write: false });
-const studioCss = css.outputFiles[0].text;
-const coreCss = pickRules(studioCss, coreSources(), { never: /^qs-(annotate-|crop-|u-)/ });
+const allCss = css.outputFiles[0].text;
+const [ofPage, ofStudio] = await Promise.all(["src/contentScript.js", "src/editor/unified.js"].map(sourcesOf));
+// The Gallery wears both, and takes some sizes from this one.
+const studioCss = pickRules(allCss, ofStudio, { always, readers: fs.readFileSync(at("pages.css"), "utf8") });
+const coreCss = pickRules(allCss, ofPage, { always, never: /^qs-(annotate-|crop-|u-)/ });
 fs.writeFileSync(at("studio.css"), studioCss);
 fs.writeFileSync(at("src/styles.core.min.css"), coreCss);
 
+/** The clipboard brings its own small sheet, with only the tokens it reads. */
+const ownSheet = {
+  name: "own-sheet",
+  setup: (b) =>
+    b.onLoad({ filter: /shelf\.css$/ }, async ({ path: file }) => {
+      const sheet = await build({ ...common, entryPoints: [file], write: false });
+      const text = sheet.outputFiles[0].text;
+      return { contents: pickRules(text, `${await sourcesOf("src/clips/page.js")}\n${text.slice(text.indexOf(".clip{"))}`, { always }), loader: "text" };
+    }),
+};
+
 await Promise.all([
   build({ ...common, entryPoints: ["src/contentScript.js"], format: "iife", loader: { ".css": "text" }, outfile: "contentScript.js" }),
+  build({ ...common, entryPoints: ["src/clips/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "clipPage.js" }),
   build({ ...common, entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
   build({ ...common, entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
 ]);
 
 const kb = (f) => `${(fs.statSync(at(f)).size / 1024).toFixed(0)} KB`;
-for (const f of ["contentScript.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);
+for (const f of ["contentScript.js", "clipPage.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);

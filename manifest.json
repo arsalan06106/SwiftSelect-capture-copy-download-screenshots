@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "3.0.0",
-  "description": "Capture any area, a full scrolling page or a wide layout. Copy it instantly, mark it up in the Studio, keep it in a private gallery.",
+  "version": "4.0.0",
+  "description": "Capture any area, a full page or a video of the tab. Copy it instantly, mark it up, hide private details, find it again by any word.",
   "permissions": [
     "scripting",
     "activeTab",
@@ -14,6 +14,9 @@
     "unlimitedStorage",
     "contextMenus",
     "downloads"
+  ],
+  "optional_permissions": [
+    "clipboardRead"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -53,6 +56,15 @@
     "capture-last-region": {
       "description": "Capture the last area again"
     },
+    "copy-text": {
+      "description": "Copy the text in an area"
+    },
+    "capture-several": {
+      "description": "Capture several areas as one picture"
+    },
+    "capture-panel": {
+      "description": "Capture all of a scrolling panel"
+    },
     "capture-visible-download": {
       "suggested_key": {
         "default": "Alt+S",
@@ -76,6 +88,12 @@
     },
     "capture-timer": {
       "description": "Delayed capture (3 seconds, or the delay in Settings)"
+    },
+    "record-tab": {
+      "description": "Record this tab, or stop recording"
+    },
+    "open-clipboard": {
+      "description": "Open the clipboard on this page"
     }
   },
   "web_accessible_resources": [

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Test lab</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #fff; font: 16px/24px "Liberation Sans", Arial, sans-serif; color: #111; }
+  header { position: sticky; top: 0; height: 50px; background: #102030; color: #fff; padding: 13px 20px; z-index: 2; }
+  .band { height: 300px; position: relative; padding: 20px; }
+  .band b { position: absolute; right: 0; top: 0; width: 40px; height: 40px; }
+  #card { position: absolute; left: 100px; top: 100px; width: 240px; height: 120px; background: #0a7d4f; }
+  #text p { margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<header>Lab header</header>
+<main></main>
+<script>
+  // Twelve bands, each with its own colour: a missing, doubled or shifted
+  // part of a full-page capture shows up as the wrong colour in a row.
+  const COLOURS = Array.from({ length: 12 }, (_, i) => [20 * i + 10, 255 - 20 * i, (i * 97) % 256]);
+  document.querySelector("main").innerHTML = COLOURS.map(
+    (c, i) => `<section class="band" style="background:rgb(${c})">Band ${i + 1}<b style="background:#000"></b>${i === 1 ? '<div id="card"></div>' : ""}</section>`,
+  ).join("");
+</script>
+</body>
+</html>

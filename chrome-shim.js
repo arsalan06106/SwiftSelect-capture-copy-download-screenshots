@@ -14,7 +14,7 @@
     globalThis.__SWIFTSELECT_MANIFEST__ || {
       manifest_version: 3,
       name: "SwiftSelect - Capture, Copy & Download Screenshots",
-      version: "3.0.0",
+      version: "4.0.0",
       commands: {},
     };
 
@@ -252,14 +252,7 @@
         return { success: true };
       }
 
-      case "gallery-save":
-        try {
-          return await saveDataUrlToGallery(message.dataUrl, message.meta);
-        } catch (err) {
-          return { success: false, error: err?.message || "Gallery save failed" };
-        }
-
-      case "gallery-save-chunk": {
+      case "gallery-save": {
         const { key, index, total, chunk, meta } = message;
         if (!chunkBuffers.has(key)) chunkBuffers.set(key, new Array(total));
         const parts = chunkBuffers.get(key);
@@ -282,7 +275,7 @@
 
       case "gallery-peek-chunk": {
         const { peekChunk } = await import("/src/peekData.js");
-        return peekChunk(message.id, message.index);
+        return peekChunk(message.id, message.index, message.picture);
       }
 
       case "register-download-name":

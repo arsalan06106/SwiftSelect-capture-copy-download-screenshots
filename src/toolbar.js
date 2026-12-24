@@ -8,8 +8,9 @@ import { warmStudio } from "./capture/annotate.js";
 import { makeShadowOverlay } from "./overlay.js";
 import { attachTooltip, hideCustomTooltip } from "./tooltip.js";
 import { openPeek, closePeek, isPeekOpen, leaveFor } from "./peek.js";
-import { ICONS } from "./icons.js";
+import { bead, hueOf, ink } from "./icons/index.js";
 import { run } from "./run.js";
+import { reducedMotion, softBody } from "./jelly.js";
 
 export let guideHost = null;
 export let guideEl = null;
@@ -29,9 +30,9 @@ function applyPlace(el) {
     el.style.removeProperty("right");
     return;
   }
-  const r = el.getBoundingClientRect();
-  const w = r.width || 400;
-  const h = r.height || 64;
+  // Its own size, not what it is stretched to while it is carried
+  const w = el.offsetWidth || 400;
+  const h = el.offsetHeight || 64;
   const left = Math.max(8, Math.min(window.innerWidth - w - 8, place.x * window.innerWidth));
   const top = Math.max(8, Math.min(window.innerHeight - h - 8, place.y * window.innerHeight));
   el.style.setProperty("left", `${Math.round(left)}px`, "important");
@@ -42,6 +43,7 @@ function applyPlace(el) {
 function makeDraggable(el) {
   let drag = null;
   let suppressClick = false;
+  const body = softBody(el);
   const stop = (e) => {
     e.stopPropagation();
     e.preventDefault();
@@ -68,6 +70,11 @@ function makeDraggable(el) {
     stop(e);
     const left = Math.max(8, Math.min(window.innerWidth - drag.w - 8, e.clientX - drag.ox));
     const top = Math.max(8, Math.min(window.innerHeight - drag.h - 8, e.clientY - drag.oy));
+    // It bulges against the window's edge as it gets there.
+    if (left !== drag.left && (left === 8 || left === window.innerWidth - drag.w - 8) && drag.left !== undefined) body.bump(1, 0);
+    if (top !== drag.top && (top === 8 || top === window.innerHeight - drag.h - 8) && drag.top !== undefined) body.bump(0, 1);
+    Object.assign(drag, { left, top });
+    body.move(left, top, e.timeStamp);
     place = { x: left / window.innerWidth, y: top / window.innerHeight };
     applyPlace(el);
   });
@@ -77,6 +84,7 @@ function makeDraggable(el) {
     drag = null;
     el.classList.remove("qs-dragging");
     if (!wasDragging) return;
+    body.rest();
     suppressClick = true;
     stop(e);
   };
@@ -105,12 +113,14 @@ function makeDraggable(el) {
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const withAlt = (letter) => `${isMac ? "Ctrl" : "Alt"}+${letter}`;
+const single = (letter) => (getOutputSettingsSync().toolbarShortcuts ? letter : "");
 
 /**
- * Left to right. `text` shows on the key (icon only without it); `soon`
- * makes the tooltip come quickly, for keys that are explored, not known.
- * Full Width has no key: it is rarely used, and lives on Alt+H, H and the
- * menus.
+ * Left to right: words for the two that are used most, icons for the rest.
+ * `mode` marks a key that stays down while it is what the pointer is for;
+ * `soon` makes the tooltip come quickly, for keys that are explored, not
+ * known. What is rarer lives in the panel, behind the last key: the other
+ * ways to capture, and the settings.
  */
 const KEYS = [
   {
@@ -121,6 +131,16 @@ const KEYS = [
     hint: "Copies and saves what the window shows now.",
     key: () => withAlt("S"),
     press: () => run("visible"),
+  },
+  {
+    id: "capture-text",
+    icon: "words",
+    text: "Copy Text",
+    mode: "text",
+    name: "Copy Text",
+    hint: "Drag over any text on the page. It is copied as you let go.",
+    key: () => single("W"),
+    press: (btn) => run(btn.getAttribute("aria-pressed") === "true" ? "region" : "text"),
   },
   {
     id: "capture-full",
@@ -135,10 +155,10 @@ const KEYS = [
   {
     id: "annotate",
     icon: "annotate",
-    text: "Annotate",
+    cls: "qs-icon-btn",
     name: "Annotate",
     hint: "Arrows, boxes, numbered steps, and blur for private text.",
-    key: () => (getOutputSettingsSync().toolbarShortcuts ? "A" : ""),
+    key: () => single("A"),
     press: () => run("annotate"),
     near: warmStudio,
   },
@@ -161,33 +181,29 @@ const KEYS = [
     press: (btn) => openPeek(btn, "gallery"),
   },
   {
-    id: "settings",
-    icon: "settings",
-    cls: "qs-gallery-btn qs-tile-settings qs-fuse",
-    name: "Settings",
-    hint: "The settings you change most, without leaving the page.",
-    soon: true,
-    press: (btn) => openPeek(btn, "settings"),
-  },
-  {
     id: "expand",
     icon: "more",
     cls: "qs-expand-btn",
     name: "More",
-    hint: "Gallery and Settings in one panel.",
+    hint: "Several areas, a whole panel, fixed shapes, recording, and the settings.",
     soon: true,
     press: (btn) => (isPeekOpen() ? closePeek() : openPeek(btn)),
   },
 ];
 
-function makeKey({ id, icon, text, cls, name, hint, key, soon, press, near }) {
+function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near }) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = `qs-guide-btn${cls ? ` ${cls}` : ""}`;
   btn.dataset.action = id;
+  btn.dataset.hue = hueOf(icon);
   btn.setAttribute("aria-label", name);
-  btn.innerHTML = ICONS[icon] + (text ? `<span>${text}</span>` : "");
+  btn.innerHTML = (id === "expand" ? ink("chevron") : bead(icon)) + (text ? `<span>${text}</span>` : "");
   if (id === "expand") btn.setAttribute("aria-expanded", "false");
+  if (mode) {
+    btn.dataset.mode = mode;
+    btn.setAttribute("aria-pressed", "false");
+  }
   attachTooltip(btn, name, hint, key?.() || "", soon ? 350 : 700);
   if (near) btn.addEventListener("pointerenter", near, { once: true });
   btn.onclick = (e) => {
@@ -222,6 +238,7 @@ function oneTabStop(bar) {
 }
 
 export function showToolbar() {
+  if (leaving) removeToolbar();
   if (!guideHost?.isConnected) {
     place = null;
     ({ host: guideHost, el: guideEl } = makeShadowOverlay("qs-guide"));
@@ -245,7 +262,40 @@ export function showToolbar() {
   void guideEl.offsetWidth;
 }
 
+let leaving = null; // { host, timer }
+
+/**
+ * The bar and its panel make way for a selection: gone from the first press
+ * on the page, faded rather than cut. It takes no pointer and no key from
+ * then on, so nothing on it can answer to what is meant for the selection.
+ */
+export function dismissToolbar() {
+  if (!guideHost || leaving) return;
+  hideCustomTooltip();
+  const host = guideHost;
+  host.inert = true;
+  host.shadowRoot.activeElement?.blur();
+  if (reducedMotion()) return removeToolbar();
+  guideEl.classList.add("qs-hiding");
+  leaving = { host, timer: setTimeout(removeToolbar, 170) };
+}
+
+/**
+ * What the pointer is for, on the key it belongs to: "text", "several",
+ * "panel", or "" for a plain picture.
+ */
+export function showMode(purpose) {
+  const mode = purpose === "picture" ? "" : purpose;
+  if (!guideEl) return;
+  guideEl.dataset.mode = mode;
+  for (const key of guideEl.querySelectorAll("[data-mode]")) {
+    if (key.matches("button") && key.hasAttribute("aria-pressed")) key.setAttribute("aria-pressed", String(key.dataset.mode === mode));
+  }
+}
+
 export function removeToolbar() {
+  clearTimeout(leaving?.timer);
+  leaving = null;
   hideCustomTooltip();
   closePeek({ immediate: true });
   guideHost?.remove();

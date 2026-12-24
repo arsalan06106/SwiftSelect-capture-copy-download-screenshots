@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wide table</title>
+<style>
+  html, body { margin: 0; }
+  main { display: flex; width: 3000px; height: 500px; }
+  i { flex: none; width: 300px; height: 500px; }
+</style>
+</head>
+<body><main></main>
+<script>
+  document.querySelector("main").innerHTML = Array.from({ length: 10 }, (_, i) => `<i style="background:rgb(${25 * i},${250 - 25 * i},120)"></i>`).join("");
+</script>
+</body>
+</html>

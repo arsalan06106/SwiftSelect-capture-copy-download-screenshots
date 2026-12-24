@@ -1,7 +1,15 @@
 /**
  * SwiftSelect gallery storage engine.
  *
- * IndexedDB database `swiftselect_db`, object store `screenshots`.
+ * IndexedDB database `swiftselect_db`, three object stores:
+ *   screenshots  the captures; `collections` in one lists the ids of the
+ *                collections it is in. A text kept by itself is one too:
+ *                its type is "text" and its blob is the text
+ *   collections  their names: { id, name, createdAt }
+ *   texts        the words in them, under the same id: `plain` to search
+ *                through and `data` (packText, src/words.js) as a Blob.
+ *                `own` on that of a text: it is not words in a picture
+ *
  * Every call is promise based and runs on IndexedDB's own task queue, so the
  * calling thread never blocks. Image payloads are stored as Blobs: Chrome
  * keeps them on disk and hands back lazy references, so listing a few hundred
@@ -13,12 +21,15 @@
  */
 
 import { formatBytes } from "./shared.js";
+import { unpackText, foldText } from "./words.js";
 
 export { formatBytes };
 
 export const DB_NAME = "swiftselect_db";
-export const DB_VERSION = 1;
+export const DB_VERSION = 3; // 2 added `texts`, 3 `collections`; captures are as they were
 export const STORE = "screenshots";
+export const TEXTS = "texts";
+export const COLLECTIONS = "collections";
 export const CHANNEL = "swiftselect-gallery";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,6 +47,8 @@ function openDb() {
         store.createIndex("createdAt", "createdAt");
         store.createIndex("type", "type");
       }
+      if (!db.objectStoreNames.contains(TEXTS)) db.createObjectStore(TEXTS, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(COLLECTIONS)) db.createObjectStore(COLLECTIONS, { keyPath: "id", autoIncrement: true });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -61,18 +74,31 @@ function openDb() {
   return _dbPromise;
 }
 
+/** The connection may have been closed behind our back: then once more, anew. */
+async function begin(mode) {
+  const stores = [STORE, TEXTS, COLLECTIONS];
+  try {
+    return (await openDb()).transaction(stores, mode);
+  } catch (err) {
+    if (err?.name !== "InvalidStateError") throw err;
+    _dbPromise = null;
+    return (await openDb()).transaction(stores, mode);
+  }
+}
+
+/** One transaction over the stores: work(captures, done, texts, collections). */
 function run(mode, work) {
-  return openDb().then(
-    (db) =>
+  return begin(mode).then(
+    (tx) =>
       new Promise((resolve, reject) => {
         let result;
-        const tx = db.transaction(STORE, mode);
         tx.oncomplete = () => resolve(result);
         tx.onerror = () => reject(tx.error || new Error("IndexedDB transaction failed"));
         tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted"));
-        work(tx.objectStore(STORE), (value) => {
+        const done = (value) => {
           result = value;
-        });
+        };
+        work(tx.objectStore(STORE), done, tx.objectStore(TEXTS), tx.objectStore(COLLECTIONS));
       }),
   );
 }
@@ -96,14 +122,16 @@ export function onGalleryChange(listener) {
 }
 
 function recordSize(record) {
-  return (record.blob?.size || 0) + (record.thumb?.size || 0);
+  const under = Object.values(record.marks?.pictures || {});
+  return [record.blob, record.thumb, ...under].reduce((sum, blob) => sum + (blob?.size || 0), 0);
 }
 
 function extFromMime(mime = "") {
   if (mime.includes("png")) return "png";
-  if (mime.includes("webp")) return "webp";
+  if (mime.startsWith("text/")) return "txt";
+  if (mime.includes("mp4")) return "mp4";
   if (mime.includes("icon") || mime.includes("ico")) return "ico";
-  return "jpg";
+  return /^image\/(webp|gif|avif|bmp)/.exec(mime)?.[1] || "jpg";
 }
 
 /**
@@ -156,14 +184,23 @@ export async function makeThumbnail(blob, knownWidth = 0, knownHeight = 0) {
   }
 }
 
+/** What the texts store keeps for a capture, or null when there is nothing. */
+function textRow(id, packed) {
+  const words = packed ? unpackText(packed)?.words : null;
+  if (!words?.length) return null;
+  return { id, plain: foldText(words.map((w) => w.text).join(" ")), data: new Blob([packed]) };
+}
+
 /**
- * Store a capture. `blob` is required, everything else is optional metadata.
+ * Store a capture. `blob` is required, everything else is optional metadata;
+ * `text` is the words in it, packed. A recording brings its own `thumb` and
+ * its `duration` in seconds.
  * Resolves with the stored record (including its new id).
  */
-export async function addCapture({ blob, title = "", url = "", type = "screenshot", width = 0, height = 0, createdAt } = {}) {
+export async function addCapture({ blob, title = "", url = "", type = "screenshot", width = 0, height = 0, createdAt, scale = 0, areas = 0, marks = null, text = "", thumb, duration = 0 } = {}) {
   if (!(blob instanceof Blob) || !blob.size) throw new Error("addCapture needs a non-empty Blob");
 
-  const preview = await makeThumbnail(blob, width, height);
+  const preview = thumb === undefined ? await makeThumbnail(blob, width, height) : { thumb, width, height };
   const record = {
     blob,
     thumb: preview.thumb,
@@ -177,49 +214,108 @@ export async function addCapture({ blob, title = "", url = "", type = "screensho
   };
   record.favorite = false;
   record.deletedAt = 0;
+  if (scale > 0) record.scale = scale; // pixels per CSS pixel of the page
+  if (areas > 1) record.areas = areas; // put together from so many
+  if (duration > 0) record.duration = duration;
+  if (marks) record.marks = marks; // { doc, pictures }: src/editor/keep.js
   record.size = recordSize(record);
 
-  const id = await run("readwrite", (store, done) => {
+  const row = textRow(0, text);
+  const id = await run("readwrite", (store, done, texts) => {
     const req = store.add(record);
-    req.onsuccess = () => done(req.result);
+    req.onsuccess = () => {
+      done(req.result);
+      if (row) texts.put({ ...row, id: req.result });
+    };
   });
   record.id = id;
   announce({ kind: "add", id });
   return record;
 }
 
-/** Put a full record back (used by undo-delete). */
-/** All captures, newest first. */
-export function listCaptures() {
-  return run("readonly", (store, done) => {
-    const out = [];
-    const req = store.index("createdAt").openCursor(null, "prev");
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (cursor) {
-        out.push(cursor.value);
-        cursor.continue();
-      } else {
-        done(out);
-      }
+/** Is it a text kept by itself, not a picture or a recording? */
+export const isText = (record) => record?.type === "text";
+
+/** What a text is in the store: enough to show it on a card without reading it. */
+const EXCERPT = 700;
+function textFields(text) {
+  const blob = new Blob([text], { type: "text/plain" });
+  return { blob, size: blob.size, excerpt: text.trim().slice(0, EXCERPT), wordCount: text.match(/\S+/g)?.length || 0 };
+}
+const ownRow = (id, text) => ({ id, own: true, plain: foldText(text), data: new Blob([]) });
+
+/** Keep a text by itself. Resolves with its id. */
+export async function addText({ text = "", title = "", url = "", createdAt } = {}) {
+  if (!text.trim()) throw new Error("addText needs some text");
+  const record = {
+    ...textFields(text),
+    thumb: null,
+    title: String(title || "").slice(0, 300),
+    url: String(url || "").slice(0, 2000),
+    type: "text",
+    format: "txt",
+    width: 0,
+    height: 0,
+    createdAt: createdAt || Date.now(),
+    favorite: false,
+    deletedAt: 0,
+  };
+  const id = await run("readwrite", (store, done, texts) => {
+    store.add(record).onsuccess = (e) => {
+      done(e.target.result);
+      texts.put(ownRow(e.target.result, text));
     };
   });
+  announce({ kind: "add", id });
+  return id;
+}
+
+/** Change a kept text. Resolves with whether it was still there. */
+export async function updateText(id, text) {
+  const key = Number(id);
+  if (!text.trim()) throw new Error("updateText needs some text");
+  const there = await run("readwrite", (store, done, texts) => {
+    store.get(key).onsuccess = (e) => {
+      const record = e.target.result;
+      if (!isText(record)) return done(false);
+      store.put({ ...record, ...textFields(text) });
+      texts.put(ownRow(key, text));
+      done(true);
+    };
+  });
+  if (there) announce({ kind: "update", id: key });
+  return there;
+}
+
+/** Older versions called every GIF, AVIF and BMP a "jpg": say what it is. */
+function named(record) {
+  if (record?.format === "jpg") record.format = extFromMime(record.blob?.type);
+  return record;
+}
+
+/** All captures, newest first. */
+export async function listCaptures() {
+  const all = await run("readonly", (store, done) => {
+    const req = store.index("createdAt").getAll();
+    req.onsuccess = () => done(req.result);
+  });
+  return all.reverse().map(named);
 }
 
 /**
  * The newest captures that are not in Trash, without walking the whole
  * store. Resolves with { records, more } where `more` says whether older
- * live captures exist beyond the limit.
+ * live captures exist beyond the limit. `wanted` may leave some out.
  */
-export function listRecentCaptures(limit = 12) {
+export function listRecentCaptures(limit = 12, wanted = () => true) {
   return run("readonly", (store, done) => {
     const out = [];
     const req = store.index("createdAt").openCursor(null, "prev");
     req.onsuccess = () => {
       const cursor = req.result;
       if (!cursor) return done({ records: out, more: false });
-      const r = cursor.value;
-      if (!r.deletedAt) {
+      const r = named(cursor.value);
+      if (!r.deletedAt && wanted(r)) {
         if (out.length >= limit) return done({ records: out, more: true });
         out.push(r);
       }
@@ -231,7 +327,7 @@ export function listRecentCaptures(limit = 12) {
 export function getCapture(id) {
   return run("readonly", (store, done) => {
     const req = store.get(Number(id));
-    req.onsuccess = () => done(req.result || null);
+    req.onsuccess = () => done(named(req.result) || null);
   });
 }
 
@@ -254,14 +350,10 @@ export async function updateCapture(id, patch) {
 function updateMany(ids, mutate) {
   const keys = ids.map(Number);
   return run("readwrite", (store, done) => {
-    let n = 0;
     keys.forEach((key) => {
       const req = store.get(key);
       req.onsuccess = () => {
-        if (req.result) {
-          store.put(mutate(req.result));
-          n += 1;
-        }
+        if (req.result) store.put(mutate(req.result));
       };
     });
     // Resolves on transaction complete, after every put.
@@ -288,8 +380,11 @@ export function setFavorite(ids, favorite) {
 /** Permanent delete. */
 export async function deleteCaptures(ids) {
   const keys = ids.map(Number);
-  await run("readwrite", (store) => {
-    keys.forEach((key) => store.delete(key));
+  await run("readwrite", (store, done, texts) => {
+    for (const key of keys) {
+      store.delete(key);
+      texts.delete(key);
+    }
   });
   announce({ kind: "delete", ids: keys });
 }
@@ -300,7 +395,7 @@ export function deleteCapture(id) {
 
 /** Permanently remove everything in Trash. Resolves with the count. */
 export async function emptyTrash() {
-  const n = await run("readwrite", (store, done) => {
+  const n = await run("readwrite", (store, done, texts) => {
     let count = 0;
     const req = store.openCursor();
     req.onsuccess = () => {
@@ -308,6 +403,7 @@ export async function emptyTrash() {
       if (!cursor) return done(count);
       if (cursor.value.deletedAt) {
         cursor.delete();
+        texts.delete(cursor.primaryKey);
         count += 1;
       }
       cursor.continue();
@@ -325,7 +421,7 @@ export async function emptyTrash() {
  */
 export async function applyRetention({ retentionDays = 0, trashDays = 30 } = {}, now = Date.now()) {
   const DAY = 24 * 60 * 60 * 1000;
-  const result = await run("readwrite", (store, done) => {
+  const result = await run("readwrite", (store, done, texts) => {
     let trashed = 0;
     let purged = 0;
     const req = store.openCursor();
@@ -336,9 +432,10 @@ export async function applyRetention({ retentionDays = 0, trashDays = 30 } = {},
       if (r.deletedAt) {
         if (trashDays > 0 && now - r.deletedAt > trashDays * DAY) {
           cursor.delete();
+          texts.delete(cursor.primaryKey);
           purged += 1;
         }
-      } else if (retentionDays > 0 && !r.favorite && now - (r.createdAt || 0) > retentionDays * DAY) {
+      } else if (retentionDays > 0 && !r.favorite && now - Math.max(r.createdAt || 0, r.restoredAt || 0) > retentionDays * DAY) {
         cursor.update({ ...r, deletedAt: now });
         trashed += 1;
       }
@@ -347,6 +444,150 @@ export async function applyRetention({ retentionDays = 0, trashDays = 30 } = {},
   });
   if (result.trashed || result.purged) announce({ kind: "retention", ...result });
   return result;
+}
+
+// ─── Collections ─────────────────────────────────────────────────────
+
+/** Every collection, by name. */
+export async function listCollections() {
+  const all = await run("readonly", (store, done, texts, collections) => {
+    const req = collections.getAll();
+    req.onsuccess = () => done(req.result);
+  });
+  return all.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
+
+const tidyName = (name) => String(name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+
+/** Make a collection, or find the one already called that. Gives its id. */
+export async function addCollection(name) {
+  const tidy = tidyName(name);
+  if (!tidy) throw new Error("a collection needs a name");
+  const id = await run("readwrite", (store, done, texts, collections) => {
+    const all = collections.getAll();
+    all.onsuccess = () => {
+      const there = all.result.find((c) => c.name.toLowerCase() === tidy.toLowerCase());
+      if (there) return done(there.id);
+      const req = collections.add({ name: tidy, createdAt: Date.now() });
+      req.onsuccess = () => done(req.result);
+    };
+  });
+  announce({ kind: "collections" });
+  return id;
+}
+
+export async function renameCollection(id, name) {
+  const tidy = tidyName(name);
+  if (!tidy) return;
+  await run("readwrite", (store, done, texts, collections) => {
+    const req = collections.get(id);
+    req.onsuccess = () => req.result && collections.put({ ...req.result, name: tidy });
+  });
+  announce({ kind: "collections" });
+}
+
+/** Take a collection away. The captures in it stay in the Gallery. */
+export async function deleteCollection(id) {
+  await run("readwrite", (store, done, texts, collections) => {
+    collections.delete(id);
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      const r = cursor.value;
+      if (r.collections?.includes(id)) cursor.update({ ...r, collections: r.collections.filter((c) => c !== id) });
+      cursor.continue();
+    };
+  });
+  announce({ kind: "collections" });
+}
+
+/** Put captures in a collection, or take them out of it. */
+export function setCollected(ids, collection, on = true) {
+  return updateMany(ids, (r) => {
+    const others = (r.collections || []).filter((c) => c !== collection);
+    return { ...r, collections: on ? [...others, collection] : others };
+  });
+}
+
+/**
+ * Store captures as they were (a backup coming back): [{ record, text }].
+ * For a text kept by itself, `text` is that text; else the packed words.
+ */
+export async function restoreRecords(rows) {
+  await run("readwrite", (store, done, texts) => {
+    for (const { record, text } of rows) {
+      const own = isText(record);
+      const row = own ? ownRow(0, text) : textRow(0, text);
+      store.add({ ...record, ...(own ? textFields(text) : { size: recordSize(record) }) }).onsuccess = (e) => row && texts.put({ ...row, id: e.target.result });
+    }
+  });
+  announce({ kind: "add" });
+}
+
+// ─── The words in captures ───────────────────────────────────────────
+
+/** The packed words of a capture, or "". */
+export async function getTextData(id) {
+  const row = await run("readonly", (store, done, texts) => {
+    const req = texts.get(Number(id));
+    req.onsuccess = () => done(req.result);
+  });
+  return row ? row.data.text() : "";
+}
+
+/** { width, height, words } of a capture, or null. */
+export async function getText(id) {
+  return unpackText(await getTextData(id));
+}
+
+/** Replace the words of a capture; an empty text removes them. */
+export async function setTextData(id, packed) {
+  const key = Number(id);
+  const row = textRow(key, packed);
+  await run("readwrite", (store, done, texts) => {
+    if (row) texts.put(row);
+    else texts.delete(key);
+  });
+}
+
+/**
+ * Which captures say these terms (already folded, see searchTerms).
+ * Resolves with a Map: id → the Set of terms found in its words.
+ */
+export async function searchTexts(terms) {
+  const found = new Map();
+  if (!terms.length) return found;
+  const rows = await run("readonly", (store, done, texts) => {
+    const req = texts.getAll();
+    req.onsuccess = () => done(req.result);
+  });
+  for (const { id, plain } of rows) {
+    const hits = terms.filter((t) => plain.includes(t));
+    if (hits.length) found.set(id, new Set(hits));
+  }
+  return found;
+}
+
+/** How many pictures have their words kept with them. */
+export function countTexts() {
+  return run("readonly", (store, done, texts) => {
+    const req = texts.getAll();
+    req.onsuccess = () => done(req.result.filter((row) => !row.own).length);
+  });
+}
+
+/** Forget the words of every picture. The pictures stay, and so do texts kept by themselves. */
+export async function clearTexts() {
+  await run("readwrite", (store, done, texts) => {
+    texts.openCursor().onsuccess = (e) => {
+      const cursor = e.target.result;
+      if (!cursor) return;
+      if (!cursor.value.own) cursor.delete();
+      cursor.continue();
+    };
+  });
+  announce({ kind: "texts" });
 }
 
 /** { count, bytes, trashCount, trashBytes } without touching image data. */

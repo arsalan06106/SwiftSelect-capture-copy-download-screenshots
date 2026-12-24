@@ -91,10 +91,10 @@ The script runs in the top frame only. The browser photographs every frame anywa
 
 | Output | From | Used by |
 | :--- | :--- | :--- |
-| `studio.css` | `styles.css` and its imports, minified | The Studio, on web pages and in the Gallery |
+| `studio.css` | The rules in `styles.css` and its imports that the Studio uses, minified | The Studio, on web pages and in the Gallery |
 | `src/styles.core.min.css` | The rules in it that the page interface uses | Inlined in `contentScript.js` (git-ignored) |
 | `contentScript.js` | `src/contentScript.js` | Injected into pages |
 | `unified-editor.js` | `src/editor/unified.js` | The Studio |
 | `annotatePage.js` | `src/annotatePage.js` | Old annotate links |
 
-`scripts/css-subset.js` picks the core rules by looking for each `qs-` class name in the page sources. A class name built from pieces at run time would be missed: write names out in full.
+`scripts/css-subset.js` picks the rules of both by looking for each class name in the sources of that bundle, and leaves out design tokens nothing reads. The Gallery wears `studio.css` beside `pages.css` and takes some sizes from it, so tokens named there stay too. A class name built from pieces at run time would be missed: write names out in full.

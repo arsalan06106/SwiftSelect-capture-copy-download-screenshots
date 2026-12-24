@@ -26,6 +26,9 @@ export function fitScale(width, height) {
  *   width, height  the finished image in device pixels, before scaling
  *   scale          1, or less when the image would pass the canvas limits
  *   crop           device-pixel rectangle to keep, or null for all of it
+ *   origin         where the content starts on the unrolled page: not at its
+ *                  corner when one panel is captured. Parts are measured
+ *                  from here.
  */
 export function planCapture(meta) {
   const { innerWidth: vw, innerHeight: vh, contentWidth, contentHeight, crop } = meta;
@@ -46,6 +49,7 @@ export function planCapture(meta) {
     total: xs.length * ys.length,
     scale: fitScale(width, height),
     background: meta.background || "#ffffff",
+    origin: meta.origin || { x: 0, y: 0 },
     crop: crop
       ? {
           x: Math.max(0, Math.round(crop.x * dpr)),

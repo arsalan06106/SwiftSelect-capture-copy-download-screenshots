@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Words of every kind</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; font: 16px/24px "Liberation Sans", Arial, sans-serif; color: #111; background: #fff; }
+  section { position: relative; height: 60px; }
+  .cut { width: 120px; height: 24px; overflow: hidden; white-space: nowrap; }
+  .reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .under { position: absolute; left: 0; top: 0; } .over { position: absolute; left: 0; top: 0; width: 300px; height: 40px; background: #246; }
+  .over.thin { background: rgba(20, 40, 60, 0.2); }
+  .shout { text-transform: uppercase; } .dots { -webkit-text-security: disc; }
+  .escape { overflow: hidden; width: 60px; height: 24px; } .escape span { position: absolute; left: 200px; top: 0; }
+  iframe { width: 300px; height: 40px; border: 2px solid #999; }
+  td { padding: 0 30px 0 0; }
+  input, textarea, select { font: 16px/20px "Liberation Sans", Arial, sans-serif; padding: 4px 8px; border: 1px solid #888; margin: 0; }
+</style>
+</head>
+<body>
+<section id="plain">Café prices rose <a href="https://example.com/a(b)?q=1&amp;r=two">twelve percent today</a></section>
+<section class="cut" id="cut">visiblestart hiddenend</section>
+<section><span class="reader">screenreaderonly</span><span style="opacity:0">invisibleword</span><span style="visibility:hidden">hiddenparent <i style="visibility:visible">shownchild</i></span><span style="display:none">nodisplay</span></section>
+<section><span class="under">coveredword</span><div class="over"></div></section>
+<section><span class="under">veiledword</span><div class="over thin"></div></section>
+<section><span class="shout">shouted words</span> <span class="dots">dottedsecret</span></section>
+<section><div class="escape">inside<span>escapedbox</span></div></section>
+<section><open-box></open-box><closed-box><b>slottedword</b></closed-box></section>
+<section id="urdu" dir="rtl" lang="ur">یہ اردو کا ایک جملہ ہے جس میں SwiftSelect بھی ہے</section>
+<section><input value="typedvalue here" size="24"> <input type="password" value="hunter2secret"> <input autocomplete="one-time-code" value="998877"> <input type="checkbox" checked value="boxvalue"><select><option>notchosen<option selected>chosenoption</select></section>
+<section><textarea rows="2" cols="24">first areaword
+second areaword</textarea></section>
+<section><iframe srcdoc="<body style='margin:0;font:16px/24px Arial'>framedword inframe</body>"></iframe></section>
+<section><table><tr><td>Rent</td><td>1,200</td></tr><tr><td>Power</td><td>84</td></tr></table></section>
+<section id="japanese" lang="ja" style="width:200px">日本語の文章は空白なしで折り返します</section>
+<main></main>
+<script>
+  customElements.define("open-box", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<span>openshadow </span>"; } });
+  customElements.define("closed-box", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "closed" }).innerHTML = "<span>closedshadow <slot></slot></span>"; } });
+  const n = Number(new URLSearchParams(location.search).get("n") || 0);
+  document.querySelector("main").innerHTML = Array.from({ length: n }, (_, i) => `<p>Paragraph number${i} <b>bold${i}</b> and a few more words to read</p>`).join("");
+</script>
+</body>
+</html>

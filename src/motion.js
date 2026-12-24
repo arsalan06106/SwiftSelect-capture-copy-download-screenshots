@@ -6,54 +6,47 @@
  * content script) and anything else that moves. The CSS side of the same
  * system is design/tokens.css; the curves here are the same curves.
  *
- *   SPRING, SPRING_BOUNCE   the two springs (--ss-spring, --ss-spring-bounce)
+ * What things are made of, and how that moves, is src/jelly.js; this is what
+ * is done with it.
+ *
  *   reducedMotion()         prefers-reduced-motion, safe anywhere
  *   motionToken(4, "out")   a duration + easing read from the CSS tokens
  *   morph(el, mutate)       spring an element to its new size after a change
  *   flip(els, mutate)       FLIP a set of elements to their new places
  *   liquidEnter(el)         a transient glass surface arrives (toasts, status)
  *   liquidLeave(el)         …and leaves
+ *   turnInto(el, mutate)    a message becomes the next one: same glass, new words
  *   tileArrive(tile)        a message's icon tile fades in with its glyph, as one piece
  *                           (arrive and morph of every toast, gallery and web)
  *
- * Arriving, a surface rises a short way and settles on the spring; its
- * contents follow in reading order. Leaving, it fades and drifts back.
+ * Arriving, a surface swells out of a drop and swings to rest; its contents
+ * follow in reading order. Leaving, it is drawn back into one.
  *
  * Only transform and opacity animate (no blur, no size), so the frosted
  * backdrop never flickers.
  * Individual `translate` / `scale` properties are used so callers keep
  * their own `transform` (the status pill centres itself with it).
  */
+import { JELLY, JELLY_BIG, SPRING, jellyIn, jellyOut, reducedMotion, swings } from "./jelly.js";
 
-export const SPRING =
-  "linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1)";
-export const SPRING_BOUNCE =
-  "linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1)";
-const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+export { reducedMotion };
 
 const ID = "lq";
-
-export function reducedMotion() {
-  try {
-    return matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 const reduced = reducedMotion;
 
 /**
  * Motion for scripts, read from the same tokens as the CSS, so a Web
  * Animation and a CSS transition of the same kind always match.
- *   motionToken(4, "out")  ->  { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+ *   motionToken(4, "out")  ->  { duration: 360, easing: "linear(0, 0.024, …)" }
  * Durations are 1-6, easings: standard | out | in | in-out | snap | pop |
- * spring | spring-bounce. Under reduced motion the token durations are 1 ms.
+ * spring | jelly. Under reduced motion the token durations are 1 ms.
  */
 export function motionToken(step = 4, ease = "spring") {
   const cs = getComputedStyle(document.documentElement);
   const raw = cs.getPropertyValue(`--ss-dur-${step}`).trim();
   const duration = raw.endsWith("ms") ? parseFloat(raw) : raw.endsWith("s") ? parseFloat(raw) * 1000 : 0;
-  const name = ease === "spring" || ease === "spring-bounce" ? `--ss-${ease}` : `--ss-ease-${ease}`;
+  // Named in full: the build leaves out tokens no source names.
+  const name = { spring: "--ss-spring", jelly: "--ss-jelly" }[ease] || `--ss-ease-${ease}`;
   return { duration: Number.isFinite(duration) ? duration : 0, easing: cs.getPropertyValue(name).trim() || "ease" };
 }
 
@@ -77,7 +70,7 @@ export function morph(el, mutate, { duration = 600, contents = true } = {}) {
         { width: `${a.width}px`, height: `${a.height}px` },
         { width: `${b.width}px`, height: `${b.height}px` },
       ],
-      { duration, easing: SPRING },
+      { duration, easing: JELLY_BIG },
     );
     anim.id = "morph";
   }
@@ -88,7 +81,7 @@ export function morph(el, mutate, { duration = 600, contents = true } = {}) {
           { opacity: 0, transform: "translateY(5px) scale(0.92)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: Math.round(duration * 0.75), easing: SPRING_BOUNCE },
+        { duration: Math.round(duration * 0.9), easing: JELLY },
       );
     }
   }
@@ -124,18 +117,17 @@ function contentsOf(el) {
 
 function cancelOurs(el) {
   for (const a of el.getAnimations({ subtree: true })) {
-    if (a.id === ID) a.cancel();
+    if (a.id === ID || a.id === "jelly") a.cancel();
   }
 }
 
 /**
  * Bring a surface in. Call after it is in the DOM at its final size.
  *
- * The glass rises a short way and settles on the spring, growing from a
- * touch smaller (uniformly, so the rim never distorts); its contents
- * follow a beat later in reading order. No band of light crosses it: a
- * flash on arrival read as a glitch, not as glass. Only transform and
- * opacity move, so the frosted backdrop never flickers.
+ * A drop of glass rises a short way and swells to its full width, then its
+ * height; its contents follow a beat later in reading order. No band of
+ * light crosses it: a flash on arrival read as a glitch, not as glass. Only
+ * transform and opacity move, so the frosted backdrop never flickers.
  */
 export function liquidEnter(el, { from = "below", tile = null } = {}) {
   if (!el || !el.isConnected) return;
@@ -147,15 +139,7 @@ export function liquidEnter(el, { from = "below", tile = null } = {}) {
     return;
   }
   if (tile) tileArrive(tile, { delay: 90 });
-  const dy = from === "above" ? -14 : 14;
-  el.animate(
-    [
-      { opacity: 0, translate: `0 ${dy}px`, scale: "0.94" },
-      { opacity: 1, offset: 0.4 },
-      { opacity: 1, translate: "0 0", scale: "1" },
-    ],
-    { duration: 560, easing: SPRING },
-  ).id = ID;
+  jellyIn(el, { from: "0.7 0.5", shift: `0 ${from === "above" ? -14 : 14}px` });
   kids.forEach((kid, i) => {
     kid.animate(
       [
@@ -163,9 +147,9 @@ export function liquidEnter(el, { from = "below", tile = null } = {}) {
         { opacity: 1, transform: "none" },
       ],
       {
-        duration: 300,
-        delay: 120 + i * 40,
-        easing: EASE_OUT,
+        duration: 420,
+        delay: 110 + i * 40,
+        easing: SPRING,
         fill: "backwards",
       },
     ).id = ID;
@@ -173,9 +157,9 @@ export function liquidEnter(el, { from = "below", tile = null } = {}) {
 }
 
 /**
- * Take a surface away. Resolves when it is gone. One calm motion: the
- * glass fades, eases a touch smaller and drifts back the way it came,
- * its contents fading a beat ahead.
+ * Take a surface away. Resolves when it is gone. One calm motion: a breath
+ * in, then the glass draws together and drifts back the way it came, its
+ * contents fading a beat ahead.
  */
 export function liquidLeave(el, { to = "below", tile = null } = {}) {
   return new Promise((resolve) => {
@@ -199,45 +183,100 @@ export function liquidLeave(el, { to = "below", tile = null } = {}) {
         }).id = ID;
       }
     }
-    const dy = to === "above" ? -10 : 10;
-    const out = r
-      ? el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" })
-      : el.animate(
-          [
-            { opacity: 1, translate: "0 0", scale: "1" },
-            { opacity: 0, translate: `0 ${dy}px`, scale: "0.95" },
-          ],
-          { duration: 280, delay: 40, easing: "cubic-bezier(0.4, 0, 0.7, 0.2)", fill: "forwards" },
-        );
-    out.id = ID;
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      resolve();
-    };
-    out.onfinish = finish;
-    out.oncancel = finish;
+    jellyOut(el, { to: "0.78 0.5", shift: `0 ${to === "above" ? -10 : 10}px`, duration: 280 }).then(resolve);
   });
 }
 
 /**
- * A message's icon tile arrives with its glyph, as one piece: a short fade
- * and a small rise in scale, no spin, no bounce, no stroke drawing. The old
- * pop (a turned drop springing past full size, then the glyph drawing
- * itself) showed an empty disc first and the glyph a beat later, which read
- * as a blink. Used when a toast or the status pill arrives and whenever the
- * pill morphs to a new message.
+ * One message becomes the next in the same piece of glass. It stretches or
+ * draws in to its new width on the spring, thinning a little as it goes, the
+ * way a drop does. The tile stays where it is and changes colour; the old
+ * words lift away as the new ones come up under them; keys that are gone
+ * shrink, new ones pop in one after another. Whatever `mutate` leaves in the
+ * box is not touched at all.
+ */
+export function turnInto(el, mutate) {
+  if (!el?.isConnected || !el.offsetWidth || reduced()) return mutate();
+  for (const old of el.querySelectorAll(":scope > .is-was")) old.remove();
+  // Where it is now, mid-way through an earlier turn included.
+  const from = el.getBoundingClientRect();
+  const was = [...el.children].map((child) => {
+    const tones = getComputedStyle(child);
+    return { child, r: child.getBoundingClientRect(), a: tones.getPropertyValue("--tone-a"), b: tones.getPropertyValue("--tone-b") };
+  });
+  for (const a of el.getAnimations()) if (a.id === "turn" || a.id === ID) a.cancel();
+  mutate();
+  const stayed = new Set(was.map((w) => w.child));
+  const fresh = [...el.children].filter((child) => !stayed.has(child));
+  const to = el.getBoundingClientRect();
+  const isTile = (child) => child.matches(".ss-toast-tile, .qs-status-icon");
+  const isKey = (child) => child.tagName === "BUTTON";
+  const play = (what, frames, timing) => {
+    const anim = what.animate(frames, timing);
+    anim.id = "turn";
+    return anim;
+  };
+
+  const stretch = to.width - from.width;
+  const settle = { duration: 660, easing: JELLY_BIG };
+  for (const { child, r, a, b } of was.reverse()) {
+    if (child.parentNode === el) {
+      // It stays: it glides to its new place at the pace of the glass.
+      const by = r.left - from.left - (child.getBoundingClientRect().left - to.left);
+      if (Math.abs(by) > 1) play(child, { translate: [`${by}px 0`, "0 0"] }, settle);
+      continue;
+    }
+    child.classList.add("is-was");
+    child.inert = true;
+    const place = { position: "absolute", left: `${r.left - from.left}px`, top: `${r.top - from.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: "0", "z-index": isTile(child) ? "2" : "0", "pointer-events": "none", "--tone-a": a, "--tone-b": b };
+    for (const [name, value] of Object.entries(place)) child.style.setProperty(name, value, "important");
+    el.prepend(child);
+    const gone = isTile(child)
+      ? play(child, { opacity: [1, 0] }, { duration: 300, easing: "ease-in-out", fill: "forwards" })
+      : isKey(child)
+        ? play(child, { opacity: [1, 0], scale: ["1", "0.5"], translate: ["0 0", `${Math.min(0, stretch)}px 0`] }, { duration: 150, easing: "ease-in", fill: "forwards" })
+        : play(child, { opacity: [1, 0], translate: ["0 0", "0 -9px"] }, { duration: 130, easing: "ease-in", fill: "forwards" });
+    if (isTile(child)) for (const glyph of child.children) play(glyph, { opacity: [1, 0], scale: ["1", "0.6"] }, { duration: 150, easing: "ease-in", fill: "forwards" });
+    gone.onfinish = gone.oncancel = () => child.remove();
+    setTimeout(() => child.remove(), 700); // a covered window finishes nothing
+  }
+
+  if (Math.abs(stretch) > 1 || Math.abs(to.height - from.height) > 1) {
+    play(el, { width: [`${from.width}px`, `${to.width}px`], height: [`${from.height}px`, `${to.height}px`] }, settle);
+  }
+  // Its volume stays the same: wider is flatter, narrower is taller.
+  const thin = Math.min(0.1, 0.03 + Math.abs(stretch) / 2200) * (stretch < 0 ? -0.8 : 1);
+  play(el, [{ scale: "1 1", easing: "ease-out" }, ...swings(0, -thin)], { duration: 660 });
+
+  let nth = 0;
+  for (const child of fresh) {
+    if (isTile(child)) continue; // under the old one, which clears to show it
+    if (isKey(child)) play(child, [{ scale: "0.4", opacity: 0 }, { opacity: 1, offset: 0.35 }, { scale: "1", opacity: 1 }], { duration: 560, delay: 140 + nth++ * 55, easing: JELLY, fill: "backwards" });
+    else {
+      // At its full width from the start: no dots at the end while it opens.
+      child.style.flexShrink = "0";
+      const rise = play(child, { opacity: [0, 1], translate: ["0 10px", "0 0"] }, { duration: 460, delay: 90, easing: SPRING, fill: "backwards" });
+      rise.onfinish = rise.oncancel = () => (child.style.flexShrink = "");
+    }
+  }
+}
+
+/**
+ * A message's icon tile arrives with its glyph, as one piece: it swells and
+ * swings to rest. An empty disc first and the glyph a beat later read as a
+ * blink. Used when a toast or the status pill arrives and whenever the pill
+ * morphs to a new message.
  */
 export function tileArrive(tile, { delay = 0 } = {}) {
   if (!tile || !tile.isConnected || reduced()) return;
   for (const a of tile.getAnimations({ subtree: true })) if (a.id === `${ID}-tile`) a.cancel();
   const pop = tile.animate(
     [
-      { scale: "0.82", opacity: 0 },
+      { scale: "0.6", opacity: 0 },
+      { opacity: 1, offset: 0.25 },
       { scale: "1", opacity: 1 },
     ],
-    { duration: 260, delay, easing: EASE_OUT, fill: "backwards" },
+    { duration: 560, delay, easing: JELLY, fill: "backwards" },
   );
   pop.id = `${ID}-tile`;
 }
@@ -253,7 +292,7 @@ export function liquidReset(el) {
  * of jumping. Safe to call again mid-way (the fold reverses from where it
  * is). `instant` skips the motion (first render, reduced motion).
  */
-export function reveal(el, show, { instant = false, duration = 320 } = {}) {
+export function reveal(el, show, { instant = false, duration = 460 } = {}) {
   if (!el) return;
   const want = !!show;
   const running = el._revealAnim;
@@ -288,7 +327,7 @@ export function reveal(el, show, { instant = false, duration = 320 } = {}) {
   const start = want ? { ...shut, ...(from != null ? { height: `${from}px`, opacity: 0.5 } : {}) } : { ...full, ...(from != null ? { height: `${from}px` } : {}) };
   const anim = el.animate([{ ...start, overflow: "clip" }, { ...(want ? full : shut), overflow: "clip" }], {
     duration,
-    easing: want ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)",
+    easing: SPRING,
   });
   el._revealAnim = anim;
   const done = () => {

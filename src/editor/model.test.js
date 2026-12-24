@@ -25,6 +25,8 @@ import {
   backdropFromPixels,
   moveLayerBy,
   getLayerBounds,
+  alignLayer,
+  autoTone,
 } from "./model.js";
 
 test("computeCanvasLayout handles single image, side-by-side stitch, stacked stitch, and 16:9 ratio", () => {
@@ -303,4 +305,90 @@ test("a look restyles but keeps the user's format; only a format look picked by 
   assert.equal(doc.frame.aspectRatio, "4:3");
   assert.equal(applyTemplateToDoc(doc, "social-square"), true);
   assert.equal(doc.frame.aspectRatio, "1:1");
+});
+
+// ─── Words and covers on the canvas ──────────────────────────────────
+
+test("covers and words stay together through crop, turn, flip, frame and stitch", async () => {
+  const { picturesWithText, placeBox, wordsOnCanvas, addLayer: add } = await import("./model.js");
+  const words = [
+    { text: "keep", x: 100, y: 100, width: 80, height: 20, block: 1, href: "https://a.example/" },
+    { text: "secret", x: 200, y: 100, width: 80, height: 20, block: 1 },
+    { text: "away", x: 900, y: 700, width: 80, height: 20, block: 2 },
+  ];
+  const texts = new Map([["a", { width: 1000, height: 800, words }], ["b", { width: 1000, height: 800, words }]]);
+  const cover = { x: 196, y: 98, width: 88, height: 24, color: "#ffffff", kind: "key" };
+  const picture = (assetId) => ({ assetId, name: assetId, width: 1000, height: 800, covers: [cover] });
+  const shapes = {
+    plain: () => {},
+    cropped: (d) => (d.baseImages[0].crop = { x: 50, y: 60, width: 500, height: 300 }),
+    turned: (d) => (d.transform.rotation = 90),
+    flipped: (d) => Object.assign(d.transform, { flipH: true, rotation: 270 }),
+    framed: (d) => Object.assign(d.frame, { padding: 12, windowStyle: "browser", aspectRatio: "16:9" }),
+    stitched: (d) => d.baseImages.push(picture("b")),
+    grid: (d) => {
+      d.baseImages.push(picture("b"), picture("a"));
+      d.frame.stitchLayout = "grid";
+    },
+  };
+  for (const [name, change] of Object.entries(shapes)) {
+    const doc = createDocument({ rawFrame: true });
+    doc.baseImages.push(picture("a"));
+    change(doc);
+    const shown = wordsOnCanvas(doc, texts);
+    assert.ok(shown.words.some((w) => w.text === "keep" && w.href), name);
+    assert.ok(!shown.words.some((w) => w.text === "secret"), name);
+    assert.equal(shown.words.some((w) => w.text === "away"), name !== "cropped", name);
+    for (const w of shown.words) assert.ok(w.x >= 0 && w.y >= 0 && w.x + w.width <= shown.width + 0.01 && w.y + w.height <= shown.height + 0.01, name);
+    for (const { text, place, cx, cy } of picturesWithText(doc, texts)) {
+      const box = placeBox(cover, place, cx, cy);
+      const word = placeBox(text.words[1], place, cx, cy);
+      assert.ok(box.x <= word.x && box.y <= word.y && box.x + box.width >= word.x + word.width && box.y + box.height >= word.y + word.height, name);
+    }
+  }
+  const doc = createDocument({ rawFrame: true });
+  doc.baseImages.push({ ...picture("a"), covers: [] });
+  assert.equal(wordsOnCanvas(doc, texts, () => false).words.some((w) => w.href), false);
+  // By hand: a mosaic over one word, a filled box over another, an empty one over the third.
+  add(doc, { type: "blur", x: 190, y: 90, width: 60, height: 40 });
+  add(doc, { type: "rect", fill: true, x: 890, y: 690, width: 100, height: 40 });
+  add(doc, { type: "rect", x: 90, y: 90, width: 100, height: 40 });
+  assert.deepEqual(wordsOnCanvas(doc, texts).words.map((w) => w.text), ["keep"]);
+  add(doc, { type: "pen", lineWidth: 12, points: [{ x: 95, y: 110 }, { x: 140, y: 112 }, { x: 185, y: 109 }] });
+  assert.deepEqual(wordsOnCanvas(doc, texts).words, []);
+});
+
+test("a mark is put against a side or the middle of the picture", () => {
+  const doc = createDocument([{ width: 800, height: 600 }]);
+  const mark = addLayer(doc, { type: "rect", x: 300, y: 200, width: 100, height: 50, color: "#FF3333" });
+  const { contentRect: r } = computeCanvasLayout(doc);
+  const at = () => getLayerBounds(mark);
+  assert.equal(alignLayer(doc, mark.id, "left"), true);
+  assert.ok(Math.abs(at().x - r.x) < 0.5);
+  assert.equal(alignLayer(doc, mark.id, "left"), false, "it is there already");
+  alignLayer(doc, mark.id, "bottom");
+  assert.ok(Math.abs(at().y + at().height - (r.y + r.height)) < 0.5);
+  alignLayer(doc, mark.id, "center");
+  alignLayer(doc, mark.id, "middle");
+  assert.ok(Math.abs(at().x + at().width / 2 - (r.x + r.width / 2)) < 0.5);
+  assert.ok(Math.abs(at().y + at().height / 2 - (r.y + r.height / 2)) < 0.5);
+  mark.locked = true;
+  assert.equal(alignLayer(doc, mark.id, "top"), false, "a locked one stays");
+});
+
+test("Auto uses the whole range from black to white, and leaves alone what has it", () => {
+  const grey = (values) => Uint8ClampedArray.from(values.flatMap((v) => [v, v, v, 255]));
+  const ramp = (lo, hi) => grey(Array.from({ length: 500 }, (_, i) => Math.round(lo + ((hi - lo) * i) / 499)));
+  assert.equal(autoTone(ramp(0, 255)), null);
+  assert.equal(autoTone(grey(new Array(500).fill(120))), null, "one flat colour");
+  assert.equal(autoTone(new Uint8ClampedArray(400)), null, "nothing to see");
+  const { brightness, contrast } = autoTone(ramp(60, 190));
+  const out = (v) => (((v / 255) * brightness) / 100 - 0.5) * (contrast / 100) + 0.5;
+  assert.ok(out(60) < 60 / 255 && out(190) > 190 / 255, `darker dark, lighter light: ${out(60)}, ${out(190)}`);
+});
+
+test("Night turns light into dark and counts as a change", () => {
+  assert.equal(isDefaultFilters({ ...DEFAULT_FILTERS, night: 1 }), false);
+  assert.match(buildFilterString({ ...DEFAULT_FILTERS, night: 1 }), /invert\(92%\) hue-rotate\(180deg\)/);
+  assert.doesNotMatch(buildFilterString(DEFAULT_FILTERS) || "", /invert/);
 });

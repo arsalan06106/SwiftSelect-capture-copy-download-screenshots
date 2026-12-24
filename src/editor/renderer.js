@@ -18,7 +18,9 @@ import {
   computeCanvasLayout,
   getLayerBounds,
   getResizeHandles,
+  placeImage,
 } from "./model.js";
+import { arrowPoints, lengthOf, beamLines, measureText, pixelsAt, trimPoints } from "./marks.js";
 
 function roundedRectPath(ctx, x, y, w, h, r) {
   const rad = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -99,41 +101,33 @@ function drawBackground(ctx, w, h, frame, forceOpaqueWhite = false) {
 
 }
 
-function drawTransformedImage(ctx, imgEl, crop, x, y, w, h, transform, cover = false) {
-  const sx = crop ? crop.x : 0;
-  const sy = crop ? crop.y : 0;
-  const sw = crop ? crop.width : imgEl.naturalWidth || imgEl.width;
-  const sh = crop ? crop.height : imgEl.naturalHeight || imgEl.height;
-  const rot = (((transform?.rotation || 0) % 360) + 360) % 360;
-  const flipH = !!transform?.flipH;
-  const flipV = !!transform?.flipV;
+/** Solid boxes over private details, in the picture's own pixels. */
+function drawCovers(ctx, covers, p) {
+  if (!covers?.length) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-p.dw / 2, -p.dh / 2, p.dw, p.dh);
+  ctx.clip();
+  const kx = p.dw / p.sw;
+  const ky = p.dh / p.sh;
+  for (const c of covers) {
+    ctx.fillStyle = c.color;
+    // Whole pixels, outwards: no edge lets a line of what is below through.
+    const x = Math.floor((c.x - p.sx) * kx - p.dw / 2);
+    const y = Math.floor((c.y - p.sy) * ky - p.dh / 2);
+    ctx.fillRect(x, y, Math.ceil((c.x + c.width - p.sx) * kx - p.dw / 2) - x, Math.ceil((c.y + c.height - p.sy) * ky - p.dh / 2) - y);
+  }
+  ctx.restore();
+}
 
+function drawTransformedImage(ctx, imgEl, meta, x, y, w, h, transform, cover = false) {
+  const p = placeImage(imgEl.naturalWidth || imgEl.width, imgEl.naturalHeight || imgEl.height, meta.crop, w, h, transform, cover);
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
-  if (rot) ctx.rotate((rot * Math.PI) / 180);
-  if (flipH || flipV) ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-
-  const dw = rot === 90 || rot === 270 ? h : w;
-  const dh = rot === 90 || rot === 270 ? w : h;
-
-  if (cover) {
-    const srcRatio = sw / sh;
-    const dstRatio = dw / dh;
-    let cw = sw;
-    let ch = sh;
-    let cx = sx;
-    let cy = sy;
-    if (srcRatio > dstRatio) {
-      cw = sh * dstRatio;
-      cx = sx + (sw - cw) / 2;
-    } else {
-      ch = sw / dstRatio;
-      cy = sy + (sh - ch) / 2;
-    }
-    ctx.drawImage(imgEl, cx, cy, cw, ch, -dw / 2, -dh / 2, dw, dh);
-  } else {
-    ctx.drawImage(imgEl, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
-  }
+  if (p.rot) ctx.rotate((p.rot * Math.PI) / 180);
+  if (p.flipH || p.flipV) ctx.scale(p.flipH ? -1 : 1, p.flipV ? -1 : 1);
+  ctx.drawImage(imgEl, p.sx, p.sy, p.sw, p.sh, -p.dw / 2, -p.dh / 2, p.dw, p.dh);
+  drawCovers(ctx, meta.covers, p);
   ctx.restore();
 }
 
@@ -259,7 +253,219 @@ function drawMosaicRedact(ctx, sourceCanvas, x, y, w, h, solid = false) {
   ctx.restore();
 }
 
-function drawSingleLayer(ctx, layer, assets, canvas) {
+/** A line with a bar at both ends and the distance in a pill on it. */
+function drawMeasure(ctx, layer, { doc, layout }) {
+  const color = layer.color || "#FF3333";
+  const k = layer.k || 1;
+  const lw = Math.max(1, (layer.lineWidth || 7) * 0.32 * k);
+  const size = Math.round((12 + (layer.lineWidth || 7) * 0.6) * k);
+  const { x1, y1, x2, y2 } = layer;
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = "butt";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  const bar = Math.max(5 * k, lw * 3);
+  // The bars lie just inside the ends: their outer edge is the measured place.
+  for (const [x, y] of [[x1 + (ux * lw) / 2, y1 + (uy * lw) / 2], [x2 - (ux * lw) / 2, y2 - (uy * lw) / 2]]) {
+    ctx.moveTo(x - uy * bar, y + ux * bar);
+    ctx.lineTo(x + uy * bar, y - ux * bar);
+  }
+  ctx.stroke();
+
+  const text = measureText(layer, pixelsAt(doc, layout, mx, my));
+  ctx.font = `600 ${size}px ${TEXT_FONTS.sans}`;
+  const w = Math.ceil(ctx.measureText(text).width + size * 1.1);
+  const h = Math.round(size * 1.6);
+  // On the line when it leaves enough of it to see, beside it when not.
+  const along = Math.abs(ux) * w + Math.abs(uy) * h;
+  const beside = along > len * 0.6;
+  let cx = mx;
+  let cy = my;
+  if (beside) {
+    const off = bar + 5 * k + (Math.abs(uy) * w + Math.abs(ux) * h) / 2;
+    const side = Math.abs(ux) > Math.abs(uy) ? -Math.sign(ux) : Math.sign(uy) || 1;
+    cx += -uy * off * -side;
+    cy += ux * off * side;
+  }
+  cx = Math.max(w / 2 + 2, Math.min(layout.totalWidth - w / 2 - 2, cx));
+  cy = Math.max(h / 2 + 2, Math.min(layout.totalHeight - h / 2 - 2, cy));
+  roundedRectPath(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.fillStyle = isLightHex(color) ? "#111318" : "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, cx, cy + size * 0.06);
+}
+
+/** Can this layer hide what lies under it? Then a lens must not show it. */
+const HIDING = new Set(["blur", "image", "pen", "text", "callout", "counter"]);
+const hides = (l) => l.visible && l.type !== "magnify" && (HIDING.has(l.type) || !!l.fill);
+
+/** A place of the picture, enlarged in a lens beside it. */
+function drawMagnifier(ctx, layer, { doc, layout, assets, canvas }) {
+  const color = layer.color || "#FF3333";
+  const lw = Math.max(1.5, (layer.lineWidth || 7) * 0.5);
+  const f = layer.from;
+  const b = getLayerBounds(layer);
+  const round = !!layer.fill;
+  const shape = (r) => {
+    if (round) {
+      ctx.beginPath();
+      ctx.ellipse(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2, 0, 0, Math.PI * 2);
+    } else {
+      roundedRectPath(ctx, r.x, r.y, r.width, r.height, Math.min(r.width, r.height) * 0.12);
+    }
+  };
+
+  // The place as it looks when finished: a mark that hides something counts
+  // even when it was drawn after the lens.
+  const scale = Math.min(1, 2400 / Math.max(f.width, f.height));
+  const seen = document.createElement("canvas");
+  seen.width = Math.max(1, Math.round(f.width * scale));
+  seen.height = Math.max(1, Math.round(f.height * scale));
+  const sctx = seen.getContext("2d");
+  sctx.setTransform(seen.width / f.width, 0, 0, seen.height / f.height, (-f.x * seen.width) / f.width, (-f.y * seen.height) / f.height);
+  sctx.drawImage(canvas, 0, 0);
+  const place = doc.layers.indexOf(layer);
+  for (const above of place < 0 ? [] : doc.layers.slice(place + 1)) {
+    if (hides(above)) drawSingleLayer(sctx, above, { doc, layout, assets, canvas });
+  }
+
+  const size = Math.min(b.width, b.height);
+  const fine = Math.max(1.5, lw * 0.62);
+  const lines = beamLines(f, b, round);
+  if (lines.length) {
+    // Beside the place, not over it.
+    ctx.save();
+    shape(f);
+    ctx.rect(f.x - 1e5, f.y - 1e5, 2e5 + f.width, 2e5 + f.height);
+    ctx.clip("evenodd");
+    drawBeam(ctx, lines, f, b, color, fine);
+    ctx.restore();
+  }
+
+  // The place itself: tinted a breath, its frame on a pale one so it shows
+  // on a dark picture and in a busy one alike.
+  shape(f);
+  ctx.save();
+  ctx.globalAlpha *= 0.07;
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.86)";
+  ctx.lineWidth = fine * 2.3;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = fine;
+  ctx.stroke();
+
+  // The lens stands above the page: one wide soft shadow, one close one.
+  for (const [blur, drop, alpha] of [[0.2, 0.07, 0.3], [0.035, 0.012, 0.26]]) {
+    ctx.save();
+    ctx.shadowColor = `rgba(10, 14, 28, ${alpha})`;
+    ctx.shadowBlur = Math.max(4, size * blur);
+    ctx.shadowOffsetY = Math.max(1, size * drop);
+    shape(b);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  shape(b);
+  ctx.clip();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(seen, b.x, b.y, b.width, b.height);
+  // Thick glass is darker where it curves away, all around its edge.
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = lw * 2;
+  ctx.shadowColor = "rgba(10, 14, 28, 0.42)";
+  ctx.shadowBlur = Math.max(5, size * 0.055);
+  shape(b);
+  ctx.stroke();
+  ctx.restore();
+
+  // Its rim: a pale bezel lit from above, held in a ring of the colour.
+  const bezel = ctx.createLinearGradient(b.x, b.y, b.x + b.width * 0.35, b.y + b.height);
+  bezel.addColorStop(0, "#ffffff");
+  bezel.addColorStop(0.5, "#eef0f5");
+  bezel.addColorStop(1, "#d3d8e3");
+  const rim = lw * 1.5;
+  shape(b);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = rim + lw * 1.1;
+  ctx.stroke();
+  ctx.strokeStyle = bezel;
+  ctx.lineWidth = rim;
+  ctx.stroke();
+  // Light caught inside the rim, at the top and faintly at the bottom.
+  const inner = { x: b.x + rim, y: b.y + rim, width: b.width - rim * 2, height: b.height - rim * 2 };
+  if (inner.width > 8 && inner.height > 8) {
+    const light = ctx.createLinearGradient(b.x, b.y, b.x + b.width * 0.3, b.y + b.height);
+    light.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+    light.addColorStop(0.32, "rgba(255, 255, 255, 0.05)");
+    light.addColorStop(0.78, "rgba(255, 255, 255, 0)");
+    light.addColorStop(1, "rgba(255, 255, 255, 0.42)");
+    shape(inner);
+    ctx.strokeStyle = light;
+    ctx.lineWidth = Math.max(1, lw * 0.55);
+    ctx.stroke();
+  }
+}
+
+/**
+ * What joins a place and its lens: a beam that leaves the place full and
+ * thins out on its way, drawn in a little at the waist, as light does
+ * between two lenses. It has no hard end: the lens lies over it.
+ */
+function drawBeam(ctx, lines, f, b, color, fine) {
+  const [r, g, bl] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) || 0);
+  const tint = (alpha) => `rgba(${r}, ${g}, ${bl}, ${alpha})`;
+  const from = { x: f.x + f.width / 2, y: f.y + f.height / 2 };
+  const to = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  const middle = ([p, q]) => ({ x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2 });
+  const [m1, m2] = lines.map(middle);
+  const heart = { x: (m1.x + m2.x) / 2, y: (m1.y + m2.y) / 2 };
+  const [c1, c2] = [m1, m2].map((m) => ({ x: m.x + (heart.x - m.x) * 0.22, y: m.y + (heart.y - m.y) * 0.22 }));
+  const across = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+  across.addColorStop(0, tint(0.34));
+  across.addColorStop(0.5, tint(0.2));
+  across.addColorStop(1, tint(0.08));
+  ctx.beginPath();
+  ctx.moveTo(...lines[0][0]);
+  ctx.quadraticCurveTo(c1.x, c1.y, ...lines[0][1]);
+  ctx.lineTo(...lines[1][1]);
+  ctx.quadraticCurveTo(c2.x, c2.y, ...lines[1][0]);
+  ctx.closePath();
+  ctx.fillStyle = across;
+  ctx.fill();
+  const edge = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+  edge.addColorStop(0, tint(0.95));
+  edge.addColorStop(1, tint(0.4));
+  for (const [style, width] of [["rgba(255, 255, 255, 0.4)", fine * 1.9], [edge, fine * 0.8]]) {
+    ctx.beginPath();
+    ctx.moveTo(...lines[0][0]);
+    ctx.quadraticCurveTo(c1.x, c1.y, ...lines[0][1]);
+    ctx.moveTo(...lines[1][0]);
+    ctx.quadraticCurveTo(c2.x, c2.y, ...lines[1][1]);
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+/** `scene` is what a layer may need besides itself: { doc, layout, assets, canvas }. */
+function drawSingleLayer(ctx, layer, scene) {
+  const { assets, canvas } = scene;
   if (!layer.visible) return;
   ctx.save();
   ctx.globalAlpha = layer.opacity ?? 1;
@@ -290,6 +496,7 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
       const fStr = buildFilterString(layer.filters || DEFAULT_FILTERS);
       if (fStr !== "none") ctx.filter = fStr;
       ctx.drawImage(imgEl, -b.width / 2, -b.height / 2, b.width, b.height);
+      drawCovers(ctx, layer.covers, placeImage(imgEl.naturalWidth || imgEl.width, imgEl.naturalHeight || imgEl.height, null, b.width, b.height));
       ctx.filter = "none";
       ctx.restore();
     }
@@ -349,24 +556,18 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
     const color = layer.color || "#FF3333";
     const lw = layer.lineWidth || 6;
     const head = layer.head || "end";
-    const dx = layer.x2 - layer.x1;
-    const dy = layer.y2 - layer.y1;
-    const dist = Math.hypot(dx, dy) || 1;
-    const trim = head !== "none" ? Math.min(dist * 0.4, Math.max(10, lw * 2.2)) : 0;
-    const startTrim = head === "both" ? trim : 0;
-    const sx = layer.x1 + (dx / dist) * startTrim;
-    const sy = layer.y1 + (dy / dist) * startTrim;
-    const ex = layer.x2 - (dx / dist) * trim;
-    const ey = layer.y2 - (dy / dist) * trim;
+    const line = arrowPoints(layer);
+    const trim = head !== "none" ? Math.min(lengthOf(line) * 0.4, Math.max(10, lw * 2.2)) : 0;
+    const shaft = trimPoints(line, head === "both" ? trim : 0, trim);
 
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = lw;
     ctx.lineCap = layer.dash && layer.dash !== "solid" ? "round" : head !== "none" ? "butt" : "round";
+    ctx.lineJoin = "round";
     applyDash(ctx, layer);
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
+    shaft.forEach((p) => ctx.lineTo(p.x, p.y));
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -376,8 +577,28 @@ function drawSingleLayer(ctx, layer, assets, canvas) {
       ctx.fill();
     }
 
-    if (head !== "none") drawArrowHead(ctx, layer.x1, layer.y1, layer.x2, layer.y2, lw, color);
-    if (head === "both") drawArrowHead(ctx, layer.x2, layer.y2, layer.x1, layer.y1, lw, color);
+    // A head points the way the line arrives, not at the other end.
+    const back = Math.max(14, lw * 3.8) * 0.68;
+    if (head !== "none") {
+      const from = layer.bend ? trimPoints(line, 0, back).at(-1) : line[0];
+      drawArrowHead(ctx, from.x, from.y, layer.x2, layer.y2, lw, color);
+    }
+    if (head === "both") {
+      const from = layer.bend ? trimPoints(line, back, 0)[0] : line.at(-1);
+      drawArrowHead(ctx, from.x, from.y, layer.x1, layer.y1, lw, color);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (layer.type === "measure") {
+    drawMeasure(ctx, layer, scene);
+    ctx.restore();
+    return;
+  }
+
+  if (layer.type === "magnify") {
+    drawMagnifier(ctx, layer, scene);
     ctx.restore();
     return;
   }
@@ -611,7 +832,12 @@ function drawSelectionChrome(ctx, layer, zoomScale = 1) {
   ctx.strokeRect(b.x - 4 * inv, b.y - 4 * inv, b.width + 8 * inv, b.height + 8 * inv);
   ctx.setLineDash([]);
 
-  const handles = getResizeHandles(layer);
+  drawHandles(ctx, getResizeHandles(layer), inv);
+  ctx.restore();
+}
+
+/** White dots to pull on; `inv` is canvas pixels per screen pixel. */
+function drawHandles(ctx, handles, inv) {
   const size = 10 * inv;
   const lw = 1.75 * inv;
   for (const h of handles) {
@@ -622,11 +848,54 @@ function drawSelectionChrome(ctx, layer, zoomScale = 1) {
     ctx.shadowColor = "rgba(15,23,42,0.35)";
     ctx.shadowBlur = 5 * inv;
     ctx.shadowOffsetY = 1 * inv;
-    roundedRectPath(ctx, h.x - size / 2, h.y - size / 2, size, size, 3 * inv);
+    roundedRectPath(ctx, h.x - size / 2, h.y - size / 2, size, size, h.round ? size / 2 : 3 * inv);
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.stroke();
     ctx.restore();
+  }
+}
+
+/** The lines a mark lines up with while it is moved. */
+function drawGuides(ctx, guides, zoomScale = 1) {
+  const u = 1 / Math.max(0.1, zoomScale);
+  ctx.save();
+  ctx.lineWidth = 1.25 * u;
+  ctx.strokeStyle = "#FF2D78";
+  ctx.beginPath();
+  for (const g of guides) {
+    const a = g.from - 8 * u;
+    const z = g.to + 8 * u;
+    if (g.axis === "x") {
+      ctx.moveTo(g.at, a);
+      ctx.lineTo(g.at, z);
+    } else {
+      ctx.moveTo(a, g.at);
+      ctx.lineTo(z, g.at);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Finds that wait for a decision: covered as they will be, or left alone. */
+function drawFinds(ctx, finds, zoomScale = 1) {
+  const u = 1 / Math.max(0.1, zoomScale);
+  ctx.save();
+  ctx.lineWidth = 1.5 * u;
+  for (const { boxes, on, color } of finds) {
+    for (const b of boxes) {
+      if (on) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.86;
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+        ctx.globalAlpha = 1;
+      }
+      ctx.setLineDash(on ? [] : [4 * u, 3 * u]);
+      ctx.strokeStyle = on ? "#2f7bff" : "rgba(47, 123, 255, 0.6)";
+      roundedRectPath(ctx, b.x, b.y, b.width, b.height, 3 * u);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -689,6 +958,9 @@ function drawCropOverlay(ctx, cropRect, w, h, zoomScale = 1) {
  *   draftLayer      in-progress shape currently being drawn by pointer
  *   cropRect        active crop box while crop tool is open
  *   zoomScale       current display CSS scale so handles keep crisp screen size
+ *   finds           private details to decide about: [{ boxes, on, color }]
+ *   guides          lines a mark caught on while it is moved (src/editor/snap.js)
+ *   bendable        an arrow that shows only the dot in its middle
  *   forceOpaqueWhite fill white behind transparent backdrop (for JPG / PDF)
  */
 export function renderStudioCanvas(canvas, doc, assets, options = {}) {
@@ -699,6 +971,9 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
     cropRect = null,
     zoomScale = 1,
     forceOpaqueWhite = false,
+    finds = null,
+    guides = null,
+    bendable = null,
   } = options;
 
   const layout = computeCanvasLayout(doc);
@@ -771,7 +1046,7 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
       const meta = doc.baseImages[slot.index];
       const imgEl = assets.get(slot.assetId);
       if (!imgEl || !meta) continue;
-      drawTransformedImage(ctx, imgEl, meta.crop, slot.x, slot.y, slot.width, slot.height, doc.transform, !!slot.cover);
+      drawTransformedImage(ctx, imgEl, meta, slot.x, slot.y, slot.width, slot.height, doc.transform, !!slot.cover);
     }
     ctx.restore();
 
@@ -802,15 +1077,16 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   drawSpotlightOverlay(ctx, doc, layout.totalWidth, layout.totalHeight);
 
   // 7. Ordered layers (annotations + overlay images)
+  const scene = { doc, layout, assets, canvas };
   for (const layer of doc.layers || []) {
     if (layer.type === "spotlight") continue;
-    drawSingleLayer(ctx, layer, assets, canvas);
+    drawSingleLayer(ctx, layer, scene);
   }
   if (draftLayer) {
     if (draftLayer.type === "spotlight") {
       drawSpotlightOverlay(ctx, { layers: [draftLayer] }, layout.totalWidth, layout.totalHeight);
     } else {
-      drawSingleLayer(ctx, draftLayer, assets, canvas);
+      drawSingleLayer(ctx, draftLayer, scene);
     }
   }
 
@@ -824,6 +1100,11 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
       if (selected) drawSelectionChrome(ctx, selected, zoomScale);
     }
   }
+
+  // An arrow just drawn shows the dot that bends it, with no other tool.
+  if (bendable) drawHandles(ctx, getResizeHandles(bendable).filter((h) => h.id === "bend"), 1 / Math.max(0.2, zoomScale));
+  if (guides?.length) drawGuides(ctx, guides, zoomScale);
+  if (finds) drawFinds(ctx, finds, zoomScale);
 
   // 9. Interactive crop reticle
   if (cropRect) {

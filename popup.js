@@ -5,13 +5,17 @@
  * capture, it becomes a clear notice with a way out: capture the last
  * normal tab in this window instead. The popup never captures anything
  * itself; it asks the service worker and closes, so it cannot end up in
- * the screenshot.
+ * the screenshot. While a tab is recorded it holds the controls instead.
  */
+import { keyDone } from "./src/doneKey.js";
 import { getSettings } from "./src/settings.js";
 import { ACTIONS } from "./src/actions.js";
-import { listCaptures } from "./src/storage.js";
-import { icon, hydrateIcons, formatNumber, send } from "./src/pageKit.js";
-import { isRestrictedUrl, keysToHtml } from "./src/shared.js";
+import { listCaptures, isText } from "./src/storage.js";
+import { white } from "./src/icons/index.js";
+import { bead, icon, hydrateIcons, formatNumber, send } from "./src/pageKit.js";
+import { clock, isRecording } from "./src/record/video.js";
+import { label } from "./src/labels.js";
+import { formatBytes, isRestrictedUrl, keysToHtml, toPng } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,11 +28,11 @@ function pageName(url) {
 }
 
 /** Last normal tab in this window, remembered by the service worker. */
-async function lastCapturableTab(windowId) {
+async function lastCapturableTab(windowId, not = 0) {
   try {
     const stored = (await chrome.storage.session.get([`lastTab:${windowId}`, "lastTab"])) || {};
     for (const id of [stored[`lastTab:${windowId}`], stored.lastTab]) {
-      if (typeof id !== "number") continue;
+      if (typeof id !== "number" || id === not) continue;
       const tab = await chrome.tabs.get(id).catch(() => null);
       if (tab && !isRestrictedUrl(tab.url || "")) return tab;
     }
@@ -45,7 +49,7 @@ function hostOf(url) {
 }
 
 async function showNotice({ glyph, title, sub, body, actions }) {
-  $("notice-glyph").innerHTML = icon(glyph);
+  $("notice-glyph").innerHTML = bead(glyph, "", "amber");
   $("notice-title").textContent = title;
   $("notice-sub").textContent = sub;
   $("notice-body").textContent = body;
@@ -59,22 +63,9 @@ function cta({ iconName, title, detail, onClick }) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "ss-notice-main";
-  b.innerHTML = `<span class="ss-notice-main-ic">${icon(iconName)}</span><span class="ss-notice-main-text"><b></b><small></small></span><span class="ss-notice-main-go">${icon("arrow")}</span>`;
+  b.innerHTML = `<span class="ss-notice-main-ic">${bead(iconName)}</span><span class="ss-notice-main-text"><b></b><small></small></span><span class="ss-notice-main-go">${icon("arrow")}</span>`;
   b.querySelector("b").textContent = title;
   b.querySelector("small").textContent = detail;
-  b.onclick = onClick;
-  return b;
-}
-
-/** Quieter ways out: glass keys, side by side under the main one. */
-function link(text, onClick, iconName = "") {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "ss-notice-alt";
-  if (iconName) b.innerHTML = icon(iconName);
-  const label = document.createElement("span");
-  label.textContent = text;
-  b.append(label);
   b.onclick = onClick;
   return b;
 }
@@ -85,10 +76,11 @@ async function renderRecent() {
     records = (await listCaptures()).filter((r) => !r.deletedAt);
   } catch {}
   if (records.length) {
-    $("gallery-count").textContent = formatNumber(records.length);
+    $("gallery-count").textContent = records.length < 1000 ? formatNumber(records.length) : new Intl.NumberFormat(undefined, { notation: "compact" }).format(records.length);
     $("gallery-count").hidden = false;
   }
-  const latest = records.slice(0, 3);
+  // A click copies, and a recording cannot be copied.
+  const latest = records.filter((r) => !isRecording(r) && !isText(r)).slice(0, 3);
   if (!latest.length) return;
 
   const gridEl = $("recent-grid");
@@ -111,19 +103,14 @@ async function renderRecent() {
     b.onclick = async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": toPng(r.blob) })]);
-        overlay.innerHTML = icon("check");
-        b.classList.add("is-copied");
+        keyDone(b);
         if (headLabel) {
           clearTimeout(headTimer);
           headLabel.textContent = "Copied to clipboard";
           headTimer = setTimeout(() => {
             headLabel.textContent = "Recent · click to copy";
-          }, 1400);
+          }, 1700);
         }
-        setTimeout(() => {
-          overlay.innerHTML = icon("copy");
-          b.classList.remove("is-copied");
-        }, 1300);
       } catch {
         b.dataset.tip = "Clipboard unavailable";
       }
@@ -131,6 +118,112 @@ async function renderRecent() {
     gridEl.appendChild(b);
   });
   $("recent").hidden = false;
+}
+
+/** The controls of a recording that is going on. False when there is none. */
+async function showRecording() {
+  let now = await send({ type: "recording-now" });
+  if (!now?.success || now.state === "idle") return false;
+  let since = performance.now();
+  const button = $("recording-pause");
+  const mute = $("recording-mute");
+  const show = () => {
+    const paused = now.state === "paused";
+    const running = now.state === "recording" ? (performance.now() - since) / 1000 : 0;
+    $("recording-time").textContent = clock(now.seconds + running);
+    $("recording").dataset.state = now.state;
+    const facts = [
+      label(now.page?.area ? "An area" : "Whole tab", "indigo"),
+      label(`${formatNumber(now.width)} × ${formatNumber(now.height)}`, "indigo"),
+      label(now.sound ? "With sound" : "No sound", now.sound ? "teal" : "slate"),
+      ...(now.bytes ? [label(formatBytes(now.bytes), "slate")] : []),
+    ];
+    $("recording-facts").replaceChildren(...facts);
+    mute.hidden = !now.voice;
+    if (now.voice && mute.dataset.voice !== now.voice) {
+      mute.dataset.voice = now.voice;
+      const on = now.voice === "on";
+      mute.innerHTML = bead("mic");
+      mute.setAttribute("aria-pressed", String(on));
+      mute.setAttribute("aria-label", "Your voice");
+      mute.dataset.tip = on ? "Mute your voice" : "Let your voice in again";
+    }
+    if (button.dataset.does === (paused ? "resume" : "pause")) return;
+    button.dataset.does = paused ? "resume" : "pause";
+    button.innerHTML = `${bead(paused ? "record" : "pause")}${paused ? "Resume" : "Pause"}`;
+  };
+  const tab = await chrome.tabs.get(now.tabId).catch(() => null);
+  $("recording-of").textContent = tab?.title || "";
+  button.onclick = async () => {
+    now = await send({ type: "offscreen-record", does: button.dataset.does });
+    since = performance.now();
+    show();
+  };
+  mute.onclick = async () => {
+    now = await send({ type: "offscreen-record", does: "mute" });
+    since = performance.now();
+    show();
+  };
+  $("recording-stop").onclick = async () => {
+    send({ type: "offscreen-record", does: "stop" });
+    window.close();
+  };
+  // The first press asks, the second one does it.
+  const drop = $("recording-drop");
+  drop.onclick = async () => {
+    if (!drop.classList.contains("is-sure")) {
+      drop.classList.add("is-sure");
+      drop.innerHTML = `${white("trash")}<span>Throw away?</span>`;
+      setTimeout(() => {
+        drop.classList.remove("is-sure");
+        drop.innerHTML = bead("trash");
+      }, 3000);
+      return;
+    }
+    await send({ type: "offscreen-record", does: "discard" });
+    window.close();
+  };
+  show();
+  setInterval(show, 200);
+  // How large it is by now, and whether it was paused from the page.
+  setInterval(async () => {
+    const said = await send({ type: "recording-now" });
+    if (!said?.success) return;
+    if (said.state === "idle") return window.close();
+    now = said;
+    since = performance.now();
+    show();
+  }, 1000);
+  $("actions").hidden = true;
+  $("recording").hidden = false;
+  $("recording-stop").focus();
+  return true;
+}
+
+/** The clipboard in here, in place of everything else. */
+let clips = null;
+async function showClips(on = true) {
+  document.body.classList.toggle("has-clips", on);
+  $("clips").hidden = !on;
+  if (!on) return $("open-clipboard").focus();
+  if (!clips) {
+    const { mountClipboard, openClipboardWindow } = await import("./src/clips/inside.js");
+    clips = await mountClipboard($("clips"), {
+      left: () => window.close(),
+      back: () => showClips(false),
+      tools: [
+        {
+          label: "In a window of its own",
+          icon: "external",
+          onClick: async () => {
+            await openClipboardWindow();
+            window.close();
+          },
+        },
+      ],
+    });
+  }
+  clips.show();
 }
 
 async function init() {
@@ -151,7 +244,9 @@ async function init() {
     window.close();
   };
 
-  if (view === "file-access" || (url.startsWith("file://") && !(await chrome.extension.isAllowedFileSchemeAccess()))) {
+  if (await showRecording()) {
+    // Nothing else to say.
+  } else if (view === "file-access" || (url.startsWith("file://") && !(await chrome.extension.isAllowedFileSchemeAccess()))) {
     showNotice({
       glyph: "lock",
       title: "File access is off",
@@ -169,38 +264,32 @@ async function init() {
         }),
       ],
     });
-  } else if (view === "restricted" || isRestrictedUrl(url)) {
-    const target = await lastCapturableTab(tab?.windowId);
+  } else if (view === "restricted" || view === "refused" || isRestrictedUrl(url)) {
+    // With no tab to fall back on, the Studio is the way out. The Gallery and
+    // the clipboard have their keys below, on every page.
+    const target = await lastCapturableTab(tab?.windowId, tab?.id);
     const actions = [];
     if (target) {
       actions.push(
         cta({
           iconName: "tab",
           title: "Capture your last tab",
-          detail: `${target.title || hostOf(target.url)} · ${hostOf(target.url)}`,
+          detail: [...new Set([target.title, hostOf(target.url)])].filter(Boolean).join(" · "),
           onClick: async () => {
             await send({ type: "run-capture", mode: "region", tabId: target.id });
             window.close();
           },
         }),
       );
-    }
-    // With no tab to fall back on, the Studio is the way out: it becomes
-    // the main (coloured) key instead of a quiet one.
-    const row = document.createElement("div");
-    row.className = "ss-notice-row";
-    if (target) {
-      row.append(link("Studio", goStudio, "annotated"), link("Gallery", goGallery, "gallery"));
-    } else {
-      actions.push(cta({ iconName: "annotated", title: "Annotate Studio", detail: "Mark up any image", onClick: goStudio }));
-      row.append(link("Open Gallery instead", goGallery, "gallery"));
-    }
-    actions.push(row);
+    } else actions.push(cta({ iconName: "annotated", title: "Open the Studio", detail: "Mark up a picture", onClick: goStudio }));
     showNotice({
       glyph: "lock",
       title: "Can't capture this page",
       sub: pageName(url),
-      body: "Chrome protects its own pages and the Web Store from every extension. Switch to a normal web page and SwiftSelect works as usual.",
+      body:
+        view === "refused"
+          ? "Chrome does not let extensions work here. The page may not have loaded, or your organisation keeps it closed. Reload it and try again."
+          : "Chrome protects its own pages and the Web Store from every extension. Switch to a normal web page and SwiftSelect works as usual.",
       actions,
     });
   }
@@ -208,15 +297,25 @@ async function init() {
   // Names come from the one table of captures, keys as Chrome has them now.
   const [commands, { captureDelay }] = await Promise.all([chrome.commands.getAll().catch(() => []), getSettings()]);
   for (const btn of document.querySelectorAll(".action")) {
-    const { menu, command, mode } = ACTIONS.find((a) => a.mode === btn.dataset.mode);
-    btn.querySelector(".action-text").textContent = mode === "timer" ? `${menu} (${captureDelay || 3} s)` : menu;
+    const { menu, short = menu, command, mode } = ACTIONS.find((a) => a.mode === btn.dataset.mode);
+    btn.querySelector(".action-text").textContent = mode === "timer" ? `${short} (${captureDelay || 3} s)` : short;
     const keys = commands.find((c) => c.name === command)?.shortcut;
-    if (keys) btn.querySelector(".action-keys").innerHTML = keysToHtml(keys);
+    // Half-width rows have no room for keys; pointing at them says it.
+    const room = btn.querySelector(".action-keys");
+    if (keys && room) room.innerHTML = keysToHtml(keys);
+    else btn.title = keys ? `${menu} (${keys})` : menu;
   }
 
   renderRecent();
 
-  document.querySelectorAll(".action").forEach((btn) => {
+  // The clipboard opens on the page. Where Chrome lets nothing in, and
+  // while a tab is recorded, it opens in here instead.
+  $("open-clipboard").addEventListener("click", async () => {
+    if ($("actions").hidden) return showClips();
+    await send({ type: "run-capture", mode: "clipboard", tabId: tab?.id });
+    window.close();
+  });
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       await send({ type: "run-capture", mode: btn.dataset.mode, tabId: tab?.id });
       window.close();

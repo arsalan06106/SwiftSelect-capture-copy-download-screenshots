@@ -6,24 +6,35 @@
  * anywhere reaches every context through storage.onChanged.
  */
 
+import { SHAPES, parseSize } from "./area.js";
+
 export const DEFAULTS = Object.freeze({
   userTheme: "system", // system | light | dark
-  uiLanguage: "auto", // auto | en
   outputFormat: "jpg", // png | jpg | webp
   outputQuality: 0.92, // 0.5 – 1.0, ignored for png
   outputDestination: "both", // both | clipboard | download | none
   saveToGallery: true,
+  keepText: true, // the words in a capture are kept with it, for search and PDF
   autoSaveConvertedToGallery: false, // auto-save finished Batch Converter files into Gallery
   captureDelay: 0, // seconds: 0 | 3 | 5
   captureSpeed: "optimal", // full-page pacing: fast | optimal | lazy (see CAPTURE_PACE)
   filenameTemplate: "{title} - {type} - {date}-{time}",
   actionClick: "region", // region | menu
-  captureFlash: true, // shutter flash after a capture
   toolbarShortcuts: false, // single-key shortcuts while the capture toolbar is open
   editorShortcuts: false, // tool keys and Ctrl+C/S/G/D in the annotation editor (undo/redo always work)
   retentionDays: 90, // gallery auto-delete: 0 = keep forever, else 7 | 30 | 90
   trashDays: 30, // how long deleted captures stay recoverable: 7 | 30
+  recordSound: true, // the tab's sound goes into a recording
+  recordVoice: false, // the microphone goes into it too; only once Chrome was told so (microphone.html)
+  recordClicks: true, // a ring shows in it where the pointer goes down
   uiColour: "dynamic", // dynamic | calm | plain (see COLOURS)
+  magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
+  clipShelf: false, // the clipboard waits at the edge of every page
+  clipClosed: false, // the person closed it: on no page until it is asked for
+  clipAll: false, // it also remembers what is copied on pages (asked for, never assumed)
+  adjustFirst: false, // letting go leaves handles; Enter captures
+  areaShape: "free", // what a drag is held to: free | 1:1 | 4:3 | 16:9 | exact (see area.js)
+  areaSize: "1280x720", // for exact, in the file's pixels
 });
 
 /**
@@ -83,19 +94,28 @@ export function normalizeSettings(raw = {}) {
 
   return {
     userTheme: normalizeTheme(raw.userTheme),
-    uiLanguage: raw.uiLanguage === "en" ? "en" : "auto",
     outputFormat: format,
     outputQuality: quality,
     outputDestination: destination,
     saveToGallery: raw.saveToGallery !== false,
+    keepText: raw.keepText !== false,
     autoSaveConvertedToGallery: raw.autoSaveConvertedToGallery === true,
     captureDelay: delay,
     captureSpeed: CAPTURE_SPEEDS.includes(raw.captureSpeed) ? raw.captureSpeed : DEFAULTS.captureSpeed,
     filenameTemplate: template,
     actionClick: raw.actionClick === "menu" ? "menu" : "region",
-    captureFlash: raw.captureFlash !== false,
     toolbarShortcuts: raw.toolbarShortcuts === true,
     editorShortcuts: raw.editorShortcuts === true,
+    magnifier: raw.magnifier === "on" ? "on" : "off",
+    clipShelf: raw.clipShelf === true,
+    clipClosed: raw.clipClosed === true,
+    clipAll: raw.clipShelf === true && raw.clipAll === true,
+    adjustFirst: raw.adjustFirst === true,
+    recordSound: raw.recordSound !== false,
+    recordVoice: raw.recordVoice === true,
+    recordClicks: raw.recordClicks !== false,
+    areaShape: SHAPES.some((s) => s.id === raw.areaShape) ? raw.areaShape : DEFAULTS.areaShape,
+    areaSize: parseSize(raw.areaSize) ? raw.areaSize : DEFAULTS.areaSize,
     retentionDays: RETENTION_CHOICES.includes(Number(raw.retentionDays)) ? Number(raw.retentionDays) : 90,
     trashDays: TRASH_CHOICES.includes(Number(raw.trashDays)) ? Number(raw.trashDays) : 30,
     uiColour: COLOURS.includes(raw.uiColour) ? raw.uiColour : DEFAULTS.uiColour,

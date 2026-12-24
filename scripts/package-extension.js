@@ -47,7 +47,8 @@ if (verifyOnly) {
   process.exit(0);
 }
 
-const distDir = path.join(rootDir, "dist");
+// OUT=<folder> packs somewhere else, to try something beside the usual build.
+const distDir = path.resolve(rootDir, process.env.OUT || "dist");
 const unpackedDir = path.join(distDir, "unpacked");
 const zipPath = path.join(distDir, zipFilename);
 const manifestReportPath = path.join(distDir, "PACKAGE_CONTENTS.txt");

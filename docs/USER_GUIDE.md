@@ -1,66 +1,149 @@
 # User guide
 
-Everything SwiftSelect does, and every key it listens to. For a quick look, start with the [README](../README.md).
+Everything SwiftSelect does, and every key it listens to. For a quick look, start with the [README](../README.md), or take the tour: a page to practice on opens when you install SwiftSelect, and again from **Take the tour** at the left of the Gallery.
 
 - [Capturing](#capturing)
+- [The clipboard](#the-clipboard)
+- [Recording a tab](#recording-a-tab)
 - [Annotate Studio](#annotate-studio)
 - [Gallery](#gallery)
+- [When something goes wrong](#when-something-goes-wrong)
 - [Batch Converter](#batch-converter)
 - [Settings](#settings)
 - [Shortcuts](#shortcuts)
 
 ## Capturing
 
-Click the toolbar icon to open the capture toolbar, then drag, or press one of its buttons.
+Click the toolbar icon to open the capture toolbar, then drag, or press one of its buttons. It makes way as soon as you press on the page.
 
 | Mode | How | What you get |
 | :--- | :--- | :--- |
 | Area | <kbd>Alt</kbd>+<kbd>X</kbd>, then drag | The rectangle you drew |
 | Snap | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd>, point, click | The image, card or control under the pointer |
 | Repeat last area | Menus, or <kbd>R</kbd> | The same rectangle again, on this page or another |
+| Copy text | **Copy Text** in the toolbar, menus, or <kbd>W</kbd>, then drag | The words in the rectangle, on the clipboard, laid out as on the page |
+| Several areas | The toolbar's Capture tab, or <kbd>M</kbd>. Drag each one, scroll in between, then <kbd>Enter</kbd> | One picture, the areas under one another |
+| Whole panel | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> over a chat, table or code box, then **Whole panel**; or the Capture tab, or <kbd>P</kbd> | Everything in the panel, also what is scrolled out of sight |
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | The page as you see it, without scrollbars |
 | Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | The whole page, top to bottom, in one image |
 | Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | Wide boards and tables that scroll sideways |
 | Delayed | Quick menu, right-click menu | The visible area after a countdown, for menus and hover states |
+| Record | Quick menu, right-click menu, the Capture tab, or <kbd>O</kbd> | A video of the tab or an area of it, see [below](#recording-a-tab) |
 
 - **Where captures go.** To the clipboard, your Downloads folder, the gallery, or any mix of them: choose in Settings. Full page and full width captures are always saved as files.
-- **After a capture** a message shows the size and format, with buttons to download or annotate.
-- **Full page pace.** *Optimal* suits most pages. *Lazy* waits for images that load late. *Fast* is quicker on very long pages, where it can dull strong colours a little.
-- **The toolbar moves.** Drag it anywhere; it stays there on other pages. Double-click its empty glass to send it back.
-- **The toolbar opens.** The arrow at its end unfolds recent captures (click to copy, or drag one into the page) and quick settings.
-- **Images opened in their own tab** are captured without Chrome's grey margins.
+- **Magnifier.** Turn it on in the toolbar's Capture tab, and beside the pointer you see the pixels enlarged, the exact position and the color. It is off to begin with, and stays away after the page has scrolled.
+- **Adjust first.** Hold <kbd>Alt</kbd> while you let go and the area stays, with handles. Pull them or use the arrow keys, then press <kbd>Enter</kbd> or double-click. The keys beside it copy its text, open it in the Studio, or pin it where it is. The Capture tab makes this the way every area works.
+- **Not quite right?** Press **Adjust the area** in the message. The area is back with its handles, and the new picture takes the place of the first one: that one goes to Trash, or stays if you starred it. A file already saved to Downloads stays there. It works for copied text too.
+- **Change one of several areas.** Until you press <kbd>Enter</kbd>, every area can still be moved or pulled larger and smaller.
+- **Fixed shapes and sizes.** In the Capture tab, hold every area to 1:1, 4:3 or 16:9, or choose an exact size such as 1280 × 720. An exact size follows the pointer, and one press sets it down. The choice stays until you change it.
+- **After a capture** a message shows the size and format, with buttons to adjust, download, annotate, pin, or use the text in it. After a moment it shows the picture itself: click it to annotate, or drag it into a page, a folder or another program.
+- **Copied text can be worked on.** **View & edit** in the message opens it in a window. There you can keep only the main text without menus and sidebars, change it, copy just the part you mark, hide private details, or save it as a file. Close it with changes in it, and they can be opened again for a moment. The text is also kept in the Gallery, under **Text**.
+- **Pin to page.** The capture floats on the page in a glass frame while you work. Drag it, pull its corner, or double-click it for its own size. Its keys copy it, let you see through it to compare, and close it. **Keep above all windows** puts it in a small window that stays in front of every other program while the tab is open; it needs a page with a secure address (https). Captures in the toolbar's Gallery tab can be pinned too. Take it to the side of the window and it slips onto [the clipboard](#the-clipboard). A pin goes when you leave the page.
+- **Text comes from the page itself,** in any language. Words inside an image or in a frame from another site (an embedded video or advert) cannot be copied, and password fields are never read.
+- **Full page pace.** *Optimal* suits most pages. *Lazy* waits for images that load late. *Fast* is quicker on very long pages, where it can dull strong colors a little.
+- **The toolbar moves.** Drag it out of the way; it opens at the top right again next time. Double-click its empty glass to send it back.
+- **Several areas and Whole panel stay lit** in the Capture tab while they are on. Press again to go back to a single area.
+- **Full pages take a moment.** The SwiftSelect icon shows how far it is.
+- **The toolbar opens.** The arrow at its end unfolds more ways to capture, recent captures (click to copy, or drag one into the page) and quick settings.
+- **Images opened in their own tab** are captured without Chrome's gray margins.
 - **Protected pages.** Chrome does not let extensions capture its own pages or the Web Store. SwiftSelect says so and offers your last normal tab instead.
+
+## The clipboard
+
+What you pin, and what you copy if you like, in one small place at the edge of the window.
+
+- **Open it.** Point at the sliver at the edge and it becomes a drop; click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away.
+- **Put it to the side.** The key in its corner sends it to the edge. Point at the key, or drag the card towards a side, and a glow at the edge shows where it will stick.
+- **Close it.** Pick it up and a small bin rises at the bottom of the window. Drop it in and it is off every page; what is on it stays. **Close the clipboard** in its menu (the three dots) does the same. **Undo** brings it straight back; later, **Clipboard** in the quick menu or right-click menu does.
+- **Move it.** Drag it anywhere. Near a side it tucks in; elsewhere it stays a small drop.
+- **Use what is on it.** Click an entry to copy it. If you were typing in a field, text goes straight in. Drag an entry into a page, or point at it to pin a picture again, annotate it, keep it or remove it.
+- **Where pages do not allow it.** Chrome keeps extensions off its own pages. **Clipboard** in the SwiftSelect menu and in the Gallery's sidebar opens the same clipboard in a tab of its own.
+- **On every page.** It starts on the page where you pinned something. Turn on **Clipboard on every page** in Settings, or in the clipboard's own menu (the three dots), and it is everywhere. Remember copies, Settings and Clear are in that menu too.
+- **Your clipboard.** Say yes to **Remember copies** and what you copy on web pages goes on it too. Chrome then asks once if SwiftSelect may read the clipboard. Allow it, and pictures you copy with **Copy image** and what a website's own Copy button copies are there as well; without it, only text you select and copy. What you copy in other programs is left alone.
+- **What is left out.** Passwords, keys, card and account numbers, as far as they can be recognized, and everything in incognito windows.
+- **How long.** The latest 60 entries, for a week. Those you keep stay until you remove them. Everything stays on this computer.
+- **Never in the picture.** It hides while you capture or record.
+
+## Recording a tab
+
+Choose **Record** in a menu or the toolbar's Capture tab. A small bar asks how:
+
+- **Whole tab** or **An area.** For an area you press Choose the area, drag over it and pull its edges right before it starts.
+- **Sound.** What the tab plays goes into the film, and you keep hearing it.
+- **Voice.** Your microphone goes into it as well. It is off until you turn it on. The first time, a small window opens in which Chrome asks for the microphone. While you record, the key with the microphone behind the SwiftSelect icon mutes you and lets you in again.
+- **Clicks.** A ring marks each click, for whoever watches it later.
+
+Then press <kbd>Enter</kbd>. After a count of three it films until you stop it. The bar remembers your last answers. <kbd>Esc</kbd> calls it off.
+
+- **Pause and stop.** Click the SwiftSelect icon: it shows the time, the size so far, Pause, and Stop and save. For an area the same keys also stand beside its frame, outside the film. The time is on the icon as well. A shortcut you give to "Record This Tab" starts and stops it.
+- **It went wrong?** The bin in the same place throws the recording away. It asks once more before it does.
+- **It follows the tab,** also when you open another page in it or look at another tab. If the tab closes, what you have is saved.
+- **MP4,** as large as the window or the area, up to 4K, 30 pictures a second. It plays everywhere. It needs Chrome 126 or newer.
+- **Nothing lost.** The video is written to disk every second. If Chrome closes in the middle, it is in the Gallery the next time.
+- **Where it goes.** To the Gallery, and to Downloads as well when After Capture saves files.
+
+Open a recording in the Gallery to work on it:
+
+- **Cut the ends.** Pull the ends of the strip, and press Save this part. That makes a new video and keeps the first.
+- **GIF.** Turns the part between the ends, up to 30 seconds, into a moving picture without sound.
+- **One picture.** The camera key saves what is on screen as a capture.
+- **Speed.** Play it at half, one and a half or twice the speed.
+
+Chrome allows filming only after you click the icon, use its right-click menu or press a shortcut on that tab. Films with copy protection stay black. If your voice echoes, wear headphones: what the speakers play can reach the microphone.
 
 ## Annotate Studio
 
 Open it from the message after a capture, the capture toolbar, or any picture in the gallery.
 
-- **Tools:** pen, highlighter, arrow, rectangle, ellipse, spotlight, numbered steps, blur, text, callout and crop.
+- **Tools:** pen, highlighter, arrow, rectangle, ellipse, spotlight, magnifier, numbered steps, blur, text, callout, measure and crop.
+- **Bend an arrow:** pull the round dot in its middle.
+- **Magnifier:** draw around something small. It appears next to it under a lens, twice as large; move and resize both as you like.
+- **Measure:** drag from one edge to the other; the ends catch on them. It says the distance in CSS pixels, and on sharp screens in the picture's own pixels too. <kbd>Shift</kbd> keeps it straight, <kbd>Ctrl</kbd> lets go of the edges.
+- **Lining up:** a mark you move or resize catches on the edges and middles of the others and of the picture. Hold <kbd>Ctrl</kbd> to move freely.
+- **Hide private details:** finds emails, phone numbers, card and account numbers, IP addresses, keys and passwords, and covers them with plain color. Untick what may stay, in the list or on the picture. What is covered is also removed from the text, links and title saved with it. Names, addresses and words inside images are not found, so check the picture yourself. The capture you started from is not changed.
+- **Blur or solid:** a mosaic can sometimes be undone. Use Solid for anything secret.
 - **Layers:** add images from your device, the gallery or the clipboard, and arrange them.
 - **Design:** a backdrop, padding and a window frame.
+- **Your looks:** in Design, "Save this one" keeps the backdrop, window, spacing, color and line you have now under a name. One click dresses the next capture the same.
+- **Change marks later:** open a capture you saved from the Studio again and its marks can still be moved, changed or removed. What was hidden stays hidden: blur, covers, scribbles and pictures laid on top become part of the picture when you save.
 - **Adjust:** one-click looks, brightness, tone and flips.
 - **Export:** copy, save to the gallery, or download as PNG, JPG, WebP, ICO (up to 256 px) or a paged PDF.
 
-Long pages open at full width and scroll. Closing with unsaved marks asks for a second press. Your last colour, size and typeface come back next time.
+Long pages open at full width and scroll. Closing with unsaved marks asks for a second press. Your last color, size and typeface come back next time.
 
 ## Gallery
 
-Captures are kept on this device only, and are removed if you uninstall SwiftSelect.
+Captures are kept on this device only, and are removed if you uninstall SwiftSelect. Keep a backup of what matters.
 
-- **Find:** search by title, address, type, format or size. Views for favourites, recent, each capture type, and date groups.
+- **Find:** search by any word in the capture, or by title, address, type, format or size. In the preview, the words you searched for are marked, and a button copies all of its text.
+- **Texts:** what you copied with Copy Text is here too. Click one to read, change or copy it. Texts that look like a password, key or card number are not kept, nor anything from incognito windows.
+- **Back to the place:** the address in the preview opens the page at the words you captured, if they are still there.
+- **PDF:** the text of a capture saved as PDF can be selected and searched, and its links work.
+- **Views:** favourites, recent, each capture type, and date groups.
 - **Select:** click with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> or <kbd>Shift</kbd>, or drag a box, then copy, download, convert or delete together.
+- **Collections:** press **+** beside Collections and give it a name. Then drag captures onto it in the sidebar, or select some and press Collect. A capture can be in several. Under Sites, every website with two or more captures has a view of its own, by itself.
+- **Compare:** select two captures and press Compare. Drag the line between before and after, or see them side by side. What changed is marked, even when the page got longer; <kbd>N</kbd> goes to the next change. Copy gives you both as one picture.
+- **Videos:** a recording plays in the preview. <kbd>Space</kbd> plays, <kbd>,</kbd> and <kbd>.</kbd> go one picture back or on, <kbd>I</kbd> and <kbd>O</kbd> set the start and the end.
+- **Backup:** in Settings › Gallery and storage, Save backup puts everything in one ZIP: the pictures under names you can read, and their titles, dates, favourites, collections, text and changeable marks. Restore, or drop the ZIP on the gallery, adds back what is missing and never makes doubles. Settings are not in it.
 - **Join:** open several selected captures in the Studio to stitch them into one.
 - **Drag:** drop captures on Trash or Favourites, or drag one out to the desktop or another app.
 - **Import:** drop or paste your own images.
 - **Rename:** double-click a title.
 - **Trash:** deleted captures can be restored for 30 days (or 7). Captures older than three months move there by default; favourites never do.
 - **Notices:** if a capture fails, a bell in the top bar explains what happened and where.
+- **Feedback:** the speech bubble in the top bar takes a problem, an idea or a kind word. You choose where it goes, GitHub or the Web Store, and send it there yourself. Once, after some days of real use, a small card asks for a review; it does not come back.
+
+## When something goes wrong
+
+- **"SwiftSelect was updated".** Chrome updated it while the page was open. Press **Reload** to go on using it on that page.
+- **"Not kept in the Gallery".** Usually the disk is full. The capture is on your clipboard or in Downloads instead, and the message says which. Emptying the Trash makes room.
+- **"Can't capture this page".** Chrome keeps extensions out of its own pages, the Web Store, and pages that did not load.
 
 ## Batch Converter
 
 In the gallery, under Tools. Drop, paste or pick images, or select captures and press Convert.
 
-Convert to JPG, PNG, WebP or ICO, resize, and set a quality or a target file size. Sizes shown are the real results. Download them one by one or as a ZIP, or save them to the gallery. Hidden metadata is removed, and nothing is uploaded.
+Convert to JPG, PNG, WebP or ICO, resize, and set a quality or a target file size. Sizes shown are the real results. Press a picture to see before and after over each other, with a line you drag between them. Download them one by one or as a ZIP, or save them to the gallery. Hidden metadata is removed, and nothing is uploaded.
 
 ## Settings
 
@@ -68,9 +151,9 @@ In the gallery's sidebar, or right-click the toolbar icon. Changes save as you m
 
 | Group | Options |
 | :--- | :--- |
-| General | Theme (System, Light, Dark), colour (Dynamic, Calm, Plain), and whether the icon starts a capture or opens the quick menu |
-| Capture and export | Format, quality, copy, download, flash, delay, full page pace, file names (`{title}` `{url}` `{type}` `{date}` `{time}`) |
-| Gallery and storage | Keep captures or not, when old ones move to Trash, how long Trash keeps them, storage used |
+| General | Theme (System, Light, Dark), color (Dynamic, Calm, Plain), and whether the icon starts a capture or opens the quick menu |
+| Capture and export | Format, quality, copy, download, delay, full page pace, file names (`{title}` `{url}` `{type}` `{date}` `{time}`) |
+| Gallery and storage | Keep captures or not, keep their text or not (and delete what was kept), record the sound of a tab or not, show clicks in recordings or not, the clipboard on every page or not and whether it remembers what you copy, when old ones move to Trash, how long Trash keeps them, backup and restore, storage used |
 | Shortcuts | The shortcuts Chrome registered, and switches for single-key shortcuts |
 
 ## Shortcuts
@@ -83,7 +166,7 @@ In the gallery's sidebar, or right-click the toolbar icon. Changes save as you m
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
 | Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | <kbd>Ctrl</kbd>+<kbd>H</kbd> |
-| Repeat last area, Delayed | Choose your own | Choose your own |
+| Repeat last area, Copy text, Several areas, Whole panel, Delayed, Record, Clipboard | Choose your own | Choose your own |
 
 Change any of them at `chrome://extensions/shortcuts`. If one does nothing, another extension may already use it.
 
@@ -92,7 +175,11 @@ Change any of them at `chrome://extensions/shortcuts`. If one does nothing, anot
 | Key | Action |
 | :--- | :--- |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> | Snap to what is under the pointer |
-| <kbd>Shift</kbd> while dragging | Keep it square |
+| <kbd>Shift</kbd> while dragging | Keep it square; with a fixed shape, let go of the shape |
+| <kbd>Alt</kbd> while letting go | Adjust before capturing |
+| Arrow keys while adjusting | Move by 1 px, or 10 px with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>; with <kbd>Shift</kbd>, resize |
+| <kbd>Enter</kbd> | Capture the adjusted area, the areas so far, or the whole panel |
+| <kbd>Backspace</kbd> | Several areas: take the last one back |
 | <kbd>Space</kbd> while dragging | Move the selection |
 | Arrow keys while dragging | Adjust by 1 px, or 10 px with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> |
 | Right button while dragging, or <kbd>Esc</kbd> | Cancel |
@@ -100,7 +187,7 @@ Change any of them at `chrome://extensions/shortcuts`. If one does nothing, anot
 
 Single keys are off until you turn them on in Settings › Shortcuts, so typing on a page never starts a capture:
 
-<kbd>V</kbd> visible area · <kbd>F</kbd> full page · <kbd>H</kbd> full width · <kbd>R</kbd> repeat last area · <kbd>T</kbd> delayed · <kbd>A</kbd> annotate · <kbd>C</kbd> copy the colour under the pointer · <kbd>G</kbd> gallery · <kbd>,</kbd> settings
+<kbd>V</kbd> visible area · <kbd>F</kbd> full page · <kbd>H</kbd> full width · <kbd>R</kbd> repeat last area · <kbd>W</kbd> copy text · <kbd>M</kbd> several areas · <kbd>P</kbd> whole panel · <kbd>T</kbd> delayed · <kbd>O</kbd> record · <kbd>A</kbd> annotate · <kbd>C</kbd> copy the color under the pointer · <kbd>B</kbd> clipboard · <kbd>G</kbd> gallery · <kbd>,</kbd> settings
 
 ### In the Studio
 
@@ -122,7 +209,8 @@ Always on in the gallery's Studio; on web pages, turn them on in Settings › Sh
 | :--- | :--- |
 | <kbd>V</kbd> <kbd>P</kbd> <kbd>H</kbd> <kbd>A</kbd> | Select, pen, highlighter, arrow |
 | <kbd>R</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>S</kbd> | Rectangle, ellipse, spotlight, steps |
-| <kbd>B</kbd> <kbd>T</kbd> <kbd>Q</kbd> <kbd>C</kbd> | Blur, text, callout, crop |
+| <kbd>Z</kbd> <kbd>M</kbd> | Magnifier, measure |
+| <kbd>B</kbd> <kbd>D</kbd> <kbd>T</kbd> <kbd>Q</kbd> <kbd>C</kbd> | Blur, hide private details, text, callout, crop |
 | <kbd>F</kbd>, <kbd>[</kbd> / <kbd>]</kbd> | Fill on or off, thinner / thicker |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>S</kbd> / <kbd>G</kbd> / <kbd>D</kbd> | Copy / download / save to gallery / duplicate |
 
@@ -135,5 +223,7 @@ Always on in the gallery's Studio; on web pages, turn them on in Settings › Sh
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd> / <kbd>I</kbd> | Select all / invert |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>C</kbd> / <kbd>V</kbd> | Copy the capture / add an image |
 | <kbd>−</kbd> / <kbd>+</kbd> | Smaller / larger thumbnails |
+| <kbd>←</kbd> <kbd>→</kbd>, <kbd>N</kbd> | Move the line, next change (while comparing) |
+| <kbd>Space</kbd>, <kbd>,</kbd> <kbd>.</kbd>, <kbd>I</kbd> <kbd>O</kbd> | Play, one picture back or on, set the start or end (in a video) |
 | <kbd>Delete</kbd> | Move to Trash |
 | <kbd>Esc</kbd> | Close or clear |

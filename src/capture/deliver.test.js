@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describeOutcome } from "./deliver.js";
+import { describeOutcome, milestone } from "./deliver.js";
 
 const say = (o) => describeOutcome({ copy: false, save: false, copied: false, saved: false, kept: true, ...o });
 
@@ -15,4 +15,11 @@ test("the message says what happened, not what was asked for", () => {
 test("only losing the picture altogether is an error", () => {
   assert.equal(say({ copy: true, save: true }).type, "success");
   assert.equal(say({ copy: true, save: true, kept: false }).type, "error");
+});
+
+test("the first capture and the round numbers get a word", () => {
+  assert.equal(milestone(1), "Your very first capture");
+  assert.equal(milestone(1000), "Your 1,000th capture");
+  assert.equal(milestone(20000), "Your 20,000th capture");
+  for (const id of [0, false, true, 2, 99, 101]) assert.equal(milestone(id), "");
 });

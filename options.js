@@ -14,8 +14,9 @@ import {
   wantsDownload,
   destinationFromToggles,
 } from "./src/settings.js";
-import { getStats, formatBytes, onGalleryChange, emptyTrash } from "./src/storage.js";
-import { hydrateIcons, mountPill, setLocale, formatNumber, confirmDialog, toast } from "./src/pageKit.js";
+import { getStats, formatBytes, onGalleryChange, emptyTrash, countTexts, clearTexts } from "./src/storage.js";
+import { hydrateIcons, mountPill, formatNumber, formatRelative, confirmDialog, toast } from "./src/pageKit.js";
+import { label } from "./src/labels.js";
 import { keysToHtml, rangeFill, placePopover } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
@@ -45,16 +46,6 @@ async function save(patch) {
   }, 2400);
 }
 
-/** The header sticks to the top; give it a solid glass bar once it is stuck. */
-function watchStickyHead() {
-  const sentinel = $("head-sentinel");
-  const head = $("settings-head");
-  if (!sentinel || !head || !("IntersectionObserver" in window)) return;
-  new IntersectionObserver(([entry]) => head.classList.toggle("is-stuck", !entry.isIntersecting), {
-    rootMargin: "-12px 0px 0px 0px",
-  }).observe(sentinel);
-}
-
 // ─── Rendering from state ────────────────────────────────────────────
 
 function renderSegments() {
@@ -67,16 +58,6 @@ function renderSegments() {
     });
   });
   pillSyncs.forEach((sync) => sync());
-}
-
-function renderSelect() {
-  const root = $("language");
-  const value = settings.uiLanguage;
-  document.querySelectorAll(".select-option").forEach((opt) => {
-    const on = opt.dataset.value === value;
-    opt.setAttribute("aria-selected", String(on));
-    if (on) $("language-value").textContent = opt.textContent.trim();
-  });
 }
 
 function renderQuality() {
@@ -99,6 +80,10 @@ function renderToggles() {
   document.querySelectorAll(".switch[data-bool]").forEach((sw) => {
     sw.setAttribute("aria-checked", String(!!settings[sw.dataset.bool]));
   });
+  // Closed, it is on no page, whatever it was switched to before.
+  const closed = settings.clipShelf && settings.clipClosed;
+  if (closed) $("clip-shelf").setAttribute("aria-checked", "false");
+  $("clip-closed").hidden = !closed;
   document.querySelectorAll(".shortcut-block[data-block]").forEach((block) => {
     block.classList.toggle("is-off", !settings[block.dataset.block]);
   });
@@ -115,9 +100,7 @@ function renderTemplatePreview() {
 }
 
 function render() {
-  setLocale(settings.uiLanguage);
   renderSegments();
-  renderSelect();
   renderQuality();
   renderToggles();
   if (document.activeElement !== $("template")) $("template").value = settings.filenameTemplate;
@@ -133,11 +116,17 @@ async function renderShortcuts() {
     commands = await chrome.commands.getAll();
   } catch {}
   const labels = {
-    "activate-selection": "Start region selection",
-    "capture-visible-download": "Capture visible area",
-    "capture-horizontal": "Capture horizontal view",
-    "capture-full-page": "Capture full page",
-    "capture-timer": "Delayed capture",
+    "activate-selection": "Select an area",
+    "capture-visible-download": "Visible area",
+    "capture-horizontal": "Full width",
+    "capture-full-page": "Full page",
+    "capture-timer": "Capture after a delay",
+    "capture-last-region": "Repeat the last area",
+    "copy-text": "Copy text",
+    "capture-several": "Several areas",
+    "capture-panel": "Whole panel",
+    "record-tab": "Record, or stop recording",
+    "open-clipboard": "Open the clipboard",
   };
   body.replaceChildren();
   for (const cmd of commands) {
@@ -156,21 +145,21 @@ async function renderShortcuts() {
 async function renderGallerySummary() {
   try {
     const { count, bytes, trashCount, trashBytes } = await getStats();
-    const out = $("storage-summary");
-    out.textContent = "";
-    const b = (t) => {
-      const el = document.createElement("b");
-      el.textContent = t;
-      return el;
-    };
-    out.append(
-      b(formatNumber(count)),
-      ` screenshot${count === 1 ? "" : "s"} · `,
-      b(formatBytes(bytes + trashBytes)),
-      " used",
+    $("storage-summary").replaceChildren(
+      label(`${formatNumber(count)} capture${count === 1 ? "" : "s"}`, "blue"),
+      label(`${formatBytes(bytes + trashBytes)} used`, "slate"),
+      ...(trashCount ? [label(`${formatNumber(trashCount)} in Trash`, "red")] : []),
     );
-    if (trashCount) out.append(" · Trash holds ", b(formatNumber(trashCount)));
     $("empty-trash").hidden = !trashCount;
+    const { lastBackup } = await chrome.storage.local.get("lastBackup");
+    $("backup-note").textContent = lastBackup
+      ? `Last saved ${formatRelative(lastBackup.at).toLowerCase()}, ${formatNumber(lastBackup.count)} capture${lastBackup.count === 1 ? "" : "s"}. Removing SwiftSelect from Chrome deletes the Gallery.`
+      : "Removing SwiftSelect from Chrome also deletes the Gallery. A backup keeps all of it in one ZIP file.";
+    const texts = await countTexts();
+    $("delete-texts").hidden = !texts;
+    $("keep-text-note").textContent = texts
+      ? `Find a capture by any word in it. The text of ${formatNumber(texts)} capture${texts === 1 ? " is" : "s is"} kept on this device.`
+      : "Find a capture by any word in it, and copy or select its text later.";
   } catch {}
 }
 
@@ -210,70 +199,6 @@ function wireSegments() {
   });
 }
 
-function wireSelect() {
-  const root = $("language");
-  const trigger = root.querySelector(".select-trigger");
-  const options = [...root.querySelectorAll(".select-option")];
-  const menu = root.querySelector(".select-menu");
-
-  // The menu is glass, and so is the card around it. A backdrop-filter inside
-  // another one gets an empty backdrop, so the open menu moves to <body> and
-  // is positioned against the trigger.
-  menu.classList.add("is-floating");
-  document.body.appendChild(menu);
-  const place = () => {
-    const r = trigger.getBoundingClientRect();
-    menu.style.minWidth = `${Math.round(r.width)}px`;
-    placePopover(menu, r, { align: "end", gap: 12 });
-  };
-
-  const setOpen = (open) => {
-    root.classList.toggle("is-open", open);
-    menu.classList.toggle("is-shown", open);
-    trigger.setAttribute("aria-expanded", String(open));
-    if (open) {
-      place();
-      (options.find((o) => o.getAttribute("aria-selected") === "true") || options[0]).focus({ preventScroll: true });
-    }
-  };
-  document.getElementById("settings-view")?.addEventListener("scroll", () => setOpen(false), { passive: true });
-  window.addEventListener("resize", () => setOpen(false));
-
-  trigger.addEventListener("click", () => setOpen(!root.classList.contains("is-open")));
-  trigger.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setOpen(true);
-    }
-  });
-
-  options.forEach((opt, i) => {
-    opt.addEventListener("click", () => {
-      settings = { ...settings, uiLanguage: opt.dataset.value };
-      render();
-      save({ uiLanguage: opt.dataset.value });
-      setOpen(false);
-      trigger.focus();
-    });
-    opt.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        options[(i + 1) % options.length].focus();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        options[(i - 1 + options.length) % options.length].focus();
-      } else if (e.key === "Escape" || e.key === "Tab") {
-        setOpen(false);
-        trigger.focus();
-      }
-    });
-  });
-
-  document.addEventListener("pointerdown", (e) => {
-    if (!root.contains(e.target) && !menu.contains(e.target)) setOpen(false);
-  });
-}
-
 function wireQuality() {
   const input = $("quality");
   let timer = 0;
@@ -310,9 +235,18 @@ function wireToggles() {
     sw.addEventListener("click", () => {
       const key = sw.dataset.bool;
       const on = sw.getAttribute("aria-checked") !== "true";
-      settings = { ...settings, [key]: on };
+      const change = { [key]: on };
+      // Copies are remembered only where the clipboard is.
+      if (key === "clipAll" && on) {
+        change.clipShelf = true;
+        // Pictures and Copy buttons: Chrome asks whether we may read them.
+        chrome.permissions.request({ permissions: ["clipboardRead"] }).catch(() => {});
+        chrome.storage.local.set({ clipAsked: true, clipReadAsked: true });
+      }
+      if (key === "clipShelf") Object.assign(change, on ? { clipClosed: false } : { clipAll: false });
+      settings = { ...settings, ...change };
       renderToggles();
-      save({ [key]: on });
+      save(change);
     });
   });
   $("save-gallery").addEventListener("click", (e) => {
@@ -375,7 +309,6 @@ export async function mountSettings() {
 
   settings = await getSettings();
   wireSegments();
-  wireSelect();
   wireQuality();
   wireToggles();
   wireTemplate();
@@ -394,7 +327,44 @@ export async function mountSettings() {
     if (!ok) return;
     const n = await emptyTrash();
     renderGallerySummary();
-    toast(`${formatNumber(n)} deleted forever`);
+    toast(`${formatNumber(n)} deleted forever`, { icon: "trash" });
+  });
+
+  const saveKey = $("backup-save");
+  const restoreKey = $("backup-restore");
+  /** The key says how far it is; both rest while one works. */
+  const working = async (key, verb, work) => {
+    const label = key.querySelector("span");
+    const was = label.textContent;
+    saveKey.disabled = restoreKey.disabled = true;
+    label.textContent = `${verb}…`;
+    try {
+      await work((done, of) => (label.textContent = `${verb} ${Math.round((done / of) * 100)}%`));
+    } finally {
+      label.textContent = was;
+      saveKey.disabled = restoreKey.disabled = false;
+      renderGallerySummary();
+    }
+  };
+  saveKey.addEventListener("click", () => working(saveKey, "Saving", async (step) => (await import("./src/gallery/backupKeys.js")).runBackup(step)));
+  restoreKey.addEventListener("click", () => $("backup-file").click());
+  $("backup-file").addEventListener("change", (e) => {
+    const [file] = e.target.files;
+    e.target.value = "";
+    if (file) working(restoreKey, "Restoring", async (step) => (await import("./src/gallery/backupKeys.js")).runRestore(file, step));
+  });
+
+  $("delete-texts").addEventListener("click", async () => {
+    const n = await countTexts();
+    const ok = await confirmDialog({
+      title: "Delete the kept text?",
+      body: `The text of ${formatNumber(n)} capture${n === 1 ? "" : "s"} is deleted from this device. The pictures stay, but can no longer be found by the words in them.`,
+      confirm: "Delete text",
+    });
+    if (!ok) return;
+    await clearTexts();
+    renderGallerySummary();
+    toast("Kept text deleted", { icon: "trash" });
   });
 
   chrome.storage.onChanged.addListener(async (changes, area) => {

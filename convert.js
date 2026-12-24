@@ -10,9 +10,11 @@
  */
 import { addCapture, getCapture, formatBytes } from "./src/storage.js";
 import { getSettings, DEFAULTS as SETTINGS_DEFAULTS } from "./src/settings.js";
-import { downloadBlobFile } from "./src/downloadFile.js";
+import { downloadBlobFile, extFromBlob } from "./src/downloadFile.js";
+import { bead } from "./src/icons/index.js";
+import { fileLabels, label, paintFormat } from "./src/labels.js";
 import { rangeFill } from "./src/shared.js";
-import { icon, hydrateIcons, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton, reveal } from "./src/pageKit.js";
+import { icon, hydrateIcons, mountPill, toast, formatNumber, hideTooltip, morph, confirmButton, reveal, playLogo, logoWaits } from "./src/pageKit.js";
 import {
   DEFAULT_PREFS,
   FORMATS,
@@ -218,6 +220,7 @@ async function saveSingleToGallery(item) {
 async function pump() {
   if (working) return;
   working = true;
+  logoWaits(true);
   let autoSavedCount = 0;
   renderSummary();
   try {
@@ -296,6 +299,8 @@ async function pump() {
     }
   } finally {
     working = false;
+    logoWaits(false);
+    playLogo();
     activeController = null;
     renderSummary();
     if (autoSavedCount > 0) {
@@ -303,6 +308,7 @@ async function pump() {
         autoSavedCount === 1
           ? "Auto-saved to Gallery under Converted"
           : `Auto-saved ${formatNumber(autoSavedCount)} images to Gallery`,
+        { icon: "gallery" },
       );
     }
   }
@@ -320,7 +326,7 @@ function abortBatch() {
   }
   items.forEach(renderRow);
   renderSummary();
-  toast("Conversion stopped");
+  toast("Conversion stopped", { icon: "stop" });
 }
 
 function reconvertItems(targetItems) {
@@ -418,6 +424,7 @@ function removeItem(item) {
   }, 6500);
 
   toast(`Removed ${item.name}`, {
+    icon: "trash",
     action: "Undo",
     onAction: () => {
       if (restored) return;
@@ -450,6 +457,7 @@ function clearAll() {
   }, 6500);
 
   toast(snapshot.length === 1 ? "Cleared 1 image" : `Cleared ${formatNumber(snapshot.length)} images`, {
+    icon: "trash",
     action: "Undo",
     onAction: () => {
       if (restored) return;
@@ -479,7 +487,7 @@ function buildRow(item) {
       <div class="cv-name-line">
         <b class="cv-name"></b>
         <span class="cv-fmt" hidden></span>
-        <span class="cv-stale-tag" hidden>Updated settings</span>
+        <span class="ss-label is-small cv-stale-tag" data-hue="amber" hidden>Updated settings</span>
       </div>
       <span class="cv-meta"></span>
     </div>
@@ -488,10 +496,12 @@ function buildRow(item) {
       <span class="cv-delta"></span>
     </div>
     <span class="cv-state" aria-hidden="true"></span>
-    <button type="button" class="act" data-act="reconvert" aria-label="Reconvert with new settings" data-tip="Reconvert with current settings" hidden>${icon("restore")}</button>
-    <button type="button" class="act" data-act="retry" aria-label="Retry conversion" data-tip="Try again" hidden>${icon("restore")}</button>
-    <button type="button" class="act" data-act="download" aria-label="Download converted image" data-tip="Download">${icon("download")}</button>
-    <button type="button" class="act" data-act="remove" aria-label="Remove image" data-tip="Remove">${icon("close")}</button>
+    <div class="cv-keys ss-tray">
+      <button type="button" class="ss-tray-key" data-act="reconvert" aria-label="Reconvert with new settings" data-tip="Reconvert with current settings" hidden>${bead("restore")}</button>
+      <button type="button" class="ss-tray-key" data-act="retry" aria-label="Retry conversion" data-tip="Try again" hidden>${bead("restore")}</button>
+      <button type="button" class="ss-tray-key" data-act="download" aria-label="Download converted image" data-tip="Download">${bead("download")}</button>
+      <button type="button" class="ss-tray-key" data-act="remove" aria-label="Remove image" data-tip="Remove">${bead("close")}</button>
+    </div>
     <i class="cv-row-bar" aria-hidden="true"><i></i></i>`;
 
   // Play entrance animation strictly once so later state changes never blink or replay opacity: 0.
@@ -552,8 +562,7 @@ function renderRow(item) {
 
   const fmtBadge = el.querySelector(".cv-fmt");
   if (item.state === "done" && item.outExt) {
-    const extLabel = item.outExt.toUpperCase();
-    if (fmtBadge.textContent !== extLabel) fmtBadge.textContent = extLabel;
+    paintFormat(fmtBadge, item.outExt);
     fmtBadge.hidden = false;
   } else {
     fmtBadge.hidden = true;
@@ -583,23 +592,28 @@ function renderRow(item) {
   swapThumbSmoothly(el.querySelector(".cv-thumb img"), desiredThumb);
 
   delta.className = "cv-delta";
+  delete delta.dataset.hue;
 
   if (item.state === "done") {
     const resized = item.outW !== item.width || item.outH !== item.height;
-    meta.textContent = resized
-      ? `${dims} → ${formatNumber(item.outW)} × ${formatNumber(item.outH)} · was ${formatBytes(item.blob.size)}`
-      : `${dims} · was ${formatBytes(item.blob.size)}`;
+    meta.replaceChildren(
+      label(dims, "indigo"),
+      ...(resized ? ["→", label(`${formatNumber(item.outW)} × ${formatNumber(item.outH)}`, "indigo")] : []),
+      label(`was ${formatBytes(item.blob.size)}`, "slate"),
+    );
     size.textContent = formatBytes(item.out.size);
     const saved = computeSavings(item.blob.size, item.out.size);
     delta.textContent = saved.label;
-    if (saved.direction === "smaller") delta.classList.add("is-smaller");
-    else if (saved.direction === "larger") delta.classList.add("is-larger");
+    if (saved.direction !== "same") {
+      delta.classList.add("ss-label", "is-small");
+      delta.dataset.hue = saved.direction === "smaller" ? "green" : "amber";
+    }
   } else if (item.state === "error" || item.state === "aborted") {
     meta.textContent = item.error || "Could not convert";
     size.textContent = "—";
     delta.textContent = item.state === "aborted" ? "Stopped" : "Failed";
   } else {
-    meta.textContent = `${dims} · ${formatBytes(item.blob.size)}`;
+    meta.replaceChildren(label(dims, "indigo"), label(formatBytes(item.blob.size), "slate"));
     size.textContent = item.state === "working" ? `${item.progress || 0}%` : "—";
     delta.textContent = item.state === "working" ? "Converting" : "Queued";
   }
@@ -672,69 +686,57 @@ function renderSummary() {
   }
 }
 
-// ─── Interactive Split / Original / Converted quality inspector ──────
+// ─── One picture, before and after ───────────────────────────────────
 
+const TALL = 1.6; // a page's whole length is scrolled, not shrunk to a strip
 let compareItem = null;
 let compareMode = "split";
 let compareSplitPct = 50;
 let comparePillSync = null;
 let compareCloseTimer = 0;
+let compareFrom = null;
+
+const comparable = (item) => item.state === "done" && !!item.outUrl && item.outExt !== "ico";
 
 function setSplitPercent(pct) {
-  compareSplitPct = Math.max(2, Math.min(98, pct));
-  const split = $("split");
-  if (!split) return;
-  split.style.setProperty("--split", `${compareSplitPct.toFixed(2)}%`);
-  split.setAttribute("aria-valuenow", String(Math.round(compareSplitPct)));
+  compareSplitPct = Math.max(0, Math.min(100, pct));
+  $("split").style.setProperty("--at", `${compareSplitPct.toFixed(2)}%`);
+  $("split-knob").setAttribute("aria-valuenow", String(Math.round(compareSplitPct)));
 }
 
 function renderCompare() {
-  if (!compareItem) return;
-  const canCompare = compareItem.state === "done" && !!compareItem.outUrl && compareItem.outExt !== "ico";
-  if (!canCompare && compareMode !== "original") compareMode = "original";
+  const item = compareItem;
+  if (!item) return;
+  const ready = comparable(item);
+  if (!ready) compareMode = "original";
+  const view = $("compare");
+  view.dataset.way = compareMode === "split" ? "slide" : compareMode;
+  view.classList.toggle("is-fit", item.height / item.width < TALL);
+  const split = $("split");
+  split.style.setProperty("--w", Math.max(item.width, 560)); // room for the labels over a small one
+  split.style.setProperty("--h", (item.height * Math.max(item.width, 560)) / item.width);
 
-  const isSplit = compareMode === "split" && canCompare;
-  $("split").hidden = !isSplit;
-  $("compare-img").hidden = isSplit;
+  if ($("split-orig").src !== item.url) $("split-orig").src = item.url;
+  if (ready && $("split-conv").src !== item.outUrl) $("split-conv").src = item.outUrl;
+  $("split-facts-l").replaceChildren(...fileLabels({ format: extFromBlob(item.blob), bytes: item.blob.size }));
+  $("split-facts-r").replaceChildren(...(ready ? fileLabels({ format: item.outExt, bytes: item.out.size }) : []));
+  setSplitPercent(compareSplitPct);
 
-  if (isSplit) {
-    $("split-orig").src = compareItem.url;
-    $("split-conv").src = compareItem.outUrl;
-    const saved = computeSavings(compareItem.blob.size, compareItem.out.size);
-    $("split-badge-l").textContent = `Original · ${formatBytes(compareItem.blob.size)}`;
-    $("split-badge-r").textContent = `${(compareItem.outExt || "").toUpperCase()} · ${formatBytes(compareItem.out.size)}${saved.direction !== "same" ? ` (${saved.label})` : ""}`;
-    setSplitPercent(compareSplitPct);
-  } else {
-    const useConverted = compareMode === "converted" && canCompare;
-    $("compare-img").src = useConverted ? compareItem.outUrl : compareItem.url;
+  $("compare-title").textContent = item.state === "done" ? outName(item) : item.name;
+  const facts = fileLabels({ width: item.width, height: item.height });
+  if (ready) {
+    if (item.outW !== item.width || item.outH !== item.height) facts.push(...fileLabels({ width: item.outW, height: item.outH }));
+    const saved = computeSavings(item.blob.size, item.out.size);
+    facts.push(label(saved.direction === "same" ? "Same size" : `${saved.pct}% ${saved.direction}`, { smaller: "green", larger: "amber" }[saved.direction] || "slate"));
   }
+  $("compare-stats").replaceChildren(...facts);
 
-  $("compare-title").textContent = compareItem.state === "done" ? outName(compareItem) : compareItem.name;
-  const origDims = `${formatNumber(compareItem.width)} × ${formatNumber(compareItem.height)}`;
-  if (compareItem.state === "done" && compareItem.out) {
-    const outDims = `${formatNumber(compareItem.outW)} × ${formatNumber(compareItem.outH)}`;
-    const dimsText = compareItem.outW !== compareItem.width || compareItem.outH !== compareItem.height ? `${origDims} → ${outDims}` : origDims;
-    const saved = computeSavings(compareItem.blob.size, compareItem.out.size);
-    $("compare-stats").textContent =
-      compareMode === "original"
-        ? `Original · ${origDims} · ${formatBytes(compareItem.blob.size)}`
-        : compareMode === "split"
-          ? `${dimsText} · ${formatBytes(compareItem.blob.size)} → ${formatBytes(compareItem.out.size)} (${saved.label})`
-          : `${(compareItem.outExt || "").toUpperCase()} · ${outDims} · ${formatBytes(compareItem.out.size)} (${saved.label})`;
-  } else {
-    $("compare-stats").textContent = `${origDims} · ${formatBytes(compareItem.blob.size)}`;
-  }
-
-  const dlBtn = $("compare-dl");
-  if (dlBtn) dlBtn.disabled = compareItem.state !== "done";
-
+  $("compare-dl").disabled = item.state !== "done";
   $("compare-seg")
     .querySelectorAll("button")
     .forEach((b) => {
       b.setAttribute("aria-checked", String(b.dataset.mode === compareMode));
-      if (b.dataset.mode === "converted" || b.dataset.mode === "split") {
-        b.disabled = !canCompare;
-      }
+      b.disabled = b.dataset.mode !== "original" && !ready;
     });
   requestAnimationFrame(() => comparePillSync?.());
 }
@@ -742,27 +744,30 @@ function renderCompare() {
 function openCompare(item) {
   hideTooltip();
   clearTimeout(compareCloseTimer);
+  compareFrom = document.activeElement;
   compareItem = item;
-  const canCompare = item.state === "done" && !!item.outUrl && item.outExt !== "ico";
-  compareMode = canCompare ? "split" : "original";
+  compareMode = comparable(item) ? "split" : "original";
   compareSplitPct = 50;
-  const modal = $("compare");
-  modal.hidden = false;
+  const view = $("compare");
+  view.hidden = false;
+  view.querySelector(".compare-stage").scrollTop = 0;
   renderCompare();
   requestAnimationFrame(() => {
-    modal.classList.add("is-open");
+    view.classList.add("is-open");
     comparePillSync?.();
+    $(compareMode === "split" ? "split-knob" : "compare-close").focus({ preventScroll: true });
   });
 }
 
 function closeCompare() {
-  const modal = $("compare");
-  if (!modal || modal.hidden) return;
-  modal.classList.remove("is-open");
+  const view = $("compare");
+  if (!view || view.hidden) return;
+  view.classList.remove("is-open");
   compareItem = null;
+  if (compareFrom?.isConnected) compareFrom.focus({ preventScroll: true });
   clearTimeout(compareCloseTimer);
   compareCloseTimer = setTimeout(() => {
-    if (!compareItem) modal.hidden = true;
+    if (!compareItem) view.hidden = true;
   }, 190);
 }
 
@@ -783,7 +788,7 @@ function downloadItems(list) {
     if (i === 0) run();
     else setTimeout(run, i * 140);
   });
-  toast(ready.length === 1 ? "Download started" : `Downloading ${formatNumber(ready.length)} files`);
+  toast(ready.length === 1 ? "Download started" : `Downloading ${formatNumber(ready.length)} files`, { type: "saved" });
   if (list === items) confirmButton($("download-all"), ready.length === 1 ? "Downloaded" : `${formatNumber(ready.length)} downloaded`);
 }
 
@@ -799,7 +804,7 @@ async function downloadZip(list) {
     const d = new Date();
     const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     downloadBlobFile(zip, `SwiftSelect converted ${stamp}.zip`);
-    toast(`Downloading ${formatNumber(ready.length)} files as one ZIP`);
+    toast(`Downloading ${formatNumber(ready.length)} files as one ZIP`, { icon: "zip" });
     confirmButton(btn);
   } catch (err) {
     toast("Could not build the ZIP", { error: true });
@@ -815,12 +820,11 @@ async function saveToGallery() {
   if (!ready.length || _savingToGallery) return;
   const unsaved = ready.filter((i) => !i.savedToGallery);
   if (!unsaved.length) {
-    toast(ready.length === 1 ? "Already saved to Gallery" : "All converted images are already in Gallery");
+    toast(ready.length === 1 ? "Already saved to Gallery" : "All converted images are already in Gallery", { type: "info", icon: "gallery" });
     return;
   }
   _savingToGallery = true;
   const btn = $("save-gallery");
-  const label = btn?.querySelector("span");
   if (btn) btn.disabled = true;
   let saved = 0;
   try {
@@ -828,7 +832,7 @@ async function saveToGallery() {
       if (await saveSingleToGallery(item)) saved++;
     }
     if (saved) {
-      toast(saved === 1 ? "Saved to Gallery under Converted" : `Saved ${formatNumber(saved)} images to Gallery under Converted`);
+      toast(saved === 1 ? "Saved to Gallery under Converted" : `Saved ${formatNumber(saved)} images to Gallery under Converted`, { icon: "gallery" });
       if (btn) confirmButton(btn, "Saved");
     } else {
       toast("Could not save to the Gallery", { error: true });
@@ -849,7 +853,7 @@ export async function addCaptureIds(ids = []) {
   for (const id of ids) {
     try {
       const r = await getCapture(id);
-      if (!r?.blob) continue;
+      if (!r?.blob?.type.startsWith("image/")) continue;
       const ext = (r.blob.type.split("/")[1] || "png").replace("jpeg", "jpg");
       const file = new File([r.blob], `${r.title || "capture"}.${ext}`, { type: r.blob.type || "image/png" });
       if (r.url) file._sourceUrl = r.url;
@@ -964,76 +968,54 @@ async function setup() {
     }, 120);
   });
 
-  // Portal the compare modal directly onto <body> so its backdrop always covers
-  // the full viewport (sidebar included), never trapped by view stacking contexts.
-  const compareModal = $("compare");
-  if (compareModal && compareModal.parentElement !== document.body) {
-    document.body.appendChild(compareModal);
-  }
+  // On <body>, over the sidebar too
+  const viewer = $("compare");
+  document.body.appendChild(viewer);
 
-  const compareSeg = $("compare-seg");
-  if (compareSeg) {
-    comparePillSync = mountPill(compareSeg, '[aria-checked="true"]');
-    compareSeg.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-mode]");
-      if (!b || b.disabled) return;
-      compareMode = b.dataset.mode;
-      renderCompare();
-    });
-  }
-  $("compare-dl")?.addEventListener("click", () => {
-    if (compareItem && compareItem.state === "done") downloadItems([compareItem]);
+  const seg = $("compare-seg");
+  comparePillSync = mountPill(seg, '[aria-checked="true"]');
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b || b.disabled) return;
+    compareMode = b.dataset.mode;
+    renderCompare();
   });
-  $("compare-close")?.addEventListener("click", closeCompare);
-  $("compare")?.addEventListener("click", (e) => {
-    if (e.target === $("compare")) closeCompare();
+  $("compare-dl").addEventListener("click", () => {
+    if (compareItem?.state === "done") downloadItems([compareItem]);
+  });
+  $("compare-close").addEventListener("click", closeCompare);
+  viewer.querySelector(".compare-stage").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeCompare();
   });
 
-  // Interactive pointer + keyboard scrubbing for the Split Before/After curtain.
-  const splitEl = $("split");
-  if (splitEl) {
-    const updateFromClientX = (clientX) => {
-      const rect = splitEl.getBoundingClientRect();
-      if (!rect.width) return;
-      setSplitPercent(((clientX - rect.left) / rect.width) * 100);
-    };
-    let draggingSplit = false;
-    splitEl.addEventListener("pointerdown", (e) => {
-      draggingSplit = true;
-      splitEl.classList.add("is-dragging");
-      splitEl.setPointerCapture?.(e.pointerId);
-      updateFromClientX(e.clientX);
-    });
-    splitEl.addEventListener("pointermove", (e) => {
-      if (draggingSplit) updateFromClientX(e.clientX);
-    });
-    const endDrag = () => {
-      draggingSplit = false;
-      splitEl.classList.remove("is-dragging");
-    };
-    splitEl.addEventListener("pointerup", endDrag);
-    splitEl.addEventListener("pointercancel", endDrag);
-    splitEl.addEventListener("keydown", (e) => {
-      const step = e.shiftKey ? 1 : 5;
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        setSplitPercent(compareSplitPct - step);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        setSplitPercent(compareSplitPct + step);
-      }
-    });
-  }
+  const pair = $("split");
+  const follow = (e) => {
+    const r = pair.getBoundingClientRect();
+    setSplitPercent(((e.clientX - r.left) / r.width) * 100);
+  };
+  pair.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || compareMode !== "split") return;
+    e.preventDefault();
+    pair.setPointerCapture(e.pointerId);
+    $("split-knob").focus({ preventScroll: true });
+    follow(e);
+  });
+  pair.addEventListener("pointermove", (e) => pair.hasPointerCapture(e.pointerId) && follow(e));
 
   window.addEventListener("keydown", (e) => {
-    if (!compareItem || $("compare").hidden) return;
-    if (e.key === " " && !e.target?.closest?.("button, input")) {
-      e.preventDefault();
-      if (compareItem.state === "done" && compareItem.outExt !== "ico") {
-        compareMode = compareMode === "original" ? "converted" : "original";
-        renderCompare();
-      }
-    }
+    if (!compareItem) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step && compareMode === "split") setSplitPercent(compareSplitPct + step * (e.shiftKey ? 10 : 2));
+    else if (e.key === " " && !e.target?.closest?.("button:not(.compare-knob), input") && comparable(compareItem)) {
+      compareMode = compareMode === "original" ? "converted" : "original";
+      renderCompare();
+    } else if (e.key === "Tab") {
+      // Stay inside.
+      const keys = [...viewer.querySelectorAll("button")].filter((b) => !b.disabled && b.getClientRects().length);
+      const i = keys.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1);
+      keys[(i + keys.length) % keys.length].focus();
+    } else return;
+    e.preventDefault();
   });
 
   syncControls();

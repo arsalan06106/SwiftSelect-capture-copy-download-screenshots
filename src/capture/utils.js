@@ -4,6 +4,7 @@
 
 import { SETTING_KEYS, normalizeSettings, formatInfo, buildFilename } from "../settings.js";
 import { sendMessage } from "../shared.js";
+import { markOurs } from "../clips/ours.js";
 
 export function getSmartFilename(type, ext = "jpg", meta = {}) {
   const rawTitle = meta.title !== undefined ? meta.title : typeof document !== "undefined" ? document.title : "";
@@ -29,13 +30,18 @@ function toOutputSettings(raw) {
     quality: n.outputFormat === "png" ? 1 : n.outputQuality,
     destination: n.outputDestination, // both | clipboard | download | none
     saveToGallery: n.saveToGallery,
+    keepText: n.keepText,
     delay: n.captureDelay,
     speed: n.captureSpeed,
     template: n.filenameTemplate,
-    flash: n.captureFlash,
     toolbarShortcuts: n.toolbarShortcuts,
     editorShortcuts: n.editorShortcuts,
     colour: n.uiColour,
+    magnifier: n.magnifier,
+    clipShelf: n.clipShelf,
+    adjustFirst: n.adjustFirst,
+    areaShape: n.areaShape,
+    areaSize: n.areaSize,
   };
 }
 
@@ -147,8 +153,10 @@ export async function blobToDataUrl(blob) {
 }
 
 export async function writeImageBlobToClipboard(blob) {
+  markOurs();
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    markOurs();
     return true;
   } catch (err) {
     console.debug("SwiftSelect: clipboard refused here, trying the worker", err);
@@ -157,10 +165,22 @@ export async function writeImageBlobToClipboard(blob) {
     // The page has no focus, or its own rules forbid it: the service worker
     // writes through the offscreen document instead.
     const resp = await sendMessage({ type: "write-image-to-clipboard", dataUrl: await blobToDataUrl(blob) });
+    markOurs();
     return !!resp.success;
   } catch {
     return false;
   }
+}
+
+export async function writeTextToClipboard(text) {
+  markOurs();
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (err) {
+    console.debug("SwiftSelect: clipboard refused here, trying the worker", err);
+  }
+  return !!(await sendMessage({ type: "write-text-to-clipboard", text })).success;
 }
 
 /**
@@ -208,6 +228,7 @@ const FRIENDLY = [
   [/tab was switched/i, "You moved to another tab while the picture was being taken, so it was dropped. Stay on the page until the capture is done."],
   [/timed out/i, "The browser took too long to hand over the picture. Try again; if it keeps happening, reload the page."],
   [/cannot access|cannot be scripted|chrome:\/\/|webstore/i, "Chrome does not let extensions capture this kind of page."],
+  [/quota|disk|no space/i, "The disk is full, or nearly. Make some room, or empty the Trash of the Gallery."],
   [/Extension context invalidated/i, "SwiftSelect was updated or reloaded. Reload the page, then capture again."],
 ];
 

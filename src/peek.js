@@ -8,6 +8,8 @@
  * tiles fuse into the panel's tabs. (Convert opens the full Batch Converter,
  * where images are dropped and handled in bulk.)
  *
+ *   Capture   the ways to capture that have no key on the bar
+ *             (src/panelCapture.js).
  *   Gallery   the newest captures: drag one into the page (a file drop, as
  *             if from the desktop), click to copy, download, convert or
  *             annotate.
@@ -19,63 +21,26 @@
  * src/peekData.js): small previews up front, full files fetched in the
  * background, nearest first.
  */
+import { dragFile, dragDone } from "./dragOut.js";
+import { pictureGhost } from "./dragGhost.js";
+import { keyDone } from "./doneKey.js";
 import { writeImageBlobToClipboard } from "./capture/utils.js";
 import { downloadBlob } from "./capture/download.js";
-import { openAnnotationEditor } from "./capture/annotate.js";
+import { openAnnotationEditor, readKept } from "./capture/annotate.js";
+import { mountCaptureTab } from "./panelCapture.js";
 import { mountSettingsTab } from "./panelSettings.js";
-import { reducedMotion } from "./motion.js";
-import { sendMessage as send, toPng } from "./shared.js";
+import { pinPicture } from "./pin.js";
+import { bead, kindMark } from "./icons/index.js";
+import { JELLY, SPRING, reducedMotion, pullPill, wobbleSkin } from "./jelly.js";
+import { clock, isRecording } from "./record/video.js";
+import { fileLabels } from "./labels.js";
+import { TYPE_LABEL, sendMessage as send, toPng } from "./shared.js";
 
 const LIMIT = 14;
 const PREFETCH_BUDGET = 160 * 1024 * 1024;
 const PREFETCH_MAX_ITEM = 48 * 1024 * 1024;
 
-const TYPE_LABEL = {
-  region: "Region",
-  visible: "Visible",
-  fullpage: "Full page",
-  horizontal: "Full width",
-  annotated: "Annotated",
-  imported: "Imported",
-  converted: "Converted",
-};
-
-const svgOf = (d) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TYPE_ICON = {
-  region: svgOf('<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>'),
-  visible: svgOf('<rect x="3" y="4.5" width="18" height="13" rx="2.5"/><path d="M9 21h6M12 17.5V21"/>'),
-  fullpage: svgOf('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M9.5 9.5 12 7l2.5 2.5M9.5 14.5 12 17l2.5-2.5"/>'),
-  horizontal: svgOf('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M9.5 9.5 7 12l2.5 2.5M14.5 9.5 17 12l-2.5 2.5"/>'),
-  annotated: svgOf('<path d="M12.5 20H21"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
-  converted: svgOf('<path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5"/>'),
-  imported: svgOf('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/>'),
-};
-
-const SVG = {
-  gallery:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3L16 12l4.5 4.5"/></svg>',
-  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/></svg>',
-  download:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>',
-  annotate:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 20H21"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-  collapse:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
-  close:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
-  external:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/><path d="M14 4h6v6M20 4l-9 9"/></svg>',
-  check:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
-  drag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V6.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V5a1.5 1.5 0 0 1 3 0v5"/><path d="M14 10.5V7a1.5 1.5 0 0 1 3 0v6.5a6.5 6.5 0 0 1-6.5 6.5h-.6a5.5 5.5 0 0 1-4.4-2.2L4.2 15a1.6 1.6 0 0 1 2.5-2L8 14.5"/></svg>',
-  sliders:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
-  convert:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5"/><path d="M20 16H7M10.5 12.5 7 16l3.5 3.5"/></svg>',
-  arrow:
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-};
+/** Kinds of picture whose sign goes by another name. */
 
 const s = {
   guide: null, // the toolbar element that grows
@@ -92,49 +57,14 @@ const s = {
   files: new Map(), // id → { file, url }
   pending: new Map(), // id → Promise
   closeTimer: 0,
-  tab: "gallery",
-  lastTab: "gallery",
+  tab: "capture",
+  lastTab: "capture",
   panes: null,
   anchor: null,
   generation: 0,
   onKey: null,
   onOutside: null,
-  dragFile: null,
 };
-
-/**
- * In-page drops: the file goes on the drag at dragstart, but if the drop
- * target receives the drag without it (some pages, some Chrome builds),
- * hand the same target a drop that does carry the file. Most upload areas
- * listen for exactly this event.
- */
-function relayDrop(e) {
-  const file = s.dragFile;
-  if (!s.dragging || !file) return;
-  const dt0 = e.dataTransfer;
-  if (dt0 && [...(dt0.types || [])].includes("Files") && dt0.files?.length) return;
-  const target = e.composedPath?.()[0] || e.target;
-  if (!target || target === s.host || (s.guide && target.getRootNode?.() === s.guide.getRootNode())) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  try {
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    const init = {
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-      clientX: e.clientX,
-      clientY: e.clientY,
-      screenX: e.screenX,
-      screenY: e.screenY,
-      dataTransfer: dt,
-    };
-    target.dispatchEvent(new DragEvent("drop", init));
-  } catch (err) {
-    console.debug("SwiftSelect: drop relay failed", err);
-  }
-}
 
 function base64ToBytes(b64) {
   const bin = atob(b64);
@@ -178,7 +108,7 @@ async function prefetch(gen) {
   let budget = PREFETCH_BUDGET;
   for (const item of s.items) {
     if (gen !== s.generation) return;
-    if (item.size > PREFETCH_MAX_ITEM || item.size > budget) continue;
+    if (isRecording(item) || item.size > PREFETCH_MAX_ITEM || item.size > budget) continue;
     budget -= item.size;
     try {
       await ensureFile(item);
@@ -235,8 +165,8 @@ function el(tag, cls, html) {
   return node;
 }
 
-function iconBtn(act, label, svg) {
-  const b = el("button", "qs-peek-act", svg);
+function iconBtn(act, label, name) {
+  const b = el("button", "qs-peek-act ss-tray-key", bead(name));
   b.type = "button";
   b.dataset.act = act;
   b.setAttribute("aria-label", label);
@@ -253,16 +183,17 @@ export function leaveFor(type) {
 }
 
 const TABS = {
-  gallery: { label: "Gallery", open: "Open Gallery", message: "open-gallery", sub: "Drag in, or click to copy" },
-  settings: { label: "Settings", open: "All settings", message: "open-settings", sub: "Applies straight away" },
+  capture: { label: "Capture", open: "Studio", name: "Open the Studio, empty and ready for any picture", message: "open-annotate", icon: "annotate" },
+  gallery: { label: "Gallery", open: "See all", name: "Open the Gallery", message: "open-gallery", icon: "external" },
+  settings: { label: "Settings", open: "All settings", name: "All settings", message: "open-settings", icon: "external" },
 };
 
 /**
  * Open the panel on a tab (or switch tabs when it is already open).
- * With no tab, it opens on the last one used (Gallery the first time).
+ * With no tab, it opens on the last one used (Capture the first time).
  */
 export async function openPeek(anchor = s.anchor, tab = null) {
-  const want = TABS[tab] ? tab : s.lastTab || "gallery";
+  const want = TABS[tab] ? tab : s.lastTab;
   if (s.open && !s.closing) {
     showTab(want);
     return;
@@ -290,8 +221,10 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   // Grow downward, or upward when the toolbar sits in the lower part of the
   // page (pin its bottom edge so the buttons stay where the pointer is).
   const r = guide.getBoundingClientRect();
-  const drawerH = 340;
+  const drawerH = 452; // the tallest tab, with a little air
   s.up = r.bottom + drawerH > window.innerHeight - 12 && r.top > drawerH;
+  // Whatever does not fit in a low window is scrolled to, never cut off.
+  guide.style.setProperty("--pn-room", `${Math.round((s.up ? r.top : window.innerHeight - r.bottom) - 84)}px`);
   s.saved = {
     top: guide.style.getPropertyValue("top"),
     topP: guide.style.getPropertyPriority("top"),
@@ -324,30 +257,17 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     b.type = "button";
     b.dataset.tab = key;
     b.setAttribute("role", "tab");
-    b.innerHTML = `${key === "gallery" ? SVG.gallery : SVG.sliders}<span>${cfg.label}</span>`;
+    b.innerHTML = `${bead(key === "capture" ? "region" : key)}<span>${cfg.label}</span>`;
     b.addEventListener("click", () => showTab(key));
     tabs.appendChild(b);
   }
-  const openBtn = el("button", "qs-peek-open", `<span></span>${SVG.external}`);
+  const openBtn = el("button", "qs-peek-open");
   openBtn.type = "button";
   openBtn.addEventListener("click", () => {
     const cfg = TABS[s.tab];
     leaveFor(cfg.message);
   });
-  // Annotate Studio, empty and ready for any image (not this page): the
-  // toolbar's way into the full editor.
-  const studioBtn = el(
-    "button",
-    "qs-peek-open qs-peek-studio",
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.4 4.1a2 2 0 0 1 2.9 2.9L8 18.3l-3.8.9.9-3.8z"/><path d="M13.5 20h6"/></svg><span>Studio</span>',
-  );
-  studioBtn.type = "button";
-  studioBtn.setAttribute("aria-label", "Open Annotate Studio");
-  studioBtn.addEventListener("click", () => {
-    leaveFor("open-annotate");
-  });
-  const sub = el("div", "qs-peek-sub");
-  head.append(tabs, sub, studioBtn, openBtn);
+  head.append(tabs, openBtn);
 
   // Panes: built once per opening, kept while switching tabs.
   const body = el("div", "qs-panel-body");
@@ -364,8 +284,10 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   gallery.appendChild(strip);
   const settings = el("div", "qs-pane qs-pane-settings");
   settings.dataset.tab = "settings";
-  body.append(gallery, settings);
-  s.panes = { gallery, settings, body, tabs, openBtn, sub, mounted: new Set() };
+  const capture = el("div", "qs-pane qs-pane-settings");
+  capture.dataset.tab = "capture";
+  body.append(capture, gallery, settings);
+  s.panes = { capture, gallery, settings, body, tabs, openBtn, mounted: new Set() };
 
   inner.append(head, body);
   tray.appendChild(inner);
@@ -377,11 +299,17 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   showTab(want, { instant: true });
   // The bar narrows while the tiles fuse; keep the tab highlight on its tab.
   try {
-    new ResizeObserver(() => placeTabPill()).observe(tabs);
+    new ResizeObserver(() => placeTabPill({ still: true })).observe(tabs);
   } catch {}
 
   // Unfold on the next frame so the folded state is painted first.
-  requestAnimationFrame(() => requestAnimationFrame(() => s.tray === tray && guide.classList.add("qs-grow-in")));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (s.tray !== tray) return;
+      guide.classList.add("qs-grow-in");
+      wobbleSkin(guide.querySelector(".qs-glass-surface"), { w: 90, h: 220, up: s.up });
+    }),
+  );
 
   const resp = await send({ type: "gallery-peek", limit: LIMIT });
   if (gen !== s.generation) return;
@@ -404,43 +332,51 @@ function showTab(tab, { instant = false } = {}) {
     b.tabIndex = on ? 0 : -1;
   }
   placeTabPill();
-  p.openBtn.querySelector("span").textContent = TABS[tab].open;
-  if (!s.detached || tab !== "gallery") p.sub.textContent = TABS[tab].sub;
+  p.openBtn.innerHTML = `${bead(TABS[tab].icon)}<span>${TABS[tab].open}</span>`;
+  p.openBtn.dataset.opens = tab;
+  p.openBtn.setAttribute("aria-label", TABS[tab].name);
 
   if (!p.mounted.has(tab)) {
     p.mounted.add(tab);
+    if (tab === "capture") {
+      mountCaptureTab(p.capture);
+      ui().showMode(window.SwiftSelect.events.purpose);
+    }
     if (tab === "settings") mountSettingsTab(p.settings);
   }
 
   if (instant || reducedMotion()) return;
-  // Liquid switch: the drawer springs to the new pane's height, the pane
-  // glides in from the side of the tab it came from, and the tab pill
-  // stretches toward its target before settling.
+  // The glass takes the new pane's height and swings to rest, the pane
+  // glides in from the side of the tab it came from.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
-    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 560, easing: SPRING });
+    wobbleSkin(s.guide?.querySelector(".qs-glass-surface"), { h: after - before, up: s.up });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
   s.prevTab = tab;
   p[tab].animate(
     [
-      { opacity: 0, transform: `translateX(${dir * 12}px)` },
+      { opacity: 0, transform: `translateX(${dir * 22}px) scale(0.97, 1)` },
       { opacity: 1, transform: "none" },
     ],
-    { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    { duration: 620, easing: JELLY },
   );
-  const pill = p.tabs.querySelector(".qs-panel-tab-pill");
 }
 
-function placeTabPill() {
+function placeTabPill({ still = false } = {}) {
   const p = s.panes;
   if (!p) return;
   const active = p.tabs.querySelector(`[data-tab="${s.tab}"]`);
   const pill = p.tabs.querySelector(".qs-panel-tab-pill");
   if (!active || !pill) return;
+  const far = active.offsetLeft - (parseFloat(pill.style.getPropertyValue("--x")) || 0);
   pill.style.setProperty("--x", `${active.offsetLeft}px`);
   pill.style.setProperty("--w", `${active.offsetWidth}px`);
+  // The row itself is changing size: the pill goes along, it does not follow.
+  pill.style.setProperty("transition-duration", still ? "0s" : "", "important");
+  if (!still) pullPill(pill, far);
 }
 
 function renderItems(resp) {
@@ -452,7 +388,7 @@ function renderItems(resp) {
   if (!resp?.success || !s.items.length) {
     s.panes.gallery.classList.add("is-empty");
     const empty = el("div", "qs-peek-empty");
-    const art = el("span", "qs-peek-empty-art", SVG.gallery);
+    const art = el("span", "qs-peek-empty-art", bead("gallery"));
     const text = el("div", "qs-peek-empty-text");
     const t = el("b");
     const p = el("span");
@@ -475,21 +411,17 @@ function renderItems(resp) {
       empty.appendChild(go);
     }
     strip.appendChild(empty);
-    if (s.tab === "gallery") s.panes.sub.textContent = resp?.success ? "Your gallery is empty" : "Something went wrong";
     return;
   }
 
   s.panes.gallery.classList.remove("is-empty");
   s.items.forEach((item, i) => strip.appendChild(buildCard(item, i)));
   if (resp.more) {
-    const more = el("button", "qs-peek-more", `<span class="qs-peek-more-ic">${SVG.arrow}</span><b>See all</b><span>in the Gallery</span>`);
+    const more = el("button", "qs-peek-more", `<span class="qs-peek-more-ic">${bead("arrow")}</span><b>See all</b><span>in the Gallery</span>`);
     more.type = "button";
     more.style.setProperty("--i", String(s.items.length));
     more.addEventListener("click", () => {
-      closePeek({ immediate: true });
-      window.SwiftSelect?.events?.cleanup?.();
-      ui()?.cleanup?.();
-      ui()?.openGallery?.();
+      leaveFor("open-gallery");
     });
     strip.appendChild(more);
   }
@@ -497,18 +429,20 @@ function renderItems(resp) {
 }
 
 function buildCard(item, i) {
-  const card = el("div", "qs-peek-card is-loading");
+  const card = el("div", isRecording(item) ? "qs-peek-card has-kind" : "qs-peek-card has-kind is-loading");
+  card.dataset.soft = ""; // it gives under a press, like a key (jelly.js)
   card.dataset.id = item.id;
   card.setAttribute("role", "listitem");
   card.tabIndex = 0;
-  card.draggable = true;
+  const film = isRecording(item);
+  card.draggable = !film;
   card.style.setProperty("--i", String(i));
   const fit = cardFit(item);
   card.style.setProperty("--w", `${fit.width}px`);
   if (fit.wide) card.classList.add("is-wide");
   if (fit.small) card.classList.add("is-small");
   card.title = "";
-  card.setAttribute("aria-label", `${titleOf(item)}. Drag into the page, or press Enter to copy.`);
+  card.setAttribute("aria-label", film ? `${titleOf(item)}. Press Enter to watch it.` : `${titleOf(item)}. Drag into the page, or press Enter to copy.`);
 
   const thumb = el("div", "qs-peek-thumb");
   const img = document.createElement("img");
@@ -517,36 +451,32 @@ function buildCard(item, i) {
   img.decoding = "async";
   if (item.thumb) img.src = item.thumb;
   thumb.appendChild(img);
-  const badge = el("span", "qs-peek-badge");
-  // An icon, not a word: the kind of capture at a glance.
-  badge.innerHTML = TYPE_ICON[item.type] || TYPE_ICON.region;
-  badge.setAttribute("role", "img");
-  badge.setAttribute("aria-label", TYPE_LABEL[item.type] || "Capture");
-  badge.dataset.type = item.type;
-  thumb.appendChild(badge);
+  thumb.insertAdjacentHTML("beforeend", kindMark(item.type, TYPE_LABEL[item.type] || "Capture"));
   const flag = el("span", "qs-peek-flag");
   thumb.appendChild(flag);
   const spin = el("span", "qs-peek-spin");
   thumb.appendChild(spin);
 
-  const acts = el("div", "qs-peek-acts");
-  acts.append(
-    iconBtn("copy", "Copy", SVG.copy),
-    iconBtn("download", "Download", SVG.download),
-    iconBtn("convert", "Convert", SVG.convert),
-    iconBtn("annotate", "Annotate", SVG.annotate),
+  const acts = el("div", "qs-peek-acts ss-tray");
+  if (film) acts.append(iconBtn("watch", "Watch and trim", "play"), iconBtn("download", "Download", "download"));
+  else acts.append(
+    iconBtn("copy", "Copy", "copy"),
+    iconBtn("download", "Download", "download"),
+    // Four keys fit a narrow card; Convert also has a tile on the bar.
+    ...(fit.width < 146 ? [] : [iconBtn("convert", "Convert", "convert")]),
+    iconBtn("annotate", "Annotate", "annotate"),
+    iconBtn("pin", "Pin to page", "pin"),
   );
   thumb.appendChild(acts);
 
   const meta = el("div", "qs-peek-meta");
   const t = el("b");
   t.textContent = titleOf(item);
-  const sub = el("span");
-  const dims = item.width && item.height ? `${item.width.toLocaleString()} × ${item.height.toLocaleString()}` : "";
+  const sub = el("span", "qs-peek-facts");
+  const [first] = fileLabels(film ? { length: clock(item.duration) } : item);
+  if (first) sub.append(first);
   // A narrow card has room for one fact; the size says more than the age.
-  const when = ago(item.createdAt);
-  sub.textContent = fit.width < 150 && dims ? dims : [dims, when].filter(Boolean).join(" · ");
-  sub.title = [dims, when].filter(Boolean).join(" · ");
+  if (fit.width >= 150) sub.append(ago(item.createdAt));
   meta.append(t, sub);
 
   card.append(thumb, meta);
@@ -586,9 +516,9 @@ function markStripEdges() {
 function flash(card, text, kind = "ok") {
   if (!card) return;
   const flag = card.querySelector(".qs-peek-flag");
-  if (flag) flag.innerHTML = `${kind === "ok" ? SVG.check : ""}<span></span>`;
-  flag?.querySelector("span") && (flag.querySelector("span").textContent = text);
-  card.dataset.flag = kind;
+  if (kind === "ok" || !flag) return void keyDone(card.querySelector(".qs-peek-thumb") || card, text);
+  flag.textContent = text;
+  flag.dataset.hue = kind === "error" ? "red" : "blue";
   card.classList.remove("is-flash");
   void card.offsetWidth;
   card.classList.add("is-flash");
@@ -605,7 +535,6 @@ function detach() {
   if (s.detached || !s.open) return;
   s.detached = true;
   s.guide?.classList.add("qs-grow-detached");
-  if (s.panes && s.tab === "gallery") s.panes.sub.textContent = "Paste it, or drag another · Esc closes";
   // Leave capture mode so the page is usable again (click to paste, drop
   // targets react), but keep the toolbar and its drawer on screen.
   setTimeout(() => {
@@ -638,10 +567,16 @@ async function copyItem(item, card) {
   if (ok) detach();
 }
 
+/** A recording is too large to bring here: the Gallery plays it. */
+const watchItem = (item) => {
+  send({ type: "open-gallery", id: item.id });
+};
+
 async function downloadItem(item, card) {
   card?.classList.add("is-busy");
   let ok = false;
-  try {
+  if (isRecording(item)) ok = !!(await send({ type: "save-recording", id: item.id }))?.success;
+  else try {
     const entry = await ensureFile(item);
     ok = await downloadBlob(entry.file, item.name);
   } catch {}
@@ -658,16 +593,25 @@ function convertItem(item, card) {
 async function annotateItem(item, card) {
   card?.classList.add("is-busy");
   try {
-    const entry = await ensureFile(item);
-    const file = entry.file;
+    const [{ file }, kept] = await Promise.all([ensureFile(item), readKept(item.id)]);
     closePeek({ immediate: true });
     window.SwiftSelect?.events?.cleanup?.();
     ui()?.cleanup?.();
-    openAnnotationEditor(file, { title: item.title, url: item.url });
+    openAnnotationEditor(file, { title: item.title, url: item.url, ...kept });
   } catch {
     card?.classList.remove("is-busy");
     flash(card, "Could not open", "error");
   }
+}
+
+/** Pin it to the page, and give the page back. */
+async function pinItem(item, card) {
+  card?.classList.add("is-busy");
+  const kept = await readKept(item.id);
+  const ok = await ensureFile(item).then(({ file }) => pinPicture(file, { scale: kept.scale, name: item.title })).catch(() => false);
+  card?.classList.remove("is-busy");
+  flash(card, ok ? "Pinned" : "Could not pin", ok ? "ok" : "error");
+  if (ok) detach();
 }
 
 function itemFor(node) {
@@ -701,16 +645,18 @@ function wireTray(tray, strip) {
 
   strip.addEventListener("pointerover", (e) => {
     const { item } = itemFor(e.target);
-    if (item) ensureFile(item).catch(() => {});
+    if (item && !isRecording(item)) ensureFile(item).catch(() => {});
   });
 
   strip.addEventListener("click", (e) => {
     const { card, item } = itemFor(e.target);
     if (!item) return;
-    const act = e.target.closest?.(".qs-peek-act")?.dataset.act || "copy";
+    const act = e.target.closest?.(".qs-peek-act")?.dataset.act || (isRecording(item) ? "watch" : "copy");
     if (act === "download") downloadItem(item, card);
     else if (act === "convert") convertItem(item, card);
     else if (act === "annotate") annotateItem(item, card);
+    else if (act === "pin") pinItem(item, card);
+    else if (act === "watch") watchItem(item);
     else copyItem(item, card);
   });
 
@@ -719,7 +665,8 @@ function wireTray(tray, strip) {
     if (!item || e.target !== card) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      copyItem(item, card);
+      if (isRecording(item)) watchItem(item);
+      else copyItem(item, card);
     } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       const next = e.key === "ArrowRight" ? card.nextElementSibling : card.previousElementSibling;
@@ -741,23 +688,14 @@ function wireTray(tray, strip) {
         .catch(() => flash(card, "Could not load", "error"));
       return;
     }
-    e.dataTransfer.effectAllowed = "copy";
-    try {
-      e.dataTransfer.items.add(entry.file);
-    } catch {}
-    try {
-      // Dropped outside the browser (desktop, another app) it saves as a file.
-      e.dataTransfer.setData("DownloadURL", `${entry.file.type}:${entry.file.name}:${entry.url}`);
-    } catch {}
     const img = card.querySelector(".qs-peek-thumb img");
-    if (img?.complete && img.naturalWidth) {
-      try {
-        e.dataTransfer.setDragImage(img, Math.min(80, img.width / 2), Math.min(50, img.height / 2));
-      } catch {}
-    }
+    // Dropped outside the browser (desktop, another app) it saves as a file.
+    dragFile(e, entry.file, {
+      url: entry.url,
+      ghost: img?.complete ? pictureGhost(img, card.getRootNode()) : null,
+      ours: (el) => el === s.host || (s.guide && el.getRootNode?.() === s.guide.getRootNode()),
+    });
     s.dragging = true;
-    s.dragFile = entry.file;
-    document.addEventListener("drop", relayDrop, true);
     // Changing layout inside dragstart can cancel the drag; defer it.
     setTimeout(() => {
       s.guide?.classList.add("qs-grow-dragging");
@@ -769,11 +707,10 @@ function wireTray(tray, strip) {
   strip.addEventListener("dragend", (e) => {
     const { card } = itemFor(e.target);
     s.dragging = false;
-    s.dragFile = null;
-    document.removeEventListener("drop", relayDrop, true);
+    const landed = dragDone(e);
     s.guide?.classList.remove("qs-grow-dragging");
     card?.classList.remove("is-dragged");
-    if (card && e.dataTransfer?.dropEffect && e.dataTransfer.dropEffect !== "none") flash(card, "Dropped", "ok");
+    if (card && landed) flash(card, "Dropped", "ok");
   });
 
   s.onKey = (e) => {
@@ -817,6 +754,7 @@ export function closePeek({ immediate = false, finish = false } = {}) {
   // left to snap shut at the end.
   guide.classList.add("qs-grow-out");
   guide.classList.remove("qs-grow-in");
+  wobbleSkin(guide.querySelector(".qs-glass-surface"), { w: -70, h: -70, up: s.up, duration: 560 });
   const drawer = s.tray;
   let settled = false;
   const finishFold = () => {
@@ -868,8 +806,7 @@ function teardown(silent = false) {
   s.pending.clear();
   s.items = [];
   s.dragging = false;
-  s.dragFile = null;
-  document.removeEventListener("drop", relayDrop, true);
+  dragDone();
   if (!silent) s.generation++;
   s.open = false;
   s.closing = false;

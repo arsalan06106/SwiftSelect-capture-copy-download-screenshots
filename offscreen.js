@@ -1,14 +1,16 @@
 /**
- * The offscreen document: the two jobs that need a real page behind them.
+ * The offscreen document: the jobs that need a real page behind them.
  *
  *   1. Very long full-page captures, read from the tab's video stream.
- *   2. Writing an image to the clipboard when the page itself may not.
+ *   2. Writing an image or text to the clipboard when the page itself may not.
+ *   3. Recording a tab (src/record/recorder.js).
  *
  * It only knows chrome.runtime, so the service worker relays what it asks of
  * the page being captured ("offscreen-to-page").
  */
 import { sendMessage, canvasToBlob, toPng } from "./src/shared.js";
 import { planCapture, createStitcher } from "./src/capture/stitch.js";
+import { handleRecorder } from "./src/record/recorder.js";
 
 // A multiple of 3, so every slice is whole base64 on its own.
 const SLICE_BYTES = 6 * 1024 * 1024;
@@ -138,8 +140,35 @@ function toDataUrl(blob) {
   });
 }
 
+/**
+ * A picture opened by itself, in a frame, is a document whose whole content
+ * is that picture: the old command copies it as an image, focus or not.
+ */
+async function copyPicture(png) {
+  const frame = document.createElement("iframe");
+  const url = URL.createObjectURL(png);
+  try {
+    await new Promise((done, fail) => {
+      frame.onload = done;
+      frame.onerror = fail;
+      frame.src = url;
+      document.body.append(frame);
+    });
+    const image = frame.contentDocument?.images[0];
+    if (!image?.naturalWidth) return false;
+    const ok = frame.contentDocument.execCommand("copy");
+    // Chrome hands the pixels over a moment later; the frame has to be there.
+    await new Promise((r) => setTimeout(r, 250));
+    return ok;
+  } finally {
+    frame.remove();
+    URL.revokeObjectURL(url);
+  }
+}
+
 const HANDLERS = {
   "offscreen-capture": capturePage,
+  "offscreen-record": handleRecorder,
 
   async "offscreen-read"({ index }) {
     if (!finished) return { success: false, error: "The finished picture is gone" };
@@ -149,10 +178,37 @@ const HANDLERS = {
     return { success: true, dataUrl, total };
   },
 
-  async "offscreen-clipboard"({ dataUrl }) {
-    const blob = await (await fetch(dataUrl)).blob();
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": await toPng(blob) })]);
-    return { success: true };
+  /** What is on the clipboard: a picture, or else its text. */
+  async "offscreen-paste"() {
+    const field = document.createElement("div");
+    field.contentEditable = "true";
+    document.body.append(field);
+    let picture = null;
+    let text = "";
+    field.addEventListener("paste", (e) => {
+      e.preventDefault();
+      picture = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"))?.getAsFile() || null;
+      text = e.clipboardData.getData("text/plain");
+    });
+    field.focus();
+    const ok = document.execCommand("paste");
+    field.remove();
+    return { success: ok, text, ...(picture && { size: picture.size, dataUrl: await toDataUrl(picture) }) };
+  },
+
+  async "offscreen-clipboard"({ dataUrl, text }) {
+    if (text) {
+      // This page never has the focus the clipboard API asks for; the old
+      // command only needs a selection.
+      const field = document.createElement("textarea");
+      field.value = text;
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand("copy");
+      field.remove();
+      return { success: ok };
+    }
+    return { success: await copyPicture(await toPng(await (await fetch(dataUrl)).blob())) };
   },
 };
 

@@ -1,0 +1,257 @@
+// The words of a page: read, copied, kept, found, put into PDFs.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { drag, sleep, until } from "../kit.mjs";
+
+const PAGE = "lab.example/words.html";
+const SEEN = ["Café", "twelve", "visiblestart", "shownchild", "veiledword", "SHOUTED", "escapedbox", "openshadow", "closedshadow", "slottedword", "typedvalue", "chosenoption", "areaword", "framedword", "SwiftSelect", "Rent"];
+const NEVER = ["hiddenend", "screenreaderonly", "invisibleword", "hiddenparent", "nodisplay", "coveredword", "dottedsecret", "hunter2secret", "998877", "boxvalue", "notchosen"];
+
+const check = (text) => {
+  assert.deepEqual(SEEN.filter((w) => !text.includes(w)), [], "words that are missing");
+  assert.deepEqual(NEVER.filter((w) => text.includes(w)), [], "words nobody could see");
+};
+
+const kept = (b, id) =>
+  b.ctl.evaluate(async (id) => {
+    const { getText } = await import("/src/storage.js");
+    return getText(id);
+  }, id);
+
+const keyOn = (p, b, label) =>
+  b.own(p, "qs-status", (root, label) => {
+    const key = [...root.querySelectorAll("button")].find((x) => x.getAttribute("aria-label") === label);
+    key?.click();
+    return !!key;
+  }, label);
+
+const pdfText = (file) => execFileSync("pdftotext", [file, "-"]).toString();
+
+export const text = {
+  "Copy Text copies the words of an area, laid out, and no hidden ones": async (b) => {
+    const p = await b.open(PAGE);
+    await p.setViewport({ width: 1000, height: 960, deviceScaleFactor: 1 });
+    await b.run("words", "text");
+    await b.toolbar(p);
+    await p.mouse.move(400, 300);
+    await until("the label beside the pointer", () => b.own(p, "qs-ovl", (root) => root.querySelector(".qs-hud-purpose")?.textContent.includes("copy")));
+    await drag(p, [4, 4], [980, 950]);
+    assert.match(await b.status(p), /Copied \d+ words/);
+    const copied = await b.clipboardText(p);
+    check(copied);
+    assert.match(copied, /Café prices rose twelve percent today/);
+    assert.match(copied, /Rent\t1,200\nPower\t84/);
+    assert.match(copied, /یہ اردو کا ایک جملہ ہے جس میں SwiftSelect بھی ہے/);
+    assert.match(copied, /first areaword\nsecond areaword/);
+    assert.equal(copied.match(/日.*す/)?.[0], "日本語の文章は空白なしで折り返します");
+    const [one, ...more] = await until("the text in the Gallery", async () => { const c = await b.captures(); return c.length && c; });
+    assert.deepEqual([one.type, one.format, more.length], ["text", "txt", 0]);
+  },
+
+  "the words of a page open in a window: picked, changed, copied and kept": async (b) => {
+    const p = await b.open("northbound.example/journal.html");
+    const inside = (fn, ...args) => b.own(p, "qs-text", fn, ...args);
+    const press = (label) => inside((root, label) => { const k = [...root.querySelectorAll("button")].find((x) => !x.hidden && !x.disabled && (x.getAttribute("aria-label") === label || x.innerText.trim() === label)); k?.click(); return !!k; }, label);
+    const now = () => inside((root) => root.querySelector("textarea").value);
+    await p.evaluate(() => { window.heard = []; document.addEventListener("keydown", (e) => window.heard.push(e.key)); });
+    await b.run("northbound", "visible");
+    await b.status(p, /Saved|Copied/);
+    assert.ok(await keyOn(p, b, "Copy text"));
+    await b.status(p, /Copied \d+ words/);
+    await until("the key", () => b.own(p, "qs-status", (root) => { const k = [...root.querySelectorAll("button")].find((x) => x.textContent.trim() === "View & edit"); k?.click(); return !!k; }));
+    // It opens with what the page is about; the menu is one press away.
+    await until("the text", async () => /Seven valleys/.test(await now()));
+    assert.doesNotMatch(await now(), /Field notes|robin@/);
+    assert.ok(await press("Everything"));
+    assert.match(await now(), /Field notes/);
+    await press("Main text");
+    // Only a part of it
+    await inside((root) => { const a = root.querySelector("textarea"); const at = a.value.indexOf("A week"); a.focus(); a.setSelectionRange(at, at + 30); a.dispatchEvent(new Event("select")); });
+    assert.ok(await press("Copy selection"));
+    await until("the part", async () => (await b.clipboardText(p)) === "A week on the coastal line, wi");
+    assert.ok(await press("Keep only this"));
+    assert.equal(await now(), "A week on the coastal line, wi");
+    await p.keyboard.type("Oh! ");
+    assert.equal(await now(), "Oh! A week on the coastal line, wi");
+    assert.deepEqual(await p.evaluate(() => window.heard), [], "the page heard what was typed");
+    // Changes that were not kept are offered again.
+    await p.keyboard.press("Escape");
+    await b.status(p, /Closed with your changes/);
+    await until("the key", () => b.own(p, "qs-status", (root) => { const k = [...root.querySelectorAll("button")].find((x) => x.textContent.trim() === "Open again"); k?.click(); return !!k; }));
+    await until("the changes", async () => (await now()) === "Oh! A week on the coastal line, wi");
+    assert.ok(await press("Save to Gallery"));
+    const mine = () => b.captures().then((all) => all.find((c) => c.type === "text"));
+    await until("the text in the Gallery", mine);
+    await until("the key to say so", () => press("Copy"));
+    await p.keyboard.type("Ah. ");
+    assert.ok(await press("Save changes"));
+    const id = (await mine()).id;
+    await until("the change", () => b.ctl.evaluate(async (id) => (await (await (await import("/src/storage.js")).getCapture(id)).blob.text()).startsWith("Ah. Oh!"), id));
+    assert.equal((await b.captures()).filter((c) => c.type === "text").length, 1);
+    await p.keyboard.press("Escape");
+    await until("it to be gone", () => p.evaluate(() => !document.querySelector("[data-qs-role=qs-text]")));
+  },
+
+  "a kept text is found, read, copied, saved and backed up in the Gallery": async (b) => {
+    const add = (text, title) => b.ctl.evaluate(async (text, title) => (await import("/src/storage.js")).addText({ text, title, url: "http://lab.example/a" }), text, title);
+    await add("The heron waits.\nSecond line about Zürich", "Birds");
+    await add("Another note", "Notes");
+    const g = await b.page("gallery.html");
+    await until("the cards", () => g.evaluate(() => document.querySelectorAll(".card.is-text").length === 2));
+    assert.equal(await g.evaluate(() => document.querySelector('.nav-item[data-filter="text"]').hidden), false);
+    await g.type("#search", "zurich");
+    await until("the one that says it", () => g.evaluate(() => document.querySelectorAll(".card").length === 1 && document.querySelector(".card-title").textContent === "Birds"));
+    await g.evaluate(() => document.querySelector(".card-thumb").click());
+    const area = await until("the window", () => g.$(".ss-read textarea"));
+    assert.equal(await area.evaluate((a) => a.value), "The heron waits.\nSecond line about Zürich");
+    await area.evaluate((a) => a.setSelectionRange(0, 0));
+    await area.type("Note: ");
+    await g.keyboard.down("Control");
+    await g.keyboard.press("s");
+    await g.keyboard.up("Control");
+    await until("the change", () => g.evaluate(() => document.querySelector(".card-words").textContent.startsWith("Note: The heron")));
+    await g.keyboard.press("Escape");
+    await until("it to be gone", () => g.evaluate(() => !document.querySelector(".ss-read")));
+    // A backup brings it back as it was.
+    const back = await b.ctl.evaluate(async () => {
+      const [{ makeBackup, restoreBackup }, store] = await Promise.all([import("/src/gallery/backup.js"), import("/src/storage.js")]);
+      const { blob } = await makeBackup();
+      const again = await restoreBackup(blob);
+      await store.deleteCaptures((await store.listCaptures()).map((r) => r.id));
+      const out = await restoreBackup(blob);
+      const [first] = (await store.listCaptures()).filter((r) => r.title === "Birds");
+      return { again, out, first: [first.type, first.excerpt, first.wordCount, await first.blob.text(), first.thumb], hits: (await store.searchTexts(["heron"])).size, words: await store.countTexts() };
+    });
+    assert.deepEqual([back.again.already, back.out.added, back.out.damaged], [2, 2, 0]);
+    const words = "Note: The heron waits.\nSecond line about Zürich";
+    assert.deepEqual(back.first, ["text", words, 8, words, null]);
+    assert.deepEqual([back.hits, back.words], [1, 0]);
+  },
+
+  "the picture can be taken instead": async (b) => {
+    const p = await b.open(PAGE);
+    await b.run("words", "text");
+    await b.toolbar(p);
+    await drag(p, [10, 10], [410, 60]);
+    await b.status(p, /Copied/);
+    assert.ok(await keyOn(p, b, "Take the picture instead"));
+    const img = await b.look((await b.saved()).bytes);
+    assert.deepEqual([img.width, img.height], [400, 50]);
+  },
+
+  "an area with no text says so": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await b.run("lab", "text");
+    await b.toolbar(p);
+    await drag(p, [600, 460], [800, 560]);
+    assert.match(await b.status(p), /No text here/);
+  },
+
+  "a capture offers its text and keeps it": async (b) => {
+    const p = await b.open(PAGE);
+    await b.run("words", "region");
+    await b.toolbar(p);
+    await drag(p, [10, 10], [410, 60]);
+    await b.status(p, /Saved/);
+    assert.ok(await keyOn(p, b, "Copy text"));
+    await until("the text", async () => /twelve percent today/.test(await b.clipboardText(p)));
+    const [one] = await until("the capture", async () => { const c = await b.captures(); return c.length && c; });
+    const t = await kept(b, one.id);
+    assert.deepEqual([t.width, t.height], [400, 50]);
+    const w = t.words.find((x) => x.text === "twelve");
+    const real = await p.evaluate(() => { const r = document.createRange(); const n = document.querySelector("#plain a").firstChild; r.setStart(n, 0); r.setEnd(n, 6); const { x, y, width } = r.getBoundingClientRect(); return [x, y, width]; });
+    [w.x + 10, w.y + 10, w.width].forEach((v, i) => assert.ok(Math.abs(v - real[i]) < 1.5, `${v} is ${real[i]}`));
+    assert.equal(w.href, "https://example.com/a(b)?q=1&r=two");
+  },
+
+  "nothing is kept with the setting off, and kept text can be deleted": async (b) => {
+    await b.set({ keepText: false });
+    const p = await b.open(PAGE);
+    await b.run("words", "visible");
+    const [one] = await until("the capture", async () => { const c = await b.captures(); return c.length && c; });
+    assert.equal(await kept(b, one.id), null);
+    await b.set({ keepText: true });
+    await b.run("words", "visible");
+    await until("two captures", async () => (await b.captures()).length === 2);
+    const g = await b.page("gallery.html#settings");
+    await until("the button", () => g.evaluate(() => document.querySelector("#delete-texts")?.hidden === false));
+    await g.evaluate(() => document.querySelector("#delete-texts").click());
+    const ok = await until("the question", () => g.evaluateHandle(() => [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Delete text") || null).then((h) => h.asElement()));
+    await ok.click();
+    await until("no texts", () => b.ctl.evaluate(async () => (await (await import("/src/storage.js")).countTexts()) === 0));
+    assert.equal((await b.captures()).length, 2);
+  },
+
+  "a full page keeps the words of all of it, in place": async (b) => {
+    const p = await b.open(`${PAGE}?n=60`);
+    await b.run("words", "full");
+    const { bytes } = await b.saved(/fullpage.*\.png$/, 25000);
+    const [one] = await until("the capture", async () => { const c = await b.captures(); return c.length && c; });
+    const t = await kept(b, one.id);
+    const all = t.words.map((w) => w.text).join(" ");
+    for (const w of ["Café", "closedshadow", "bold0", "bold59", "number31"]) assert.ok(all.includes(w), w);
+    for (const w of ["screenreaderonly", "hunter2secret", "hiddenend"]) assert.ok(!all.includes(w), w);
+    const last = t.words.find((w) => w.text === "bold59");
+    const dark = await b.look(bytes, Array.from({ length: Math.round(last.width) }, (_, i) => [Math.round(last.x) + i, Math.round(last.y + last.height / 2)]));
+    assert.ok(dark.at.some(([r]) => r < 120), "letters are where the text says");
+    assert.equal(dark.height, t.height);
+  },
+
+  "the PDF has the words, in order, and links that open": async (b) => {
+    const p = await b.open(`${PAGE}?n=60`);
+    await b.run("words", "full");
+    await b.saved(/fullpage.*\.png$/, 25000);
+    await until("the PDF key", () => keyOn(p, b, "Save as PDF"));
+    const { name, bytes } = await b.saved(/\.pdf$/);
+    const read = (await b.readPdf(name)).replace(/\r/g, "");
+    assert.match(pdfText(b.file(name)), /Paragraph number59 bold59 and a few more words/, "another reader agrees");
+    assert.match(read, /Café prices rose twelve percent today/);
+    assert.match(read, /Paragraph number59 bold59 and a few more words/);
+    assert.match(read, /یہ اردو کا ایک جملہ ہے جس میں SwiftSelect بھی ہے/);
+    assert.ok(!read.includes("hunter2secret"));
+    const raw = bytes.toString("latin1");
+    assert.ok(raw.includes("/URI (https://example.com/a\\(b\\)?q=1&r=two)"));
+  },
+
+  "the Gallery finds a capture by a word in it and marks it": async (b) => {
+    const p = await b.open(PAGE);
+    await b.run("words", "visible");
+    const [one] = await until("the capture", async () => { const c = await b.captures(); return c.length && c; });
+    const g = await b.page("gallery.html");
+    await g.type("#search", "cafe twelve");
+    await sleep(300);
+    assert.equal(await g.evaluate(() => document.querySelectorAll(".card").length), 1);
+    await g.click(".card-thumb");
+    const marks = await until("the marks", () => g.evaluate(() => {
+      const m = [...document.querySelectorAll("#lb-marks i")];
+      const img = document.querySelector("#lb-marks").getBoundingClientRect();
+      const r = m[0]?.getBoundingClientRect();
+      return m.length ? { n: m.length, x: (r.x + 3 - img.x) / img.width, inside: r.right < img.right } : null;
+    }));
+    const w = (await kept(b, one.id)).words[0];
+    assert.equal(marks.n, 2);
+    assert.ok(marks.inside && Math.abs(marks.x - w.x / 1000) < 0.02, `at ${marks.x}`);
+    await g.keyboard.press("Escape");
+    await g.evaluate(() => { document.querySelector("#search").value = "cafe nowhere"; document.querySelector("#search").dispatchEvent(new Event("input")); });
+    await until("no cards", () => g.evaluate(() => !document.querySelector(".card")));
+  },
+
+  "from the Gallery the page opens at the place that was captured": async (b) => {
+    const p = await b.open(PAGE);
+    await p.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<div style="height:3000px"></div><p id="far" style="font:20px sans-serif">The far-off paragraph, that nobody finds, at the very end.</p><div style="height:1500px"></div>');
+      document.querySelector("#far").scrollIntoView({ block: "center" });
+    });
+    const at = await p.$eval("#far", (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.bottom]; });
+    await b.run("words", "region");
+    await b.toolbar(p);
+    await drag(p, [Math.max(2, at[0] - 6), at[1] - 6], [at[0] + 700, at[2] + 6]);
+    await b.saved();
+    await until("it to be kept", async () => (await b.captures()).length === 1);
+    const g = await b.page("gallery.html");
+    await g.waitForSelector(".card");
+    await g.evaluate(() => document.querySelector(".card-thumb").click());
+    const href = await until("the way back", () => g.$eval("#lb-url", (a) => a.href.includes(":~:text=") && a.href));
+    assert.match(href, /words\.html#:~:text=The%20far%2Doff%20paragraph%2C%20that%20nobody%20finds/);
+  },
+};

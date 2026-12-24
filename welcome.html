@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to SwiftSelect</title>
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/tab-icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-icon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/tab-icon-64.png" />
+    <script src="src/pageTheme.js"></script>
+    <link rel="stylesheet" href="pages.css" />
+    <link rel="stylesheet" href="design/welcome.css" />
+  </head>
+  <body class="welcome">
+    <main class="wl">
+      <div class="wl-try">
+      <section class="wl-guide" aria-labelledby="wl-title">
+        <header class="wl-head" id="wl-head">
+          <span id="wl-mark" data-logo aria-hidden="true"></span>
+          <div>
+            <h1 id="wl-title">Welcome to SwiftSelect</h1>
+            <p id="wl-sub">Eight small things to try, in any order. This page is for practicing, so nothing here can go wrong.</p>
+            <span class="wl-dots" id="wl-dots" role="img"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+        </header>
+
+        <ol class="wl-steps" id="steps">
+          <li class="wl-step glass" data-step="capture" data-tone="orchid">
+            <button type="button" class="wl-line" aria-expanded="true" aria-controls="wl-more-1">
+              <i data-icon="region" data-bead class="wl-tile"></i>
+              <span class="wl-name">Capture a piece of the page</span>
+            </button>
+            <div class="wl-more" id="wl-more-1">
+              <div>
+                <span class="wl-show wl-show-drag" aria-hidden="true"><b></b><u></u><i></i></span>
+                <p>Press the SwiftSelect icon at the top of the window<span data-key="activate-selection"></span>. Then drag over the picture and let go.</p>
+                <p class="wl-pin" id="wl-pin" hidden>No icon there? Press <i data-icon="puzzle"></i> in Chrome's toolbar, then the pin beside SwiftSelect.</p>
+                <button type="button" class="btn btn-primary" data-run="region">Start here</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="text" data-tone="amber">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-2">
+              <i data-icon="words" data-bead class="wl-tile"></i>
+              <span class="wl-name">Copy the words, not a picture</span>
+            </button>
+            <div class="wl-more" id="wl-more-2">
+              <div>
+                <span class="wl-show wl-show-words" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></span>
+                <p>Open SwiftSelect again, press Copy Text and drag over the story. It arrives as clean paragraphs, ready to paste or change.</p>
+                <button type="button" class="btn btn-primary" data-run="text">Copy some text</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="full" data-tone="violet">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-3">
+              <i data-icon="full" data-bead class="wl-tile"></i>
+              <span class="wl-name">Take the whole page</span>
+            </button>
+            <div class="wl-more" id="wl-more-3">
+              <div>
+                <span class="wl-show wl-show-page" aria-hidden="true"><b></b><i></i></span>
+                <p>From the top to the very end in one picture, also what you have not scrolled to yet. Let go of the mouse and watch.</p>
+                <button type="button" class="btn btn-primary" data-run="full">Take all of it</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="several" data-tone="green">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-4">
+              <i data-icon="several" data-bead class="wl-tile"></i>
+              <span class="wl-name">Put several areas together</span>
+            </button>
+            <div class="wl-more" id="wl-more-4">
+              <div>
+                <span class="wl-show wl-show-several" aria-hidden="true"><b></b><b></b><b></b><i></i><i></i><i></i></span>
+                <p>Drag over the picture, then over the timetable, and press Enter. They end up under one another in one picture.</p>
+                <button type="button" class="btn btn-primary" data-run="several">Pick two areas</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="annotate" data-tone="pink">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-5">
+              <i data-icon="annotate" data-bead class="wl-tile"></i>
+              <span class="wl-name">Mark it up</span>
+            </button>
+            <div class="wl-more" id="wl-more-5">
+              <div>
+                <span class="wl-show wl-show-pen" aria-hidden="true"><b></b><i></i></span>
+                <p>The Studio opens over the page. Draw an arrow, number the steps, cover a name. Close it when you are done.</p>
+                <button type="button" class="btn btn-primary" data-run="annotate">Open the Studio</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="record" data-tone="red">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-6">
+              <i data-icon="record" data-bead class="wl-tile"></i>
+              <span class="wl-name">Record a short video</span>
+            </button>
+            <div class="wl-more" id="wl-more-6">
+              <div>
+                <span class="wl-show wl-show-record" aria-hidden="true"><b></b><i></i><u></u></span>
+                <p>Press the SwiftSelect icon, open the small arrow and choose Record. Your voice can go in as well. To stop, press the icon again.</p>
+                <button type="button" class="btn btn-primary" data-run="record">Record this tab</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="clipboard" data-tone="blue">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-7">
+              <i data-icon="clipboard" data-bead class="wl-tile"></i>
+              <span class="wl-name">Keep things within reach</span>
+            </button>
+            <div class="wl-more" id="wl-more-7">
+              <div>
+                <span class="wl-show wl-show-drop" aria-hidden="true"><b></b><i></i></span>
+                <p>The clipboard waits as a drop of glass at the edge of the page, with your captures and copied text in it. Drag the drop wherever you like.</p>
+                <button type="button" class="btn btn-primary" data-run="clipboard">Bring it here</button>
+              </div>
+            </div>
+          </li>
+          <li class="wl-step glass" data-step="gallery" data-tone="teal">
+            <button type="button" class="wl-line" aria-expanded="false" aria-controls="wl-more-8">
+              <i data-icon="gallery" data-bead class="wl-tile"></i>
+              <span class="wl-name">Find it again</span>
+            </button>
+            <div class="wl-more" id="wl-more-8">
+              <div>
+                <span class="wl-show wl-show-cards" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <p>Every capture is kept in your Gallery, on this computer only. Search for any word that was in a picture and it turns up.</p>
+                <button type="button" class="btn btn-primary" data-open="gallery">Open the Gallery</button>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <footer class="wl-foot">
+          <button type="button" class="btn" data-open="gallery" id="wl-skip">Skip the tour</button>
+          <button type="button" class="btn" data-open="settings" id="wl-settings" hidden>Choose your settings</button>
+          <span>Come back any time: Take the tour, in the Gallery.</span>
+        </footer>
+      </section>
+
+      <article class="wl-page" aria-label="A page to practice on">
+        <div class="wl-scene">
+          <svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A small train crossing a bridge between mountains at sunrise">
+            <defs>
+              <linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb4f7" /><stop offset=".55" stop-color="#f7c9d6" /><stop offset="1" stop-color="#ffe3b8" /></linearGradient>
+              <linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f9ee0" /><stop offset="1" stop-color="#c9b8e6" /></linearGradient>
+              <linearGradient id="s3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6cc4" /><stop offset="1" stop-color="#8b83cf" /></linearGradient>
+              <linearGradient id="s4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a8f" /><stop offset="1" stop-color="#1f2f63" /></linearGradient>
+              <linearGradient id="s5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b9c4" /><stop offset="1" stop-color="#5b78c9" /></linearGradient>
+              <radialGradient id="s6"><stop offset="0" stop-color="#fff" /><stop offset=".25" stop-color="#fff3cf" /><stop offset="1" stop-color="#ffe3b8" stop-opacity="0" /></radialGradient>
+            </defs>
+            <path fill="url(#s1)" d="M0 0h800v460H0z" />
+            <circle class="wl-sun" cx="560" cy="190" r="120" fill="url(#s6)" />
+            <g class="wl-cloud" fill="#fff" opacity=".7"><rect x="90" y="84" width="150" height="16" rx="8" /><rect x="130" y="68" width="80" height="16" rx="8" /></g>
+            <g class="wl-cloud is-slow" fill="#fff" opacity=".5"><rect x="600" y="52" width="120" height="12" rx="6" /><rect x="640" y="40" width="50" height="12" rx="6" /></g>
+            <path fill="url(#s2)" d="M0 260 110 150l70 62 104-120 96 116 84-66 122 116 90-76 124 90v190H0z" />
+            <path fill="#fff" opacity=".85" d="m284 92 34 41-20-6-14 14-13-12-18 4z" />
+            <path fill="url(#s3)" d="M0 318 90 226l86 70 70-54 128 92 96-84 110 92 98-60 122 80v120H0z" />
+            <path fill="url(#s5)" d="M0 372h800v88H0z" />
+            <g fill="#24386f">
+              <path d="M0 338h800v9H0z" />
+              <path d="M60 347h12v64H60zM200 347h12v70h-12zM340 347h12v74h-12zM480 347h12v74h-12zM620 347h12v70h-12zM750 347h12v64h-12z" />
+              <path fill="none" stroke="#24386f" stroke-width="5" d="M66 392c20-56 114-56 140 0M206 396c20-60 114-60 140 0M346 400c20-62 114-62 140 0M486 400c20-60 114-60 140 0M626 396c20-56 104-56 130 0" />
+            </g>
+            <g class="wl-train">
+              <g fill="#e5484d"><path d="M0 312h52a10 10 0 0 1 10 10v16H0z" /><rect x="-70" y="312" width="66" height="26" rx="4" /><rect x="-140" y="312" width="66" height="26" rx="4" /></g>
+              <g fill="#ffe7a8"><rect x="34" y="318" width="16" height="9" rx="2" /><rect x="8" y="318" width="16" height="9" rx="2" /><rect x="-62" y="318" width="14" height="9" rx="2" /><rect x="-42" y="318" width="14" height="9" rx="2" /><rect x="-22" y="318" width="12" height="9" rx="2" /><rect x="-132" y="318" width="14" height="9" rx="2" /><rect x="-112" y="318" width="14" height="9" rx="2" /><rect x="-92" y="318" width="12" height="9" rx="2" /></g>
+            </g>
+            <path fill="url(#s4)" d="M0 420c60-26 130-20 190-2s150 24 240 4 210-34 370 2v36H0z" />
+          </svg>
+        </div>
+        <div class="wl-story">
+          <p class="wl-over">Postcards, number 7</p>
+          <h2>The slow train over seven valleys</h2>
+          <p>It leaves at twenty past six, when the lake is still pink. Sit on the left: the third bridge is the high one, and for about a minute there is nothing under the window but air.</p>
+          <p>Bring bread. The kiosk at the last stop sells soup, stamps and exactly one kind of cake.</p>
+          <table>
+            <tr><th scope="row">Lake Halt</th><td>06:20</td><td>4.80</td></tr>
+            <tr><th scope="row">High Bridge</th><td>07:05</td><td>6.40</td></tr>
+            <tr><th scope="row">Last Stop</th><td>08:12</td><td>9.10</td></tr>
+          </table>
+        </div>
+      </article>
+      </div>
+
+      <section class="wl-rest" aria-labelledby="wl-rest-title">
+        <h2 id="wl-rest-title">What else it can do</h2>
+        <p>Press one to try it.</p>
+        <div class="wl-cards">
+          <button type="button" class="wl-card glass" data-run="panel"><i data-icon="panel" data-bead></i><b>One long panel</b><span>A chat, a table or a code box, from its first line to its last.</span></button>
+          <button type="button" class="wl-card glass" data-run="last"><i data-icon="repeat" data-bead></i><b>The same area again</b><span>The rectangle you took last, one press, on this page or another.</span></button>
+          <button type="button" class="wl-card glass" data-run="timer"><i data-icon="timer" data-bead></i><b>With a countdown</b><span>For menus and hints that go away as soon as you click.</span></button>
+          <button type="button" class="wl-card glass" data-run="visible"><i data-icon="visible" data-bead></i><b>What you see</b><span>The window as it is, in one press.</span><u data-key="capture-visible-download"></u></button>
+          <button type="button" class="wl-card glass" data-open="annotate"><i data-icon="shield" data-bead></i><b>Hide what is private</b><span>The Studio finds emails, numbers and names, and covers them for good.</span></button>
+          <button type="button" class="wl-card glass" data-open="convert"><i data-icon="convert" data-bead></i><b>Convert pictures</b><span>Many at once: PNG, JPG, WebP, AVIF, icons or one PDF.</span></button>
+          <button type="button" class="wl-card glass" data-open="settings"><i data-icon="sliders" data-bead></i><b>Make it yours</b><span>Colors, formats, file names, and what happens after a capture.</span></button>
+          <button type="button" class="wl-card glass" data-open="keys"><i data-icon="keyboard" data-bead></i><b>Shortcuts</b><span>See the keys and choose your own.</span></button>
+        </div>
+      </section>
+
+      <section class="wl-learn" aria-label="Learn more">
+        <button type="button" class="wl-film" id="wl-film" aria-describedby="wl-film-note">
+          <span class="wl-film-art" aria-hidden="true"><u></u><u></u><u></u><span data-logo></span></span>
+          <span class="wl-film-play is-hued" data-hue="red"><i data-icon="play"></i></span>
+          <span class="wl-film-words"><b>See it at work</b><span id="wl-film-note">The video is being made. It will play from here.</span></span>
+        </button>
+        <nav class="wl-links glass" aria-label="Read more">
+          <button type="button" data-link="guide"><i data-icon="book" data-bead></i><span><b>User guide</b><small>Every feature and setting, explained</small></span><i data-icon="external"></i></button>
+          <button type="button" data-open="feedback"><i data-icon="chat" data-bead></i><span><b>Problem or idea?</b><small>Write to me, or on GitHub</small></span><i data-icon="arrow"></i></button>
+          <button type="button" data-link="privacy"><i data-icon="shield" data-bead></i><span><b>Privacy</b><small>What stays on this computer: all of it</small></span><i data-icon="external"></i></button>
+          <button type="button" data-link="project"><i data-icon="code" data-bead></i><span><b>Source code</b><small>Open for anyone to read</small></span><i data-icon="external"></i></button>
+        </nav>
+      </section>
+    </main>
+    <!-- SwiftSelect itself: Chrome puts it on web pages, here the page does. -->
+    <script src="contentScript.js"></script>
+    <script src="clipPage.js"></script>
+    <script type="module" src="welcome.js"></script>
+  </body>
+</html>

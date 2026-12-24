@@ -6,20 +6,20 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | :--- | :--- |
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
-| Live version (22 December 2026) | 2.6.0 |
-| This release | **3.0.0** |
-| Package | `dist/swiftselect-v3.0.0-chrome-web-store.zip`, from `npm run package` |
-| Images and video | `Chrome Web Store assets/v3/`, from `tools/store-assets` |
+| Live version (December 2026) | 3.0.0 |
+| This release | **4.0.0** |
+| Package | `dist/swiftselect-v4.0.0-chrome-web-store.zip`, from `npm run package` |
+| Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
 
 1. Reload `dist/unpacked` in Chrome and try each capture once.
 2. Commit and push, so the privacy policy address below works. Open it once to check.
-3. Upload the video to YouTube (text under [Promo video](#promo-video)) and copy its address.
+3. Paste the new texts for `tabCapture` and `offscreen` under [Permission justifications](#permission-justifications): recording is new, and reviewers look for it.
 
 ## Package tab
 
-Upload the zip. Permissions are the same as in 2.6.0, so nobody is asked to approve anything new. Chrome 116 is now the oldest version supported; people on older ones simply keep 2.6.0.
+Upload the zip. Permissions are the same as in 3.0.0, so nobody is asked to approve anything new. Chrome 116 is the oldest version supported; recording needs Chrome 126.
 
 # Store listing tab
 
@@ -32,125 +32,121 @@ SwiftSelect - Capture, Copy & Download Screenshots
 ## Summary (from the manifest `description`, at most 132 characters)
 
 ```text
-Capture any area, a full scrolling page or a wide layout. Copy it instantly, mark it up in the Studio, keep it in a private gallery.
+Capture any area, a full page or a video of the tab. Copy it instantly, mark it up, hide private details, find it again by any word.
 ```
 
 ## Description
 
 ```text
-SwiftSelect is a fast, private screenshot tool for Chrome. Drag across any area, grab the visible screen, stitch a whole page from top to bottom, or capture wide boards and tables that scroll sideways. Every capture is on your clipboard the moment you let go. Mark it up in Annotate Studio, convert it, and find it again in a private gallery that never leaves your device.
+SwiftSelect is a fast, private screenshot tool for Chrome. Drag across any area and let go: it is on your clipboard. Take a whole page from top to bottom, copy the words instead of the picture, or record the tab. Mark it up, hide what is private, and find it again by any word in it. Everything stays on your device.
 
 No account. No uploads. No watermark.
 
-New in 3.0
-• Repeat Last Area: take the same area again with one key or shortcut, on this page or another.
-• Fine-tune a selection with the arrow keys while you drag.
-• Exact colours on very long pages.
-• Full Page finds the right part of the page on many more sites.
-• A lighter, quicker toolbar with full keyboard control.
+New in 4.0
+• Copy text: drag over any words, even where the page does not let you select them.
+• Hide private details: emails, phone numbers, cards and keys are found and covered in one click.
+• Record the tab with its sound, and cut the ends off.
+• Search your captures by any word in them.
+• Several areas in one picture, and whole chats, tables and code boxes that scroll inside a page.
+• Compare two captures and see what changed.
+• Pin a capture on the page, or keep it above all windows.
+• A small clipboard at the edge of the page, for what you pinned and copied.
+• Marks stay changeable when you open a capture again.
+• Collections, backup and restore, and PDFs with text you can select.
 
 ──────────────── CAPTURE ────────────────
 
-▸ Region capture in one click
+▸ Drag, let go, copied
 
 Click the toolbar icon and drag. Let go and the image is already on your clipboard.
 
-• Hold Shift for a perfect square.
+• Turn on the magnifier to see the exact pixel, its position and its color.
 • Hold Ctrl (⌘ Cmd on macOS) to snap to images, video players, cards and other page elements.
-• Hold Space while dragging to move the selection without starting over.
-• Nudge the edge pixel by pixel with the arrow keys.
+• Hold Shift for a square, Space to move the selection, or use the arrow keys for single pixels.
+• Hold Alt while letting go to adjust the area first.
+• Keep to 1:1, 4:3 or 16:9, or an exact size such as 1280 × 720.
 • Repeat Last Area takes the same area again, on this page or another.
-• Press Esc to cancel at any time.
 
-▸ Visible, full page and full width
+▸ More than one screen
 
-• Visible area: the screen as you see it, scrollbars trimmed.
-• Full page: the whole page stitched top to bottom while you watch the progress. Sticky headers and floating bars appear once.
-• Full width: wide boards, tables and timelines that scroll sideways, in one image.
+• Full page: the whole page stitched top to bottom. Sticky headers and floating bars appear once.
+• Whole panel: everything in a chat, table or code box that scrolls inside the page.
+• Several areas: one picture from different parts of a page.
+• Full width: wide boards, tables and timelines that scroll sideways.
 • Delayed: a 3 or 5 second countdown for menus and hover states.
-• Choose the full-page pace: Fast, Optimal, or Lazy for pages whose images load late.
-• Images opened on their own are captured without Chrome's grey margins.
+
+▸ Copy text
+
+Drag over any words and they are on your clipboard, laid out as on the page, in any language. Tables paste into a spreadsheet as tables.
+
+▸ Record the tab
+
+An MP4 of the whole tab or one area of it, with its sound and your voice if you like, and a ring at every click. Pause and stop from the toolbar icon, so nothing of it is in your video. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. The microphone is off until you turn on Voice.
 
 ──────────────── ANNOTATE STUDIO ────────────────
 
 Mark up a capture before you share it, on the page you are on or inside the gallery.
 
-• Pen, highlighter, arrows, rectangles, ellipses, callouts and numbered steps.
-• Spotlight to dim everything except what matters.
-• Blur or black out anything private.
-• Text in four typefaces, with bold, italic and a coloured pill background.
-• Solid, dashed or dotted lines, and arrows with one head, two heads or none.
+• Hide private details: emails, phone numbers, card and account numbers, IP addresses, keys and passwords are listed for you. One click covers them with plain color.
+• Pen, highlighter, shapes, callouts, numbered steps, and arrows you can bend.
+• Magnifier for small things, and a measure in pixels that catches on edges.
+• Spotlight, blur and black-out.
+• Text in four typefaces, with bold, italic and a colored background.
+• Marks line up with each other as you move them, and stay changeable when you open the capture again.
 • Crop freely or to 16:9, 4:3, 1:1, 3:2 or 9:16.
-• Layers: add more images from your device, your gallery or the clipboard, and arrange them.
-• Design: put the capture on a backdrop (presets, solid colours or gradients, or colours picked from the image itself), add padding and a window frame.
-• Adjust: one-click looks, brightness, tone and flips.
-• Select several captures in the gallery to stitch them into one image.
-• Undo and redo everything; zoom in to work on the fine details.
+• Layers: add images from your device, your gallery or the clipboard.
+• Design: a backdrop, padding and a window frame. Save your own look and use it again with one click.
 • Copy, save to the gallery, or download as PNG, JPG, WebP, ICO or a paged PDF.
 
 ──────────────── KEEP AND FIND ────────────────
 
 ▸ Private gallery
 
-Every capture is kept in a gallery stored only on this device.
+• Search by any word in the capture, or by title, address, type, format or size.
+• Collections, favourites, date groups, and a view for each website.
+• Compare two captures: drag the line between before and after, with every change marked.
+• Save as PDF with text you can select and links that work.
+• Select many to copy, download, convert or delete together.
+• Drag a capture straight out into another app, or drop your own images in.
+• Trash keeps deleted captures recoverable.
+• Backup and restore everything as one ZIP.
 
-• Search by title, address, type, format or size.
-• Favourites, date groups (today, yesterday, last week, by month) and a view for each capture type.
-• Grid or list, with small, medium or large thumbnails.
-• Select with a click, Shift-click or by drawing a box, then copy, download, convert or delete in bulk.
-• Drag a capture onto Trash or Favourites, or straight out into another app.
-• Drop or paste your own images to keep them alongside your captures.
-• Trash keeps deleted captures recoverable. Old captures move to Trash after three months, or keep them forever.
+▸ At hand on every page
 
-▸ Quick panel on every page
-
-Open the capture toolbar's panel to see your latest captures in one row. Click one to copy it, drag it into a web page as an image file, or open it in the Studio. Theme, format, quality and what happens after a capture are one click away.
+Open the capture toolbar's panel for your latest captures. Click one to copy it, drag it into the page, or pin it so it floats there while you work.
 
 ▸ Batch converter
 
-Drop, paste or pick many images and convert them to JPG, PNG or WebP. Resize, set the quality, and download them one by one or as a single ZIP. Everything runs on your device and hidden metadata is stripped.
+Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resize, set the quality or a target size, and download them one by one or as a ZIP. Hidden metadata is removed.
 
 ──────────────── YOUR WAY ────────────────
 
-▸ Copy, download or both
+• Copy, download or both, with a small notice that shows size and format.
+• PNG, JPG or WebP, and file names from the date, title or address.
+• A liquid glass toolbar that stays readable on any page and moves where you drag it. System, Light or Dark.
+• The toolbar icon starts a capture at once, or opens a menu if you prefer.
+• Full keyboard control.
 
-Every capture can go to your clipboard, your Downloads folder, or both. A small notice shows what you captured (size, format and file size) with one-click Download and Annotate buttons. Full page and full width captures are always saved as files.
-
-▸ Formats and file names
-
-Save as lossless PNG, or as JPG or WebP with adjustable quality. Name files with a template using the date, time, page title, address or capture type.
-
-▸ Liquid glass, light or dark
-
-A floating liquid glass toolbar that stays readable on any page, and that you can drag anywhere. Choose System, Light or Dark, and a Dynamic, Calm or Plain colour.
-
-▸ Right-click quick access
-
-Right-click the toolbar icon or any page to start a capture, switch theme or open the gallery. Prefer a menu over one-click capture? Switch the toolbar icon to open the quick menu in Settings.
-
-▸ Works around protected pages
-
-Chrome does not let extensions capture its own pages or the Web Store. There SwiftSelect explains why and offers to capture your last regular tab instead.
+Chrome does not let extensions capture its own pages or the Web Store. There SwiftSelect says so, and offers to capture your last regular tab instead.
 
 ──────────────── SHORTCUTS ────────────────
 
-Alt + X    Start region capture
-Alt + S    Capture visible area
-Alt + H    Capture full width
-Alt + Shift + F    Capture full page
+Alt + X    Area
+Alt + S    Visible area
+Alt + H    Full width
+Alt + Shift + F    Full page
 
-On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Repeat Last Area or delayed capture, at chrome://extensions/shortcuts.
-
-Single-key shortcuts inside the capture toolbar and the Studio are off by default, so typing on a page never triggers a capture. Turn them on in Settings › Shortcuts.
+On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Copy Text, Record, Several Areas, Whole Panel, Repeat Last Area or a delayed capture, at chrome://extensions/shortcuts.
 
 ──────────────── PRIVACY ────────────────
 
-Your captures stay on your device. The gallery lives in the extension's own local storage, SwiftSelect makes no network requests, and nothing you capture is uploaded or collected.
+Your captures stay on your device. The gallery lives in the extension's own local storage, SwiftSelect makes no network requests, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
 
 ──────────────── PERMISSIONS ────────────────
 
 • "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page only when you start a capture.
 • Downloads and clipboard: to save and copy your captures.
+• Reading the clipboard is optional. Chrome asks only if you want pictures and Copy buttons remembered on SwiftSelect's own clipboard.
 
 ──────────────── HELP ────────────────
 
@@ -167,22 +163,22 @@ Found a problem or have an idea? Use the Support tab on this page, or open an is
 
 ## Graphic assets
 
-All in `Chrome Web Store assets/v3/`. Upload the screenshots in this order: the first one is the one people see.
+All in `Chrome Web Store assets/v4/`. Upload the screenshots in this order: the first one is the one people see.
 
 | Field | File |
 | :--- | :--- |
 | Store icon, 128 × 128 | `store-icon-128x128.png` |
 | Screenshot 1 | `screenshot-1-area-1280x800.png` |
 | Screenshot 2 | `screenshot-2-full-page-1280x800.png` |
-| Screenshot 3 | `screenshot-3-studio-1280x800.png` |
-| Screenshot 4 | `screenshot-4-gallery-1280x800.png` |
-| Screenshot 5 | `screenshot-5-panel-1280x800.png` |
-| Spare screenshots (the store takes five) | `spare-snap-1280x800.png`, `spare-converter-1280x800.png` |
+| Screenshot 3 | `screenshot-3-hide-private-1280x800.png` |
+| Screenshot 4 | `screenshot-4-find-1280x800.png` |
+| Screenshot 5 | `screenshot-5-record-1280x800.png` |
+| Spare screenshots (the store takes five) | `spare-studio`, `spare-copy-text`, `spare-compare`, `spare-gallery`, `spare-panel`, `spare-snap`, `spare-converter` |
 | Small promo tile, 440 × 280 | `promo-tile-small-440x280.png` |
 | Marquee promo tile, 1400 × 560 | `promo-tile-marquee-1400x560.png` |
-| Promo video | The YouTube address of `swiftselect-3-promo-1920x1080.mp4` |
+| Promo video | Leave the one from 3.0. It shows nothing that has gone, but nothing new either |
 
-Remove the old screenshots first: they show the 2.x interface.
+Remove the 3.0 screenshots first.
 
 ## Additional fields
 
@@ -210,7 +206,7 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 
 **scripting**
 ```text
-Adds the capture toolbar and the selection overlay to the page when the user starts a capture. The script is part of the extension package. Nothing is added to pages the user does not capture.
+Adds the capture toolbar and the selection overlay to the page when the user starts a capture. The script is part of the extension package. Nothing is added to pages the user does not capture, unless the user turns on "Clipboard on every page": then one small script shows the extension's own clipboard at the edge of each page.
 ```
 
 **tabs**
@@ -220,17 +216,23 @@ Reads the title and address of the tab being captured, to name the file and labe
 
 **tabCapture**
 ```text
-Used only for full-page captures of very long pages when the user has chosen the Fast setting. Still frames are read from the tab and stitched into one picture. No sound is recorded and no video is kept.
+1. Records the current tab as a video when the user chooses Record, with the tab's sound unless they turn that off. A countdown is shown first, the toolbar icon shows the time while it runs, and the user stops it from there. The video is saved on the device only. The microphone is used only if the user turns on "Voice" and allows it in Chrome's own question; it goes into the recording and nowhere else. The camera is never used.
+2. Full-page captures of very long pages when the user has chosen the Fast setting: still frames are read from the tab and stitched into one picture, without sound, and no video is kept.
 ```
 
 **offscreen**
 ```text
-A service worker has no canvas or clipboard. The offscreen document stitches those very long captures, and copies an image to the clipboard when the page itself is not allowed to. It closes after 20 seconds without work.
+A service worker has no canvas, media recorder or clipboard. The offscreen document records the tab the user chose to record, plays its sound on to the speakers, stitches very long captures, and copies an image to the clipboard when the page itself is not allowed to. It closes after 20 seconds without work.
 ```
 
 **clipboardWrite**
 ```text
-Copies the finished screenshot to the clipboard, so the user can paste it. The clipboard is never read in the background.
+Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. If the user turns on "Remember what you copy", the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
+```
+
+**clipboardRead** (optional)
+```text
+Optional, and asked for at the moment the user turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. The copy is kept on this device for a week and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension works as before and never reads the clipboard.
 ```
 
 **downloads**
@@ -255,7 +257,7 @@ Adds a right-click menu to start a capture, change the format or theme, and open
 
 **Host permission: `<all_urls>`**
 ```text
-A screenshot tool must work on whichever page the user wants to capture, and that cannot be known in advance. Access is used only after the user starts a capture, to show the selection toolbar and take the picture. For full-page captures it also covers starting from the gallery or the popup, and repeated snapshots while the page is being captured, which activeTab alone does not allow. Page content is not read for any other purpose and is never sent anywhere.
+A screenshot tool must work on whichever page the user wants to capture, and that cannot be known in advance. Access is used only after the user starts a capture, to show the selection toolbar and take the picture. For full-page captures it also covers starting from the gallery or the popup, and repeated snapshots while the page is being captured, which activeTab alone does not allow. If the user turns on "Clipboard on every page", access is also used to show that clipboard on the pages they visit, and, if they turn on "Remember what you copy", to keep the text they copy there. Page content is not read for any other purpose and is never sent anywhere.
 ```
 
 **Remote code**: No, I am not using remote code.
@@ -266,8 +268,8 @@ Nothing leaves the device, but Google counts information handled **only on the d
 
 | Box | Tick | Why |
 | :--- | :---: | :--- |
-| Website content | yes | The screenshots |
-| Web history | yes | The title and address stored with each screenshot |
+| Website content | yes | The screenshots, recordings (with the user's voice if they turn that on), the words in a screenshot, and text the user copies if they turn that on |
+| Web history | yes | The title and address stored with each screenshot, and the site a copied text came from |
 | Everything else | no | |
 
 Tick all three certifications: not sold, not used for unrelated purposes, not used for creditworthiness.
@@ -289,12 +291,13 @@ No account is needed. Everything works offline.
 2. Click the SwiftSelect icon and drag across the page. The picture is copied and saved, and a message shows its size.
 3. Click the icon again, then the second button in the toolbar, for a full-page capture.
 4. Click the icon again, then Annotate, to open the Studio.
-5. Click the arrow at the end of the toolbar for recent captures and settings. "Open Gallery" shows every capture.
+5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "See all" opens the gallery.
+6. To record: right-click the toolbar icon and choose Record This Tab. After the countdown, click the icon and choose Stop. The video is in the gallery.
 ```
 
 # Promo video
 
-Upload `swiftselect-3-promo-1920x1080.mp4` to YouTube as Public or Unlisted, not made for kids, with ads off, and use `youtube-thumbnail-1280x720.png`. The music and sounds are generated by `tools/store-assets/audio.mjs`, so there is nothing to license.
+Made for 3.0, in `Chrome Web Store assets/v3/`. Upload `swiftselect-3-promo-1920x1080.mp4` to YouTube as Public or Unlisted, not made for kids, with ads off, and use `youtube-thumbnail-1280x720.png`. The music and sounds are generated by `tools/store-assets/audio.mjs`, so there is nothing to license.
 
 **Title**
 ```text
@@ -330,30 +333,33 @@ screenshot, chrome extension, full page screenshot, scrolling screenshot, annota
 For the GitHub release and anywhere else.
 
 ```text
-SwiftSelect 3.0.0
+SwiftSelect 4.0.0
 
 New
-• Repeat Last Area: R in the toolbar, the menus, or a shortcut you choose
-• Arrow keys fine-tune a selection while you drag; right-click cancels it
-• The whole toolbar works from the keyboard
-
-Fixed
-• Snapping to a button no longer presses it
-• Full Page no longer mistakes a large code block for the page
-• Full Page has a shortcut that works on Windows and Linux: Alt + Shift + F
-• Strong colours no longer come out dull on very long pages
-• Switching tabs during a long capture can no longer put another page in the picture
-• The Studio's zoom control no longer covers the picture
+• Copy text: drag over any words and paste them, with tables as tables
+• Hide private details: emails, phone numbers, cards, keys and passwords, covered in one click
+• Record the tab as MP4, with its sound and your voice, and cut the ends off
+• Search captures by any word in them; the words are marked in the preview
+• Several areas in one picture; whole chats, tables and code boxes that scroll
+• Magnifier with position and color; fixed shapes and exact sizes; hold Alt to adjust first
+• Pin a capture on the page, or above all windows
+• A clipboard at the edge of the page, for what you pinned and, if you like, what you copy
+• Compare two captures, with what changed marked
+• Collections, a view for each website, backup and restore
+• PDFs with text you can select and links that work
+• Studio: magnifier, measure, arrows that bend, marks that line up, your own looks, and marks that stay changeable
 
 Better
-• 43% less code added to a page when you capture it
-• "Horizontal" is now "Full width"
-• Needs Chrome 116 or newer
+• A quarter less styling to load, with the same glass
+
+Fixed
+• In narrower windows a button stuck out of the gallery's top bar
 ```
 
 # Version history
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
-| 3.0.0 | not yet published | Repeat Last Area, exact colours, rebuilt capture engine |
+| 4.0.0 | not yet published | Copy text, hide private details, recording, search by word, compare, pins |
+| 3.0.0 | December 2026 | Repeat Last Area, exact colors, rebuilt capture engine |
 | 2.6.0 | 10 December 2026 | Liquid glass controls |

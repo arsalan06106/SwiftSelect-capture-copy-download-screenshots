@@ -249,12 +249,12 @@
      to --lg-blur, which rules use as a backdrop-filter (a bare number there
      is invalid and the frost silently drops to none). */
   --ss-lg-light-body: rgb(255 255 255 / 0.24);
-  --ss-lg-light-panel: rgb(255 255 255 / 0.36);
+  --ss-lg-light-panel: rgb(255 255 255 / 0.3);
   --ss-lg-light-frost: blur(20px) saturate(180%);
   --ss-lg-light-blur: 20;
   --ss-lg-light-sat: 1.8;
   --ss-lg-light-bright: 1;
-  --ss-lg-light-frost-panel: blur(30px) saturate(190%);
+  --ss-lg-light-frost-panel: blur(26px) saturate(200%);
   --ss-lg-light-blur-panel: 30;
   --ss-lg-light-sat-panel: 1.9;
   --ss-lg-light-bright-panel: 1;
@@ -276,12 +276,12 @@
      the light stack tuned for dark (see --ss-dark-rim). Panels that hold
      text carry more body and a deeper dim than bars. */
   --ss-lg-dark-body: rgb(40 42 52 / 0.46);
-  --ss-lg-dark-panel: rgb(36 38 48 / 0.62);
+  --ss-lg-dark-panel: rgb(30 32 42 / 0.5);
   --ss-lg-dark-frost: blur(22px) saturate(180%) brightness(0.9);
   --ss-lg-dark-blur: 22;
   --ss-lg-dark-sat: 1.8;
   --ss-lg-dark-bright: 0.78;
-  --ss-lg-dark-frost-panel: blur(28px) saturate(170%) brightness(0.82);
+  --ss-lg-dark-frost-panel: blur(26px) saturate(190%) brightness(0.7);
   --ss-lg-dark-blur-panel: 28;
   --ss-lg-dark-sat-panel: 1.7;
   --ss-lg-dark-bright-panel: 0.62;
@@ -297,6 +297,22 @@
     inset 2px -6.5px 1px -4px rgb(0 0 0 / 0.08);
   --ss-lg-dark-lift: 0 1px 5px rgb(0 0 0 / 0.24), 0 6px 16px rgb(0 0 0 / 0.2), 0 18px 40px -16px rgb(0 0 0 / 0.5);
 
+  /* ── Panes ────────────────────────────────────────────────────────────
+     Pieces of the same glass lying on a glass surface: tiles, rows, sheets,
+     round keys. A clear body with a lens of light at the top, the reflex
+     rim, a soft lift. No film of white or grey: that is what turned them
+     flat. "-sheet" is for a large pane that others lie on. */
+  --ss-pane-light-fill: radial-gradient(130% 100% at 50% 0%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08) 68%), linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.2));
+  --ss-pane-light-fill-hot: radial-gradient(130% 100% at 50% 0%, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.2) 72%), linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.32));
+  --ss-pane-light-sheet: linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.14));
+  --ss-pane-light-edge: var(--ss-lg-light-rim), 0 1px 3px rgb(16 20 40 / 0.08), 0 6px 14px -8px rgb(16 20 40 / 0.22);
+  --ss-pane-light-edge-hot: var(--ss-lg-light-rim), 0 1px 4px rgb(16 20 40 / 0.1), 0 10px 20px -9px rgb(16 20 40 / 0.32);
+  --ss-pane-dark-fill: radial-gradient(130% 100% at 50% 0%, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.03) 68%), linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
+  --ss-pane-dark-fill-hot: radial-gradient(130% 100% at 50% 0%, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.07) 72%), linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
+  --ss-pane-dark-sheet: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.03));
+  --ss-pane-dark-edge: var(--ss-lg-dark-rim), 0 1px 3px rgb(0 0 0 / 0.2), 0 8px 16px -10px rgb(0 0 0 / 0.5);
+  --ss-pane-dark-edge-hot: var(--ss-lg-dark-rim), 0 1px 4px rgb(0 0 0 / 0.24), 0 12px 22px -10px rgb(0 0 0 / 0.6);
+
   /* Floating glass (kept names): the panel grade of the material above */
   --ss-glass-light-body: var(--ss-lg-light-panel);
   --ss-glass-light-gloss: var(--ss-lg-light-dome);
@@ -308,20 +324,21 @@
   --ss-glass-dark-blur: var(--ss-lg-dark-frost-panel);
 
   /* ── Tooltip bubble ───────────────────────────────────────────────────
-     Ink on light surfaces, paper on dark, so it never melts into the
-     glass under it. Every tooltip in the product uses these. */
-  --ss-tip-ink-bg: rgb(28 29 38 / 0.97);
-  --ss-tip-ink-text: #f6f7fb;
-  --ss-tip-ink-muted: rgb(246 247 251 / 0.66);
-  --ss-tip-ink-key-bg: rgb(255 255 255 / 0.1);
-  --ss-tip-ink-key-edge: rgb(255 255 255 / 0.14);
-  --ss-tip-ink-shadow: 0 1px 2px rgb(15 18 40 / 0.18), 0 14px 32px -10px rgb(15 18 40 / 0.4);
-  --ss-tip-paper-bg: rgb(244 245 249 / 0.98);
-  --ss-tip-paper-text: #14151c;
-  --ss-tip-paper-muted: rgb(20 21 28 / 0.62);
-  --ss-tip-paper-key-bg: rgb(20 21 28 / 0.06);
-  --ss-tip-paper-key-edge: rgb(20 21 28 / 0.12);
-  --ss-tip-paper-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -10px rgb(0 0 0 / 0.6);
+     The toolbar's own clear glass, light or dark with it: thin, frosted, the
+     page's colours coming through. Its rim, lens and shadow set it off from
+     what it lies on. Drawn by src/tipGlass.js with design/glass.css. */
+  --ss-tip-light-bg: rgb(255 255 255 / 0.36);
+  --ss-tip-light-frost: blur(16px) saturate(200%);
+  --ss-tip-light-text: #14151d;
+  --ss-tip-light-muted: rgb(20 21 29 / 0.76);
+  --ss-tip-light-key-bg: rgb(255 255 255 / 0.55);
+  --ss-tip-light-key-edge: rgb(30 40 80 / 0.14);
+  --ss-tip-dark-bg: rgb(36 38 50 / 0.5);
+  --ss-tip-dark-frost: blur(16px) saturate(190%) brightness(0.76);
+  --ss-tip-dark-text: #ffffff;
+  --ss-tip-dark-muted: rgb(255 255 255 / 0.8);
+  --ss-tip-dark-key-bg: rgb(255 255 255 / 0.14);
+  --ss-tip-dark-key-edge: rgb(255 255 255 / 0.18);
 
   /* Coloured liquid glass keys, chosen by role, never at random:
        primary  the one main action of a surface; selected states
@@ -388,29 +405,37 @@
        dur-6  840 ms  long      one-shot sweeps (clock hands, scans)
 
        ease-standard  colour, opacity, anything that does not travel
-       ease-out       entrances: fast start, long gentle settle
        ease-in        exits: leave quickly and quietly
        ease-in-out    things that travel and stop (sliders, scrolls)
-       ease-pop       small things appearing, with a little overshoot
-       spring         surfaces that travel: a damped spring, ~2 % over
-       spring-bounce  icon parts and knobs: ~10 % over */
+
+     Everything else is jelly (src/jelly.js): one soft material that runs a
+     little past where it goes, comes back and is still.
+       jelly          keys, tiles, knobs, icon parts: ~10 % over
+       jelly-big      large surfaces that change size: ~5 % over
+       spring         what travels far or must stay in bounds: ~2 % over
+     A spring needs time to swing: dur-jelly for all three. The curves are
+     those of src/jelly.js; its test keeps them alike. */
   --ss-dur-1: 100ms;
   --ss-dur-2: 160ms;
   --ss-dur-3: 240ms;
   --ss-dur-4: 360ms;
   --ss-dur-5: 560ms;
   --ss-dur-6: 840ms;
+  --ss-dur-jelly: 620ms;
+  /* A menu, popover or tip that is shut: a little smaller, evenly. What holds
+     words never squashes. Used inside scale(). */
+  --ss-jelly-shut: 0.94, 0.94;
   --ss-stagger: 40ms;
 
   --ss-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ss-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ss-ease-out: var(--ss-spring);
   --ss-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ss-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
-  --ss-ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
-  --ss-ease-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --ss-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
-  --ss-spring-bounce: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.083 30.4%, 1.019 38.4%, 0.996 42.6%, 0.984 46.9%, 0.986 52.7%, 1.001 65.8%, 1);
-
+  --ss-ease-snap: var(--ss-spring);
+  --ss-ease-pop: var(--ss-jelly);
+  --ss-jelly: linear(0, 0.04, 0.139, 0.273, 0.42, 0.567, 0.701, 0.817, 0.912, 0.985, 1.037, 1.071, 1.089, 1.095, 1.092, 1.083, 1.071, 1.057, 1.043, 1.03, 1.019, 1.009, 1.002, 0.997, 0.994, 0.992, 0.991, 0.991, 0.992, 0.993, 0.994, 0.996, 1);
+  --ss-jelly-big: linear(0, 0.03, 0.106, 0.21, 0.327, 0.446, 0.561, 0.665, 0.756, 0.834, 0.897, 0.946, 0.984, 1.011, 1.029, 1.04, 1.045, 1.046, 1.044, 1.04, 1.035, 1.03, 1.024, 1.019, 1.015, 1.011, 1.007, 1.004, 1.002, 1, 0.999, 0.999, 1);
+  --ss-spring: linear(0, 0.024, 0.086, 0.171, 0.267, 0.366, 0.464, 0.555, 0.639, 0.713, 0.776, 0.83, 0.875, 0.912, 0.941, 0.964, 0.981, 0.994, 1.003, 1.009, 1.012, 1.014, 1.015, 1.015, 1.014, 1.013, 1.011, 1.01, 1.008, 1.007, 1.006, 1.005, 1);
 }
 
 /* ── Coloured glass: "chosen" and "main action" ────────────────────────
@@ -451,7 +476,10 @@
   --ss-chosen-pressed:
     var(--ss-chosen-rim),
     inset 0 1px 4px rgb(0 0 0 / 0.12);
-  --ss-chosen-frost: blur(18px) saturate(180%);
+  /* No blur in here, nor on most keys: they lie on a panel that has already
+     blurred the page, and its own glass is smooth. Only the colour is
+     richer. One live blur a surface; blurring again costs and shows nothing. */
+  --ss-chosen-frost: saturate(180%);
 
   /* ── Highlight: the row under the pointer or the keyboard in any list
      or menu (save-as, selects, pickers, layers). A soft pane of the ink,
@@ -474,6 +502,7 @@
     --ss-dur-4: 1ms;
     --ss-dur-5: 1ms;
     --ss-dur-6: 1ms;
+    --ss-dur-jelly: 1ms;
     --ss-stagger: 0ms;
   }
 }
@@ -481,32 +510,30 @@
 /* ── Keyframe library ──────────────────────────────────────────────────
    Generic motions any component can reuse by name. Component-specific
    choreography keeps its own keyframes next to the component. */
+
+/* A surface that holds words appears and goes: the same as jellyIn and
+   jellyOut in src/jelly.js. It opens evenly out of its transform-origin and
+   settles; only small things squash and swing.
+     --jelly-from   how small it starts
+     --jelly-shift  how far from its place
+   Opacity is a second animation (ss-fade-in), for glass whose parts must
+   not lie in a faded group. Play them backwards, never forwards. */
+@keyframes ss-jelly-in {
+  0% { scale: var(--jelly-from, 0.93); translate: var(--jelly-shift, 0 0); animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1); }
+  60% { scale: 1.006; translate: 0 0; animation-timing-function: ease-in-out; }
+  100% { scale: 1; translate: 0 0; }
+}
+@keyframes ss-jelly-out {
+  0% { scale: 1; translate: 0 0; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  100% { scale: var(--jelly-to, 0.95); translate: var(--jelly-shift, 0 0); opacity: 0; }
+}
+@keyframes ss-fade-in {
+  from { opacity: 0; }
+}
 @keyframes ss-pop {
   0% { transform: scale(1); }
-  40% { transform: scale(0.82); }
+  30% { transform: scale(0.8); }
+  60% { transform: scale(1.09); }
+  82% { transform: scale(0.98); }
   100% { transform: scale(1); }
-}
-@keyframes ss-nudge-down {
-  0%, 100% { transform: translateY(0); }
-  35% { transform: translateY(2.6px); }
-  65% { transform: translateY(-0.8px); }
-}
-@keyframes ss-nudge-up {
-  0%, 100% { transform: translateY(0); }
-  35% { transform: translateY(-2.6px); }
-  65% { transform: translateY(0.8px); }
-}
-@keyframes ss-wiggle {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-9deg); }
-  45% { transform: rotate(7deg); }
-  70% { transform: rotate(-4deg); }
-}
-@keyframes ss-draw {
-  from { stroke-dashoffset: var(--ss-dash, 24); }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes ss-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
 }

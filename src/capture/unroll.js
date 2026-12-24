@@ -37,7 +37,7 @@ function override(el, props) {
 /** Bring an element (or the page) back to where the reader had it. */
 function keepScroll(el) {
   const { scrollTop: top, scrollLeft: left } = el;
-  if (top || left) onRestore(() => el.scrollTo({ top, left, behavior: "instant" }));
+  onRestore(() => el.scrollTo({ top, left, behavior: "instant" }));
 }
 
 export function restorePage() {
@@ -105,6 +105,30 @@ export function findScroller(mode = "full") {
     }
   }
   return best;
+}
+
+const isPageScroller = (el) => el === document.scrollingElement || el === document.documentElement || el === document.body;
+
+/**
+ * The scrolling panel at a point of the window: the innermost box that hides
+ * part of its content behind a scroll bar (a chat, a table, a code box).
+ * Resolves to { el, rect } with the part of it in the window, or null.
+ */
+export function panelAt(x, y) {
+  const top = document.elementsFromPoint(x, y).find((el) => !el.closest(".qs-shadow-host, #swiftselect-annotate-root"));
+  for (let el = top; el && !isPageScroller(el); el = el.parentElement) {
+    const down = el.scrollHeight - el.clientHeight;
+    const across = el.scrollWidth - el.clientWidth;
+    if ((down <= 8 && across <= 8) || el.clientWidth < 80 || el.clientHeight < 40) continue;
+    const style = getComputedStyle(el);
+    if (!(down > 8 && canScroll(style.overflowY)) && !(across > 8 && canScroll(style.overflowX))) continue;
+    if (/^(TEXTAREA|SELECT|INPUT)$/.test(el.tagName)) continue;
+    const r = el.getBoundingClientRect();
+    const left = Math.max(0, r.left);
+    const at = Math.max(0, r.top);
+    return { el, rect: { left, top: at, width: Math.min(innerWidth, r.right) - left, height: Math.min(innerHeight, r.bottom) - at } };
+  }
+  return null;
 }
 
 /** How big the page really is: { width, height, scroller }. Changes nothing. */
@@ -317,10 +341,167 @@ export function unrollPage(mode = "full") {
   };
 }
 
+/**
+ * Everything that is not in the panel or around it stops showing, but keeps
+ * its place: a header or a reply box floating over the panel would otherwise
+ * be in the picture, once, in the middle of the content.
+ */
+function hideAround(panel) {
+  for (let el = panel; el && el !== document.documentElement; el = el.parentElement) {
+    for (const other of el.parentElement?.children || []) {
+      if (other !== el && !isOwnLayer(other) && other.style && !/^(SCRIPT|STYLE|HEAD|LINK|META)$/.test(other.tagName)) {
+        override(other, { visibility: "hidden" });
+      }
+    }
+  }
+}
+
+/**
+ * Unroll one scrolling panel to its full size, wherever it is on the page,
+ * and report what planCapture() needs to photograph just that.
+ */
+export function unrollPanel(panel) {
+  restorePage();
+  const root = document.documentElement;
+  const scroller = document.scrollingElement || root;
+  const clientWidth = root.clientWidth || window.innerWidth;
+  document.activeElement?.blur?.();
+  keepScroll(scroller);
+  if (document.body !== scroller) keepScroll(document.body);
+  scroller.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  onRestore(() => {
+    root.style.removeProperty(SHIFT_X);
+    root.style.removeProperty(SHIFT_Y);
+    if (!root.getAttribute("style")) root.removeAttribute("style");
+  });
+  const { overflowX, overflowY } = getComputedStyle(panel);
+  hideAround(panel);
+  openScroller(panel, { down: canScroll(overflowY), across: canScroll(overflowX) });
+  // The page keeps its own height: only what holds the panel grows with it.
+  addStyle(`${QUIET}
+    html {
+      transform: translate3d(var(${SHIFT_X}, 0px), var(${SHIFT_Y}, 0px), 0) !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+      width: ${clientWidth}px !important;
+      min-height: 100vh !important;
+    }
+    body { overflow: visible !important; }`);
+  shiftPage(0, 0);
+  settleSticky();
+
+  const dpr = window.devicePixelRatio || 1;
+  const r = panel.getBoundingClientRect();
+  // Whole device pixels, or every part would be drawn between two of them.
+  const origin = { x: Math.round(r.left * dpr) / dpr, y: Math.round(r.top * dpr) / dpr };
+  const width = Math.max(panel.offsetWidth, r.width);
+  const height = Math.max(panel.offsetHeight, r.height);
+  return {
+    mode: "panel",
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    clientWidth: width,
+    contentWidth: width,
+    contentHeight: height,
+    dpr,
+    crop: null,
+    origin,
+    background: backgroundBehind(panel),
+    scrollTop: 0,
+    reserveBottom: height > window.innerHeight - PROGRESS_BAND + 5 ? PROGRESS_BAND : 0,
+  };
+}
+
+/** The first solid colour at or behind an element. */
+function backgroundBehind(el) {
+  for (let node = el; node; node = node.parentElement) {
+    const colour = solid(getComputedStyle(node).backgroundColor);
+    if (colour && !/rgba\(.*, 0?\.\d+\)$/.test(colour)) return colour;
+  }
+  return "#ffffff";
+}
+
+/**
+ * Did the opened panel stay empty? Long chats and tables often draw only
+ * the rows around the scroll position. Then whole screens of it hold
+ * nothing, and it has to be scrolled for real (openPanelRows below).
+ */
+export function isHollow(panel) {
+  const box = panel.getBoundingClientRect();
+  const band = window.innerHeight / 2;
+  const bands = new Set();
+  const total = Math.ceil(box.height / band);
+  if (total < 4) return false;
+  const walker = document.createTreeWalker(panel, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = 0; walker.nextNode() && n < 60000; n++) {
+    const node = walker.currentNode;
+    const counts = node.nodeType === Node.TEXT_NODE ? node.data.trim() : /^(IMG|SVG|CANVAS|VIDEO|INPUT|BUTTON|HR)$/i.test(node.tagName);
+    if (!counts) continue;
+    const r = (node.nodeType === Node.TEXT_NODE ? node.parentElement : node).getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const last = Math.floor((r.bottom - box.top) / band);
+    for (let i = Math.max(0, Math.floor((r.top - box.top) / band)); i <= Math.min(last, total); i++) bands.add(i);
+    if (bands.size >= total) return false;
+  }
+  let empty = 0;
+  for (let i = 0; i < total - 1; i++) {
+    empty = bands.has(i) ? 0 : empty + 1;
+    if (empty >= 3) return true;
+  }
+  return false;
+}
+
+/**
+ * The second way through a panel: scroll it, one view at a time, for panels
+ * that only draw what is in view. `height` is what scrolls by; show(y) goes
+ * there and says which rows of the content are now where in the window.
+ */
+export function openPanelRows(panel, { reserve = 0 } = {}) {
+  restorePage();
+  const root = document.scrollingElement || document.documentElement;
+  keepScroll(panel);
+  keepScroll(root);
+  hideAround(panel);
+  addStyle(QUIET);
+  panel.scrollIntoView({ block: "nearest", behavior: "instant" });
+  // Bars that stick to the panel's top are in the first part, and those at
+  // its foot in the last; in between they would cover rows.
+  const bars = [...panel.querySelectorAll("*")].filter((el) => getComputedStyle(el).position === "sticky");
+  const kept = bars.map((el) => ({ el, foot: getComputedStyle(el).top === "auto" }));
+  const r = panel.getBoundingClientRect();
+  const top = Math.max(0, r.top + panel.clientTop);
+  const bottom = Math.min(window.innerHeight - reserve, r.top + panel.clientTop + panel.clientHeight);
+  const left = Math.max(0, r.left + panel.clientLeft);
+  const right = Math.min(document.documentElement.clientWidth, r.left + panel.clientLeft + panel.clientWidth);
+  const hiddenAbove = top - (r.top + panel.clientTop);
+  const height = panel.scrollHeight;
+  const styles = kept.map(({ el }) => [el, el.style.getPropertyValue("visibility"), el.style.getPropertyPriority("visibility")]);
+  onRestore(() => {
+    for (const [el, value, priority] of styles) {
+      if (value) el.style.setProperty("visibility", value, priority);
+      else el.style.removeProperty("visibility");
+    }
+  });
+  return {
+    height,
+    view: { left, top, width: right - left, height: bottom - top },
+    background: backgroundBehind(panel),
+    show(y) {
+      const first = y <= 0;
+      const last = y + (bottom - top) >= height;
+      for (const { el, foot } of kept) {
+        if (foot ? last : first) el.style.removeProperty("visibility");
+        else el.style.setProperty("visibility", "hidden", "important");
+      }
+      panel.scrollTo({ top: Math.max(0, y - hiddenAbove), behavior: "instant" });
+      return panel.scrollTop + hiddenAbove;
+    },
+  };
+}
+
 /** Lazy pace: walk down the page once so what loads on approach is there. */
-export async function preloadPage({ stopped = () => false, maxMs = 9000 } = {}) {
+export async function preloadPage({ stopped = () => false, maxMs = 9000, scroller = measurePage().scroller } = {}) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const { scroller } = measurePage();
   const el = scroller || document.scrollingElement || document.documentElement;
   const { scrollTop: top, scrollLeft: left } = el;
   const view = scroller ? scroller.clientHeight : window.innerHeight;

@@ -2,7 +2,7 @@
 
 **SwiftSelect: Capture, Copy & Download Screenshots** (Chrome extension)
 
-Last updated: 22 December 2026
+Last updated: 24 December 2026
 
 SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests. Nothing you capture is sent to the developer or to anyone else.
 
@@ -11,14 +11,33 @@ SwiftSelect works entirely on your device. It has no server, no account, no anal
 | Data | When | Where it is kept | Why |
 | :--- | :--- | :--- | :--- |
 | The picture you capture | Only when you start a capture | Your clipboard, your Downloads folder or SwiftSelect's gallery on this device, as you choose in Settings | This is what the extension is for |
+| A video of a tab, with the sound it plays unless you turn that off | Only while you record, after you start it | The gallery on this device, and your Downloads folder if you choose that. While recording, its parts are written to this device and deleted once the video is saved | Recording a tab |
 | The title and address of the page you captured | With each capture kept in the gallery | The gallery, on this device | So you can find a capture again, and to name files |
+| The text you could see in the picture, with where each word stands and the links on them | With each capture kept in the gallery, unless you turn off "Keep the text of captures" | The gallery, on this device | So you can find a capture by a word in it, copy its text, and save PDFs with text you can select |
+| Text you copy with Copy Text, and what you change in it | When you copy it, while the gallery is on. Text that looks like a password, key, card or account number is left out, unless you press "Save to Gallery" yourself | The gallery, on this device | So you can find, change and copy it again |
+| The marks you put on a capture in the Studio, and the picture beneath them | When you save it to the gallery from there | The gallery, on this device | So you can still move, change or remove them |
+| Looks you save in the Studio, with their names, and your last color and line | When you save or use them | This browser, on this device | One click on your next capture |
+| Collections you make | When you make one | The gallery, on this device | Keeping captures together |
 | Images you add yourself | When you drop, paste or pick them | The gallery on this device, if you save them there | Annotating and converting |
-| Your settings, and the position of the last area you captured | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
+| Pictures you pin, on SwiftSelect's own clipboard | When you pin one | This browser, on this device: the latest 60 entries, for a week, or until you remove them if you keep them | So you can use them again |
+| Text and pictures you copy on web pages, captures you copy, and the name of the website each came from | Only after you turn this on. Captures and text you copy with SwiftSelect: "Clipboard on every page". Everything else you copy: "Remember what you copy" | The same place, for as long | So you can paste something you copied earlier |
+| Your settings (the shape and size you choose for areas included), and the position of the last area you captured | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
+| The day you installed SwiftSelect, and whether you have seen the tour and the one request for a review | On installing, and when they are shown | This browser, on this device | To show each of them only once |
 | Notices about captures that failed, with the page's address | When a capture fails | This browser, on this device, 30 at most | To tell you what went wrong |
 
 While the browser is open, SwiftSelect also remembers which tab was last capturable, so it can return to it from its own pages. This is forgotten when the browser closes.
 
-SwiftSelect does not read pages in the background, does not record your browsing, and does not collect passwords, form contents or personal details. A capture contains whatever was visible on the page when you took it.
+"Hide private details" in the Studio looks for emails, phone numbers and the like on this device only, in the text of the capture you opened. What it finds is not stored.
+
+What you hide in the Studio is not kept underneath. Blurred and covered places, scribbles, pictures laid on top, and what you crop away become part of the picture before it is saved.
+
+SwiftSelect's clipboard is off on other pages until you turn it on. If you let it remember what you copy, it takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows.
+
+Pictures you copy, and what a website's Copy button copies, can only be had from your computer's clipboard. SwiftSelect reads that only if you turned on "Remember what you copy" and also said yes when Chrome asked, and only right after something was copied while you were using a web page. On pages without a secure connection (http), where Chrome does not say that something was copied, it looks when you right-click a picture and again when the menu has closed, and keeps the picture only if it is a new one. You can take the permission back at any time in Chrome's settings for SwiftSelect. Without it, your computer's clipboard is never read.
+
+SwiftSelect does not read pages in the background and does not record your browsing. It reads the text of a page only when you open its toolbar or start a capture there, and forgets it at once if you do not capture. Password fields, one-time codes, and text the page hides are never read. Apart from that, a capture and its text contain whatever was visible when you took it, including what you had typed into a form.
+
+A recording shows everything the tab shows until you stop it, also pages you open in it meanwhile. The icon shows the time for as long as it runs. Your microphone is used only if you turn on Voice and also say yes when Chrome asks: then what it hears while you record goes into that recording, on this computer, and nowhere else. You can mute it meanwhile, and take the permission back in Chrome's settings at any time. Your camera is never used.
 
 ## Sharing
 
@@ -26,22 +45,29 @@ None. Your data is not sold, transferred or shared, and it is not used for adver
 
 A capture leaves your device only when you send it somewhere yourself, for example by pasting it or by dragging it into a website.
 
+"Send feedback" and "Write a review" open GitHub or the Chrome Web Store in a new tab, only when you press them. For GitHub, the words you wrote and, unless you untick it, the versions of SwiftSelect and Chrome and your operating system are filled in for you to see; nothing is sent until you send it there. Their own privacy policies apply on those sites.
+
 ## How long it is kept, and how to delete it
 
 - Captures older than three months move to Trash, and are deleted from there after 30 days. You can change both in Settings, or keep captures for ever. Favourites are never deleted automatically.
 - You can delete any capture, or all of them, from the gallery at any time.
+- You can delete the text of all captures in Settings and keep the pictures. Deleting a capture deletes its text.
 - You can turn the gallery off in Settings. Captures are then only copied or saved as files.
-- Removing SwiftSelect from Chrome deletes its gallery and settings. Files in your Downloads folder stay.
+- You can remove any entry of the clipboard, or clear it, at any time. Turning it off stops it from remembering more. Closing it only takes it off the page; if it was remembering what you copy, it still does, and says so.
+- Removing SwiftSelect from Chrome deletes its gallery, clipboard and settings. Files in your Downloads folder stay.
+- "Save backup" writes the whole gallery to a ZIP file in your Downloads folder: pictures, videos, titles, addresses, dates, collections, text and marks. It is not encrypted, so look after it like the pictures themselves. SwiftSelect only remembers when you last saved one and how many captures it held.
 
 ## Permissions
 
 | Permission | What it is for |
 | :--- | :--- |
-| Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used only after you start a capture |
-| `activeTab`, `scripting` | Adding the capture toolbar to that page |
+| Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used only after you start a capture, unless you turn on the clipboard for every page |
+| `activeTab`, `scripting` | Adding the capture toolbar to that page, and the clipboard to the pages you want it on |
 | `tabs` | The page's title and address, to name the capture; finding the tab to capture |
-| `tabCapture`, `offscreen` | Capturing very long pages at the Fast pace, and copying when the page itself blocks it |
-| `clipboardWrite`, `downloads` | Copying and saving your captures |
+| `tabCapture`, `offscreen` | Recording a tab when you ask for it, capturing very long pages at the Fast pace, and copying when the page itself blocks it |
+| Microphone (asked for by Chrome) | Your voice in a recording. Only if you turn on Voice; off otherwise |
+| `clipboardWrite`, `downloads` | Copying and saving your captures and their text |
+| `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, and only if you turn on "Remember what you copy" |
 | `storage`, `unlimitedStorage` | Your settings, and room for the gallery |
 | `contextMenus` | The right-click menu |
 

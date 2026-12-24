@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Panels</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font: 16px/20px sans-serif; background: #f4f4f4; display: grid; grid-template: 60px 1fr / 200px 1fr 300px; overflow: hidden; }
+  header { grid-column: 1 / 4; background: #102030; }
+  nav { background: #d8d0ff; }
+  #chat { position: relative; overflow-y: auto; background: #fff; border: 4px solid #c00000; }
+  #chat h2 { position: sticky; top: 0; height: 40px; background: #ffd000; font-size: 16px; line-height: 40px; }
+  #chat p { height: 50px; }
+  #chat p:nth-child(odd) { background: rgb(0 160 90); }
+  #reply { position: fixed; left: 230px; bottom: 20px; width: 200px; height: 60px; background: #0000ff; }
+  aside { display: grid; grid-template-rows: 1fr 1fr; min-height: 0; }
+  #list { overflow-y: auto; background: #fff; }
+  #list div { position: relative; }
+  #list span { position: absolute; left: 0; right: 0; height: 30px; }
+  #code { overflow: auto; background: #202020; color: #fff; font: 14px/20px monospace; white-space: pre; }
+</style>
+<header></header>
+<nav></nav>
+<main id="chat"><h2>Channel</h2></main>
+<aside>
+  <div id="list"><div></div></div>
+  <div id="code"></div>
+</aside>
+<div id="reply"></div>
+<script>
+  for (let i = 1; i <= 40; i++) chat.append(Object.assign(document.createElement("p"), { textContent: `Message ${i}` }));
+  // A list that only draws the rows in view, as large chats and tables do.
+  const ROWS = 100, H = 30, inner = list.firstElementChild;
+  inner.style.height = `${ROWS * H}px`;
+  const seen = 14; // it does not notice being made taller
+  list.onscroll = () => {
+    const first = Math.max(0, Math.floor(list.scrollTop / H) - 1);
+    inner.replaceChildren(...Array.from({ length: seen + 2 }, (_, i) => first + i).filter((n) => n < ROWS).map((n) => {
+      const row = document.createElement("span");
+      row.style.top = `${n * H}px`;
+      row.style.background = `rgb(${n * 2}, 80, ${250 - n * 2})`;
+      row.textContent = `Row ${n}`;
+      return row;
+    }));
+  };
+  list.onscroll();
+  code.textContent = Array.from({ length: 60 }, (_, i) => `line ${i} ${"x".repeat(i === 30 ? 120 : 10)} end`).join("\n");
+</script>

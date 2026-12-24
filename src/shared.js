@@ -6,6 +6,49 @@
  * safe to import anywhere. Each helper used to exist as two or three
  * slightly different copies; this is the one copy.
  */
+import { pullPill } from "./jelly.js";
+import { tipGlass } from "./tipGlass.js";
+
+/** What each kind of capture is called. */
+export const TYPE_LABEL = {
+  region: "Region",
+  visible: "Visible",
+  fullpage: "Full page",
+  horizontal: "Full width",
+  panel: "Panel",
+  recording: "Recording",
+  text: "Text",
+  annotated: "Annotated",
+  imported: "Imported",
+  converted: "Converted",
+  screenshot: "Capture",
+};
+
+/** A file format has one colour, wherever it is named (design/icons.css). */
+const FORMAT_HUE = { png: "blue", jpg: "orange", jpeg: "orange", webp: "teal", avif: "violet", gif: "pink", bmp: "slate", ico: "iris", svg: "gold", pdf: "red", txt: "amber", mp4: "pink", webm: "pink" };
+export const formatHue = (format) => FORMAT_HUE[String(format || "").toLowerCase()] || "iris";
+
+/**
+ * An update of the extension leaves what the old one put on open pages
+ * behind, without anybody to talk to. It still copies and saves files; for
+ * the rest it says so, once, through what `whenGone` was given.
+ */
+export const stillHere = () => !!globalThis.chrome?.runtime?.id;
+let onGone = () => {};
+export const whenGone = (say) => (onGone = say);
+/** Is there nobody any more? Then that has been said. */
+export function isGone() {
+  if (stillHere()) return false;
+  onGone();
+  return true;
+}
+
+/** Keep small things in this browser. Never fails: they are not worth an error. */
+export function remember(things) {
+  try {
+    chrome.storage.local.set(things).catch(() => {});
+  } catch {}
+}
 
 /**
  * chrome.runtime.sendMessage as a promise that never rejects. A missing
@@ -13,6 +56,7 @@
  * code treats it as a failure, so each caller says which it means.
  */
 export function sendMessage(message, fallback = { success: false, error: "No response" }) {
+  if (isGone()) return Promise.resolve({ success: false, error: "Extension context invalidated" });
   return new Promise((resolve) => {
     try {
       chrome.runtime.sendMessage(message, (resp) => {
@@ -51,6 +95,9 @@ export async function toPng(blob) {
   return canvasToBlob(canvas, "image/png");
 }
 
+/** Numbers follow the browser's language. */
+export const formatNumber = (n) => new Intl.NumberFormat().format(n);
+
 /** 512 B · 4.2 KB · 38 KB · 1.4 MB · 120 MB · 1.25 GB */
 export function formatBytes(bytes) {
   const n = Number(bytes) || 0;
@@ -60,9 +107,17 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+/** Our own page to practice on, the one extension page that can be captured. */
+const PRACTICE = globalThis.chrome?.runtime?.id ? chrome.runtime.getURL("welcome.html") : "";
+const OWN = globalThis.chrome?.runtime?.id ? chrome.runtime.getURL("") : "";
+/** One of SwiftSelect's own pages. */
+export const isOwnPage = (url) => !!OWN && String(url).startsWith(OWN);
+export const isPracticePage = (url) => !!PRACTICE && String(url).startsWith(PRACTICE);
+
 /** Pages Chrome never lets an extension script or capture. */
 export function isRestrictedUrl(url) {
   if (!url) return true;
+  if (isPracticePage(url)) return false;
   return (
     /^(chrome|edge|about|chrome-extension|view-source|devtools):/i.test(url) ||
     url.startsWith("https://chrome.google.com/webstore") ||
@@ -119,6 +174,7 @@ export function placeTip(tip, anchor, { gap = 12, margin = 12 } = {}) {
   tip.style.top = `${Math.round(top)}px`;
   tip.dataset.side = side;
   tip.style.setProperty("--tail-x", `${Math.round(tail)}px`);
+  tipGlass(tip, side, tail);
 }
 
 /**
@@ -426,10 +482,11 @@ function syncPopTail(pop, { side, tailX }) {
     "clip-path": `path("${shape}")`,
   });
 
-  // Edge: outer shadows (cut away inside the shape) and the rim.
+  // Edge: the outer shadows (cut away inside the shape) and the lit rim. The
+  // rim of the bars is a stack of inset shadows; each is drawn as CSS would
+  // draw it, only along this outline, round the tail and back.
   const outer = paint.shadows.filter((s) => !s.inset);
-  const ring = paint.shadows.find((s) => s.inset && !s.x && !s.y && s.spread > 0);
-  const lit = paint.shadows.find((s) => s.inset && s.y > 0 && s.spread <= 0);
+  const inner = paint.shadows.filter((s) => s.inset).reverse(); // the first one lies on top
   const M = Math.ceil(Math.max(8, ...outer.map((s) => s.blur + Math.abs(s.y) + Math.abs(s.x) + Math.max(0, s.spread))));
   let filter = "";
   outer.forEach((s, i) => {
@@ -444,14 +501,24 @@ function syncPopTail(pop, { side, tailX }) {
       `<feComposite operator="in" in2="o${i}" result="s${i}"/>`;
   });
   const merge = outer.map((_, i) => `<feMergeNode in="s${i}"/>`).join("");
-  const litTop = side === "bottom" ? 0 : H + T;
-  const litEnd = side === "bottom" ? T + Math.min(H, 36) : H + T - Math.min(H, 36);
+  const all = `x="${-M}" y="${-M}" width="${W + 2 * M}" height="${H + T + 2 * M}"`;
+  const rims = inner.map((s, i) => {
+    const { color, opacity } = svgPaint(s.color);
+    // The hole the shadow leaves: the shape, moved, and let out or drawn in.
+    const hole = `<path d="${shape}" transform="translate(${s.x} ${s.y})" fill="#000" stroke="${s.spread > 0 ? "#fff" : "#000"}" stroke-width="${Math.abs(s.spread) * 2}" stroke-linejoin="round"/>`;
+    return {
+      def:
+        (s.blur ? `<filter id="b${i}" filterUnits="userSpaceOnUse" ${all}><feGaussianBlur stdDeviation="${s.blur / 2}"/></filter>` : "") +
+        `<mask id="i${i}" maskUnits="userSpaceOnUse" ${all}><g${s.blur ? ` filter="url(#b${i})"` : ""}><rect ${all} fill="#fff"/>${hole}</g></mask>`,
+      draw: `<rect ${all} fill="${color}" fill-opacity="${opacity}" mask="url(#i${i})"/>`,
+    };
+  });
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W + 2 * M}" height="${H + T + 2 * M}">` +
-    `<defs><filter id="s" filterUnits="userSpaceOnUse" x="${-M}" y="${-M}" width="${W + 2 * M}" height="${H + T + 2 * M}">` +
+    `<defs><filter id="s" filterUnits="userSpaceOnUse" ${all}>` +
     `${filter}<feMerge>${merge}</feMerge><feComposite operator="out" in2="SourceAlpha"/></filter>` +
-    `<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" y1="${side === "bottom" ? litTop : 0}" x2="0" y2="${side === "bottom" ? litEnd : 36}">` +
-    `${svgStop(0, lit?.color || "transparent")}${svgStop(1, "transparent", lit?.color)}</linearGradient>` +
+    `<clipPath id="c"><path d="${shape}"/></clipPath>` +
+    rims.map((r) => r.def).join("") +
     (paint.rim
       ? `<linearGradient id="r" x1="0" y1="0" x2="1" y2="1">` +
         paint.rim.map(([c, o], i, all) => svgStop(o, c, (all[i + 1] || all[i - 1] || [c])[0])).join("") +
@@ -460,12 +527,8 @@ function syncPopTail(pop, { side, tailX }) {
     `</defs>` +
     `<g transform="translate(${M} ${M})">` +
     (outer.length ? `<path d="${shape}" fill="#000" filter="url(#s)"/>` : "") +
-    (paint.rim
-      ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" stroke="url(#r)" stroke-width="1"/>`
-      : ring
-        ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" stroke="${svgPaint(ring.color).color}" stroke-opacity="${svgPaint(ring.color).opacity}" stroke-width="1"/>`
-        : "") +
-    (lit ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 1.5)}" fill="none" stroke="url(#l)" stroke-width="1"/>` : "") +
+    `<g clip-path="url(#c)">${rims.map((r) => r.draw).join("")}</g>` +
+    (paint.rim ? `<path d="${popShapePath(W, H, paint.radius, tailX, side, 0.5)}" fill="none" stroke="url(#r)" stroke-width="1"/>` : "") +
     `</g></svg>`;
   apply(skin.__edge, {
     ...base,
@@ -556,8 +619,14 @@ export function rangeFill(input) {
   if (!input || input.type !== "range") return;
   const min = Number(input.min || 0);
   const max = Number(input.max || 100);
-  const pct = max > min ? ((Number(input.value) - min) / (max - min)) * 100 : 0;
-  input.style.setProperty("--fill", `${Math.max(0, Math.min(100, pct))}%`);
+  const at = (v) => (max > min ? Math.max(0, Math.min(100, ((Number(v) - min) / (max - min)) * 100)) : 0);
+  const pct = at(input.value);
+  input.style.setProperty("--fill", `${pct}%`);
+  // One that goes both ways is filled from its middle.
+  if (!input.dataset.from) return;
+  const mid = at(input.dataset.from);
+  input.style.setProperty("--fill-a", `${Math.min(mid, pct)}%`);
+  input.style.setProperty("--fill-b", `${Math.max(mid, pct)}%`);
 }
 
 /** Keep every range inside `root` filled, now and whenever one moves. */
@@ -603,12 +672,7 @@ export function slidePill(group, active) {
     pill.style.opacity = "1";
     pill.style.width = `${w}px`;
     pill.style.transform = `translateX(${x}px)`;
-    if (animate && prev && Math.abs(prev - x) > 2 && typeof pill.animate === "function") {
-      const reduce = matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      if (!reduce) {
-        pill.animate([{ scale: "1 1" }, { scale: "1.06 0.9", offset: 0.4 }, { scale: "1 1" }], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-      }
-    }
+    if (animate && prev !== undefined) pullPill(pill, x - prev);
     _pillSeen.set(group, x);
   };
   group.__pillActive = active || null;

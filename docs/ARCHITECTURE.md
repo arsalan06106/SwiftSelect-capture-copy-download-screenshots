@@ -13,7 +13,7 @@ This document covers the execution contexts, how they talk to each other, and wh
 | Service worker | `background.js` (ES module) | extension | Event driven, stopped by Chrome when idle | Snapshots, downloads, gallery writes, icon and menus |
 | Content script | `contentScript.js` (bundle of `src/contentScript.js`) | isolated world of the page | From the first capture until the tab navigates | Toolbar, selection, capture engine |
 | Studio | `unified-editor.js`, `studio.css` | the page, or the Gallery | Fetched when it is opened | Annotate, design, export |
-| Offscreen document | `offscreen.html`, `offscreen.js` | extension | On demand, closed after 20 s without work | Fast captures of very long pages, clipboard fallback |
+| Offscreen document | `offscreen.html`, `offscreen.js` | extension | On demand, closed after 20 s without work | Recording, fast captures of very long pages, clipboard fallback |
 | Extension pages | `popup`, `gallery` (Settings and the converter are views of it) | extension | While open | Quick menu, dashboard, preferences |
 
 ```mermaid
@@ -54,15 +54,19 @@ Two facts shape the design:
 | :--- | :--- | :--- | :--- |
 | `region` | `activate-selection` | Select Area | |
 | `last` | `capture-last-region` | Repeat Last Area | <kbd>R</kbd> |
+| `text` | `copy-text` | Copy Text | <kbd>W</kbd> |
+| `several` | `capture-several` | Several Areas | <kbd>M</kbd> |
+| `panel` | `capture-panel` | Whole Panel | <kbd>P</kbd> |
 | `visible` | `capture-visible-download` | Visible Area | <kbd>V</kbd> <kbd>S</kbd> |
 | `full` | `capture-full-page` | Full Page | <kbd>F</kbd> |
 | `horizontal` | `capture-horizontal` | Full Width | <kbd>H</kbd> |
 | `timer` | `capture-timer` | Delayed Capture | <kbd>T</kbd> <kbd>3</kbd> |
+| `record` | `record-tab` | Record This Tab | <kbd>O</kbd> |
 | `annotate` | none | Annotate This Page (pages only) | <kbd>A</kbd> |
 
 On the page, every route ends in `run(mode, { delay })` in `src/run.js`.
 
-**To add a mode:** a row in `ACTIONS`, a function in `RUN` (`src/run.js`), and a command in `manifest.json` if it should have a shortcut.
+**To add a mode:** a row in `ACTIONS`, a function in `RUN` (`src/run.js`), a row in `popup.html`, a tile in `src/panelCapture.js` if it has no key on the toolbar, and a command in `manifest.json` if it should have a shortcut.
 
 <br>
 
@@ -72,33 +76,81 @@ On the page, every route ends in `run(mode, { delay })` in `src/run.js`.
 src/contentScript.js          message handlers, window.SwiftSelect
 ├── run.js                    starts a capture by mode
 ├── actions.js                the table above
-├── events.js                 pointer, keys, snapping
+├── events.js                 pointer, keys, snapping, handles
+├── area.js                   the arithmetic of a selection: shapes, handles
 ├── ui.js                     opens and clears the interface; re-exports:
-│   ├── overlay.js            shadow roots, frozen frame, selection, flash
+│   ├── overlay.js            shadow roots, frozen frame, selection
+│   ├── magnifier.js          the lens beside the pointer
 │   ├── toolbar.js            the capture toolbar, its keys and dragging
 │   ├── tooltip.js            its tooltips
 │   └── status.js             status message and long-capture progress
-├── peek.js, panelSettings.js the toolbar's Gallery and Settings panel
+├── peek.js                   the toolbar's panel: Gallery, and
+│   ├── panelKit.js           rows, switches and choices of the panel
+│   ├── panelCapture.js       ways to capture without a key on the bar
+│   └── panelSettings.js      the settings changed most
+├── pin.js, pinBox.js         a capture floating on the page
+├── jelly.js                  the one spring everything moves on
+├── top.js, tie.js            over dialogs and full screen; with what scrolls
+├── pictureTile.js            the capture in its message
+├── dragOut.js, dragGhost.js  out of SwiftSelect: a page is told of the file from the start, and what hangs on the pointer
+├── fileEntry.js              put into the page during such a drag: answers a page that asks for the file's entry
+├── textWindow.js             a text to read, change and use (pages, Gallery)
+├── clips/use.js, send.js,    the clipboard, from the capture's side
+│   stage.js, read.js, ours.js
+├── words.js                  lines, cutting, keeping and finding of words
+├── pdf.js, pdfText.js        paged PDF, with its text and links
 ├── theme.js                  light or dark glass for what lies beneath
 └── capture/
     ├── snapshot.js           ask for and decode a snapshot
-    ├── region.js             area, last area, visible page
-    ├── fullpage.js           full page and full width, start to finish
+    ├── pageText.js           reads the words on the page
+    ├── region.js             area, its text, several, last, visible page
+    ├── fullpage.js           full page, full width, whole panel
     ├── unroll.js             prepares the page, puts it back exactly
     ├── stitch.js             part positions, canvas limits, drawing
     ├── progress.js           progress in the status message
     ├── deliver.js            clipboard, file, gallery, and what is said
     ├── download.js           saving a file from a page
     ├── annotate.js           fetches and opens the Studio
+    ├── textView.js           opens the text window on a page
+    ├── record.js             the count of three, and what is said after
+    ├── recordBar.js          asks how to record: tab or area, sound, clicks
+    ├── film.js               frame and keys beside an area, rings for clicks
     └── utils.js              cached settings, clipboard, media bounds
 
-src/editor/unified.js ── model.js, renderer.js      the Studio
+src/editor/unified.js         opens, builds and closes the Studio
+├── state.js                  `studio`, everything that is open now
+├── model.js                  document, layers, layout, history (no DOM)
+├── renderer.js               draws a document
+├── marks.js, snap.js         arrows, measuring, lens; lining up (no DOM)
+├── content.js                pictures in, changes and undo
+├── stage.js, pointer.js      the canvas, zoom, and drawing on it
+├── typing.js, highlight.js   text on the canvas; finding a line or an edge
+├── crop.js                   cropping
+├── toolbar.js, drawers.js    the bar, the wings and their drawers
+├── panels.js, picker.js      what is in the drawers; the gallery picker
+├── style.js, stylePopover.js colour, line and type, remembered
+├── looks.js                  your own looks
+├── hide.js ── ../private.js  finds and covers private details
+├── keep.js                   marks that can still be changed after saving
+├── export.js                 copy, files, gallery
+└── keys.js, catalog.js, base.js
+
 background.js         ── actions.js, settings.js, storage.js, peekData.js, issues.js
-offscreen.js          ── capture/stitch.js, shared.js
+offscreen.js          ── capture/stitch.js, shared.js, record/recorder.js
+gallery.js            ── gallery/cardWindow.js, collections.js, compare.js (changes.js), player.js,
+                         feedback.js, noteCard.js ── links.js; textWindow.js
+welcome.html, .js     ── the practice page: both page bundles, run on a page of our own
+microphone.html, .js  ── asks for the microphone once: the offscreen document cannot
+src/record/           recorder.js (offscreen), parts.js (its own database),
+                      mp4.js (reads, finishes and cuts files), video.js (sizes, clock, stills),
+                      gif.js (part of a film as a GIF)
+src/icons/            index.js (every icon goes through here), set.js (the drawings), logo.js
+src/labels.js         the small coloured labels: size, format, bytes
+options.js            ── gallery/backupKeys.js ── backup.js ── zip.js
 gallery.js, options.js, popup.js, convert.js ── pageKit.js, settings.js, storage.js
 ```
 
-`stitch.js` is used by both the page and the offscreen document, so a capture is put together the same way whichever route it took. `settings.js`, `actions.js`, `shared.js` and `storage.js` have no CSS imports: the worker and the pages load them as they are, and the bundles include them.
+`stitch.js` is used by both the page and the offscreen document, so a capture is put together the same way whichever route it took. `settings.js`, `actions.js`, `shared.js`, `words.js` and `storage.js` have no CSS imports: the worker and the pages load them as they are, and the bundles include them.
 
 Modules that would import each other in a circle meet at run time through `window.SwiftSelect` (`theme`, `ui`, `events`). It lives in the isolated world, so the page cannot see it.
 
@@ -126,7 +178,7 @@ Messages go through one `HANDLERS` table. What a handler returns is the reply; w
 | `region` (default) | Selection starts at once |
 | `menu` | `popup.html` opens |
 
-Some tabs override this: protected pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` with an amber `FILE` badge.
+Some tabs override this: protected pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` with an amber `FILE` badge. While a tab is recorded, every tab gets `popup.html?view=recording`, and the badge is the time.
 
 ### Snapshots
 
@@ -139,9 +191,23 @@ Some tabs override this: protected pages get `popup.html?view=restricted`, and `
 Workers have no DOM, no `getUserMedia` and no clipboard. `withOffscreen(work)` opens one document (reasons `USER_MEDIA`, `CLIPBOARD`), runs the work, and closes it after 20 idle seconds. That is under the 30 seconds after which Chrome stops the worker, so the timer always gets to fire.
 
 - **Very long pages at the Fast pace.** See [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md). The finished picture stays there until the page has read it in 6 MiB slices (`offscreen-read`).
-- **Clipboard fallback.** Writes the PNG when a page may not.
+- **Clipboard fallback.** Writes the PNG, or copied text, when a page may not. This document never has the focus `navigator.clipboard` asks for, so it uses the old copy command: on a selected field for text, and for a picture on a frame that holds nothing but that picture.
+
+- **Recording a tab,** below. The document then stays open until the film is saved.
 
 It can only use `chrome.runtime`, so the worker relays what it asks of the page.
+
+### Recording a tab
+
+`src/record/recorder.js` holds the stream and its state; the worker only shows it, and asks (`state`) after it was stopped. The steps are `record-open` (Chrome gives the stream, or refuses when nobody clicked), a count of three on the page, `record-begin`. With Voice on, `open` also takes the microphone and mixes it with the tab's sound into the one track that is recorded; `mute` leaves it out for a while. The offscreen document cannot ask for the microphone, so when `recordVoice` turns on without Chrome's yes, the worker (`allowVoice`) turns it off again and opens `microphone.html`, which asks and turns it on.
+
+- **On disk as it goes.** `MediaRecorder` gives a piece every second, and `parts.js` writes it to a database of its own. What a crash leaves there is finished when Chrome starts again or the Gallery opens.
+- **An ordinary MP4.** Chrome writes fragments without a length, and nothing while the page stands still. `finishMp4()` rewrites the tables as a normal file and holds the last picture as long as the clock ran. Pictures and sound are copied, never encoded again, and never all in memory.
+- **Cutting the ends** is the same function with `from` and `to`. The file keeps the whole picture it starts from and tells players to begin later, so a cut is exact without encoding.
+- **Sound** goes to the film, and through an `AudioContext` back to the speakers: Chrome silences a tab whose sound is taken.
+- **No controls in the film.** Anything drawn on the page is filmed with it. The controls are in the popup; for an area they also stand on the page, outside the area. The rings for clicks are meant to be in it.
+- **An area** is cut out of the tab's stream picture by picture (`cutOut()` with `MediaStreamTrackProcessor`), so neither the frame nor the keys can be in it. Without that part of Chrome the bar says so.
+- **After a new page** in the filmed tab, the worker puts the script back and tells it (`ss-filming`), so the frame, the keys and the rings are there again.
 
 <br>
 
@@ -151,9 +217,9 @@ Plain objects with a `type`. Field-by-field tables are in [QUICK_REFERENCE.md](Q
 
 | To | Messages |
 | :--- | :--- |
-| Content script | `ss-ping`, `ss-run`, `ss-stream` |
-| Service worker | captures: `capture-visible-tab`, `run-capture`, `start-fullpage-capture`; files: `register-download-name`, `download-file`; gallery: `gallery-save`, `gallery-save-chunk`, `gallery-peek`, `gallery-peek-chunk`, `record-issue`; pages: `open-gallery`, `open-settings`, `open-convert`, `open-annotate`; other: `write-image-to-clipboard`, `update-badge`, `offscreen-to-page` |
-| Offscreen document | `offscreen-capture`, `offscreen-read`, `offscreen-clipboard` |
+| Content script | `ss-ping`, `ss-run`, `ss-stream`, `ss-filming`, `ss-recorded`, `ss-clip`; to `clipPage.js`: `ss-clips` |
+| Service worker | captures: `capture-visible-tab`, `run-capture`, `start-fullpage-capture`; recording: `record-may`, `record-open`, `record-begin`, `record-cancel`, `record-state`, `recording-now`, `save-recording`, `recover-recording`; files: `register-download-name`, `download-file`; gallery: `gallery-save`, `gallery-marks-picture`, `gallery-peek`, `gallery-peek-chunk`, `gallery-text`, `text-save`, `record-issue`; pages: `open-gallery`, `open-settings`, `open-shortcuts`, `open-convert`, `open-annotate`; other: `write-image-to-clipboard`, `write-text-to-clipboard`, `update-badge`, `capture-work`, `offscreen-to-page`; clipboard: `clips-show`, `clips-list`, `clips-add-text`, `clips-add-picture`, `clips-text`, `clips-chunk`, `clips-into`, `clips-used`, `clips-keep`, `clips-remove`, `clips-clear`, `clips-copied`, `clips-allow` |
+| Offscreen document | `offscreen-capture`, `offscreen-read`, `offscreen-clipboard`, `offscreen-paste`, `offscreen-record` |
 
 **Why gallery saves are sliced.** `runtime.sendMessage` is JSON with a hard size limit, and a full-page picture can exceed it. `deliver.js` sends any data URL longer than 8 MB of text as ordered slices and waits for each answer.
 
@@ -168,14 +234,55 @@ Each kind of state has one owner.
 | Preferences | `chrome.storage.local`, schema in `src/settings.js` | `storage.onChanged` |
 | Last area | `chrome.storage.local.lastArea` (numbers only) | read on demand |
 | Captures | IndexedDB `swiftselect_db`, `src/storage.js` | `BroadcastChannel("swiftselect-gallery")` |
+| The words in captures | The same database, store `texts` | with the capture |
+| The clipboard | IndexedDB `swiftselect_clips`, `src/clips/store.js` | `chrome.storage.local.clipsAt` |
+| Collections | Their names in the store `collections`; which captures are in them on the capture | with the captures |
 | Last capturable tab | `chrome.storage.session` | read on demand |
 | Selection | `src/events.js`, drawn by `src/overlay.js` | cleared by `cleanup()` |
 | Changes made to a page while unrolled | `src/capture/unroll.js` | played back by `restorePage()` |
-| Studio document | `src/editor/model.js` | cleared on close |
+| Studio document | `src/editor/state.js`, shaped by `model.js` | cleared on close |
+| Your looks, last colour and line | `chrome.storage.local`: `studioLooks`, `annotateStyle` | read when the Studio opens |
+| Marks of a saved capture | `marks` on the capture: the document and the pictures under it | with the capture |
 
 Settings are normalised on every read, so an unknown or old value never reaches the code. The content script keeps a synchronous copy (`getOutputSettingsSync()`), because code inside a click cannot wait for storage. No context broadcasts a change itself: writing the setting is enough.
 
 Deleting a capture is two-stage. It moves to Trash first, and only Trash removes records. `applyRetention()` runs both clocks (old captures to Trash, old Trash away) in one pass.
+
+<br>
+
+### A long Gallery
+
+Only the cards near the screen exist. All cards of a view have one size, so `src/gallery/cardWindow.js` knows where each belongs without building it, and two empty blocks stand in for the rest. Two rules follow: never read "everything shown" from the page (use `visibleRecords()` and `state.days`), and never give one card another height than its neighbours. `tools/tests/many.mjs` measures it with 2,000 captures.
+
+<br>
+
+### Private details in the Studio
+
+`src/private.js` finds them in the words of a capture; `src/editor/hide.js` lets the person choose. A cover belongs to its picture (`covers` on a base image or image layer, in that picture's own pixels) and is drawn with it, so it cannot slip off when the picture is cropped, turned or stitched. `wordsOnCanvas()` in `model.js` is the only way text leaves the Studio: it drops every word that is covered, blurred, painted over or cropped away, and links that hold a hidden kind of detail. Anything new that hides or saves must go through it.
+
+### Pins
+
+`src/pin.js` paints on a canvas and never sets an image address, so no page's rules can block it. Pins stay in place when an area or the visible page is captured: they are on screen, and taking them away for the snapshot would be a blink. Long captures hide them, since the page moves underneath.
+
+### The clipboard
+
+`clipPage.js` (from `src/clips/page.js`) is a bundle of its own, so a page that only has the clipboard at its edge carries under 70 KB and not the whole capture script. It comes to a page in two ways: by name, after a pin or from a menu, or on every page once `clipShelf` is on. Then `src/clips/worker.js` registers it with Chrome; with the setting off, nothing is registered. `clipAll` lets it hear the page's own `copy` and `cut` events, in frames too. `clipClosed` keeps it off every page until it is asked for by name.
+
+What a page cannot tell (a picture copied from Chrome's menu, a site's Copy button) needs the optional `clipboardRead`, asked for in the click that turns `clipAll` on:
+
+1. `src/clips/listen.js` hears `clipboardchange`, which says that something is there but not what. It counts only within 15 seconds of something done on that page, and not if SwiftSelect wrote it (`markOurs()` in `src/clips/ours.js`). Pages on http have no such event: there the clipboard is compared before and after Chrome's menu was open on a picture.
+2. It sends `clips-copied`; `takeCopied()` in the worker checks the setting, the permission and the tab, and has the offscreen document paste (`offscreen-paste`).
+3. Pictures carry a small `look` (size and 64 × 64 grey values) in the store, so the same picture encoded anew is known again and not kept twice.
+
+The glass itself: `shelf.js` (states `ear`, `drop`, `open`, `bye`), `row.js` (one entry, as high as what is in it), `menu.js` (the three dots), `parts.js` (small pieces), `rules.js` (what is kept and where the glass sits; no page needed, so it is unit tested).
+
+
+- What is left out is decided in `src/clips/rules.js` and checked twice, on the page and in the worker. The worker refuses anything from an incognito tab.
+- `hideShelf()` in `src/clips/stage.js` must come before every snapshot, and `filmWithoutShelf()` around a recording. It costs no wait when the clipboard is not there.
+
+### Marks that stay editable
+
+`makeMarks()` in `src/editor/keep.js` gives the Gallery the document and the pictures under its marks, beside the finished picture. **What was hidden is never among them.** Whatever may hide something (blur, covers, a pen that scribbles or runs over words, a picture laid on another) is drawn into the picture first, together with text it lies on, and cropped parts are cut off. When in doubt a mark is drawn in: then it can no longer be changed, but nothing leaks. `readMarks()` checks everything on the way back, since a backup can be edited by anyone.
 
 <br>
 
@@ -188,3 +295,8 @@ Deleting a capture is two-stage. It moves to Trash first, and only Trash removes
 - **Protected pages fail closed.** `isRestrictedUrl()` is checked before anything is injected.
 - **Pictures too large for Chrome are scaled down,** never dropped.
 - **Failures are kept** as notices in the Gallery (`src/issues.js`), in plain words.
+- **A full disk is not the end of a capture.** When the Gallery refuses one that is neither copied nor saved, it becomes a file (`deliver.js`).
+- **An update leaves old scripts on open pages.** Chrome cuts them off, and every call to it throws. `src/shared.js` has what they need: `stillHere()`, `whenGone(fn)`, and `remember(things)` for a storage write that may fail. The person is told, with a key to reload; what the old script had on the page goes when a new one arrives (the event `swiftselect-fresh`).
+- **A refused page explains itself.** When Chrome lets nothing in (an error page, a rule of the organisation), the popup opens with `view=refused`.
+- **A Gallery that cannot be read says so,** and never looks empty. `storage.js` opens a closed connection once more by itself.
+- **No press goes unanswered.** On our own pages, whatever fails right after one and was not handled ends in a message (`pageKit.js`).

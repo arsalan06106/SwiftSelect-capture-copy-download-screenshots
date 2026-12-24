@@ -5,6 +5,8 @@ Every capture ends in the same place: a picture handed to `deliver()`. What diff
 | Mode | Source of pixels | Module |
 | :--- | :--- | :--- |
 | Area, element, last area | One snapshot, cropped | `src/capture/region.js` |
+| Several areas | A crop per area, stacked | `src/capture/region.js` |
+| Whole panel | A snapshot per part | `src/capture/fullpage.js` |
 | Visible area, delayed | One snapshot | `src/capture/region.js` |
 | Full page, full width | A snapshot per part | `src/capture/fullpage.js` |
 | The same, Fast pace, over 12 parts | Frames of the tab's video stream | `offscreen.js` |
@@ -26,6 +28,10 @@ A snapshot has the display's own resolution: a 1280 × 800 window on a 2× scree
 ## 2. Area
 
 The page is photographed when the toolbar opens, and the area is cut from that **frozen frame**. A menu or tooltip that closes while you aim is still in it, and releasing the button needs no second trip. Scrolling or resizing makes the frame stale, so it is dropped and a live snapshot is taken instead.
+
+The frame is decoded once (`getFrozenImage()`) and shared by the magnifier, the colour under the pointer and the crop, so letting go only has to cut and encode.
+
+**Several areas** are each cut out the moment they are drawn (`takePiece()`), because the page may be scrolled before the next one. As long as it has not moved, the frozen frame serves; after a scroll, the first new area hides our own layers, takes a new frame and freezes that. `captureAreas()` stacks them on the page's own colour.
 
 After each area, its position is stored as four numbers. **Repeat Last Area** cuts the same rectangle again from a fresh snapshot, on this page or another. If the window is smaller now, the rectangle keeps its size where it can and slides into view. With no area stored, a selection starts instead.
 
@@ -103,23 +109,55 @@ Captures the band on screen across the whole content width: wide tables, boards,
 
 <br>
 
-## 5. Delivery
+## Whole panel
 
-`deliver({ canvas | blob, type })` in `src/capture/deliver.js` is the single way out.
+`panelAt()` finds the innermost scrolling box under the pointer. There are two ways through it:
 
-1. The shutter flashes as soon as the pixels are in the canvas.
-2. The file and the clipboard's PNG are encoded side by side.
-3. The PNG is copied. If the page may not write to the clipboard, the offscreen document does.
-4. The file is saved, if asked for, **or if the copy was refused**.
-5. The status message says what really happened, with size, format and weight.
-6. The capture goes to the Gallery once the browser is idle.
+1. **Open it.** `unrollPanel()` gives the box its full height and width, and everything around it grows along (`openScroller()`). What does not hold the panel is hidden but keeps its place, so a header or reply box floating over it is not in the picture. Only the panel's own rectangle is photographed: `origin` in the plan says where it starts.
+2. **Scroll it.** Long chats and tables often draw only the rows in view. Opened, they stay empty: `isHollow()` looks for three half-screens in a row without text or pictures. Then `scrollPanel()` scrolls the panel for real and puts each view where the panel says it is. Bars that stick to its top appear in the first part, those at its foot in the last.
+
+A list that loads more as you scroll is captured as long as it was at the start; otherwise a chat would never end.
+
+<br>
+
+## 5. The words in a picture
+
+The page knows what a picture of it says, so nothing is recognised: `src/capture/pageText.js` takes the text from the document, with the place of every word.
+
+- **Only what could be seen.** Text that is hidden, cut off by its box or covered by something solid is left out. A word cut in half gives only the letters that show.
+- **Never read:** password fields, one-time codes, and text the page shows as dots.
+- **Also read:** form fields, open and closed shadow roots, and frames from the same site. **Not readable:** frames from other sites, and words that are part of an image.
+
+| Capture | When it is read |
+| :--- | :--- |
+| Area | Right after the toolbar has been painted, 6 ms at a time, so it belongs to the frozen frame |
+| Visible page, last area | While the picture is encoded |
+| Full page, full width | While the last part shows, inside the wait between snapshots |
+
+Reading stops after 150 ms (400 ms for a long page) and keeps what it has. The picture never waits for it.
+
+**Copy Text** (`copyAreaText()`) puts the words of an area on the clipboard as they were laid out: columns become tabs, paragraphs blank lines. Nothing is saved, and the message has a key that takes the picture instead.
+
+With a capture, the words travel to the Gallery (`keepText`), and into PDFs, where `src/pdfText.js` lays them over the picture as invisible text with working links. Words of languages that run right to left go in as they stand on the page; PDF readers turn them round when they copy.
+
+<br>
+
+## 6. Delivery
+
+`deliver({ canvas | blob, type, words })` in `src/capture/deliver.js` is the single way out.
+
+1. The file and the clipboard's PNG are encoded side by side. The words are gathered meanwhile.
+2. The PNG is copied. If the page may not write to the clipboard, the offscreen document does.
+3. The file is saved, if asked for, **or if the copy was refused**.
+4. The status message says what really happened, with size, format and weight.
+5. The capture goes to the Gallery once the browser is idle.
 
 | Setting | Effect |
 | :--- | :--- |
 | `outputFormat`, `outputQuality` | The file and the Gallery copy. PNG ignores quality |
 | `outputDestination` | `both`, `clipboard`, `download`, `none` |
 | `saveToGallery` | Keep it in the Gallery |
-| `captureFlash` | Shutter flash |
+| `keepText` | Keep the words with it |
 | `filenameTemplate` | File name, see [QUICK_REFERENCE.md](QUICK_REFERENCE.md#filename-template-tags) |
 
 **The clipboard always gets PNG,** the only image type browsers accept there. **Full page and full width are always saved as files,** whatever the setting: they are the captures people most regret losing.
@@ -128,6 +166,12 @@ Files are saved with a plain download link on ordinary pages, and through the wo
 
 <br>
 
-## 6. Tests
+A recording does not come this way: see [ARCHITECTURE.md](ARCHITECTURE.md#recording-a-tab).
 
-`npm test` covers the arithmetic: part positions, fractional densities, canvas limits and cropping (`stitch.test.js`), and what the status message says for each outcome (`deliver.test.js`).
+<br>
+
+## 7. Tests
+
+`npm test` covers the arithmetic: part positions, fractional densities, canvas limits and cropping (`stitch.test.js`), lines, cutting, keeping and searching of words (`words.test.js`), and what the status message says for each outcome (`deliver.test.js`).
+
+`npm run test:browser` takes real captures of test pages (`tools/tests/site/`) and looks at their pixels and words. `words.html` holds every way text can be hidden.

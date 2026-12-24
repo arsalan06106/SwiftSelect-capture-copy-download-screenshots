@@ -1,12 +1,13 @@
 # Theme and Motion System
 
-Everything about how SwiftSelect looks and moves is defined in three small files under `design/`. Components only *use* these names. If you are about to type a colour, shadow, duration or easing into a component, add or reuse a token instead.
+Everything about how SwiftSelect looks and moves is defined in a few small files under `design/`. Components only *use* these names. If you are about to type a colour, shadow, duration or easing into a component, add or reuse a token instead.
 
 | File | What it owns | Used by |
 | :--- | :--- | :--- |
 | `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (built into the content script and `studio.css`) |
 | `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
-| `design/motion.css` | How things move on the pages: control press physics, the icon motion engine, reduced motion | `pages.css` (imported second) |
+| `design/glass.css` | The coloured liquid glass (`.ss-tinted`) and the green "it worked" fill | Pages, web pages, the Studio |
+| `design/icons.css` | How icons and the logo look and move, and the icon colours | Pages, web pages, the Studio |
 
 `tokens.css` only contains custom properties and `@keyframes`, so it is safe inside a website's page. Its selector list is `:root, :host, #swiftselect-annotate-root`: the page root, every shadow root the content script creates, and the annotate editor that lives in the page's light DOM.
 
@@ -29,6 +30,8 @@ On web pages, **System follows the page**, as it did in 2.2: the toolbar and the
 <br>
 
 ## 2. Liquid glass
+
+> **Hard rule.** Whatever is new is liquid glass first: every key, label, list, field and window. A flat fill, a plain outlined pill or bare text where its neighbours are glass is a mistake, not a choice. When one thing is improved, its siblings everywhere get the same.
 
 The material the product is built on, as it was in 2.1. CSS only, all tokens in `design/tokens.css` (`--ss-lg-*`):
 
@@ -62,11 +65,13 @@ The in-page UI and the editor (`--lg-*` in `styles.css`) use the same recipe and
 
 ### Tooltips
 
-One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor (`styles.css` section 18), both from the `--ss-tip-*` tokens. Both are placed by `placeTip()` in `src/shared.js`. Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else becomes a second line, and `data-tip-desc` adds an explanation line. The tail always points at the control, even when the bubble is pushed back inside the window. Colours are `--tip-*`: an ink bubble on light surfaces and a paper bubble on dark ones. This inversion is deliberate (macOS, Windows and Material do the same): a tooltip the same colour as the glass under it disappears into it. Depth is a layered `drop-shadow` on the whole shape, tail included. Once one tip is showing, the next control's tip shows at once and the bubble glides there (`tipClock`, `revealTip()` in `src/shared.js`). Each time it shows, the tip moves to the end of its parent: z-index values above 2147483647 are clamped, so drawers and popovers at the maximum would otherwise paint over it in document order.
+One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor. It is the main menu's own clear glass, bubble and tail in one piece: `src/tipGlass.js` draws the outline with the tail in it, so nothing is cut off where they meet. `placeTip()` in `src/shared.js` places both.
+
+Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else a second line, and `data-tip-desc` adds an explanation. The tail points at the control even when the bubble is pushed back inside the window. Once one tip shows, the next shows at once and the bubble glides there (`tipClock`, `revealTip()`). Each time it shows, it moves to the end of its parent: z-index values above 2147483647 are clamped, so drawers at the maximum would otherwise lie over it.
 
 ### Toolbars
 
-The annotate bar's tools rest flat so a dozen of them read as one strip; hovering raises a key under the pointer and the chosen tool is pure liquid glass. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
+The annotate bar's tools rest flat so a dozen of them read as one strip; hovering raises a key under the pointer and the chosen tool is filled with coloured glass. Tools are grouped by job with a small gap. It is the same editor on web pages and in the Gallery.
 
 ### Shape
 
@@ -93,8 +98,9 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 ### Keys, sliders, floating glass
 
 * **Keys** are raised glass from `design/tokens.css`: `--ss-key-light-*` and `--ss-key-dark-*`.
-* **Chosen states** (the selected segment, chip, tab, tool, sidebar place and the primary key) are one pure liquid glass, `--ss-chosen-*` in `design/tokens.css`: a clear body, a lens of light, the menu's reflex rim and a soft lift, with no tint and the page's own ink. The sidebar place keeps its coloured tile. Switches that are on keep the accent so "on" reads at a glance.
+* **Chosen states** (the selected segment, chip, tab and sidebar place) are one pure liquid glass, `--ss-chosen-*` in `design/tokens.css`: a clear body, a lens of light, the menu's reflex rim and a soft lift, with no tint and the page's own ink. The sidebar place keeps its coloured tile. Switches that are on keep the accent so "on" reads at a glance.
 * **Gallery card controls** (the select ring, the star, the hover tray and its keys) share one glass with white glyphs; the tick and a gold star mark the chosen states. Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
+* **Panes** are what lies on a panel: the capture tiles, the sheets of settings, the entries of the clipboard. `--ss-pane-light-*` and `--ss-pane-dark-*` (`fill`, `fill-hot`, `sheet`, `edge`, `edge-hot`) let the frosted panel through and carry the menu's rim. Never a flat grey fill.
 * **Segmented controls** get one raised key that glides to the chosen option (`slidePill()` in `src/shared.js`, `mountPill()` on pages).
 * **Sliders** are a 6 px groove filled to the value in the accent, with a glass knob. The fill is `--fill`, kept current by `rangeFill()` / `wireRangeFill()`.
 * **Floating glass** (toolbars, editor bar, wings, drawers, popovers, the gallery picker, caption and zoom pills) is one material per tone: `--ss-glass-light-*` keeps the palette's faint wash, `--ss-glass-dark-*` is neutral graphite for all of them.
@@ -108,10 +114,33 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 
 ## 4. Motion
 
+### One spring
+
+Everything that travels, grows or gives moves like jelly: it goes a little too far, across and up at different times, and comes to rest. All of it comes from `src/jelly.js`, and nothing else defines a spring.
+
+| Curve | Damping | Use |
+| :--- | :--- | :--- |
+| `JELLY`, `--ss-jelly` | 0.6 | keys, tiles, knobs, tooltips, pills |
+| `JELLY_BIG`, `--ss-jelly-big` | 0.7 | cards, panels, dialogs: the same swing would be too much at that size |
+| `SPRING`, `--ss-spring` | 0.8 | what must land in place: sizes, words, positions |
+
+`src/jelly.test.js` checks that the `linear()` curves in `design/tokens.css` are the ones the script computes, so the two cannot drift apart.
+
+| In scripts | |
+| :--- | :--- |
+| `jellyIn(el)`, `jellyOut(el)` | something comes or goes |
+| `wobble(el)`, `wobbleSkin(el)` | it was touched, or its size changed |
+| `pullPill(pill, dx)` | the raised key of a segmented control stretches on its way |
+| `softBody(el)` | it is dragged: it leans, stretches with the speed and swings out |
+| `softKeys(root)` | every key under `root` gives where it is pressed. `data-soft` adds other elements, `data-gives` lets the parent give instead |
+
+In CSS: `transition: transform var(--ss-dur-jelly) var(--ss-jelly)`, or `animation: ss-jelly-in var(--ss-dur-jelly) backwards` with `--jelly-from`, `--jelly-shift` and `--jelly-give`. Opacity and colour never take a spring. No `:active { scale }` rules: `softKeys` does presses. A menu that takes the focus must be visible from the first frame (`visibility 0s`).
+
 ### Tokens
 
 | Token | Value | Use |
 | :--- | :--- | :--- |
+| `--ss-dur-jelly` | 620 ms | everything on the jelly curves |
 | `--ss-dur-1` | 100 ms | press-in, colour flick |
 | `--ss-dur-2` | 160 ms | hover colour and light |
 | `--ss-dur-3` | 240 ms | surfaces, toggles, small layout |
@@ -123,24 +152,23 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 | Easing | Use |
 | :--- | :--- |
 | `--ss-ease-standard` | colour, opacity, anything that does not travel |
-| `--ss-ease-out` | entrances |
+| `--ss-ease-out` | the same as `--ss-spring` |
 | `--ss-ease-in` | exits |
 | `--ss-ease-in-out` | things that travel and stop |
-| `--ss-ease-pop` | small things appearing, slight overshoot |
-| `--ss-spring` | surfaces that travel (damped spring, ~2 % over) |
-| `--ss-spring-bounce` | icon parts and knobs (~10 % over) |
+| `--ss-ease-pop` | the same as `--ss-jelly` |
+| `--ss-jelly`, `--ss-jelly-big`, `--ss-spring` | see One spring |
 
 Every `transition` and `animation` in `pages.css` and `styles.css` uses these. The only literal times left are delays and loops longer than a second (spinners, pulses), which keep their own period. Older names (`--ease`, `--spring`, `--release`, `--bounce`, `--glide`, `--liquid`…) are aliases in `design/theme.css`.
 
 Scripts use the same values through `motion(step, ease)` in `src/pageKit.js`, which reads the tokens at call time:
 
 ```js
-el.animate(frames, motion(4, "out")); // { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+el.animate(frames, motion(4, "out")); // { duration: 360, easing: "linear(0, 0.024, …)" }
 ```
 
 ### Controls
 
-Every pressable control changes colour and light in `dur-2`, presses in `dur-1` and springs back on `--ss-spring`. On web pages and in the editor the same physics is section 16 of `styles.css`.
+Every pressable control changes colour and light in `dur-2`, and gives like jelly where it is pressed (`softKeys` in `src/jelly.js`). On web pages and in the editor the same physics is section 16 of `styles.css`.
 
 ### Toasts and the status message
 
@@ -148,6 +176,7 @@ Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pag
 
 * **Arrive:** the glass rises a little, lands slightly squashed and springs round; the icon, words and buttons follow in reading order.
 * **Leave:** the whole piece fades, shrinks slightly and drifts toward where it came from in one decelerating motion (a lift before the fall read as a blink). Other toasts glide into the gap.
+* One live blur a surface. Keys on a bar or in a panel lie on glass that is already smooth, so they only lift its colour (`--ss-chosen-frost`). The capture toolbar's keys are the exception: over strong colours their own frost shows.
 * Only transform and opacity animate. Animating `filter: blur()` or the width of a glass element makes its frosted backdrop drop out and flicker, and staggering the exit made icons blink out ahead of their panel.
 * **Glass:** toasts and the status message wear the main menu's own glass (`--ss-lg-light-*` / `--ss-lg-dark-*` in `design/toast.css`) with a light tint of their outcome (success, saved, error, cancel and so on, `TOAST_TONES` in `src/toastKit.js`). Their keys are tinted liquid glass in the same tone.
 * Full-page captures: the glass carries one cool colour family, a sky-blue and an indigo pool breathing from opposite ends with a soft band of light gliding through (`.qs-pglow-tint`), never a rainbow or a ring. The **liquid line** under the text is the progress (a glossy fill flowing to the real percentage on the spring, a bright droplet riding its leading edge, light drifting through it; it ripples while the parts are stitched). The tile shows the act itself: a little page scrolling by, then a turning arc while stitching.
@@ -157,18 +186,36 @@ Gallery toasts (`toast()` in `src/pageKit.js`) and the status message on web pag
 
 ### Floating layers
 
-Menus, popovers, tooltips and dialogs open like a lens: they condense out of a soft blur from their anchor on the spring (`lq-lens-in`, `lq-dialog-in`). Only the open state animates, so each component's own close transition stays as it was.
+Menus, popovers, tooltips and dialogs swell out of the corner nearest their key on the jelly (`ss-jelly-in`). Only the open state animates, so each component's own close transition stays as it was.
 
 ### Icons
 
-Icons come from `src/pageKit.js` and are drawn with named parts (`p-lid`, `p-hand`, `p-arrow`, `p-c1`…). One engine animates them:
+Every icon is drawn once, in `src/icons/set.js`, and reached through `src/icons/index.js`. Nothing else holds a drawing.
 
-1. Any interactive element (`button`, link, tab, menu item, `.btn`, `.nav-item`, `.chip`…) sets `--icon-hot: 1` while hovered or keyboard-focused.
-2. Icon parts react inside `@container style(--icon-hot: 1)`. The custom property inherits down to the SVG, so no rule has to name the parent.
+| Call | Gives | Where |
+| :--- | :--- | :--- |
+| `bead(name)` | White on a round of its own colour | Keys, tabs, rows, toasts: nearly everywhere |
+| `white(name)` | White alone | On a key that is itself filled with colour |
+| `ink(name)` | In its own two colours, without a round | Small marks inside a well |
+| `icon(name)` | The page's own colour | Plain signs: the star, a plus |
 
-Each icon's motion says what it does: lids lift, arrows travel the way they point, corners breathe outward, pens write, slider knobs slide, layers spread, rotate icons make one full turn. Brand logos without parts lift slightly as a whole.
+1. **One colour an icon.** `hueOf(name)` gives it, so the same icon has the same colour in every place. The colours are pairs, `--ia` and `--ib`, in `design/icons.css`.
+2. **Two tones, no shine.** A body is one colour from light to deep at 153°, the mark on it is solid white, the shadow soft and of its own colour. Never a white highlight, a dark outline or near-black.
+3. **It moves for what it is.** A control sets `--icon-hot: 1` while hovered or focused, and the parts of the drawing (`i-lid`, `i-hand`, `i-arrow`…) answer in `design/icons.css`: lids lift, arrows travel, pens write.
 
-To add an icon: give its moving pieces `p-*` classes in `ICONS`, then add one line for it inside the `@container` block in `design/motion.css`.
+4. **A key keeps its bead, on or off.** Off, the sign on it is an outline (the star); on, it is filled. No sign stands bare beside others on beads.
+
+To add one: draw it in `set.js` on 24 × 24 with the paint classes (`i1` to `i3`), give it a colour in the same table, and one line of motion in `icons.css`.
+
+**The logo** is `src/icons/logo.js`: two panes of glass that can move. `playLogo()` in `src/pageKit.js` tosses the upper one (a page opens, a capture arrives), `logoWaits(true)` lets it float while something is worked on. The PNG files in `icons/` and `design/logo/` are made from it with `node tools/icons/render.mjs`.
+
+### Coloured liquid glass
+
+`.ss-tinted` with `data-hue="blue"` fills the glass with colour, for the one main key of a place, the active tool and a success. The body is lit from within in its own colour and lies twice as wide as the key: hovering moves the light to the other side and deepens the shadow. It never gets paler, and no white line is drawn on it, because that looks cheap. `.btn-primary` and `.btn-danger-solid` wear the same (`--tint-*` in `design/glass.css`). A key that worked fills with green from where it was pressed and draws its check (`keyDone()` in `src/doneKey.js`).
+
+### Labels
+
+A short fact (a size, a format, a length, a version) is a `.ss-label`: a drop of glass in its own colour, made by `label()` and `fileLabels()` in `src/labels.js`. The format speaks loudest (`.is-format`). Messages, cards, lists, the converter and the Studio all use them, so a PNG looks the same everywhere.
 
 ### Reduced motion
 
@@ -181,7 +228,7 @@ Under `prefers-reduced-motion: reduce` every duration token becomes 1 ms, animat
 1. Pick surfaces from the theme: `--tint-panel`, `--tint-dense`, `--tint-control`, `--tint-well`, `--reflex-panel`, `--reflex-control`.
 2. Text is `--text`, `--text-2` or `--text-3`.
 3. If it needs a dark variant that tokens do not already give, add it to the DARK section at the end of `pages.css`, nowhere else.
-4. Motion uses `--ss-dur-*` and the easing tokens. No literal `ms` or `cubic-bezier`.
+4. Motion uses `src/jelly.js`, `--ss-dur-*` and the easing tokens. No literal `ms` or `cubic-bezier`.
 5. Check light and dark, then emulate `prefers-reduced-motion` and `prefers-reduced-transparency` in DevTools.
 
 ## 6. Known leftovers

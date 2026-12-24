@@ -3,38 +3,51 @@
  * take it away. The parts live in their own modules and are re-exported
  * here, so everything else asks window.SwiftSelect.ui.
  *
- *   overlay.js   shadow roots, the frozen page, the selection, the flash
+ *   overlay.js   shadow roots, the frozen page, the selection
+ *   magnifier.js the lens beside the pointer
  *   toolbar.js   the capture toolbar
  *   tooltip.js   its tooltips
  *   status.js    the status message and long-capture progress
  */
+import { hideShelf } from "./clips/stage.js";
 import { applyElementTheme, currentUserTheme } from "./theme.js";
 import { sendMessage } from "./shared.js";
+import { bead } from "./icons/index.js";
 import { studioOpen } from "./run.js";
-import { makeShadowOverlay, openOverlay, closeOverlay, overlayHost, removeFlash, setCrosshairCursor, removeCrosshairCursor } from "./overlay.js";
+import { closeHow } from "./capture/recordBar.js";
+import { makeShadowOverlay, openOverlay, closeOverlay, overlayHost, setCrosshairCursor, removeCrosshairCursor } from "./overlay.js";
 import { showToolbar, removeToolbar, guideHost } from "./toolbar.js";
 import { dropTooltip } from "./tooltip.js";
 import { hideStatusNow, removeStatus, setStatus } from "./status.js";
 
 export * from "./overlay.js";
+export * from "./magnifier.js";
 export * from "./toolbar.js";
 export * from "./tooltip.js";
 export * from "./status.js";
 
-/** The toolbar and the crosshair, ready for a selection. */
-export function ensureUi() {
+/**
+ * The toolbar and the crosshair, ready for a selection. `kept` goes on with
+ * a picture of the page taken before; then there is nothing to choose, so
+ * `toolbar: false` leaves the menu away.
+ */
+export function ensureUi({ kept = null, toolbar = true } = {}) {
   if (studioOpen()) return;
-  removeFlash();
+  closeHow();
   setCrosshairCursor();
-  openOverlay();
-  showToolbar();
+  openOverlay({ kept });
+  if (toolbar) showToolbar();
 }
 
 // ─── Countdown ───────────────────────────────────────────────────────
 
 let countdown = null; // { host, timer, stop }
 
-export function startTimedCountdown(seconds, onDone) {
+/**
+ * Count down on a small glass card, then call onDone. Esc calls it off:
+ * then `canceled` is said and onCancel called.
+ */
+export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", says = "Open the menu or tooltip you want in it", canceled = "Timer Canceled", onCancel } = {}) {
   countdown?.stop();
   // The toolbar would only be in the way of the menu being opened.
   window.SwiftSelect.events.cleanup();
@@ -47,10 +60,10 @@ export function startTimedCountdown(seconds, onDone) {
       <span class="qs-countdown-num"></span>
     </div>
     <div class="qs-countdown-text">
-      <span class="qs-countdown-title">Timed Capture</span>
-      <span class="qs-countdown-subtitle">Open the menu or tooltip you want in it</span>
+      <span class="qs-countdown-title">${title}</span>
+      <span class="qs-countdown-subtitle">${says}</span>
     </div>
-    <button type="button" class="qs-countdown-cancel" aria-label="Cancel (Esc)">✕</button>`;
+    <button type="button" class="qs-countdown-cancel" aria-label="Cancel (Esc)">${bead("close")}</button>`;
   const ring = el.querySelector(".qs-ring-prog");
   const number = el.querySelector(".qs-countdown-num");
   applyElementTheme(el, currentUserTheme);
@@ -68,7 +81,8 @@ export function startTimedCountdown(seconds, onDone) {
   };
   const cancel = () => {
     stop();
-    setStatus("Timer Canceled", 1200);
+    setStatus(canceled, 1200, "info", false, { icon: "close" });
+    onCancel?.();
   };
   function onKey(e) {
     if (e.key !== "Escape") return;
@@ -94,11 +108,16 @@ export function startTimedCountdown(seconds, onDone) {
 
 /** Hide every layer and wait until the page has painted without them. */
 export async function hideUiForCapture() {
-  removeFlash();
   dropTooltip();
   for (const host of [guideHost, overlayHost]) if (host) host.style.display = "none";
   hideStatusNow();
+  hideShelf();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+}
+
+/** Bring the overlay back after a snapshot taken half way through. */
+export function showUiAgain() {
+  if (overlayHost) overlayHost.style.display = "block";
 }
 
 /**
@@ -108,7 +127,7 @@ export async function hideUiForCapture() {
  */
 export function cleanup(keepStatus = false, keepFrame = false) {
   countdown?.stop();
-  removeFlash();
+  closeHow();
   removeToolbar();
   dropTooltip();
   removeCrosshairCursor();

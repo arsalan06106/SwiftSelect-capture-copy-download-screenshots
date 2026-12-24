@@ -9,11 +9,11 @@
   <body class="popup">
     <div class="popup-shell">
       <header class="popup-head">
-        <span class="logo" aria-hidden="true"><img src="icons/icon128.png" alt="" /></span>
+        <span class="logo" data-logo aria-hidden="true"></span>
         <b>SwiftSelect</b>
         <div class="popup-head-tools">
-          <button type="button" class="btn popup-tool" id="open-studio" data-tip="Open Annotate Studio" data-tip-pos="bottom"><i data-icon="annotated"></i>Studio</button>
-          <button type="button" class="btn popup-tool" id="open-convert" data-tip="Open Batch Converter" data-tip-pos="bottom"><i data-icon="convert"></i>Convert</button>
+          <button type="button" class="btn btn-icon popup-tool" id="open-studio" aria-label="Annotate Studio" data-tip="Annotate Studio" data-tip-pos="bottom"><i data-icon="annotated" data-bead></i></button>
+          <button type="button" class="btn btn-icon popup-tool" id="open-convert" aria-label="Batch Converter" data-tip="Batch Converter" data-tip-pos="bottom"><i data-icon="convert" data-bead></i></button>
         </div>
       </header>
 
@@ -31,43 +31,74 @@
 
       <nav class="actions glass" id="actions" aria-label="Capture">
         <button type="button" class="action" data-tone="blue" data-mode="region" style="--i: 0">
-          <span class="action-glyph"><i data-icon="region"></i></span>
+          <i data-icon="region" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
-        <button type="button" class="action" data-tone="green" data-mode="last" style="--i: 1">
-          <span class="action-glyph"><i data-icon="restore"></i></span>
+        <button type="button" class="action" data-tone="cyan" data-mode="visible" style="--i: 1">
+          <i data-icon="visible" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
-        <button type="button" class="action" data-tone="cyan" data-mode="visible" style="--i: 2">
-          <span class="action-glyph"><i data-icon="visible"></i></span>
-          <span class="action-text"></span>
-          <span class="action-keys"></span>
-        </button>
-        <button type="button" class="action" data-tone="violet" data-mode="full" style="--i: 3">
-          <span class="action-glyph"><i data-icon="fullpage"></i></span>
+        <button type="button" class="action" data-tone="violet" data-mode="full" style="--i: 2">
+          <i data-icon="fullpage" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
         <div class="divider"></div>
-        <button type="button" class="action" data-tone="amber" data-mode="horizontal" style="--i: 4">
-          <span class="action-glyph"><i data-icon="horizontal"></i></span>
-          <span class="action-text"></span>
-          <span class="action-keys"></span>
-        </button>
-        <button type="button" class="action" data-tone="pink" data-mode="timer" style="--i: 5">
-          <span class="action-glyph"><i data-icon="timer"></i></span>
-          <span class="action-text" id="timer-label"></span>
-          <span class="action-keys"></span>
-        </button>
+        <div class="action-pairs">
+          <button type="button" class="action" data-tone="blue" data-mode="text" style="--i: 3">
+            <i data-icon="words" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="green" data-mode="last" style="--i: 4">
+            <i data-icon="repeat" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="orchid" data-mode="several" style="--i: 5">
+            <i data-icon="several" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="violet" data-mode="panel" style="--i: 6">
+            <i data-icon="panel" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="amber" data-mode="horizontal" style="--i: 7">
+            <i data-icon="horizontal" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="pink" data-mode="timer" style="--i: 8">
+            <i data-icon="timer" data-bead></i>
+            <span class="action-text" id="timer-label"></span>
+          </button>
+        </div>
         <div class="divider"></div>
-        <button type="button" class="action" data-tone="teal" data-mode="annotate" style="--i: 6">
-          <span class="action-glyph"><i data-icon="annotated"></i></span>
-          <span class="action-text"></span>
-          <span class="action-keys"></span>
-        </button>
+        <div class="action-pairs">
+          <button type="button" class="action" data-tone="teal" data-mode="annotate" style="--i: 9">
+            <i data-icon="annotated" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="coral" data-mode="record" style="--i: 10">
+            <i data-icon="record" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+        </div>
       </nav>
+
+      <section class="actions glass recording" id="recording" aria-label="Recording" hidden>
+        <div class="recording-now">
+          <i class="recording-dot"></i>
+          <b id="recording-time" role="timer"></b>
+          <button type="button" class="btn btn-icon" id="recording-mute" hidden></button>
+          <button type="button" class="btn btn-icon btn-danger" id="recording-drop" aria-label="Throw it away"><i data-icon="trash"></i></button>
+        </div>
+        <p class="recording-of" id="recording-of"></p>
+        <div class="recording-facts" id="recording-facts"></div>
+        <div class="recording-keys">
+          <button type="button" class="btn" id="recording-pause"></button>
+          <button type="button" class="btn btn-primary" id="recording-stop"><i data-icon="stop"></i>Stop and save</button>
+        </div>
+      </section>
 
       <section class="recent glass" id="recent" hidden>
         <div class="recent-head">
@@ -77,11 +108,15 @@
         <div class="recent-grid" id="recent-grid"></div>
       </section>
 
+      <!-- The clipboard itself, for pages its glass cannot be on -->
+      <section class="popup-clips" id="clips" aria-label="Clipboard" hidden></section>
+
       <footer class="popup-foot">
         <button type="button" class="btn" id="open-gallery">
-          <i data-icon="gallery"></i>Gallery<b class="nav-count" id="gallery-count" hidden></b>
+          <i data-icon="gallery" data-bead></i>Gallery<b class="nav-count" id="gallery-count" hidden></b>
         </button>
-        <button type="button" class="btn" id="open-settings"><i data-icon="settings"></i>Settings</button>
+        <button type="button" class="btn" id="open-clipboard"><i data-icon="clipboard" data-bead></i>Clipboard</button>
+        <button type="button" class="btn" id="open-settings" aria-label="Settings" title="Settings"><i data-icon="settings" data-bead></i></button>
       </footer>
     </div>
 

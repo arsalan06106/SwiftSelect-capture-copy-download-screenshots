@@ -5,20 +5,32 @@
 import { captureVisible, captureLastArea, captureAfterTimer } from "./capture/region.js";
 import { captureFullPage, captureFullWidth } from "./capture/fullpage.js";
 import { openAnnotationEditor } from "./capture/annotate.js";
+import { recordTab } from "./capture/record.js";
+import { closeHow } from "./capture/recordBar.js";
 import { getOutputSettings } from "./capture/utils.js";
+import { sendMessage } from "./shared.js";
+import { hideShelf } from "./clips/stage.js";
 
 export const studioOpen = () => !!document.getElementById("swiftselect-annotate-root");
 
+async function select(purpose) {
+  await hideShelf(); // the page is photographed as the toolbar opens
+  window.SwiftSelect.ui.ensureUi();
+  window.SwiftSelect.events.addListeners(purpose);
+}
+
 const RUN = {
-  region() {
-    window.SwiftSelect.ui.ensureUi();
-    window.SwiftSelect.events.addListeners();
-  },
+  region: () => select("picture"),
+  text: () => select("text"),
+  several: () => select("several"),
+  panel: () => select("panel"),
   last: captureLastArea,
   visible: () => captureVisible(),
   full: captureFullPage,
   horizontal: captureFullWidth,
   timer: async () => captureAfterTimer((await getOutputSettings()).delay || 3),
+  record: recordTab,
+  clipboard: () => sendMessage({ type: "clips-show" }),
   annotate: () => openAnnotationEditor(),
 };
 
@@ -34,6 +46,7 @@ export async function run(mode, { delay = false } = {}) {
   if (!start) return false;
   // The Studio fills the window: there is no page to capture behind it.
   if (studioOpen()) return true;
+  if (mode !== "clipboard") closeHow();
   const seconds = delay && DELAYED.has(mode) ? (await getOutputSettings()).delay : 0;
   if (seconds > 0) window.SwiftSelect.ui.startTimedCountdown(seconds, start);
   else start();

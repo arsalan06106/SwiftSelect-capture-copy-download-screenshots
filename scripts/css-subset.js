@@ -2,9 +2,9 @@
  * Keep only the rules of a stylesheet that some sources can use.
  *
  * Works on minified CSS (no comments, no loose whitespace). A selector stays
- * unless it needs a class the sources never name. When in doubt it stays:
- * classes inside :not(), :is() and :where() are not needed for a match, so
- * they are not looked at. Order is kept, so the cascade is unchanged.
+ * unless it needs a class the sources never name. When in doubt it stays.
+ * Order is kept, and so is the weight of every selector, so the cascade is
+ * unchanged. Design tokens and keyframes nothing reads go as well.
  */
 
 /** Split at `separator`, outside brackets and strings. */
@@ -67,11 +67,75 @@ function withoutGroups(selector) {
   return out;
 }
 
-export function pickRules(css, sources, { never = /(?!)/ } = {}) {
+/** How much a simple list entry weighs: ids, then classes, then tags. Null when unsure. */
+function weight(selector) {
+  if (/[:()\\]/.test(selector)) return null;
+  const bare = selector.replace(/\[[^\]]*\]/g, "[");
+  const count = (re) => (bare.match(re) || []).length;
+  return count(/#/g) * 1e6 + count(/[.[]/g) * 1e3 + count(/(^|[\s>+~])[a-z]/gi);
+}
+
+/**
+ * `:is(.a, .b)` where nothing is ever a `.b` becomes `:is(.a)`. The heaviest
+ * entry of an :is() gives the whole its weight, so it stays if none is left
+ * as heavy. Returns null when nothing in the list can match at all.
+ */
+function trimLists(selector, usable) {
+  let out = "";
+  for (let i = 0; i < selector.length; ) {
+    const list = /^:(is|where)\(/.exec(selector.slice(i));
+    if (!list) {
+      out += selector[i++];
+      continue;
+    }
+    let end = i + list[0].length;
+    for (let depth = 1; depth; end++) depth += selector[end] === "(" ? 1 : selector[end] === ")" ? -1 : 0;
+    const all = split(selector.slice(i + list[0].length, end - 1), ",");
+    const kept = all.filter(usable);
+    if (!kept.length) return null;
+    const heavy = (entries) => Math.max(...entries.map(weight));
+    const sure = list[1] === "where" || (all.every((s) => weight(s) !== null) && heavy(all) === heavy(kept));
+    out += `${list[0]}${(sure ? kept : all).join(",")})`;
+    i = end;
+  }
+  return out;
+}
+
+/** Without the design tokens that neither the rules nor the sources read. */
+function dropTokens(css, sources) {
+  const inSources = [...sources.matchAll(/--[\w-]+/g)].map((m) => m[0]);
+  const stems = [...sources.matchAll(/(--[\w-]*-)\$\{/g)].map((m) => m[1]);
+  const without = (text, asked) =>
+    parse(text)
+      .map(({ head, body, text: plain }) => {
+        if (plain) return plain;
+        if (/^@(media|supports|layer|container)/.test(head)) {
+          const inner = without(body, asked);
+          return inner && `${head}{${inner}}`;
+        }
+        if (head.startsWith("@")) return `${head}{${body}}`;
+        const kept = split(body, ";").filter((d) => d && (!d.startsWith("--") || asked(d.slice(0, d.indexOf(":")))));
+        return kept.length ? `${head}{${kept.join(";")}}` : "";
+      })
+      .join("");
+  for (let before = ""; before !== css; ) {
+    before = css; // a token may have been read by another one only
+    const read = new Set([...inSources, ...[...css.matchAll(/(?:var|style)\(\s*(--[\w-]+)/g)].map((m) => m[1])]);
+    css = without(css, (name) => read.has(name) || stems.some((s) => name.startsWith(s)));
+  }
+  return css;
+}
+
+/**
+ * `readers`: other text whose tokens must stay, like a stylesheet used beside this one.
+ * `always`: names that stay though the sources put them together from less than
+ * the four letters looked for below, like `i-${part}`.
+ */
+export function pickRules(css, sources, { never = /(?!)/, always = /(?!)/, readers = "" } = {}) {
   const words = new Set(sources.match(/[A-Za-z_][\w-]*/g) || []);
   // Class names put together at run time: `qs-tile-${kind}`.
   const stems = [...new Set([...sources.matchAll(/([A-Za-z][\w-]{3,}-)\$\{/g)].map((m) => m[1]))];
-  const known = (name) => !never.test(name) && (words.has(name) || stems.some((s) => name.startsWith(s)));
+  const known = (name) => !never.test(name) && (always.test(name) || words.has(name) || stems.some((s) => name.startsWith(s)));
   const usable = (selector) => [...withoutGroups(selector).matchAll(/\.([\w-]+)/g)].every(([, name]) => known(name));
 
   const keep = (text) =>
@@ -83,12 +147,12 @@ export function pickRules(css, sources, { never = /(?!)/ } = {}) {
           return inner && `${head}{${inner}}`;
         }
         if (head.startsWith("@")) return `${head}{${body}}`;
-        const selectors = split(head, ",").filter(usable);
+        const selectors = split(head, ",").filter(usable).map((s) => trimLists(s, usable)).filter(Boolean);
         return selectors.length ? `${selectors.join(",")}{${body}}` : "";
       })
       .join("");
 
-  let out = keep(css);
+  let out = dropTokens(keep(css), sources + readers);
   // Keyframes nothing names any more.
   const names = [...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
   for (const name of names) {

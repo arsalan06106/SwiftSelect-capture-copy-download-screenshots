@@ -8,9 +8,15 @@
  * close enough the page breaks at full height. The last page is only as tall
  * as what is left, so there is no blank tail.
  *
+ * With the words of the capture at hand, they lie over the picture as
+ * invisible text and its links open (src/pdfText.js).
+ *
  * Every page embeds its slice as a baseline JPEG (DCTDecode), which PDF
  * viewers decode natively, keeping the file small and the writer tiny.
  */
+
+import { cutWords } from "./words.js";
+import { createLetters, drawWords, emptyFont, linkAreas, SPACE } from "./pdfText.js";
 
 const PAGE_W_PT = 595.28; // A4 width
 const PAGE_H_PT = 841.89; // A4 height
@@ -118,8 +124,16 @@ function pdfDate(d = new Date()) {
 
 const num = (n) => (Math.round(n * 100) / 100).toString();
 
-/** Assemble pages of { jpg, pxW, pxH, ptW, ptH } into one PDF file. */
-function writePdf(pages, title) {
+async function deflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** A link as a PDF string. It comes from URL.href, so it is escaped already. */
+const uri = (href) => `(${href.replace(/[^\x20-\x7e]/g, encodeURIComponent).replace(/[\\()]/g, "\\$&")})`;
+
+/** Assemble pages of { jpg, pxW, pxH, ptW, ptH, draw, links } into one PDF file. */
+async function writePdf(pages, title, letters) {
   const chunks = [];
   const offsets = [];
   let length = 0;
@@ -128,60 +142,83 @@ function writePdf(pages, title) {
     chunks.push(bytes);
     length += bytes.length;
   };
-  const object = (id, body, stream = null) => {
+  let last = 0;
+  const reserve = () => ++last;
+  const object = (id, body) => {
     offsets[id] = length;
-    push(`${id} 0 obj\n${body}\n`);
-    if (stream) {
-      push("stream\n");
-      push(stream);
-      push("\nendstream\n");
-    }
-    push("endobj\n");
+    push(`${id} 0 obj\n${body}\nendobj\n`);
   };
+  const stream = (id, dict, bytes) => {
+    offsets[id] = length;
+    push(`${id} 0 obj\n<< ${dict} /Length ${bytes.length} >>\nstream\n`);
+    push(bytes);
+    push("\nendstream\nendobj\n");
+  };
+  const packed = async (id, dict, content) =>
+    stream(id, `${dict} /Filter /FlateDecode`, await deflate(typeof content === "string" ? enc.encode(content) : content));
 
-  // Objects: 1 catalog, 2 page tree, 3 info, then three per page.
-  const pageIds = pages.map((_, i) => 4 + i * 3);
+  const catalog = reserve();
+  const tree = reserve();
+  const info = reserve();
+  const font = letters?.count ? reserve() : 0;
+  const pageIds = pages.map(reserve);
+
   // Header, then a comment of high bytes so tools treat the file as binary.
-  push("%PDF-1.4\n");
+  push("%PDF-1.5\n");
   push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
-  object(1, "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /DisplayDocTitle true >> >>");
-  object(2, `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
-  object(3, `<< /Producer ${pdfText("SwiftSelect")} /Title ${pdfText(title || "Screenshot")} /CreationDate ${pdfDate()} >>`);
+  object(catalog, `<< /Type /Catalog /Pages ${tree} 0 R /ViewerPreferences << /DisplayDocTitle true >> >>`);
+  object(tree, `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`);
+  object(info, `<< /Producer ${pdfText("SwiftSelect")} /Title ${pdfText(title || "Screenshot")} /CreationDate ${pdfDate()} >>`);
 
-  pages.forEach((pg, i) => {
-    const pageId = pageIds[i];
-    const contentId = pageId + 1;
-    const imageId = pageId + 2;
-    const draw = `q ${num(pg.ptW)} 0 0 ${num(pg.ptH)} 0 0 cm /Im0 Do Q`;
+  if (font) {
+    const [cid, descriptor, file, map, unicode] = [reserve(), reserve(), reserve(), reserve(), reserve()];
+    object(font, `<< /Type /Font /Subtype /Type0 /BaseFont /SSEmpty /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${unicode} 0 R >>`);
+    object(cid, `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SSEmpty /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 /W [${SPACE.code} [${SPACE.width}]] /FontDescriptor ${descriptor} 0 R /CIDToGIDMap ${map} 0 R >>`);
+    object(descriptor, `<< /Type /FontDescriptor /FontName /SSEmpty /Flags 4 /FontBBox [0 -200 500 800] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 800 /StemV 80 /FontFile2 ${file} 0 R >>`);
+    const program = emptyFont();
+    stream(file, `/Length1 ${program.length}`, program);
+    await packed(map, "", new Uint8Array(2 * (letters.count + 2)));
+    await packed(unicode, "", letters.toUnicode());
+  }
+
+  for (const [i, pg] of pages.entries()) {
+    const content = reserve();
+    const image = reserve();
+    const links = pg.links.map((l) => {
+      const id = reserve();
+      const r = [l.x, l.y, l.x + l.width, l.y + l.height].map(num).join(" ");
+      object(id, `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${r}] /A << /S /URI /URI ${uri(l.href)} >> >>`);
+      return `${id} 0 R`;
+    });
     object(
-      pageId,
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pg.ptW)} ${num(pg.ptH)}] ` +
-        `/Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`,
+      pageIds[i],
+      `<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 ${num(pg.ptW)} ${num(pg.ptH)}] ` +
+        `/Resources << /XObject << /Im0 ${image} 0 R >>${font ? ` /Font << /F1 ${font} 0 R >>` : ""} >> ` +
+        `${links.length ? `/Annots [${links.join(" ")}] ` : ""}/Contents ${content} 0 R >>`,
     );
-    object(contentId, `<< /Length ${draw.length} >>`, enc.encode(draw));
-    object(
-      imageId,
-      `<< /Type /XObject /Subtype /Image /Width ${pg.pxW} /Height ${pg.pxH} /ColorSpace /DeviceRGB ` +
-        `/BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>`,
+    await packed(content, "", `q ${num(pg.ptW)} 0 0 ${num(pg.ptH)} 0 0 cm /Im0 Do Q\n${pg.draw}`);
+    stream(
+      image,
+      `/Type /XObject /Subtype /Image /Width ${pg.pxW} /Height ${pg.pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
       pg.jpg,
     );
-  });
+  }
 
-  const total = 4 + pages.length * 3;
   const xrefAt = length;
-  let xref = `xref\n0 ${total}\n0000000000 65535 f \n`;
-  for (let id = 1; id < total; id++) xref += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
+  let xref = `xref\n0 ${last + 1}\n0000000000 65535 f \n`;
+  for (let id = 1; id <= last; id++) xref += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
   push(xref);
-  push(`trailer\n<< /Size ${total} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
+  push(`trailer\n<< /Size ${last + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`);
 
   return new Blob(chunks, { type: "application/pdf" });
 }
 
 /**
  * Turn an image (Blob, ImageBitmap or anything createImageBitmap accepts)
- * into a paged PDF. `onProgress(done, total)` reports per page.
+ * into a paged PDF. `text` is the words in it, { width, height, words }.
+ * `onProgress(done, total)` reports per page.
  */
-export async function imageToPdf(source, { title = "", quality = 0.9, onProgress = null } = {}) {
+export async function imageToPdf(source, { title = "", quality = 0.9, onProgress = null, text = null } = {}) {
   const bmp = source instanceof ImageBitmap ? source : await createImageBitmap(source);
   try {
     const width = bmp.width;
@@ -195,9 +232,14 @@ export async function imageToPdf(source, { title = "", quality = 0.9, onProgress
     const k = Math.min(1, MAX_SLICE_W / width);
     const ptPerPx = width > height ? PAGE_H_PT / height : PAGE_W_PT / width;
     const pages = [];
+    const letters = text?.words.length ? createLetters() : null;
+    // Usually the same size already; a scaled copy of a picture also fits.
+    const all = letters ? cutWords(text.words, { x: 0, y: 0, width: text.width, height: text.height }, width / text.width) : [];
     for (let i = 0; i < plan.length; i++) {
       const [y0, y1] = plan[i];
       const sliceH = y1 - y0;
+      const ptH = sliceH * ptPerPx;
+      const words = all.filter((w) => w.y + w.height / 2 >= y0 && w.y + w.height / 2 < y1).map((w) => ({ ...w, y: w.y - y0 }));
       const outW = Math.max(1, Math.round(width * k));
       const outH = Math.max(1, Math.round(sliceH * k));
       const c = makeCanvas(outW, outH);
@@ -211,11 +253,19 @@ export async function imageToPdf(source, { title = "", quality = 0.9, onProgress
         pxW: outW,
         pxH: outH,
         ptW: width * ptPerPx,
-        ptH: sliceH * ptPerPx,
+        ptH,
+        draw: words.length ? drawWords(words, { k: ptPerPx, height: ptH, letters }) : "",
+        links: linkAreas(words).map((l) => ({
+          href: l.href,
+          x: l.x * ptPerPx,
+          y: ptH - (l.y + l.height) * ptPerPx,
+          width: l.width * ptPerPx,
+          height: l.height * ptPerPx,
+        })),
       });
       onProgress?.(i + 1, plan.length);
     }
-    return writePdf(pages, title);
+    return await writePdf(pages, title, letters);
   } finally {
     if (bmp !== source) bmp.close?.();
   }

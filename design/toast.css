@@ -38,8 +38,8 @@
 
 /* ── The glass ─────────────────────────────────────────────────────────── */
 .ss-toast:not(#_):not(#__):not(#___) {
-  --tone-a: #4cd98a;
-  --tone-b: #11a65a;
+  --tone-a: var(--ia, #4cd98a);
+  --tone-b: var(--ib, #11a65a);
   --toast-ink: #14151d;
   box-sizing: border-box;
   display: flex;
@@ -49,11 +49,11 @@
   /* Exactly as wide as what it says: no floor, no stretch. The extra
      2 px absorb the sub-pixel rounding of fit-content, which otherwise
      clipped the last letters to an ellipsis ("799 …"). */
-  width: fit-content;
+
   width: calc-size(fit-content, size + 2px);
   min-width: 0 !important;
-  min-height: 84px !important;
-  max-width: min(680px, calc(100vw - 32px)) !important;
+  min-height: 84px;
+  max-width: min(760px, calc(100vw - 32px)) !important;
   padding: 13px 36px 13px 13px !important;
   border: 0 !important;
   border-radius: 999px !important;
@@ -89,7 +89,7 @@
   background-image:
     radial-gradient(70% 140% at 0% 50%, color-mix(in srgb, var(--tone-a) 13%, transparent), transparent 70%),
     var(--tg-wash) !important;
-  -webkit-backdrop-filter: var(--tg-blur) !important;
+
   backdrop-filter: var(--tg-blur) !important;
   box-shadow:
     var(--tg-edge),
@@ -102,7 +102,6 @@
 }
 .ss-toast-rail > .ss-toast {
   position: relative;
-  pointer-events: auto;
 }
 /* An old layer drew a lens of light on the status pill; the glass needs no
    extra overlay. */
@@ -110,7 +109,7 @@
 .ss-toast:not(#_):not(#__):not(#___)::after {
   display: none !important;
 }
-.ss-toast:has(> :is(.ss-toast-key, .qs-save-btn)):not(#_):not(#__):not(#___) {
+.ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):not(.is-was)):not(#_):not(#__):not(#___) {
   padding-right: 9px !important;
 }
 
@@ -161,8 +160,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* What is known of a file: its labels (src/labels.js), at full strength */
+.ss-toast :is(.ss-toast-text, .qs-status-text) small.ss-toast-facts:not(#_):not(#__):not(#___) {
+  display: flex;
+  gap: 5px;
+  margin: 1px -3px -3px !important;
+  padding: 1px 3px 5px !important;
+  opacity: 1 !important;
+}
 
 /* ── The tile ──────────────────────────────────────────────────────────── */
+.ss-toast-tile[data-hue] {
+  --tone-a: var(--ia);
+  --tone-b: var(--ib);
+}
 .ss-toast-tile:not(#_):not(#__):not(#___) {
   --tile: 58px;
   position: relative;
@@ -174,40 +185,90 @@
   margin: 0;
   border-radius: 999px;
   color: #fff;
-  background:
-    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 52%),
-    linear-gradient(160deg, var(--tone-a), var(--tone-b));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    inset 0 -1.5px 2px rgb(0 0 0 / 0.14),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.22),
-    0 3px 8px -4px rgb(20 24 44 / 0.3);
+  background: var(--tint-solid);
+  box-shadow: var(--tint-shade);
 }
-.ss-toast-tile[data-kind="color"]:not(#_):not(#__):not(#___) {
-  background:
-    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 52%),
-    var(--ss-swatch, var(--tone-b));
+.ss-toast-tile.is-swatch:not(#_):not(#__):not(#___) {
+  background: var(--ss-swatch);
 }
-.ss-toast-glyph {
+.ss-toast-glyph:not(#_):not(#__) {
   position: relative;
   z-index: 1;
-  width: 27px;
-  height: 27px;
+  width: 34px;
+  height: 34px;
   overflow: visible;
-  fill: none !important;
-  stroke: currentColor !important;
-  stroke-width: 2.5 !important;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16));
 }
-.ss-toast-glyph path {
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 0;
-  transform-box: view-box;
-  fill: none !important;
+/* The tile as the picture it is about (src/pictureTile.js) */
+.ss-toast-tile.has-picture {
+  cursor: grab;
 }
-/* The halo a success rings out with */
+.ss-toast-tile.has-picture > .ss-toast-glyph {
+  opacity: 0;
+}
+.ss-tile-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  transition: scale var(--ss-dur-jelly, 620ms) var(--ss-jelly, ease);
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.ss-toast-tile.has-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.65),
+    inset 0 0 0 1px rgb(255 255 255 / 0.32),
+    inset 0 -2px 3px rgb(0 0 0 / 0.14);
+  pointer-events: none;
+}
+.ss-toast-tile.has-picture:hover > .ss-tile-face {
+  scale: 1.07;
+}
+.ss-toast-tile.is-away > :is(.ss-tile-face, .ss-tile-badge) {
+  opacity: 0.35;
+}
+.ss-tile-badge:not(#_) {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 999px;
+  background: linear-gradient(153deg, var(--tone-a), var(--tone-b) 92%);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.75),
+    0 2px 5px rgb(20 24 44 / 0.3);
+  pointer-events: none;
+}
+:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) .ss-tile-badge {
+  box-shadow:
+    0 0 0 2px rgb(24 26 34 / 0.85),
+    0 2px 5px rgb(0 0 0 / 0.4);
+}
+.ss-tile-badge > .ss-toast-glyph:not(#_):not(#__):not(#___) {
+  width: 17px;
+  height: 17px;
+}
+.ss-tile-drop {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - 5px);
+  top: calc(50% - 5px);
+  border-radius: 999px;
+  background: linear-gradient(153deg, hsl(var(--hue) 92% 74%), hsl(var(--hue) 84% 58%));
+  box-shadow: 0 2px 5px hsl(var(--hue) 60% 40% / 0.3);
+  pointer-events: none;
+}
 /* The time left: a ring round the tile, draining clockwise from the top */
 .ss-toast-ring {
   position: absolute;
@@ -244,127 +305,110 @@
 }
 
 /* ── Keys ──────────────────────────────────────────────────────────────────
-   Tinted liquid glass: the menu's raised pill (--tg-ctl, its reflex rim)
-   with the key's own colour poured into the glass and its glyph drawn in
-   a deep shade of it. Download is blue, Annotate violet, PDF coral; a
-   generic key takes the toast's outcome. Hover deepens the tint, a press
-   squeezes. */
-.ss-toast > :is(.ss-toast-key, .qs-save-btn) {
-  --key-tint: var(--tone-a);
-  --key-ink: color-mix(in srgb, var(--key-tint) 50%, #0f1220);
-}
-.ss-toast:is([data-kind="trash"], [data-kind="cancel"]) > .ss-toast-key {
-  --key-tint: #7aa8ff;
-}
-.ss-toast > .qs-save-btn:not(.qs-status-annotate-btn):not(.qs-status-pdf-btn) {
-  --key-tint: #6aa6ff;
-}
-.ss-toast > .qs-status-annotate-btn {
-  --key-tint: #a98bff;
-}
-.ss-toast > .qs-status-pdf-btn {
-  --key-tint: #ff9a7f;
-}
+   The main bar's own: a round of clear glass with the sign on its bead
+   (src/icons). A key with words is as wide as they are. */
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
+  --bead: 42px;
+  --key-tint: #7aa8ff;
   position: relative;
   flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   box-sizing: border-box;
-  width: 54px !important;
-  height: 54px !important;
-  min-width: 54px !important;
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 999px !important;
-  font: 600 14px/1 var(--ss-font, system-ui, sans-serif) !important;
+  font: 620 15.5px/1 var(--ss-font, system-ui, sans-serif) !important;
   letter-spacing: -0.005em !important;
-  color: var(--key-ink) !important;
-  /* Real liquid glass, the menu's own: a frosted lens over whatever sits
-     behind (blur + saturate), the reflex rim (bright lip top-left, light
-     caught bottom-right, a soft inner shade), a lens of light across the
-     top, and the key's tint poured into the body. */
-  --key-rim:
-    inset 0 0 0 1px rgb(255 255 255 / 0.5),
-    inset 1.5px 2.5px 0 -1.5px rgb(255 255 255 / 0.95),
-    inset -1.5px -1.5px 0 -1.5px rgb(255 255 255 / 0.85),
-    inset -2px -6px 1px -5px rgb(255 255 255 / 0.6),
-    inset -0.3px -1px 3px 0 rgb(0 0 0 / 0.07),
-    inset -1px 2px 0 -1.5px rgb(0 0 0 / 0.12),
-    inset 0 2px 3px -2px rgb(0 0 0 / 0.1);
-  background-color: color-mix(in srgb, var(--key-tint) 16%, rgb(255 255 255 / 0.38)) !important;
-  background-image:
-    radial-gradient(110% 65% at 50% 0%, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 60%),
-    radial-gradient(90% 60% at 50% 115%, color-mix(in srgb, var(--key-tint) 30%, transparent), transparent 70%) !important;
-  box-shadow:
-    var(--key-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--key-tint) 24%, transparent),
-    0 0 0 0.5px rgb(20 24 50 / 0.06),
-    0 4px 12px -6px color-mix(in srgb, var(--key-tint) 40%, rgb(20 24 50 / 0.3)) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.04) !important;
-  backdrop-filter: blur(10px) saturate(190%) brightness(1.04) !important;
+  color: var(--ss-key-light-ink) !important;
+  background: var(--ss-key-light-fill) !important;
+  box-shadow: var(--ss-key-light-edge) !important;
+  backdrop-filter: saturate(170%) brightness(1.04) !important;
   cursor: pointer;
   transition:
-    background-color var(--ss-dur-2, 160ms) var(--ss-ease-standard, ease),
     box-shadow var(--ss-dur-2, 160ms) var(--ss-ease-standard, ease),
-    translate var(--ss-dur-3, 240ms) var(--ss-spring, ease),
-    scale var(--ss-dur-3, 240ms) var(--ss-spring, ease) !important;
+    translate var(--ss-dur-jelly) var(--ss-jelly) !important;
 }
-.ss-toast > .ss-toast-key.is-text:not(#_):not(#__):not(#___) {
+.ss-toast > :is(.ss-toast-key, .qs-save-btn).is-text:not(#_):not(#__):not(#___) {
   width: auto !important;
-  padding: 0 20px !important;
+  padding: 0 25px !important;
+}
+.ss-toast > :is(.ss-toast-key, .qs-save-btn).is-text:has(> .ssi-bead):not(#_):not(#__):not(#___) {
+  padding: 0 23px 0 8px !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):hover:not(#_):not(#__):not(#___) {
-  background-color: color-mix(in srgb, var(--key-tint) 26%, rgb(255 255 255 / 0.5)) !important;
-  box-shadow:
-    var(--key-rim),
-    inset 0 0 0 1px color-mix(in srgb, var(--key-tint) 38%, transparent),
-    0 0 0 0.5px rgb(20 24 50 / 0.06),
-    0 6px 14px -6px color-mix(in srgb, var(--key-tint) 50%, rgb(20 24 50 / 0.3)) !important;
+  background: var(--ss-key-light-fill-hot) !important;
+  box-shadow: var(--ss-key-light-edge-hot) !important;
   translate: 0 -1px;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):active:not(#_):not(#__):not(#___) {
-  scale: 0.93;
+  box-shadow: var(--ss-key-light-pressed) !important;
   translate: 0 0;
 }
-.ss-toast > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
-  width: 22px !important;
-  height: 22px !important;
-  color: var(--key-ink) !important;
-  stroke: currentColor !important;
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5));
+.ss-toast > :is(.ss-toast-key, .qs-save-btn)::after {
+  display: none;
 }
 /* Keys at the end sit as close to the rim as the tile does at the start */
-.ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):last-child):not(#_):not(#__):not(#___) {
-  padding-right: 15px !important;
+.ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):not(.is-was):last-child):not(#_):not(#__):not(#___) {
+  padding-right: 13px !important;
 }
-.ss-toast > :is(.ss-toast-key, .qs-save-btn):first-of-type:not(#_):not(#__):not(#___) {
+/* Keys stand closer to each other than to the words */
+.ss-toast > :is(.ss-toast-key, .qs-save-btn) + :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
+  margin-left: -8px !important;
+}
+.ss-toast > :not(button) + :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
   margin-left: 6px !important;
 }
-/* Dark keys: the same tinted glass on the dark --tg-ctl, a lighter glyph */
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn) {
-  --key-ink: color-mix(in srgb, var(--key-tint) 62%, #ffffff);
-}
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
-  --key-rim:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    inset 1px 1.5px 0 -1px rgb(255 255 255 / 0.28),
-    inset -1px -1.5px 0 -1px rgb(255 255 255 / 0.12),
-    inset 0 0 0 1px rgb(255 255 255 / 0.06),
-    inset 0 -2px 4px -2px rgb(0 0 0 / 0.35);
-  background-color: color-mix(in srgb, var(--key-tint) 18%, rgb(255 255 255 / 0.06)) !important;
-  background-image:
-    radial-gradient(110% 65% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%),
-    radial-gradient(90% 60% at 50% 115%, color-mix(in srgb, var(--key-tint) 26%, transparent), transparent 70%) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(170%) !important;
-  backdrop-filter: blur(10px) saturate(170%) !important;
+  color: var(--ss-key-dark-ink) !important;
+  background: var(--ss-key-dark-fill) !important;
+  box-shadow: var(--ss-key-dark-edge) !important;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):hover:not(#_):not(#__):not(#___) {
-  background-color: color-mix(in srgb, var(--key-tint) 28%, rgb(255 255 255 / 0.1)) !important;
+  background: var(--ss-key-dark-fill-hot) !important;
+  box-shadow: var(--ss-key-dark-edge-hot) !important;
 }
-:is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn) > svg:not(#_):not(#__):not(#___) {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+/* A key that shows how its work goes: the bead makes way for a turning ring,
+   then for a green or a red one. */
+.qs-status-work-btn .work-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: 0.4;
+  pointer-events: none;
+  transition: opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-status-work-btn .work-busy > svg {
+  width: 22px;
+  height: 22px;
+  animation: qsRingSpin 800ms linear infinite paused;
+}
+.qs-status-work-btn.is-busy .work-busy > svg {
+  animation-play-state: running;
+}
+.qs-status-work-btn > .ssi-bead {
+  transition: opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-status-work-btn:is(.is-busy, .is-done, .is-failed) > .ssi-bead {
+  opacity: 0;
+  scale: 0.4;
+}
+.qs-status-work-btn.is-busy .work-busy,
+.qs-status-work-btn.is-done .work-done,
+.qs-status-work-btn.is-failed .work-failed {
+  opacity: 1;
+  scale: 1;
+}
+.qs-status-work-btn.is-busy {
+  pointer-events: none;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):focus-visible {
   outline: 2px solid var(--key-tint);
@@ -388,7 +432,7 @@
    words, with its own row of space, instead of being pinned to the
    bottom edge where it ran into the subtitle. */
 .ss-toast.qs-progressing:not(#_):not(#__):not(#___) {
-  width: 400px !important;
+  width: 400px;
   max-width: calc(100vw - 32px) !important;
   padding: 12px 24px 12px 12px !important;
 }

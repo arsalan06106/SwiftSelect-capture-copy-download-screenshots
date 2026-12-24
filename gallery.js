@@ -7,13 +7,18 @@
  *           or out of the browser to save the file. Ctrl/⌘-click and
  *           Shift-click select, dragging across empty space draws a
  *           selection box; the bulk bar acts on the selection.
+ * Search    By title, address, kind, size, and any word in the captures.
  * Sizes     Small, medium and large thumbnails (−/+ keys, Ctrl+wheel).
  */
 import {
   addCapture,
+  addText,
+  updateText,
+  isText,
   deleteCapture,
   getCapture,
   listCaptures,
+  listCollections,
   trashCaptures,
   restoreCaptures,
   deleteCaptures,
@@ -21,22 +26,40 @@ import {
   updateCapture,
   applyRetention,
   onGalleryChange,
+  getText,
+  searchTexts,
   isRecent,
   formatBytes,
 } from "./src/storage.js";
 import { getSettings, buildFilename } from "./src/settings.js";
 import { currentToolbarLook, getOutputSettings, getOutputSettingsSync, writeImageBlobToClipboard } from "./src/capture/utils.js";
 import { imageToPdf } from "./src/pdf.js";
+import { foldText, searchTerms, findWords, packText, toPlainText, mainWords, countWords, placeOf } from "./src/words.js";
+import { openTextWindow } from "./src/textWindow.js";
+import { openFeedback } from "./src/gallery/feedback.js";
+import { factsHtml } from "./src/gallery/facts.js";
+import { showNote } from "./src/gallery/noteCard.js";
+import { fileLabels } from "./src/labels.js";
+import { LINKS } from "./src/links.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
+import { createCardWindow } from "./src/gallery/cardWindow.js";
+import { clock, isRecording } from "./src/record/video.js";
+import { closePlayer, fullScreen, isPlayerOpen, openPlayer, playerKey } from "./src/gallery/player.js";
+import { createCollections, collectionOf, inCollectionView } from "./src/gallery/collections.js";
+import { openCompare, isCompareOpen } from "./src/gallery/compare.js";
 import { listIssues, dismissIssue, clearIssues, ISSUES_KEY } from "./src/issues.js";
-import { placePopover } from "./src/shared.js";
+import { TYPE_LABEL, placePopover } from "./src/shared.js";
+import { keyDone } from "./src/doneKey.js";
+import { bead, hueOf, kindIcon, kindMark } from "./src/icons/index.js";
+import { logo } from "./src/icons/logo.js";
+import { JELLY_BIG } from "./src/jelly.js";
 import {
   icon,
   hydrateIcons,
   mountPill,
   toast,
+  playLogo,
   confirmDialog,
-  setLocale,
   formatNumber,
   formatDateTime,
   formatRelative,
@@ -45,35 +68,18 @@ import {
   motion,
   reducedMotion,
   morph,
+  keyIcon,
 } from "./src/pageKit.js";
 
 const $ = (id) => document.getElementById(id);
 const DAY = 24 * 60 * 60 * 1000;
+/** Something to look at, mark up and convert: neither a recording nor a text. */
+const isPicture = (r) => !!r && !isRecording(r) && !isText(r);
 
-const TYPE_LABEL = {
-  region: "Region",
-  visible: "Visible",
-  fullpage: "Full page",
-  horizontal: "Full width",
-  annotated: "Annotated",
-  imported: "Imported",
-  converted: "Converted",
-  screenshot: "Capture",
-};
 
 // Each type has its own colour of glass; the sidebar tiles match.
-const TYPE_TONE = {
-  region: "orchid",
-  visible: "coral",
-  fullpage: "violet",
-  horizontal: "orange",
-  annotated: "pink",
-  imported: "teal",
-  converted: "lime",
-};
-
 const FILTER_TITLE = {
-  all: "All Screenshots",
+  all: "All Captures",
   favorites: "Favorites",
   recent: "Recent",
   earlier: "Earlier",
@@ -81,6 +87,9 @@ const FILTER_TITLE = {
   visible: "Visible Captures",
   fullpage: "Full Page Captures",
   horizontal: "Full Width Captures",
+  panel: "Panel Captures",
+  recording: "Recordings",
+  text: "Texts",
   annotated: "Annotated",
   converted: "Converted",
   trash: "Trash",
@@ -95,12 +104,16 @@ const isToolView = (filter = state.filter) => filter in TOOL_VIEWS;
 const isAnnotateOpen = () => !$("annotate-view")?.hidden;
 
 /** Title for a library view; Settings (and anything unknown) reads as All. */
-const filterTitle = (filter) => FILTER_TITLE[filter] || FILTER_TITLE.all;
+const filterTitle = (filter) => FILTER_TITLE[filter] || collections.title(filter) || FILTER_TITLE.all;
 
 const state = {
   records: [],
+  collections: [], // the ones people made, by name
+  shown: [], // what the current view and search leave, in order
+  days: new Map(), // the key of a date heading → the ids under it
   filter: "all",
   query: "",
+  textHits: new Map(), // id → the terms of the search found in its words
   view: "grid",
   size: "m",
   settings: null,
@@ -108,6 +121,14 @@ const state = {
   selected: new Set(),
   anchorId: null,
 };
+
+const collections = createCollections({
+  records: () => state.records,
+  all: () => state.collections,
+  filter: () => state.filter,
+  reload: () => load(),
+  open: (view) => setFilter(view),
+});
 
 const thumbUrls = new Map();
 let lightboxUrl = "";
@@ -134,41 +155,76 @@ function matchesFilter(r, filter) {
   if (filter === "favorites") return !!r.favorite;
   if (filter === "recent") return isRecent(r);
   if (filter === "earlier") return !isRecent(r);
-  return r.type === filter;
+  return inCollectionView(r, filter) ?? r.type === filter;
 }
 
-function matchesQuery(r, query) {
-  if (!query) return true;
-  const hay =
-    `${r.title} ${r.url} ${TYPE_LABEL[r.type] || ""} ${r.format} ${r.width}x${r.height} ${r.favorite ? "favorite" : ""}`.toLowerCase();
-  return query.split(/\s+/).every((term) => hay.includes(term));
+/** What a capture can be found by, besides its words. Folded once. */
+const hays = new WeakMap();
+function hayOf(r) {
+  const from = `${r.title} ${r.url} ${TYPE_LABEL[r.type] || ""} ${r.format} ${r.width}x${r.height} ${r.favorite ? "favorite" : ""}`;
+  let hay = hays.get(r);
+  if (hay?.from !== from) hays.set(r, (hay = { from, text: foldText(from) }));
+  return hay.text;
 }
 
-function visibleRecords() {
-  const q = state.query.trim().toLowerCase();
-  const list = state.records.filter((r) => matchesFilter(r, state.filter) && matchesQuery(r, q));
+function matchesQuery(r, terms) {
+  if (!terms.length) return true;
+  const hay = hayOf(r);
+  const inText = state.textHits.get(r.id);
+  return terms.every((term) => hay.includes(term) || inText?.has(term));
+}
+
+/** Search for something, or for nothing. The words are looked up first. */
+let searchRun = 0;
+async function setQuery(query) {
+  const mine = ++searchRun;
+  let hits = new Map();
+  try {
+    hits = await searchTexts(searchTerms(query));
+  } catch (err) {
+    console.warn("SwiftSelect: the kept text could not be searched", err);
+  }
+  if (mine !== searchRun) return;
+  state.query = query;
+  state.textHits = hits;
+  render();
+}
+
+/** The captures of this view, as last drawn. */
+const visibleRecords = () => state.shown;
+
+function pickShown() {
+  const terms = searchTerms(state.query);
+  const list = state.records.filter((r) => matchesFilter(r, state.filter) && matchesQuery(r, terms));
   if (inTrashView()) list.sort((a, b) => b.deletedAt - a.deletedAt);
   return list;
 }
 
 async function load() {
   try {
-    state.records = await listCaptures();
+    [state.records, state.collections] = await Promise.all([listCaptures(), listCollections()]);
+    state.unread = false;
   } catch (err) {
-    console.error("SwiftSelect: could not read gallery", err);
-    state.records = [];
-    toast("Could not read the gallery database", { error: true });
+    // What is on screen stays there: it is still true.
+    console.error("SwiftSelect: the Gallery could not be read", err);
+    state.unread = !state.records.length;
+    toast("Could not read the Gallery", { error: true, action: "Reload", onAction: () => location.reload() });
   }
+  // A collection deleted in another tab has no view any more.
+  const kept = collectionOf(state.filter);
+  if (kept && !state.collections.some((c) => c.id === kept)) return setFilter("all");
   // Drop selections that no longer exist.
   const ids = new Set(state.records.map((r) => r.id));
   for (const id of state.selected) if (!ids.has(id)) state.selected.delete(id);
-  render();
+  if (state.query) await setQuery(state.query);
+  else render();
 }
 
 // ─── Formatting ──────────────────────────────────────────────────────
 
 function displayTitle(r) {
   if (r.title) return r.title;
+  if (isText(r)) return r.excerpt.split("\n")[0].slice(0, 80);
   try {
     return new URL(r.url).hostname;
   } catch {
@@ -193,16 +249,20 @@ function startOfDay(ts) {
 }
 
 /** Date buckets in the order people scan them. */
-function bucketOf(ts, now = Date.now()) {
-  const today = startOfDay(now);
+let monthName = null;
+function bucketOf(ts, today = startOfDay(Date.now())) {
   if (ts >= today) return { key: "today", label: "Today" };
   if (ts >= today - DAY) return { key: "yesterday", label: "Yesterday" };
   if (ts >= today - 7 * DAY) return { key: "week", label: "Previous 7 days" };
   if (ts >= today - 30 * DAY) return { key: "month", label: "Previous 30 days" };
   const d = new Date(ts);
+  const lang = document.documentElement.lang || undefined;
+  if (monthName?.lang !== lang) monthName = { lang, format: new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }) };
   return {
     key: `${d.getFullYear()}-${d.getMonth()}`,
-    label: new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: "long", year: "numeric" }).format(d),
+    get label() {
+      return monthName.format.format(d);
+    },
   };
 }
 
@@ -217,23 +277,22 @@ function thumbUrl(r) {
 
 // ─── Rendering ───────────────────────────────────────────────────────
 
-function iconButton(action, label, name, extra = "") {
+function trayKey(action, label, name, extra = "") {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = `act ${extra}`.trim();
+  b.className = `ss-tray-key ${extra}`.trim();
   b.dataset.action = action;
   b.dataset.tip = label;
   b.setAttribute("aria-label", label);
-  b.innerHTML = icon(name);
+  b.innerHTML = bead(name);
   return b;
 }
 
 function buildCard(r, index) {
   const trash = !!r.deletedAt;
   const card = document.createElement("article");
-  card.className = "card glass";
+  card.className = "card glass has-kind";
   card.dataset.id = r.id;
-  if (!trash) card.dataset.bucket = bucketOf(r.createdAt).key;
   card.style.setProperty("--i", index);
   card.draggable = !trash;
   if (r.favorite) card.classList.add("is-favorite");
@@ -246,67 +305,74 @@ function buildCard(r, index) {
   thumb.type = "button";
   thumb.className = "card-thumb";
   thumb.dataset.action = "preview";
-  thumb.setAttribute("aria-label", `Preview ${displayTitle(r)}`);
-  const img = document.createElement("img");
-  img.loading = "lazy";
-  img.decoding = "async";
-  img.alt = "";
-  img.draggable = false;
-  img.src = thumbUrl(r);
-  thumb.appendChild(img);
+  const words = isText(r);
+  thumb.setAttribute("aria-label", `${words ? "Read" : "Preview"} ${displayTitle(r)}`);
+  if (words) {
+    const sheet = document.createElement("span");
+    sheet.className = "card-words";
+    sheet.dir = "auto";
+    sheet.textContent = r.excerpt;
+    thumb.append(sheet);
+    card.classList.add("is-text");
+  } else {
+    const img = document.createElement("img");
+    img.decoding = "async";
+    img.alt = "";
+    img.draggable = false;
+    img.src = thumbUrl(r);
+    thumb.appendChild(img);
+  }
+  const film = isRecording(r);
+  if (film) {
+    const length = document.createElement("span");
+    length.className = "card-length ss-tray";
+    length.innerHTML = `${icon("play")}<span></span>`;
+    length.lastChild.textContent = clock(r.duration);
+    thumb.append(length);
+    card.classList.add("is-film");
+  }
 
   const select = document.createElement("button");
   select.type = "button";
-  select.className = "card-select";
+  select.className = "card-select ss-tray ss-tray-key";
   select.dataset.action = "select";
   select.setAttribute("aria-label", "Select");
   select.setAttribute("aria-pressed", String(state.selected.has(r.id)));
   select.innerHTML = icon("check");
 
-  const type = document.createElement("span");
-  type.className = "chip-over card-type";
-  // The kind of capture as its own icon, the same one the sidebar uses;
-  // the word stays for screen readers.
-  const kindIcon = { region: "region", visible: "visible", fullpage: "fullpage", horizontal: "horizontal", annotated: "annotated", converted: "convert", imported: "upload" }[r.type] || "region";
-  type.innerHTML = icon(kindIcon);
-  type.setAttribute("role", "img");
-  type.setAttribute("aria-label", TYPE_LABEL[r.type] || "Capture");
-  type.dataset.tone = TYPE_TONE[r.type] || "slate";
-  type.dataset.type = r.type || "region";
-  card.dataset.tone = type.dataset.tone;
-
-  const copied = document.createElement("span");
-  copied.className = "badge-copied glass-dense";
-  copied.innerHTML = `${icon("check")}Copied`;
+  // The kind of capture as its own icon, the same one the sidebar uses.
+  card.dataset.tone = "hue";
+  card.dataset.hue = hueOf(kindIcon(r.type));
 
   const actions = document.createElement("div");
-  actions.className = "card-actions";
+  actions.className = "card-actions ss-tray";
   if (trash) {
     actions.append(
-      iconButton("restore", "Restore", "restore"),
-      iconButton("purge", "Delete forever", "trash", "act-danger"),
+      trayKey("restore", "Restore", "restore"),
+      trayKey("purge", "Delete forever", "trash", "is-danger"),
     );
   } else {
     actions.append(
-      iconButton("copy", "Copy to clipboard", "copy"),
-      iconButton("download", "Download", "download"),
-      iconButton("annotate", "Annotate", "annotated"),
-      iconButton("trash", "Move to Trash", "trash", "act-danger"),
+      ...(film ? [trayKey("preview", "Watch and trim", "play")] : [trayKey("copy", "Copy to clipboard", "copy")]),
+      trayKey("download", "Download", "download"),
+      ...(film ? [] : [words ? trayKey("preview", "Read and edit", "annotated") : trayKey("annotate", "Annotate", "annotated")]),
+      trayKey("trash", "Move to Trash", "trash", "is-danger"),
     );
   }
 
-  wrap.append(thumb, select, type, copied, actions);
+  wrap.append(thumb, select, actions);
+  wrap.insertAdjacentHTML("beforeend", kindMark(r.type, TYPE_LABEL[r.type] || "Capture"));
 
   if (!trash) {
     const fav = document.createElement("button");
     fav.type = "button";
-    fav.className = "card-fav";
+    fav.className = "card-fav ss-tray ss-tray-key";
     fav.dataset.action = "fav";
     const favLabel = r.favorite ? "Remove from Favorites" : "Add to Favorites";
     fav.setAttribute("aria-label", favLabel);
     fav.setAttribute("aria-pressed", String(!!r.favorite));
     fav.dataset.tip = favLabel;
-    fav.innerHTML = icon("star");
+    fav.innerHTML = bead("star");
     wrap.appendChild(fav);
   }
 
@@ -347,22 +413,45 @@ function buildCard(r, index) {
       span(left <= 1 ? "Removed within a day" : `Removed in ${left} days`, left <= 3 ? "card-expiry" : ""),
     );
   } else {
+    sub.classList.add("has-labels");
     sub.append(
-      span(r.width && r.height ? `${formatNumber(r.width)} × ${formatNumber(r.height)}` : "Unknown size"),
-      dot(),
-      span((r.format || "img").toUpperCase(), "fmt"),
-      dot(),
-      span(formatBytes(r.blob?.size || r.size || 0)),
+      ...fileLabels(words ? { words: r.wordCount, format: r.format || "txt", bytes: r.blob?.size || r.size } : { width: r.width, height: r.height, format: r.format || "png", bytes: r.blob?.size || r.size }),
+      span(formatDateTime(r.createdAt), "card-stamp"),
     );
-    const stampDot = dot();
-    stampDot.className = "card-stamp";
-    sub.append(stampDot, span(formatDateTime(r.createdAt), "card-stamp"));
   }
 
   meta.append(row, sub);
   card.append(wrap, meta);
   return card;
 }
+
+function buildDayHead({ day, label }) {
+  const head = document.createElement("h2");
+  head.className = "group-head";
+  head.textContent = label;
+  const c = document.createElement("span");
+  c.textContent = formatNumber(state.days.get(day).length);
+  head.appendChild(c);
+  head.dataset.bucket = day;
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.className = "group-pick";
+  pick.dataset.bucket = day;
+  pick.innerHTML = `${icon("select")}<span>Select</span>`;
+  pick.setAttribute("aria-label", `Select everything from ${label}`);
+  head.appendChild(pick);
+  syncDayHead(head);
+  return head;
+}
+
+/** The cards around the screen; the rest of a long list is not built. */
+const cards = createCardWindow({
+  grid,
+  scroller: $("canvas"),
+  isHead: (entry) => "day" in entry,
+  build: (entry, i) => ("day" in entry ? buildDayHead(entry) : buildCard(entry, i)),
+  hold: () => !!dragIds,
+});
 
 function renderCounts() {
   const counts = { all: 0, favorites: 0, recent: 0, earlier: 0, trash: 0 };
@@ -382,19 +471,21 @@ function renderCounts() {
     else counts.earlier += 1;
     counts[r.type] = (counts[r.type] || 0) + 1;
   }
+  // Kinds most people never have stay out of the way until there is one.
+  for (const el of document.querySelectorAll("[data-if-any]")) el.hidden = !counts[el.dataset.filter] && state.filter !== el.dataset.filter;
   document.querySelectorAll("[data-count]").forEach((el) => {
     const n = counts[el.dataset.count] || 0;
     el.textContent = n ? formatNumber(n) : "";
   });
 
+  if (collections.draw()) syncNavPill();
+
   const tel = $("telemetry");
   const n = counts.all;
   tel.textContent = "";
-  const count = document.createElement("b");
-  count.textContent = formatNumber(n);
   const space = document.createElement("b");
   space.textContent = formatBytes(liveBytes + trashBytes);
-  tel.append(count, ` capture${n === 1 ? "" : "s"}`, document.createElement("i"), space, " used");
+  tel.append(space, " used");
   $("clear-all").disabled = n === 0;
 
   navigator.storage?.estimate?.().then((est) => {
@@ -423,9 +514,13 @@ function renderHead(shown, counts) {
       `Captures in Trash are deleted for good after ${state.settings?.trashDays || 30} days. Restore anything you want to keep.`;
     if (counts.trash) {
       actions.innerHTML = `
-        <button type="button" class="btn" data-head="restore-all">${icon("restore")}Restore all</button>
-        <button type="button" class="btn btn-danger" data-head="empty-trash">${icon("trash")}Empty Trash</button>`;
+        <button type="button" class="btn" data-head="restore-all">${bead("restore")}Restore all</button>
+        <button type="button" class="btn btn-danger" data-head="empty-trash">${bead("trash")}Empty Trash</button>`;
     }
+  } else if (collectionOf(state.filter)) {
+    actions.innerHTML = `
+      <button type="button" class="btn" data-head="rename-collection">${bead("edit")}Rename</button>
+      <button type="button" class="btn btn-danger" data-head="delete-collection">${bead("trash")}Delete</button>`;
   } else if (state.filter === "favorites" && counts.favorites) {
     note.hidden = false;
     note.innerHTML = `${icon("star")}<span>Favorites are never auto-deleted.</span>`;
@@ -442,36 +537,49 @@ function renderEmpty(counts) {
   hint.textContent = "";
   cta.hidden = false;
 
-  if (searching) {
-    glyph.innerHTML = icon("search");
+  if (state.unread) {
+    glyph.innerHTML = bead("alert");
+    title.textContent = "The Gallery did not open";
+    body.textContent = "Your captures are still on this computer. Chrome could not read them just now, which can happen when the disk is full.";
+    cta.innerHTML = "Try again";
+    cta.dataset.mode = "reload";
+  } else if (searching) {
+    glyph.innerHTML = bead("search");
     title.textContent = "No captures match";
     body.textContent = `Nothing in ${filterTitle(state.filter).toLowerCase()} matches “${state.query.trim()}”.`;
     cta.innerHTML = "Clear search";
     cta.dataset.mode = "clear-search";
   } else if (inTrashView()) {
-    glyph.innerHTML = icon("trash");
+    glyph.innerHTML = bead("trash");
     title.textContent = "Trash is empty";
     body.textContent = "Deleted captures wait here so you can change your mind.";
     cta.hidden = true;
   } else if (state.filter === "favorites") {
-    glyph.innerHTML = icon("star");
+    glyph.innerHTML = bead("star");
     title.textContent = "No favorites yet";
     body.textContent = "Star a capture, or drag it onto Favorites, to keep it close. Favorites are never auto-deleted.";
     cta.hidden = !counts.all;
-    cta.innerHTML = "Browse all screenshots";
+    cta.innerHTML = "Browse all captures";
+    cta.dataset.mode = "show-all";
+  } else if (collectionOf(state.filter)) {
+    glyph.innerHTML = bead("folder");
+    title.textContent = "This collection is empty";
+    body.textContent = "Drag captures onto it in the sidebar, or select some and press Collect.";
+    cta.innerHTML = "Browse all captures";
     cta.dataset.mode = "show-all";
   } else if (!counts.all) {
-    glyph.innerHTML = icon("region");
+    glyph.innerHTML = logo("is-waiting");
     title.textContent = "Time to fill this space!";
     body.textContent = "Every capture you take lands here automatically, ready to copy, download or annotate.";
-    cta.innerHTML = `${icon("region")}Take Your First Capture`;
+    cta.innerHTML = `${keyIcon("region", true)}Take Your First Capture`;
     cta.dataset.mode = "capture";
-    hint.innerHTML = "Or click the SwiftSelect icon on any web page";
+    hint.innerHTML = `Or <button type="button" class="hint-link" id="empty-tour">take the tour</button>, it lasts a minute`;
+    $("empty-tour").onclick = HELP.tour;
   } else {
-    glyph.innerHTML = icon("gallery");
+    glyph.innerHTML = bead("gallery");
     title.textContent = "Nothing here yet";
     body.textContent = `You have no ${filterTitle(state.filter).toLowerCase()} right now.`;
-    cta.innerHTML = "Show all screenshots";
+    cta.innerHTML = "Show all captures";
     cta.dataset.mode = "show-all";
   }
 }
@@ -496,20 +604,32 @@ function renderBulkBar() {
       badge.classList.add("is-bump");
     }
   }
+  collections.closeMenu();
   $("bulk-noun").textContent = "selected";
   $("bulk-of").textContent = shown ? `of ${formatNumber(shown)}` : "";
   $("bulk-live").hidden = inTrashView();
   $("bulk-trash").hidden = !inTrashView();
 
-  const allShown = shown > 0 && n >= shown && visibleRecords().every((r) => state.selected.has(r.id));
+  const allShown = shown > 0 && n >= shown && state.shown.every((r) => state.selected.has(r.id));
   bar.querySelector('[data-bulk="all"]').disabled = allShown;
   // The clipboard holds one image at a time. When Copy comes or goes the
   // bar springs to its new width instead of jumping.
   const copyKey = bar.querySelector('[data-bulk="copy"]');
-  const copyHidden = n !== 1;
-  if (copyKey.hidden !== copyHidden) {
-    if (wasOpen) morph(bar, () => (copyKey.hidden = copyHidden), { duration: 460, contents: false });
-    else copyKey.hidden = copyHidden;
+  const compareKey = bar.querySelector('[data-bulk="compare"]');
+  // Recordings and texts are only kept, downloaded and thrown away; but
+  // several texts can be copied as one.
+  const chosen = selectedRecords();
+  const pictures = chosen.every(isPicture);
+  const away = [
+    [copyKey, !(n === 1 && pictures) && !chosen.every(isText)],
+    [compareKey, n !== 2 || !pictures],
+    [bar.querySelector('[data-bulk="annotate"]'), !pictures],
+    [bar.querySelector('[data-bulk="convert"]'), !pictures],
+  ];
+  const swap = () => away.forEach(([key, hidden]) => (key.hidden = hidden));
+  if (away.some(([key, hidden]) => key.hidden !== hidden)) {
+    if (wasOpen) morph(bar, swap, { duration: 460, contents: false });
+    else swap();
   }
 
   const allFav = [...state.selected].every((id) => byId(id)?.favorite);
@@ -525,7 +645,7 @@ function render({ animate = false } = {}) {
   // While Settings is open the library is hidden: keep the sidebar counts
   // live and leave the grid for when a library view comes back.
   if (isToolView()) return;
-  const shown = visibleRecords();
+  const shown = (state.shown = pickShown());
   renderHead(shown, counts);
 
   // Release previews that are no longer in the store.
@@ -537,40 +657,27 @@ function render({ animate = false } = {}) {
     }
   }
 
-  const frag = document.createDocumentFragment();
-  let lastBucket = "";
-  shown.forEach((r, i) => {
+  state.days = new Map();
+  const entries = [];
+  const today = startOfDay(Date.now());
+  for (const r of shown) {
     if (!inTrashView()) {
-      const b = bucketOf(r.createdAt);
-      if (b.key !== lastBucket) {
-        lastBucket = b.key;
-        const head = document.createElement("h2");
-        head.className = "group-head";
-        head.textContent = b.label;
-        const n = shown.filter((x) => bucketOf(x.createdAt).key === b.key).length;
-        const c = document.createElement("span");
-        c.textContent = formatNumber(n);
-        head.appendChild(c);
-        head.dataset.bucket = b.key;
-        const pick = document.createElement("button");
-        pick.type = "button";
-        pick.className = "group-pick";
-        pick.dataset.bucket = b.key;
-        pick.innerHTML = `${icon("select")}<span>Select</span>`;
-        pick.setAttribute("aria-label", `Select everything from ${b.label}`);
-        head.appendChild(pick);
-        frag.appendChild(head);
+      const day = bucketOf(r.createdAt, today);
+      if (!state.days.has(day.key)) {
+        state.days.set(day.key, []);
+        entries.push({ day: day.key, label: day.label });
       }
+      state.days.get(day.key).push(r.id);
     }
-    frag.appendChild(buildCard(r, i));
-  });
+    entries.push(r);
+  }
 
   // Entrance motion only when the view itself changes, not on every edit.
   grid.classList.toggle("is-settled", !animate);
-  grid.replaceChildren(frag);
   grid.classList.toggle("is-list", state.view === "list");
   grid.dataset.size = state.size;
   grid.hidden = shown.length === 0;
+  cards.show(entries);
 
   $("empty").hidden = shown.length !== 0;
   if (!shown.length) renderEmpty(counts);
@@ -593,12 +700,13 @@ async function toPngBlob(blob) {
 }
 
 async function copyRecord(r, card) {
+  if (isRecording(r)) return toast("A recording cannot be copied. Download it instead", { type: "warn" });
+  if (isText(r)) return copyTexts([r], card);
   try {
     // A promise keeps the write inside the click's user activation.
     await navigator.clipboard.write([new ClipboardItem({ "image/png": toPngBlob(r.blob) })]);
     if (card) {
-      card.classList.add("is-copied");
-      setTimeout(() => card.classList.remove("is-copied"), 1400);
+      keyDone(card.querySelector(".card-actions"), "Copied");
     } else {
       toast("Copied to clipboard");
       confirmButton($("lb-copy"), "Copied");
@@ -606,6 +714,20 @@ async function copyRecord(r, card) {
   } catch (err) {
     console.warn("SwiftSelect: copy failed", err);
     toast("Clipboard refused the image", { error: true });
+  }
+}
+
+/** One text, or several with a blank line between them. */
+async function copyTexts(records, card) {
+  try {
+    const all = await Promise.all(records.map((r) => r.blob.text()));
+    await navigator.clipboard.writeText(all.map((t) => t.trim()).join("\n\n"));
+    if (card) {
+      keyDone(card.querySelector(".card-actions"), "Copied");
+    } else toast(records.length === 1 ? "Text copied" : `${formatNumber(records.length)} texts copied as one`);
+  } catch (err) {
+    console.warn("SwiftSelect: copy failed", err);
+    toast("Clipboard refused the text", { error: true });
   }
 }
 
@@ -618,7 +740,7 @@ function downloadRecords(records) {
     if (i === 0) run();
     else setTimeout(run, i * 140);
   });
-  toast(records.length === 1 ? "Download started" : `Downloading ${formatNumber(records.length)} files`);
+  toast(records.length === 1 ? "Download started" : `Downloading ${formatNumber(records.length)} files`, { type: "saved" });
 }
 
 /** A capture as a paged A4 PDF, built on this device. */
@@ -630,10 +752,10 @@ async function downloadRecordAsPdf(r) {
   btn?.classList.add("is-busy");
   btn?.setAttribute("aria-busy", "true");
   try {
-    const pdf = await imageToPdf(r.blob, { title: displayTitle(r) });
+    const pdf = await imageToPdf(r.blob, { title: displayTitle(r), text: await getText(r.id).catch(() => null) });
     const name = filenameFor(r).replace(/\.[a-z0-9]{2,5}$/i, "") + ".pdf";
     await downloadBlobFile(pdf, name);
-    toast(`Saved as PDF (${formatBytes(pdf.size)})`);
+    toast(`Saved as PDF (${formatBytes(pdf.size)})`, { icon: "pdf" });
     confirmButton(btn);
   } catch (err) {
     console.warn("SwiftSelect: PDF export failed", err);
@@ -656,9 +778,9 @@ function cardsFor(ids) {
 }
 
 async function animateOut(ids) {
-  const cards = cardsFor(ids);
-  cards.forEach((c) => c.classList.add("is-removing"));
-  if (cards.length) await new Promise((r) => setTimeout(r, 300));
+  const leaving = cardsFor(ids);
+  leaving.forEach((c) => c.classList.add("is-removing"));
+  if (leaving.length) await new Promise((r) => setTimeout(r, 300));
 }
 
 async function moveToTrash(ids) {
@@ -674,6 +796,7 @@ async function moveToTrash(ids) {
   if (state.lightboxId && ids.includes(state.lightboxId)) closeLightbox();
   render();
   toast(ids.length === 1 ? "Moved to Trash" : `${formatNumber(ids.length)} moved to Trash`, {
+    icon: "trash",
     action: "Undo",
     onAction: async () => {
       await restoreCaptures(ids);
@@ -696,7 +819,7 @@ async function restoreFromTrash(ids) {
     state.selected.delete(id);
   });
   render();
-  toast(ids.length === 1 ? "Restored" : `${formatNumber(ids.length)} restored`);
+  toast(ids.length === 1 ? "Restored" : `${formatNumber(ids.length)} restored`, { icon: "restore" });
 }
 
 async function purge(ids, { confirmFirst = true } = {}) {
@@ -714,7 +837,7 @@ async function purge(ids, { confirmFirst = true } = {}) {
   state.records = state.records.filter((r) => !ids.includes(r.id));
   ids.forEach((id) => state.selected.delete(id));
   render();
-  toast(ids.length === 1 ? "Deleted forever" : `${formatNumber(ids.length)} deleted forever`);
+  toast(ids.length === 1 ? "Deleted forever" : `${formatNumber(ids.length)} deleted forever`, { icon: "trash" });
 }
 
 async function toggleFavorite(ids, value) {
@@ -749,7 +872,7 @@ async function toggleFavorite(ids, value) {
     if (lightbox.classList.contains("is-open")) syncLightbox();
   }
   if (ids.length > 1 || !value) {
-    toast(value ? `${formatNumber(ids.length)} added to Favorites` : "Removed from Favorites");
+    toast(value ? `${formatNumber(ids.length)} added to Favorites` : "Removed from Favorites", { icon: "star" });
   }
 }
 
@@ -812,13 +935,15 @@ function invertSelection() {
 
 /** Reflect the selection on each card's checkbox and on the day headings. */
 function syncGroupPicks() {
-  grid.querySelectorAll(".group-head[data-bucket]").forEach((head) => {
-    const cards = grid.querySelectorAll(`.card[data-bucket="${head.dataset.bucket}"]`);
-    const all = cards.length > 0 && [...cards].every((c) => c.classList.contains("is-selected"));
-    head.classList.toggle("is-all", all);
-    const label = head.querySelector(".group-pick span");
-    if (label) label.textContent = all ? "Deselect" : "Select";
-  });
+  grid.querySelectorAll(".group-head[data-bucket]").forEach(syncDayHead);
+}
+
+function syncDayHead(head) {
+  const ids = state.days.get(head.dataset.bucket) || [];
+  const all = ids.length > 0 && ids.every((id) => state.selected.has(id));
+  head.classList.toggle("is-all", all);
+  const label = head.querySelector(".group-pick span");
+  if (label) label.textContent = all ? "Deselect" : "Select";
 }
 
 // ─── Marquee selection ───────────────────────────────────────────────
@@ -840,7 +965,12 @@ function wireMarquee() {
 
   const toCanvas = (x, y) => {
     const r = canvas.getBoundingClientRect();
-    return { x: x - r.left + canvas.scrollLeft, y: y - r.top + canvas.scrollTop };
+    // Never outside of what is there, or the box itself makes it longer.
+    const inside = (v, most) => Math.max(0, Math.min(most, v));
+    return {
+      x: inside(x - r.left, canvas.clientWidth) + canvas.scrollLeft,
+      y: inside(y - r.top, canvas.clientHeight) + canvas.scrollTop,
+    };
   };
 
   function update() {
@@ -854,21 +984,13 @@ function wireMarquee() {
     box.style.width = `${w}px`;
     box.style.height = `${h}px`;
 
-    const cr = canvas.getBoundingClientRect();
-    const sel = { l: left + cr.left - canvas.scrollLeft, t: top + cr.top - canvas.scrollTop };
-    sel.r = sel.l + w;
-    sel.b = sel.t + h;
     const next = new Set(m.base);
-    for (const card of m.cards) {
-      const r = card.getBoundingClientRect();
-      const hit = r.left < sel.r && r.right > sel.l && r.top < sel.b && r.bottom > sel.t;
-      if (!hit) continue;
-      const id = Number(card.dataset.id);
+    for (const { id } of cards.hits({ left, top, right: left + w, bottom: top + h })) {
       if (m.toggle && m.base.has(id)) next.delete(id);
       else next.add(id);
     }
     // Only touch cards whose state changes.
-    for (const card of m.cards) {
+    for (const card of grid.querySelectorAll(".card")) {
       const id = Number(card.dataset.id);
       const on = next.has(id);
       if (card.classList.contains("is-selected") !== on) {
@@ -895,7 +1017,7 @@ function wireMarquee() {
   }
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.pointerType === "touch" || isToolView()) return;
+    if (e.button !== 0 || e.pointerType === "touch" || isToolView() || state.filter === "settings") return;
     if (lightbox.classList.contains("is-open") || !isBlank(e.target)) return;
     // The scrollbar is not empty space.
     if (e.clientX - canvas.getBoundingClientRect().left > canvas.clientLeft + canvas.clientWidth) return;
@@ -910,7 +1032,6 @@ function wireMarquee() {
       active: false,
       toggle: e.ctrlKey || e.metaKey,
       base: additive ? new Set(state.selected) : new Set(),
-      cards: [],
       raf: 0,
     };
   });
@@ -923,7 +1044,6 @@ function wireMarquee() {
       const p = toCanvas(e.clientX, e.clientY);
       if (Math.hypot(p.x - m.sx, p.y - m.sy) < 6) return;
       m.active = true;
-      m.cards = [...grid.querySelectorAll(".card")];
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {}
@@ -984,7 +1104,7 @@ function beginRename(card, r) {
     r.title = next.slice(0, 300);
     title.textContent = r.title;
     await updateCapture(r.id, { title: r.title });
-    toast("Renamed");
+    toast("Renamed", { icon: "edit" });
   };
   const onKey = (e) => {
     if (e.key === "Enter") {
@@ -1020,8 +1140,9 @@ function buildGhost(ids) {
   ids.slice(0, 3).forEach((id) => {
     const r = byId(id);
     if (!r) return;
-    const img = document.createElement("img");
-    img.src = thumbUrl(r);
+    const img = document.createElement(isText(r) ? "p" : "img");
+    if (isText(r)) img.textContent = r.excerpt.slice(0, 160);
+    else img.src = thumbUrl(r);
     ghost.prepend(img);
   });
   if (ids.length > 1) {
@@ -1034,6 +1155,11 @@ function buildGhost(ids) {
 }
 
 function wireDragAndDrop() {
+  // A drop needs the whole text at once: a card shows only its beginning.
+  grid.addEventListener("pointerdown", (e) => {
+    const r = byId(e.target.closest?.(".card")?.dataset.id);
+    if (isText(r) && r.whole === undefined) r.blob.text().then((t) => (r.whole = t)).catch(() => {});
+  });
   grid.addEventListener("dragstart", (e) => {
     const card = e.target.closest?.(".card");
     const id = Number(card?.dataset.id);
@@ -1045,7 +1171,7 @@ function wireDragAndDrop() {
     dragIds = state.selected.has(id) ? [...state.selected] : [id];
     e.dataTransfer.effectAllowed = "copyMove";
     e.dataTransfer.setData("application/x-swiftselect", JSON.stringify(dragIds));
-    e.dataTransfer.setData("text/plain", dragIds.map((x) => displayTitle(byId(x))).join("\n"));
+    e.dataTransfer.setData("text/plain", dragIds.map((x) => byId(x)?.whole ?? displayTitle(byId(x))).join("\n"));
 
     // A single capture can be dropped onto the desktop or another app as a file.
     if (dragIds.length === 1) {
@@ -1061,7 +1187,7 @@ function wireDragAndDrop() {
     setTimeout(() => {
       document.body.classList.add("is-dragging");
       cardsFor(dragIds).forEach((c) => c.classList.add("is-dragging"));
-      document.querySelectorAll(".nav-item[data-drop]").forEach((n) => n.classList.add("is-drop-ready"));
+      document.querySelectorAll("[data-drop]").forEach((n) => n.classList.add("is-drop-ready"));
     }, 0);
   });
 
@@ -1078,7 +1204,8 @@ function wireDragAndDrop() {
     }
   });
 
-  document.addEventListener("dragover", (e) => {
+  // On the way in as well: let go at once, and there is no "over" any more.
+  const overZone = (e) => {
     if (!dragIds) return;
     const zone = e.target.closest?.("[data-drop]");
     setOver(zone || null);
@@ -1086,7 +1213,9 @@ function wireDragAndDrop() {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
     }
-  });
+  };
+  document.addEventListener("dragenter", overZone);
+  document.addEventListener("dragover", overZone);
 
   document.addEventListener("drop", async (e) => {
     const zone = e.target.closest?.("[data-drop]");
@@ -1098,11 +1227,16 @@ function wireDragAndDrop() {
     zone.classList.add("is-gulp");
     if (zone.dataset.drop === "trash") await moveToTrash(ids);
     else if (zone.dataset.drop === "favorite") await toggleFavorite(ids, true);
+    else if (zone.dataset.drop === "new-collection") await collections.make(ids);
+    else if (collectionOf(zone.dataset.drop)) await collections.put(ids, collectionOf(zone.dataset.drop));
     clearSelection();
   });
 }
 
 // ─── Lightbox ────────────────────────────────────────────────────────
+
+/** What the arrows step through: everything but the texts, which have a window of their own. */
+const lightboxRecords = () => visibleRecords().filter((r) => !isText(r));
 
 function currentLightboxRecord() {
   return byId(state.lightboxId);
@@ -1119,27 +1253,137 @@ function syncLightbox() {
   fav.hidden = !!r.deletedAt;
   $("lb-trash").hidden = !!r.deletedAt;
   $("lb-annotate").hidden = !!r.deletedAt;
-  if ($("lb-convert")) $("lb-convert").hidden = !!r.deletedAt;
-  const shown = visibleRecords();
+  $("lb-convert").hidden = !!r.deletedAt;
+  if (isRecording(r)) for (const id of ["lb-copy", "lb-pdf", "lb-annotate", "lb-convert"]) $(id).hidden = true;
+  else for (const id of ["lb-copy", "lb-pdf"]) $(id).hidden = false;
+  $("lb-fit").dataset.tip = isRecording(r) ? "Full screen" : "Fit / actual size";
+  const shown = lightboxRecords();
   const i = shown.findIndex((x) => x.id === r.id);
   $("lb-prev").hidden = i <= 0;
   $("lb-next").hidden = i === -1 || i >= shown.length - 1;
 }
 
+/**
+ * What the capture says: the text key when there is any, and a mark on
+ * every word that was searched for. A long page opens at the first one.
+ */
+async function showText(r) {
+  const layer = $("lb-marks");
+  layer.replaceChildren();
+  $("lb-text").hidden = true;
+  const text = await getText(r.id).catch(() => null);
+  if (state.lightboxId !== r.id || !text) return;
+  // Its page opens where it was taken; a whole page begins at the top.
+  if ($("lb-url").href && !["fullpage", "horizontal"].includes(r.type)) $("lb-url").href = placeOf(r.url, text.words);
+  $("lb-text").hidden = false;
+  $("lb-text").dataset.tip = `Read and copy its text · ${countWords(text.words)}`;
+  const found = findWords(text.words, state.query);
+  if (!found.length) return;
+  for (const w of found.slice(0, 2000)) {
+    const mark = document.createElement("i");
+    mark.style.left = `${(w.x / text.width) * 100}%`;
+    mark.style.top = `${(w.y / text.height) * 100}%`;
+    mark.style.width = `${(w.width / text.width) * 100}%`;
+    mark.style.height = `${(w.height / text.height) * 100}%`;
+    layer.append(mark);
+  }
+  if (text.height > text.width * 1.6) {
+    lightbox.classList.remove("is-fit");
+    await $("lb-img").decode().catch(() => {});
+    if (state.lightboxId === r.id) layer.firstChild.scrollIntoView({ block: "center" });
+  }
+}
+
+// ─── Texts ───────────────────────────────────────────────────────────
+
+/** Read a kept text, or the words of a picture, and go on with it. */
+async function openText(r, { left = "" } = {}) {
+  let ways = [];
+  let text = left;
+  const own = isText(r);
+  try {
+    if (!text && own) text = await r.blob.text();
+    else if (!text) {
+      const { words } = await getText(r.id);
+      const main = mainWords(words);
+      text = toPlainText(words);
+      if (main !== words) ways = [["Everything", text], ["Main text", toPlainText(main)]];
+      if (main !== words && r.type !== "region") ways.reverse();
+    }
+  } catch (err) {
+    console.warn("SwiftSelect: the text could not be read", err);
+    return toast("This text could not be read", { error: true });
+  }
+  let id = own ? r.id : 0;
+  let host = "";
+  try {
+    host = new URL(r.url).hostname.replace(/^www\./, "");
+  } catch {}
+  openTextWindow(document.body, {
+    text,
+    ways,
+    title: displayTitle(r),
+    about: [host, formatRelative(r.createdAt)].filter(Boolean).join(" · "),
+    dark: document.documentElement.dataset.theme === "dark",
+    look: currentToolbarLook(),
+    kept: own,
+    loose: !!left,
+    copy: (what) => navigator.clipboard.writeText(what).then(() => true, () => false),
+    download: async (what) => downloadBlobFile(new Blob([what], { type: "text/plain" }), filenameFor({ ...r, type: "text", format: "txt" })),
+    async keep(what) {
+      try {
+        if (!id || !(await updateText(id, what))) id = await addText({ text: what, title: r.title, url: r.url });
+        return true;
+      } catch (err) {
+        console.warn("SwiftSelect: the text could not be kept", err);
+        return false;
+      }
+    },
+    onLeft: (left) => toast("Closed with your changes", { type: "info", icon: "words", action: "Open again", duration: 8000, onAction: () => openText(r, { left }) }),
+  });
+}
+
 function fillLightbox(r) {
   state.lightboxId = r.id;
+  closePlayer();
+  const film = isRecording(r);
+  lightbox.classList.toggle("is-film", film);
   if (lightboxUrl) URL.revokeObjectURL(lightboxUrl);
   lightboxUrl = URL.createObjectURL(r.blob);
-  $("lb-img").src = lightboxUrl;
+  const img = $("lb-img");
+  const setSize = (w, h) => {
+    img.parentElement.style.setProperty("--w", w);
+    img.parentElement.style.setProperty("--h", h);
+  };
+  setSize(r.width || 1200, r.height || 800);
+  // Old and imported captures may not know their size.
+  if (!r.width || !r.height) img.onload = () => setSize(img.naturalWidth, img.naturalHeight);
+  else img.onload = null;
+  img.src = film ? thumbUrl(r) : lightboxUrl;
   $("lb-img").alt = displayTitle(r);
   $("lb-title").textContent = displayTitle(r);
   const link = $("lb-url");
-  link.textContent = `${formatNumber(r.width)} × ${formatNumber(r.height)} · ${formatBytes(r.blob.size)} · ${r.url || formatDateTime(r.createdAt)}`;
+  $("lb-facts").replaceChildren(...fileLabels({ width: r.width, height: r.height, length: film && clock(r.duration), format: r.format, bytes: r.blob.size }));
+  link.textContent = r.url || formatDateTime(r.createdAt);
   if (/^https?:\/\//i.test(r.url || "")) link.href = r.url;
   else link.removeAttribute("href");
   lightbox.classList.add("is-open", "is-fit");
+  showText(r);
   syncLightbox();
   $("lb-close").focus();
+  if (film) openPlayer($("lb-stage"), r, { title: displayTitle(r), poster: thumbUrl(r), reload: load, open: (id) => openLightbox(byId(id)) });
+}
+
+/**
+ * A View Transition with something to tidy up. One that is overtaken by the
+ * next, or by the tab going away, says so by refusing `ready`: the page has
+ * changed all the same, so that is no error. What fails in the change itself
+ * still is.
+ */
+function carry(change, tidy) {
+  const vt = document.startViewTransition(change);
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {}).then(tidy);
 }
 
 /**
@@ -1147,8 +1391,9 @@ function fillLightbox(r) {
  * shared-element View Transition); stepping with the arrows just swaps.
  */
 function openLightbox(r, { hero = null } = {}) {
+  if (isText(r)) return void openText(r);
   const img = $("lb-img");
-  if (!hero || !document.startViewTransition || reducedMotion()) {
+  if (!hero || isRecording(r) || !document.startViewTransition || reducedMotion()) {
     fillLightbox(r);
     return;
   }
@@ -1161,7 +1406,7 @@ function openLightbox(r, { hero = null } = {}) {
     hero.naturalWidth > 0 &&
     r.width > 0 &&
     Math.abs(hero.naturalWidth / hero.naturalHeight - r.width / r.height) < 0.02;
-  const vt = document.startViewTransition(async () => {
+  const change = async () => {
     hero.style.viewTransitionName = "";
     fillLightbox(r);
     img.style.viewTransitionName = "lb-hero";
@@ -1180,8 +1425,8 @@ function openLightbox(r, { hero = null } = {}) {
     try {
       await Promise.race([img.decode(), new Promise((res) => setTimeout(res, 200))]);
     } catch {}
-  });
-  vt.finished.finally(() => {
+  };
+  carry(change, () => {
     img.style.viewTransitionName = "";
     hero.style.viewTransitionName = "";
   });
@@ -1192,6 +1437,8 @@ function closeLightbox() {
   const id = state.lightboxId;
   const img = $("lb-img");
   const thumb = grid.querySelector(`[data-id="${id}"] .card-thumb img`);
+  const film = isPlayerOpen();
+  closePlayer();
   const finish = () => {
     lightbox.classList.remove("is-open");
     state.lightboxId = null;
@@ -1207,24 +1454,24 @@ function closeLightbox() {
   // Shrink back into the card when it is on screen.
   const r = thumb?.getBoundingClientRect();
   const visible = r && r.bottom > 0 && r.top < innerHeight && r.width > 0;
-  if (!visible || !document.startViewTransition || reducedMotion() || !lightbox.classList.contains("is-fit")) {
+  if (film || !visible || !document.startViewTransition || reducedMotion() || !lightbox.classList.contains("is-fit")) {
     finish();
     return;
   }
   img.style.viewTransitionName = "lb-hero";
-  const vt = document.startViewTransition(() => {
+  const change = () => {
     img.style.viewTransitionName = "";
     thumb.style.viewTransitionName = "lb-hero";
     finish();
-  });
-  vt.finished.finally(() => {
+  };
+  carry(change, () => {
     thumb.style.viewTransitionName = "";
     img.style.viewTransitionName = "";
   });
 }
 
 function stepLightbox(delta) {
-  const shown = visibleRecords();
+  const shown = lightboxRecords();
   const i = shown.findIndex((r) => r.id === state.lightboxId);
   const next = shown[i + delta];
   if (next) openLightbox(next);
@@ -1260,10 +1507,10 @@ function transition(update, direction = "down") {
   stageAnim?.cancel();
   stageAnim = stage?.animate(
     [
-      { opacity: 0, transform: `translateY(${dy}px) scale(0.99)`, filter: "blur(6px)" },
-      { opacity: 1, transform: "none", filter: "none" },
+      { opacity: 0, transform: `translateY(${dy}px) scale(0.99, 0.95)` },
+      { opacity: 1, transform: "none" },
     ],
-    motion(4, "out"),
+    { duration: 620, easing: JELLY_BIG },
   );
   document.querySelector(".topbar")?.animate([{ opacity: 0.55 }, { opacity: 1 }], motion(3, "out"));
   return Promise.resolve(result);
@@ -1284,7 +1531,7 @@ function showStage(filter) {
     $("topbar-title").textContent = tool.title;
     const sub = $("topbar-sub");
     if (tool.sub) sub.textContent = tool.sub;
-    else sub.innerHTML = `SwiftSelect <span id="version">v${chrome.runtime.getManifest().version}</span>`;
+    else sub.innerHTML = `<span id="version" class="ss-label is-small" data-hue="indigo">v${chrome.runtime.getManifest().version}</span>`;
   }
 }
 
@@ -1308,6 +1555,7 @@ async function mountTool(filter, section = "") {
 }
 
 async function openConverterWith(ids) {
+  ids = ids.filter((id) => isPicture(byId(id)));
   clearSelection();
   setFilter("convert");
   converterModule ||= await import("./convert.js");
@@ -1355,8 +1603,8 @@ async function openAnnotateWith(ids = []) {
     for (const id of list) {
       try {
         const record = await getCapture(id);
-        if (!record?.blob) continue;
-        initialItems.push({ blob: record.blob, name: record.title || `Capture ${id}`, url: record.url || "" });
+        if (!record?.blob || !isPicture(record)) continue;
+        initialItems.push({ blob: record.blob, name: record.title || `Capture ${id}`, url: record.url || "", text: await getText(id), scale: record.scale, marks: record.marks });
         if (record.type === "annotate-draft") transientIds.push(record.id);
       } catch {}
     }
@@ -1390,14 +1638,15 @@ async function openAnnotateWith(ids = []) {
     copyToClipboard: writeImageBlobToClipboard,
     saveToGallery: async (blob, meta) => {
       try {
-        await addCapture({ blob, ...meta });
+        const { text, ...rest } = meta;
+        await addCapture({ blob, ...rest, text: text && state.settings?.keepText !== false ? packText(text) : "" });
         return true;
       } catch { return false; }
     },
-    listGallery: async () => (await listCaptures()).filter((record) => !record.deletedAt),
+    listGallery: async () => (await listCaptures()).filter((record) => !record.deletedAt && isPicture(record)),
     loadGalleryItem: async (id) => {
       const record = await getCapture(id);
-      return record?.blob ? { blob: record.blob, title: record.title, url: record.url } : null;
+      return record?.blob ? { blob: record.blob, title: record.title, url: record.url, text: await getText(id), scale: record.scale, marks: record.marks } : null;
     },
     onClose: closeAnnotateOverlay,
     onSaved: () => load(),
@@ -1448,6 +1697,8 @@ function setFilter(filter, { section = "", fromHash = false } = {}) {
     else el.removeAttribute("aria-current");
   });
   syncNavPill();
+  // The sidebar can be longer than the window: keep the current view in it.
+  document.querySelector('.sidebar-scroll .nav-item[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 
   const direction = navIndex(filter) >= navIndex(from) ? "down" : "up";
   const swap = () => {
@@ -1482,8 +1733,7 @@ function setSize(size, { announce = false } = {}) {
   // Keep the card under the middle of the view in place while the grid reflows.
   const canvas = $("canvas");
   const mid = canvas.getBoundingClientRect();
-  const anchor = document.elementFromPoint(mid.left + mid.width / 2, mid.top + mid.height / 2)?.closest?.(".card");
-  const before = anchor?.getBoundingClientRect().top;
+  const anchor = Number(document.elementFromPoint(mid.left + mid.width / 2, mid.top + mid.height / 2)?.closest?.(".card")?.dataset.id);
 
   state.size = next;
   grid.dataset.size = next;
@@ -1494,10 +1744,9 @@ function setSize(size, { announce = false } = {}) {
   try {
     localStorage.setItem("ss-gallery-size", next);
   } catch {}
-  if (anchor && before !== undefined) {
-    canvas.scrollTop += anchor.getBoundingClientRect().top - before;
-  }
-  if (announce) toast({ s: "Small thumbnails", m: "Medium thumbnails", l: "Large thumbnails" }[next], { duration: 1100 });
+  cards.place();
+  if (anchor && canvas.scrollTop > 0) cards.reveal((entry) => entry.id === anchor);
+  if (announce) toast({ s: "Small thumbnails", m: "Medium thumbnails", l: "Large thumbnails" }[next], { duration: 1100, icon: `size-${next}` });
 }
 
 function stepSize(delta) {
@@ -1514,7 +1763,7 @@ function wireGrid() {
   grid.addEventListener("click", (e) => {
     const pick = e.target.closest(".group-pick");
     if (pick) {
-      const ids = [...grid.querySelectorAll(`.card[data-bucket="${pick.dataset.bucket}"]`)].map((c) => Number(c.dataset.id));
+      const ids = state.days.get(pick.dataset.bucket) || [];
       const allOn = ids.length && ids.every((id) => state.selected.has(id));
       setSelected(ids, !allOn);
       return;
@@ -1561,6 +1810,9 @@ function wireHeaderAndBulk() {
   $("canvas-actions").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-head]");
     if (!b) return;
+    const id = collectionOf(state.filter);
+    if (b.dataset.head === "rename-collection") collections.rename(id);
+    if (b.dataset.head === "delete-collection") collections.remove(id);
     const trashIds = state.records.filter((r) => r.deletedAt).map((r) => r.id);
     if (b.dataset.head === "restore-all") restoreFromTrash(trashIds);
     if (b.dataset.head === "empty-trash") {
@@ -1581,12 +1833,15 @@ function wireHeaderAndBulk() {
     if (kind === "clear") clearSelection();
     else if (kind === "all") setSelected(visibleRecords().map((r) => r.id), true);
     else if (kind === "invert") invertSelection();
+    else if (kind === "copy" && ids.length > 1) copyTexts(selectedRecords());
     else if (kind === "copy") {
       const r = byId(ids[0]);
       if (r) copyRecord(r, cardsFor([r.id])[0] || null);
     }
     else if (kind === "favorite") toggleFavorite(ids, b.dataset.mode !== "off");
     else if (kind === "download") downloadRecords(selectedRecords());
+    else if (kind === "collect") collections.openMenu(b, ids);
+    else if (kind === "compare") openCompare(...ids.map(byId), displayTitle);
     else if (kind === "annotate") openAnnotateWith(ids);
     else if (kind === "convert") openConverterWith(ids);
     else if (kind === "trash") moveToTrash(ids);
@@ -1599,7 +1854,7 @@ function wireHeaderAndBulk() {
     const ids = live.filter((r) => !r.favorite).map((r) => r.id);
     const favs = live.length - ids.length;
     if (!ids.length) {
-      toast("Only favorites are left. Unstar them to clear them.");
+      toast("Only favorites are left. Unstar them to clear them.", { type: "info", icon: "star" });
       return;
     }
     const ok = await confirmDialog({
@@ -1613,10 +1868,14 @@ function wireHeaderAndBulk() {
 
 function wireLightbox() {
   $("lb-close").addEventListener("click", closeLightbox);
-  $("lb-fit").addEventListener("click", () => lightbox.classList.toggle("is-fit"));
+  $("lb-fit").addEventListener("click", () => (isPlayerOpen() ? fullScreen() : lightbox.classList.toggle("is-fit")));
   $("lb-img").addEventListener("click", () => lightbox.classList.toggle("is-fit"));
   $("lb-stage").addEventListener("click", (e) => {
-    if (e.target === e.currentTarget) closeLightbox();
+    if (e.target === e.currentTarget || e.target.classList.contains("lightbox-picture")) closeLightbox();
+  });
+  $("lb-text").addEventListener("click", () => {
+    const r = currentLightboxRecord();
+    if (r) openText(r);
   });
   $("lb-prev").addEventListener("click", () => stepLightbox(-1));
   $("lb-next").addEventListener("click", () => stepLightbox(1));
@@ -1648,7 +1907,7 @@ function wireLightbox() {
   $("lb-trash").addEventListener("click", () => {
     const r = currentLightboxRecord();
     if (!r) return;
-    const shown = visibleRecords();
+    const shown = lightboxRecords();
     const next = shown[shown.findIndex((x) => x.id === r.id) + 1];
     moveToTrash([r.id]).then(() => {
       if (next) openLightbox(next);
@@ -1660,11 +1919,12 @@ function wireKeyboard() {
   document.addEventListener("keydown", (e) => {
     const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
     if (document.querySelector(".modal-root.is-open")) return;
-    if (isAnnotateOpen()) return;
+    if (isAnnotateOpen() || isCompareOpen()) return;
     if (isToolView()) return;
 
     if (lightbox.classList.contains("is-open")) {
       const r = currentLightboxRecord();
+      if (playerKey(e)) return;
       if (e.key === "Escape") closeLightbox();
       else if (e.key === "ArrowRight") stepLightbox(1);
       else if (e.key === "ArrowLeft") stepLightbox(-1);
@@ -1687,9 +1947,8 @@ function wireKeyboard() {
     if (typing) {
       if (e.key === "Escape" && document.activeElement === search) {
         search.value = "";
-        state.query = "";
         if ($("search-clear")) $("search-clear").hidden = true;
-        render();
+        setQuery("");
         search.blur();
       }
       return;
@@ -1727,13 +1986,13 @@ async function init() {
   hydrateIcons();
 
   state.settings = await getSettings();
-  setLocale(state.settings.uiLanguage);
 
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   document.querySelector(".search-hint").innerHTML =
     `<kbd class="kbd">${isMac ? "⌘K" : "Ctrl K"}</kbd>`;
 
-  syncNavPill = mountPill($("nav"), '.nav-item[aria-current="true"]');
+  const navPills = ["nav", "nav-foot"].map((id) => mountPill($(id), '.nav-item[aria-current="true"]'));
+  syncNavPill = () => navPills.forEach((sync) => sync());
   syncViewPill = mountPill($("view-toggle"), '[aria-checked="true"]');
   syncSizePill = mountPill($("size-toggle"), '[aria-checked="true"]');
   try {
@@ -1771,15 +2030,24 @@ async function init() {
   });
   syncViewPill();
 
-  $("nav").addEventListener("click", (e) => {
-    const item = e.target.closest(".nav-item");
-    if (!item) return;
-    if (item.dataset.filter === "annotate") {
-      openAnnotateWith([]);
-      return;
-    }
-    setFilter(item.dataset.filter);
-  });
+  // The clipboard lies on this page as on any other (clipPage.js).
+  window.__swiftClipsInto = {
+    can: ["annotate", "text"],
+    async into(clip, how) {
+      if (how !== "text") return send({ type: "clips-into", id: clip.id, into: how });
+      const { text } = await send({ type: "clips-text", id: clip.id });
+      openText({ title: clip.name || "From the clipboard", url: clip.host ? `https://${clip.host}` : "", createdAt: clip.at }, { left: text });
+    },
+  };
+  $("open-clips").addEventListener("click", () => window.__swiftClips?.show({ open: true }));
+
+  for (const nav of [$("nav"), $("nav-foot")]) {
+    nav.addEventListener("click", (e) => {
+      const view = e.target.closest(".nav-item")?.dataset.filter;
+      if (view === "annotate") openAnnotateWith([]);
+      else if (view) setFilter(view);
+    });
+  }
   $("view-toggle").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-view]");
     if (b && b.dataset.view !== state.view) setView(b.dataset.view);
@@ -1793,16 +2061,12 @@ async function init() {
   search.addEventListener("input", () => {
     syncSearchClear();
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      state.query = search.value;
-      render();
-    }, 90);
+    searchTimer = setTimeout(() => setQuery(search.value), 90);
   });
   searchClear?.addEventListener("click", () => {
     search.value = "";
-    state.query = "";
+    setQuery("");
     syncSearchClear();
-    render();
     search.focus();
   });
   syncSearchClear();
@@ -1817,12 +2081,13 @@ async function init() {
     const mode = e.currentTarget.dataset.mode;
     if (mode === "clear-search") {
       search.value = "";
-      state.query = "";
+      setQuery("");
       syncSearchClear();
-      render();
       search.focus();
     } else if (mode === "show-all") {
       setFilter("all");
+    } else if (mode === "reload") {
+      location.reload();
     } else {
       runCapture("region");
     }
@@ -1840,7 +2105,8 @@ async function init() {
 
   // Stay live: captures from other tabs, retention runs, other gallery tabs.
   let reloadTimer = 0;
-  onGalleryChange(() => {
+  onGalleryChange((change) => {
+    if (change?.kind === "add") playLogo();
     // Opening Annotate is an editor launch, not a gallery refresh. In
     // particular, the temporary image handoff must not trigger a full scan of
     // the user's capture library while the canvas is starting.
@@ -1851,8 +2117,7 @@ async function init() {
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
     state.settings = await getSettings();
-    if (changes.uiLanguage) setLocale(state.settings.uiLanguage);
-    if (changes.uiLanguage || changes.trashDays) render();
+    if (changes.trashDays) render();
   });
   // Relative times and the Recent/Earlier split drift with the clock.
   setInterval(() => {
@@ -1865,10 +2130,18 @@ async function init() {
     try {
       await applyRetention(state.settings);
     } catch {}
-    state.records = await listCaptures().catch(() => []);
+    try {
+      [state.records, state.collections] = await Promise.all([listCaptures(), listCollections()]);
+    } catch (err) {
+      console.error("SwiftSelect: the Gallery could not be read", err);
+      state.unread = true; // never to be shown as an empty one
+    }
   }
   render({ animate: !launchingAnnotate });
   routeFromHash();
+  // A recording that was cut short joins the list when it is finished.
+  send({ type: "recover-recording" });
+  setTimeout(sayNote, 2500);
 }
 
 // ─── Notices ─────────────────────────────────────────────────────────
@@ -1897,7 +2170,7 @@ async function renderIssues({ fresh = false } = {}) {
       const li = document.createElement("li");
       li.className = `issue is-${i.kind}`;
       li.dataset.id = i.id;
-      li.innerHTML = `<span class="issue-glyph">${icon(i.kind === "error" ? "alert" : "warn")}</span>
+      li.innerHTML = `${bead(i.kind === "error" ? "alert" : "warn", "", i.kind === "error" ? "red" : "amber")}
         <div class="issue-text"><b></b><p></p><small></small></div>
         <button type="button" class="issue-dismiss" aria-label="Dismiss" data-tip="Dismiss">${icon("close")}</button>`;
       li.querySelector("b").textContent = i.count > 1 ? `${i.title} (×${i.count})` : i.title;
@@ -1977,15 +2250,25 @@ function wireIssues() {
   renderIssues();
 }
 
+const HELP = {
+  tour: () => chrome.tabs.create({ url: "welcome.html" }),
+  feedback: () => openFeedback({ dark: document.documentElement.dataset.theme === "dark", look: currentToolbarLook() }),
+  guide: () => chrome.tabs.create({ url: LINKS.guide }),
+  review: () => chrome.tabs.create({ url: LINKS.reviews }),
+};
+
+/** Something to say by itself, once: only in a Gallery that is just being looked at. */
+function sayNote() {
+  const busy = state.lightboxId || state.selected.size || isToolView() || state.filter === "settings" || document.hidden || document.querySelector("dialog[open], .modal-root");
+  if (!busy) showNote(state.records.filter((r) => !r.deletedAt), HELP).catch((err) => console.debug("SwiftSelect: nothing said", err));
+}
+
 function wireDevInfo() {
   const wrap = $("cv-info-wrap");
   const btn = $("cv-info-btn");
   const pop = $("cv-info-pop");
   if (!wrap || !btn || !pop) return;
-  try {
-    const v = $("dev-version");
-    if (v) v.textContent = `SwiftSelect v${chrome.runtime.getManifest().version}`;
-  } catch {}
+  $("about-facts").innerHTML = factsHtml({ beside: true });
   // Portal outside .topbar.glass so backdrop-filter genuinely refracts & blurs content beneath
   if (pop.parentElement !== document.body) {
     pop.classList.add("is-portaled");
@@ -2004,6 +2287,14 @@ function wireDevInfo() {
     e.stopPropagation();
     setOpen(!pop.classList.contains("is-open"));
   });
+  pop.addEventListener("click", (e) => {
+    const help = e.target.closest("[data-help]")?.dataset.help;
+    if (!help) return;
+    setOpen(false);
+    HELP[help]();
+  });
+  $("open-feedback").addEventListener("click", HELP.feedback);
+  $("open-tour").addEventListener("click", HELP.tour);
   document.addEventListener("click", (e) => {
     if (pop.classList.contains("is-open") && !pop.contains(e.target) && !wrap.contains(e.target)) setOpen(false);
   });
@@ -2022,12 +2313,25 @@ function wireDevInfo() {
 const IMPORT_TYPES = /^image\/(png|jpe?g|webp|gif|bmp|avif)$/;
 
 async function importFiles(files) {
+  const backup = [...files].find((f) => /\.zip$/i.test(f.name));
+  if (backup) {
+    const { runRestore } = await import("./src/gallery/backupKeys.js");
+    await runRestore(backup);
+    return;
+  }
   const images = [...files].filter((f) => IMPORT_TYPES.test(f.type));
-  if (!images.length) {
-    if (files.length) toast("Only image files can be added", { error: true });
+  const texts = [...files].filter((f) => f.type === "text/plain" && f.size < 4e6);
+  if (!images.length && !texts.length) {
+    if (files.length) toast("Only images, plain texts and SwiftSelect backups can be added", { error: true });
     return;
   }
   let added = 0;
+  for (const file of texts) {
+    try {
+      await addText({ text: await file.text(), title: file.name.replace(/\.[a-z0-9]+$/i, "") });
+      added++;
+    } catch {}
+  }
   for (const file of images) {
     try {
       const name = (file.name || "").replace(/\.[a-z0-9]+$/i, "");
@@ -2042,9 +2346,9 @@ async function importFiles(files) {
   }
   if (added) {
     if (state.filter === "trash") setFilter("all");
-    toast(added === 1 ? "Image added to the gallery" : `${formatNumber(added)} images added`);
+    toast(added === 1 ? `${images.length ? "Image" : "Text"} added to the gallery` : `${formatNumber(added)} files added`, { icon: "gallery" });
   } else {
-    toast("Could not add the image", { error: true });
+    toast("Could not add it to the gallery", { error: true });
   }
 }
 

@@ -1,0 +1,538 @@
+/**
+ * The clipboard's glass on a page. One piece that changes shape: a sliver at
+ * the window's edge while it is not needed, a drop to take hold of, a card
+ * with what was copied and pinned (card.js), and a word of goodbye when it is
+ * closed.
+ *
+ * It is dragged by its drop or its head and stays where it is put; near a
+ * side it tucks in, and shows beforehand where. The key on the side it goes
+ * to does the same. Pinned, the card stays open, on every page, until it is
+ * let go. Dropped on the trash blob, or thrown at it, it is gone from every
+ * page until it is asked for again.
+ */
+import { bead, icon, ink } from "../icons/index.js";
+import { DROP, GAP, boxOf, nearSide, restPlace } from "./rules.js";
+import { button, make, paint } from "./parts.js";
+import { createCard } from "./card.js";
+import { createMenu } from "./menu.js";
+import { createBin } from "./bin.js";
+import { fall } from "./fall.js";
+import { whereTaken } from "./taken.js";
+import { applyElementTheme } from "../theme.js";
+import { currentToolbarLook } from "../capture/utils.js";
+import { setSettings } from "../settings.js";
+import { remember, sendMessage, stillHere } from "../shared.js";
+import { jellyIn, jellyOut, softBody, softKeys, reducedMotion, wobble } from "../jelly.js";
+import css from "./shelf.css";
+
+let sheet = null;
+
+export function createShelf({ settings, onGone, into = null }) {
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+  }
+  const host = make("div");
+  host.dataset.qsRole = "qs-clips";
+  Object.assign(host.style, { position: "fixed", inset: "0", zIndex: "2147483645", pointerEvents: "none", display: "none" });
+  const root = host.attachShadow({ mode: "open" });
+  root.adoptedStyleSheets = [sheet];
+
+  const ghost = make("i", "clip-ghost"); // where it will stick
+  const bridge = make("i", "clip-bridge"); // between the drop and the edge: still on it
+  const glass = make("div", "clip");
+  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${icon("clipboard", "clip-mark")}<b class="clip-count"></b></span><span class="clip-news"></span>`);
+  const card = createCard({
+    settings,
+    root,
+    changed: () => state === "open" && be("open"),
+    can: into?.can || ["pin", "annotate", "text"],
+    into(clip, how) {
+      if (into) into(clip, how);
+      else sendMessage({ type: "clips-into", id: clip.id, into: how });
+      if (!place.pinned) rest();
+    },
+  });
+  const { head, tools, list } = card;
+  const pin = button("clip-round clip-pin", "Keep it open", ink("pin"));
+  const more = button("clip-round clip-more", "More", ink("more"));
+  const dock = button("clip-round clip-dock", "Tuck it away at the side", ink("dock"));
+  tools.append(pin, more);
+  head.append(dock);
+  const bye = make("div", "clip-bye", `${bead("trash", "", "red")}<span><b>Clipboard closed</b><small></small></span><button type="button">Undo</button>`);
+  bye.setAttribute("role", "status");
+  const menu = createMenu(more, {
+    settings,
+    clear: () => sendMessage({ type: "clips-clear" }),
+    open: () => sendMessage({ type: "open-settings", hash: "clip-shelf" }),
+    close: () => close(),
+    flip(what) {
+      const now = settings() || {};
+      // To remember what is copied on every page it has to be on every page.
+      if (what === "clipAll") return now.clipAll ? setSettings({ clipAll: false }) : card.allow();
+      setSettings(now.clipShelf ? { clipShelf: false, clipAll: false } : { clipShelf: true });
+    },
+  });
+  glass.append(drop, card.el, bye, menu.el);
+  const bin = createBin(root);
+  root.append(ghost, bridge, glass);
+  softKeys(root);
+  (document.body || document.documentElement).append(host);
+
+  let place = { side: "right", x: 1, y: 0.5 };
+  let byeAt = null; // where it says goodbye: where the trash blob was
+  let state = "";
+  let top = null; // of the open card: its head stays put while its length changes
+  let gone = false;
+
+  const room = () => ({ width: document.documentElement.clientWidth || innerWidth, height: innerHeight });
+  const atRest = () => (place.pinned ? "open" : place.side ? "ear" : "drop");
+
+  // ── Its shape ──
+  const setBox = (box) => {
+    for (const [side, key] of [["left", "x"], ["top", "y"], ["width", "width"], ["height", "height"]]) glass.style[side] = `${box[key]}px`;
+  };
+  function be(next, { still = false } = {}) {
+    if (gone) return;
+    const first = !state;
+    if (next !== state) top = null;
+    state = next;
+    const where = next === "bye" && byeAt ? byeAt : place;
+    glass.dataset.state = next;
+    host.style.zIndex = next === "open" ? "2147483647" : "2147483645"; // over a pin only while it is read
+    glass.dataset.side = where.side;
+    glass.dataset.dock = nearSide(where);
+    glass.classList.toggle("is-still", still || first);
+    glass.classList.toggle("is-pinned", !!place.pinned);
+    pin.setAttribute("aria-pressed", String(!!place.pinned));
+    pin.title = place.pinned ? "Let it go" : "Keep it open on every page";
+    pin.setAttribute("aria-label", pin.title);
+    const box = boxOf(next, where, room(), next === "open" ? { tall: card.natural(), top } : {});
+    if (next === "open") top = box.y;
+    setBox(box);
+    bridge.hidden = next !== "drop" || !place.side;
+    if (!bridge.hidden) Object.assign(bridge.style, { left: `${place.side === "left" ? 0 : room().width - GAP}px`, top: `${box.y}px`, width: `${GAP}px`, height: `${box.height}px` });
+    if (next === "open") glass.style.setProperty("--card-h", `${box.height}px`);
+    else menu.close();
+    drop.inert = next === "open" || next === "bye";
+    card.el.inert = next !== "open";
+    bye.inert = next !== "bye";
+    drop.setAttribute("aria-expanded", String(next === "open"));
+    if (next !== "open") foresee("");
+    if (first) dress();
+  }
+
+  function dress() {
+    glass.dataset.look = currentToolbarLook();
+    applyElementTheme(glass, settings()?.userTheme);
+    const dark = glass.classList.contains("qs-theme-glass-dark");
+    ghost.className = `clip-ghost ${dark ? "is-dark" : ""}`;
+    bin.el.classList.toggle("qs-theme-glass-dark", dark);
+  }
+
+  /** The sliver it would become, shown at the side while it may go there. */
+  function foresee(side, y = place.y) {
+    ghost.classList.toggle("is-near", !!side);
+    if (!side) return;
+    const box = boxOf("ear", { side, y }, room());
+    ghost.dataset.side = side;
+    Object.assign(ghost.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` });
+  }
+
+  function open({ still = false } = {}) {
+    clearTimeout(resting);
+    if (state === "open") return;
+    const byKey = root.activeElement === drop;
+    dress();
+    card.draw();
+    be("open", { still });
+    if (still) return;
+    card.swellIn();
+    if (byKey) (card.first() || dock).focus({ preventScroll: true });
+    refresh();
+  }
+  function rest() {
+    const inside = root.activeElement;
+    be(atRest());
+    if (!inside || state === "open") return;
+    settling = true; // the focus comes along; it does not call it out again
+    drop.focus({ preventScroll: true });
+    settling = false;
+  }
+  /** To the side it lies nearest, whether or not it was there before. */
+  function tuck() {
+    keepPlace({ ...place, side: nearSide(place), pinned: false });
+    rest();
+  }
+  function keepPlace(next) {
+    place = next;
+    remember({ clipPlace: place });
+  }
+
+  // ── Pinned: open, here and on every page ──
+  pin.addEventListener("click", () => {
+    keepPlace({ ...place, pinned: !place.pinned });
+    be("open");
+    wobble(glass, place.pinned ? { x: -0.012, y: -0.02 } : { x: 0.012, y: 0.016 });
+  });
+
+  // ── Closed, on every page, until it is asked for ──
+  let leaving = 0;
+  function close({ from = null } = {}) {
+    bye.querySelector("small").textContent = `${settings()?.clipAll ? "Copies are still remembered. " : ""}Find it in SwiftSelect's menu.`;
+    byeAt = from;
+    be("bye");
+    remember({ clipClosed: true });
+    goSoon();
+  }
+  const goSoon = (after = 3800) => {
+    clearTimeout(leaving);
+    leaving = setTimeout(go, after);
+  };
+  bye.addEventListener("pointerenter", () => clearTimeout(leaving));
+  bye.addEventListener("pointerleave", () => state === "bye" && goSoon(1600));
+  bye.querySelector("button").addEventListener("click", () => {
+    clearTimeout(leaving);
+    byeAt = null;
+    remember({ clipClosed: false });
+    open();
+  });
+
+  /** Into the trash blob, from where it is: smaller and smaller, and gone. */
+  async function feed() {
+    const mouth = bin.middle();
+    const box = glass.getBoundingClientRect();
+    const [dx, dy] = [mouth.x - box.left - box.width / 2, mouth.y - box.top - box.height / 2];
+    const small = 14 / Math.max(box.width, box.height, 1);
+    bin.feel(null);
+    if (!reducedMotion()) {
+      const now = getComputedStyle(glass).scale;
+      const way = glass.animate(
+        [
+          { translate: "0 0", scale: now === "none" ? "1" : now, rotate: "0deg", easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+          { translate: `${dx}px ${dy}px`, scale: `${small * Number.parseFloat(now === "none" ? 1 : now)}`, rotate: `${dx > 0 ? 24 : -24}deg` },
+        ],
+        { duration: Math.min(420, 200 + Math.hypot(dx, dy) * 0.4), fill: "forwards" },
+      );
+      await Promise.race([way.finished.catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+      bin.gulp();
+      await new Promise((r) => setTimeout(r, 330));
+      way.cancel();
+    }
+    // The blob itself turns into the word of goodbye.
+    glass.classList.remove("is-held", "is-shrunk");
+    glass.classList.add("is-still");
+    glass.dataset.state = "drop";
+    setBox({ x: mouth.x - 32, y: mouth.y - 32, width: 64, height: 64 });
+    void glass.offsetWidth;
+    glass.classList.remove("is-still");
+    bin.hide();
+    close({ from: { side: "", x: 0.5, y: mouth.y / room().height } });
+  }
+
+  // ── The drop: out from the edge while the pointer is there ──
+  let resting = 0;
+  let settling = false;
+  glass.addEventListener("pointerenter", () => {
+    clearTimeout(resting);
+    if (state === "ear") be("drop");
+  });
+  const restSoon = (after = 550) => {
+    clearTimeout(resting);
+    resting = setTimeout(() => state === "drop" && !drop.matches(":focus-visible, :hover") && !bridge.matches(":hover") && !falling && be(atRest()), after);
+  };
+  for (const part of [glass, bridge]) part.addEventListener("pointerleave", () => restSoon());
+  bridge.addEventListener("click", () => open());
+  drop.addEventListener("focus", () => state === "ear" && !settling && be("drop"));
+  drop.addEventListener("blur", () => restSoon());
+  drop.addEventListener("click", (e) => {
+    // A drag ends in a click as well.
+    if (moved) e.preventDefault();
+    else open();
+  });
+
+  // ── Dragging, by the drop or the card's head ──
+  let moved = false;
+  const body = softBody(glass);
+  function grab(e) {
+    const handle = e.currentTarget;
+    if (e.button || state === "bye" || (handle === head && e.composedPath().some((n) => n.matches?.("button, input")))) return;
+    const start = glass.getBoundingClientRect();
+    const from = { x: e.clientX, y: e.clientY };
+    let last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    let speed = { x: 0, y: 0 };
+    moved = false;
+    handle.setPointerCapture(e.pointerId);
+    // Shrunk for the trash blob it hangs on the pointer, not beside it.
+    glass.style.transformOrigin = `${from.x - start.left}px ${from.y - start.top}px`;
+    const middle = () => {
+      const x = start.left + last.x - from.x + start.width / 2;
+      const y = start.top + last.y - from.y + start.height / 2;
+      // The card tucks in when the pointer itself is taken to the side.
+      return state === "open" && (last.x < 40 || last.x > room().width - 40) ? { x: last.x, y } : { x, y };
+    };
+    const onMove = (m) => {
+      const dx = m.clientX - from.x;
+      const dy = m.clientY - from.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) {
+        menu.close();
+        bin.show();
+      }
+      moved = true;
+      glass.classList.add("is-held");
+      const dt = Math.max(1, m.timeStamp - last.t);
+      speed = { x: speed.x * 0.6 + ((m.clientX - last.x) / dt) * 0.4, y: speed.y * 0.6 + ((m.clientY - last.y) / dt) * 0.4 };
+      last = { x: m.clientX, y: m.clientY, t: m.timeStamp };
+      // Near the blob it gets small, and is drawn over to it.
+      const drawn = bin.feel({ x: last.x, y: last.y, r: 20 });
+      const mouth = bin.middle();
+      glass.classList.toggle("is-shrunk", drawn > 0);
+      glass.style.setProperty("--shrunk", String(state === "open" ? 0.16 : 0.74));
+      glass.style.left = `${start.left + dx + (mouth.x - last.x) * drawn * 0.5}px`;
+      glass.style.top = `${start.top + dy + (mouth.y - last.y) * drawn * 0.5}px`;
+      body.move(m.clientX, m.clientY, m.timeStamp);
+      const landing = restPlace(middle(), { x: 0, y: 0 }, room());
+      foresee(drawn ? "" : landing.side, landing.y);
+    };
+    const onUp = (u) => {
+      handle.removeEventListener("pointermove", onMove);
+      body.rest();
+      if (!moved) return;
+      setTimeout(() => (moved = false));
+      if (u.timeStamp - last.t > 90) speed = { x: 0, y: 0 }; // it was held still first
+      if (bin.has(last) || bin.catches(last, speed)) return feed();
+      bin.hide();
+      glass.classList.remove("is-held", "is-shrunk");
+      glass.style.removeProperty("transform-origin");
+      const wasOpen = state === "open";
+      const next = restPlace(middle(), wasOpen ? { x: 0, y: 0 } : speed, room());
+      keepPlace({ ...next, pinned: !!place.pinned && !next.side });
+      if (place.side) body.bump(1);
+      top = start.top + last.y - from.y;
+      be(wasOpen && !place.side ? "open" : atRest());
+      foresee("");
+      dress();
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("lostpointercapture", onUp, { once: true });
+  }
+  drop.addEventListener("pointerdown", grab);
+  head.addEventListener("pointerdown", grab);
+
+  /**
+   * Where the blob waits for an entry: under the card, or where there is no
+   * room, beside its foot. Never over the middle of the page: that is where
+   * an entry is dropped, and many a page has its message box at the foot.
+   */
+  function besideCard() {
+    const box = glass.getBoundingClientRect();
+    const { width, height } = room();
+    const far = 46; // from the card's edge to the middle of the blob
+    if (box.bottom + far + 40 < height) return { x: Math.min(width - 44, Math.max(44, box.left + box.width / 2)), y: box.bottom + far };
+    const left = box.left + box.width / 2 > width / 2;
+    return { x: left ? Math.max(40, box.left - far) : Math.min(width - 40, box.right + far), y: Math.min(height - 44, box.bottom - 40) };
+  }
+
+  // An entry that is dragged can go into the blob, too.
+  let carried = null;
+  list.addEventListener("dragstart", (e) => {
+    if (e.defaultPrevented) return;
+    carried = e.target.closest?.(".clip-row");
+    delete carried.dataset.binned;
+    bin.el.classList.add("takes-entries");
+    setTimeout(() => carried && bin.show(0, besideCard())); // not into the picture that is dragged
+  });
+  list.addEventListener("dragend", () => {
+    carried = null;
+    bin.hide();
+    bin.el.classList.remove("takes-entries");
+  });
+  // It feels it coming, as it feels the clipboard itself.
+  const onCarry = (e) => carried && bin.feel({ x: e.clientX, y: e.clientY, r: 16 });
+  addEventListener("dragover", onCarry, true);
+  for (const type of ["dragenter", "dragover"]) {
+    bin.el.addEventListener(type, (e) => {
+      if (!carried) return;
+      e.preventDefault();
+      e.stopPropagation(); // some pages answer "no" to every drag
+      e.dataTransfer.dropEffect = "copy";
+    });
+  }
+  bin.el.addEventListener("dragleave", () => bin.feel(null));
+  bin.el.addEventListener("drop", (e) => {
+    if (!carried) return;
+    e.preventDefault();
+    e.stopPropagation();
+    carried.dataset.binned = "1";
+    bin.gulp();
+    card.remove(carried);
+  });
+
+  // ── The card ──
+  dock.addEventListener("click", tuck);
+  // Before it is pressed: the card leans over, and the sliver waits there.
+  const lean = (on) => () => {
+    glass.classList.toggle("is-leaning", on);
+    foresee(on && state === "open" ? nearSide(place) : "");
+  };
+  for (const type of ["pointerenter", "focus"]) dock.addEventListener(type, () => (type === "pointerenter" || dock.matches(":focus-visible")) && lean(true)());
+  for (const type of ["pointerleave", "blur"]) dock.addEventListener(type, lean(false));
+
+  glass.addEventListener("pointerdown", card.noteSpot, true);
+  glass.addEventListener("keydown", (e) => {
+    e.stopPropagation(); // none of it is for the page
+    if (card.onKey(e)) return;
+    if (e.key === "Escape" && state === "open" && !menu.isOpen()) {
+      e.preventDefault();
+      if (place.pinned) document.activeElement?.blur?.(); // it stays; the page has the keys again
+      else rest();
+    }
+  });
+  for (const type of ["keyup", "keypress"]) glass.addEventListener(type, (e) => e.stopPropagation());
+  // A press on the page puts it away, unless it is to go on typing.
+  const onPage = (e) => {
+    if (state !== "open" || place.pinned || e.composedPath().includes(host)) return;
+    const on = e.composedPath()[0];
+    if (on?.isContentEditable || on?.matches?.("input, textarea, select, label")) return;
+    rest();
+  };
+  addEventListener("pointerdown", onPage, true);
+  const onResize = () => be(state, { still: true });
+  addEventListener("resize", onResize);
+
+  // ── What comes ──
+  /** What is on the shelf now. `news`: something changed, so say so. */
+  async function refresh({ news = false } = {}) {
+    const newest = card.clips[0]?.at || 0;
+    const got = await card.refresh();
+    if (!got || gone) return;
+    const { clips } = card;
+    if (got.filming) host.style.visibility = "hidden"; // a page that loaded while its tab is recorded
+    drop.querySelector(".clip-count").textContent = clips.length ? Math.min(clips.length, 99) : "";
+    drop.setAttribute("aria-label", clips.length ? `Clipboard, ${clips.length}` : "Clipboard");
+    menu.tell(clips.filter((c) => !c.kept).length);
+    const came = news && clips[0]?.at > newest ? clips[0] : null;
+    if (state === "open") {
+      if (came) await dropIn(came);
+      if (state === "open") card.update(got);
+    } else if (came) announce(came);
+  }
+
+  /** What a clip looks like on a drop. */
+  function faceOf(clip) {
+    if (clip.kind === "text") return make("i", "", icon("words"));
+    const canvas = make("canvas");
+    paint(canvas, clip.thumb);
+    return canvas;
+  }
+  /** SwiftSelect's own message on this page, where it says it has it. */
+  const saidAt = () => {
+    const box = document.querySelector('[data-qs-role="qs-status"]')?.shadowRoot?.querySelector(".qs-status")?.getBoundingClientRect();
+    return box?.width ? box : null;
+  };
+  let falling = 0;
+  /** From where it was taken on this page, if it was, into the glass. */
+  async function dropIn(clip) {
+    if (document.visibilityState !== "visible") return false;
+    const from = whereTaken() || saidAt();
+    if (!from) return false;
+    falling++;
+    const into = () => {
+      const box = glass.getBoundingClientRect();
+      if (state === "open") return { x: box.left + 34, y: box.top + Math.min(150, box.height * 0.4), r: 22 };
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: DROP / 2 };
+    };
+    const fell = await fall(root, { from, into, hue: clip.kind === "text" ? "amber" : "iris", face: faceOf(clip) });
+    falling--;
+    return fell;
+  }
+
+  /** Something came: the sliver swells to the drop, and shows what it was. */
+  let saying = 0;
+  async function announce(clip) {
+    if (!["ear", "drop"].includes(state) || document.visibilityState !== "visible") return;
+    be("drop");
+    clearTimeout(resting);
+    const fell = await dropIn(clip);
+    if (gone || !["ear", "drop"].includes(state)) return;
+    drop.querySelector(".clip-news").replaceChildren(clip.kind === "text" ? make("i", "", bead("words")).firstChild : faceOf(clip));
+    be("drop");
+    glass.classList.add("is-news");
+    wobble(glass, fell ? { x: 0.2, y: -0.16, duration: 760 } : { x: 0.1, y: -0.08, delay: 160 });
+    clearTimeout(saying);
+    saying = setTimeout(() => {
+      glass.classList.remove("is-news");
+      restSoon(350);
+    }, 1500);
+  }
+
+  const ready = chrome.storage.local.get(["clipPlace", "clipAsked", "clipReadAsked"]).then(async (kept) => {
+    if (gone) return;
+    if (kept.clipPlace) place = kept.clipPlace;
+    card.asking({ asked: !!kept.clipAsked, askedRead: !!kept.clipReadAsked });
+    if (place.pinned) await refresh(); // it comes with its contents
+    if (gone) return;
+    host.style.display = "";
+    if (place.pinned) {
+      open({ still: true });
+      jellyIn(glass, { duration: 420 });
+    } else {
+      be(atRest(), { still: true });
+      await refresh();
+    }
+  });
+  // Moved, pinned or let go in another tab: it is the same here.
+  const onStore = (changes, area) => {
+    if (area !== "local") return;
+    if (changes.clipAsked) card.asking({ asked: !!changes.clipAsked.newValue });
+    if (changes.clipReadAsked) card.asking({ askedRead: !!changes.clipReadAsked.newValue });
+    const next = changes.clipPlace?.newValue;
+    if (!next || moved || JSON.stringify(next) === JSON.stringify(place) || !["ear", "drop", "open"].includes(state)) return;
+    if (state === "open" && !place.pinned) return; // being read
+    place = next;
+    const still = document.visibilityState !== "visible";
+    if (place.pinned && state !== "open") open({ still });
+    else be(atRest(), { still });
+  };
+  chrome.storage.onChanged.addListener(onStore);
+  const onSeen = () => document.visibilityState === "visible" && refresh();
+  document.addEventListener("visibilitychange", onSeen);
+
+  function go() {
+    if (gone) return;
+    gone = true;
+    clearTimeout(leaving);
+    menu.close();
+    removeEventListener("pointerdown", onPage, true);
+    removeEventListener("resize", onResize);
+    removeEventListener("dragover", onCarry, true);
+    document.removeEventListener("visibilitychange", onSeen);
+    if (stillHere()) chrome.storage.onChanged.removeListener(onStore);
+    jellyOut(glass, { to: "0.6 0.5" }).then(() => host.remove());
+    onGone();
+  }
+
+  return {
+    refresh,
+    /** The settings changed. */
+    settle() {
+      menu.tell();
+      dress();
+      if (state !== "open") return;
+      card.drawAsk();
+      be("open");
+    },
+    /** Asked for by name: open, or shown for a moment with what just came. */
+    async come({ open: wide = false } = {}) {
+      await ready;
+      host.style.display = "";
+      if (wide) return state === "open" ? tuck() : open();
+      if (card.clips[0]) announce(card.clips[0]);
+    },
+    /** No longer wanted here. A goodbye is let finish: it may be undone. */
+    remove() {
+      if (state !== "bye") go();
+    },
+  };
+}

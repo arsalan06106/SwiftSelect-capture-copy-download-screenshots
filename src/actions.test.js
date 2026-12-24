@@ -17,7 +17,9 @@ test("the manifest's commands and the action table name the same captures", () =
 
 test("every capture button in the popup asks for a mode that exists", () => {
   const modes = [...read("popup.html").matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...modes].sort(), [...MODES].sort());
+  // The clipboard has a key of its own, at the foot of the popup.
+  assert.match(read("popup.html"), /id="open-clipboard"/);
+  assert.deepEqual([...modes, "clipboard"].sort(), [...MODES].sort());
 });
 
 test("single keys work only when they are turned on, and never with a modifier", () => {

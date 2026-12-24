@@ -6,6 +6,10 @@
  * verified deterministically via `node:test`.
  */
 
+import { cutWords } from "../words.js";
+
+import { arrowCurve, arrowPoints, bendTo } from "./marks.js";
+
 export const BACKGROUNDS = [
   { id: "solid-white", name: "Pure White", kind: "solid", color: "#ffffff", preview: "#ffffff" },
   { id: "transparent", name: "Transparent", kind: "transparent", preview: "transparent" },
@@ -52,14 +56,16 @@ export const DEFAULT_FILTERS = Object.freeze({
   contrast: 100, // 50..150
   saturation: 100, // 0..200
   grayscale: 0, // 0..100
+  night: 0, // 1 turns light into dark and keeps the colours
 });
 
 export const FILTER_PRESETS = [
-  { id: "original", name: "Original", values: { ...DEFAULT_FILTERS }, swatch: "linear-gradient(135deg, #e2e8f0, #94a3b8)" },
-  { id: "crisp", name: "Crisp", values: { brightness: 103, contrast: 114, saturation: 104, grayscale: 0 }, swatch: "linear-gradient(135deg, #ffffff, #cbd5e1)" },
-  { id: "vivid", name: "Vivid", values: { brightness: 103, contrast: 110, saturation: 130, grayscale: 0 }, swatch: "linear-gradient(135deg, #38bdf8, #f43f5e)" },
-  { id: "punch", name: "High Contrast", values: { brightness: 100, contrast: 132, saturation: 110, grayscale: 0 }, swatch: "linear-gradient(135deg, #1e293b, #3b82f6)" },
-  { id: "noir", name: "Mono", values: { brightness: 100, contrast: 118, saturation: 0, grayscale: 100 }, swatch: "linear-gradient(135deg, #f8fafc, #0f172a)" },
+  { id: "original", name: "Original", values: { ...DEFAULT_FILTERS } },
+  { id: "crisp", name: "Crisp", values: { brightness: 103, contrast: 114, saturation: 104 } },
+  { id: "vivid", name: "Vivid", values: { brightness: 103, contrast: 110, saturation: 130 } },
+  { id: "punch", name: "Punchy", values: { brightness: 100, contrast: 132, saturation: 110 } },
+  { id: "noir", name: "Mono", values: { brightness: 100, contrast: 118, saturation: 0, grayscale: 100 } },
+  { id: "night", name: "Night", values: { night: 1 } },
 ];
 
 /** The frame a screenshot gets the moment it is designed: 5 % padding,
@@ -361,23 +367,29 @@ export function reanchorLayersForLayout(doc, oldLayout, newLayout) {
   const dy = newLayout.contentRect.y - oldLayout.contentRect.y;
   if (!dx && !dy) return;
   for (const layer of doc.layers || []) {
-    if (layer.fromTemplate) continue;
-    if (Array.isArray(layer.points)) {
-      for (const p of layer.points) {
-        p.x += dx;
-        p.y += dy;
-      }
-    }
-    if (typeof layer.x1 === "number") {
-      layer.x1 += dx;
-      layer.x2 += dx;
-      layer.y1 += dy;
-      layer.y2 += dy;
-    }
-    if (typeof layer.x === "number") {
-      layer.x += dx;
-      layer.y += dy;
-    }
+    if (!layer.fromTemplate) shiftLayer(layer, dx, dy);
+  }
+}
+
+/** Everything a layer places on the canvas, moved together. */
+function shiftLayer(layer, dx, dy) {
+  for (const p of layer.points || []) {
+    p.x += dx;
+    p.y += dy;
+  }
+  if (typeof layer.x1 === "number") {
+    layer.x1 += dx;
+    layer.x2 += dx;
+    layer.y1 += dy;
+    layer.y2 += dy;
+  }
+  if (typeof layer.x === "number") {
+    layer.x += dx;
+    layer.y += dy;
+  }
+  if (layer.from) {
+    layer.from.x += dx;
+    layer.from.y += dy;
   }
 }
 
@@ -406,6 +418,7 @@ export function buildFilterString(f = DEFAULT_FILTERS) {
   if (contrast !== 100) parts.push(`contrast(${contrast}%)`);
   if (saturation !== 100) parts.push(`saturate(${saturation}%)`);
   if (grayscale > 0) parts.push(`grayscale(${grayscale}%)`);
+  if (f.night) parts.push("invert(92%) hue-rotate(180deg)");
 
   return parts.length ? parts.join(" ") : "none";
 }
@@ -415,8 +428,40 @@ export function isDefaultFilters(f = DEFAULT_FILTERS) {
     (f.brightness ?? 100) === 100 &&
     (f.contrast ?? 100) === 100 &&
     (f.saturation ?? 100) === 100 &&
-    (f.grayscale ?? 0) === 0
+    (f.grayscale ?? 0) === 0 &&
+    !f.night
   );
+}
+
+/**
+ * Brightness and contrast that let a picture use the whole range from black
+ * to white, read from RGBA pixels (a small copy is plenty). One in a hundred
+ * pixels at either end does not count. Null when it already does.
+ */
+export function autoTone(data) {
+  const bins = new Array(256).fill(0);
+  let n = 0;
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    bins[Math.round(data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722)]++;
+    n++;
+  }
+  if (!n) return null;
+  const edge = (from, step) => {
+    let seen = 0;
+    let v = from;
+    while (v > 0 && v < 255 && (seen += bins[v]) <= n / 100) v += step;
+    return (step > 0 ? Math.max(v, 0) : Math.min(v, 255)) / 255;
+  };
+  const lo = bins[0] > n / 100 ? 0 : edge(1, 1);
+  const hi = bins[255] > n / 100 ? 1 : edge(254, -1);
+  if (hi - lo < 0.04) return null; // one flat colour
+  // v -> (v * b - 0.5) * c + 0.5 takes lo to 0 and hi to 1.
+  const k = 1 / (hi - lo);
+  const c = clamp(2 * lo * k + 1, 1, 1.5);
+  const b = clamp(k / c, 0.7, 1.5);
+  const tone = { brightness: Math.round(b * 100), contrast: Math.round(c * 100) };
+  return Math.abs(tone.brightness - 100) < 2 && tone.contrast < 103 ? null : tone;
 }
 
 /**
@@ -579,6 +624,132 @@ export function computeCanvasLayout(doc) {
   };
 }
 
+/**
+ * How a base image is put into its slot of w × h: which part of the source,
+ * at what size, turned how. The renderer draws by it and words and covers
+ * are placed by it, so a cover can never slip off what it hides.
+ */
+export function placeImage(srcW, srcH, crop, w, h, transform, cover = false) {
+  let { x: sx, y: sy, width: sw, height: sh } = crop || { x: 0, y: 0, width: srcW, height: srcH };
+  const rot = (((transform?.rotation || 0) % 360) + 360) % 360;
+  const side = rot === 90 || rot === 270;
+  const dw = side ? h : w;
+  const dh = side ? w : h;
+  if (cover) {
+    const ratio = dw / dh;
+    if (sw / sh > ratio) {
+      const cw = sh * ratio;
+      sx += (sw - cw) / 2;
+      sw = cw;
+    } else {
+      const ch = sw / ratio;
+      sy += (sh - ch) / 2;
+      sh = ch;
+    }
+  }
+  return { sx, sy, sw, sh, dw, dh, rot, flipH: !!transform?.flipH, flipV: !!transform?.flipV };
+}
+
+/** A box of the source picture, on the canvas; cx, cy is the slot's middle. */
+export function placeBox(box, p, cx, cy) {
+  const turn = (p.rot * Math.PI) / 180;
+  const at = [
+    [box.x, box.y],
+    [box.x + box.width, box.y],
+    [box.x, box.y + box.height],
+    [box.x + box.width, box.y + box.height],
+  ].map(([x, y]) => {
+    const u = (((x - p.sx) / p.sw) * p.dw - p.dw / 2) * (p.flipH ? -1 : 1);
+    const v = (((y - p.sy) / p.sh) * p.dh - p.dh / 2) * (p.flipV ? -1 : 1);
+    return [cx + u * Math.cos(turn) - v * Math.sin(turn), cy + u * Math.sin(turn) + v * Math.cos(turn)];
+  });
+  const xs = at.map(([x]) => x);
+  const ys = at.map(([, y]) => y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/**
+ * Every captured picture on the canvas that has words:
+ *   { holder, text, place, cx, cy }
+ * holder is the base image or image layer; its `covers` are the boxes that
+ * hide something, in pixels of the picture itself.
+ */
+export function picturesWithText(doc, texts) {
+  const out = [];
+  const layout = computeCanvasLayout(doc);
+  for (const slot of layout.slots) {
+    const holder = doc.baseImages[slot.index];
+    const text = texts.get(slot.assetId);
+    if (!holder || !text) continue;
+    const place = placeImage(holder.width, holder.height, holder.crop, slot.width, slot.height, doc.transform, !!slot.cover);
+    out.push({ holder, text, place, cx: slot.x + slot.width / 2, cy: slot.y + slot.height / 2 });
+  }
+  for (const holder of doc.layers) {
+    const text = holder.type === "image" && holder.visible && texts.get(holder.assetId);
+    if (!text) continue;
+    const b = getLayerBounds(holder);
+    const place = { ...placeImage(text.width, text.height, null, b.width, b.height), rot: Number(holder.rotation) || 0 };
+    out.push({ holder, text, place, cx: b.x + b.width / 2, cy: b.y + b.height / 2 });
+  }
+  return out;
+}
+
+const share = (w, b) => {
+  const x = Math.min(w.x + w.width, b.x + b.width) - Math.max(w.x, b.x);
+  const y = Math.min(w.y + w.height, b.y + b.height) - Math.max(w.y, b.y);
+  return x > 0 && y > 0 ? (x * y) / (w.width * w.height || 1) : 0;
+};
+
+/** Is a word hidden, wholly or partly, by this mark? When in doubt, yes. */
+function isUnder(word, layer) {
+  if (!layer.visible) return false;
+  if (layer.type === "blur") return share(word, getLayerBounds(layer)) > 0.05;
+  if (layer.type === "image" || layer.type === "magnify" || (layer.fill && (layer.type === "rect" || layer.type === "ellipse"))) return share(word, getLayerBounds(layer)) > 0.3;
+  if (layer.type === "pen" && (layer.lineWidth || 7) > word.height * 0.2) {
+    // Scribbled over: the line runs through the middle of the word.
+    const reach = (layer.lineWidth || 7) / 2;
+    return (layer.points || []).some((p) => p.x > word.x - reach && p.x < word.x + word.width + reach && Math.abs(p.y - word.y - word.height / 2) < word.height * 0.3 + reach);
+  }
+  return false;
+}
+
+/** Does this mark lie over words of a picture, so that they cannot be read? */
+export function hiddenBy(doc, texts, layer) {
+  if (layer.type !== "pen" && layer.type !== "image") return false;
+  const place = doc.layers.indexOf(layer);
+  return picturesWithText(doc, texts).some(
+    ({ holder, text, place: p, cx, cy }) => holder !== layer && doc.layers.indexOf(holder) < place && text.words.some((w) => isUnder(placeBox(w, p, cx, cy), layer)),
+  );
+}
+
+/**
+ * The words that can still be read in the finished picture, placed on the
+ * canvas. What is covered, blurred, painted over or cropped away is gone
+ * from them, and so is every link that `keepLink` refuses.
+ */
+export function wordsOnCanvas(doc, texts, keepLink = () => true) {
+  const { totalWidth: width, totalHeight: height } = computeCanvasLayout(doc);
+  const words = [];
+  let block = 0;
+  for (const { holder, text, place, cx, cy } of picturesWithText(doc, texts)) {
+    const shown = { x: place.sx, y: place.sy, width: place.sw, height: place.sh };
+    const blocks = new Map();
+    const above = doc.layers.slice(doc.layers.indexOf(holder) + 1);
+    for (const w of cutWords(text.words, shown)) {
+      const own = { ...w, x: w.x + shown.x, y: w.y + shown.y };
+      if ((holder.covers || []).some((c) => share(own, c) > 0.05)) continue;
+      const box = placeBox(own, place, cx, cy);
+      if (above.some((layer) => isUnder(box, layer))) continue;
+      if (!blocks.has(w.block)) blocks.set(w.block, ++block);
+      const { href, ...rest } = w;
+      words.push({ ...rest, ...box, block: blocks.get(w.block), ...(href && keepLink(href) && { href }) });
+    }
+  }
+  return { width, height, words };
+}
+
 /** Default human-readable name for a new layer. */
 export function defaultLayerName(type, existingCount = 0) {
   const labels = {
@@ -593,6 +764,8 @@ export function defaultLayerName(type, existingCount = 0) {
     blur: "Redact",
     text: "Text",
     callout: "Callout",
+    magnify: "Magnifier",
+    measure: "Measure",
   };
   const base = labels[type] || "Layer";
   return existingCount > 0 ? `${base} ${existingCount + 1}` : base;
@@ -676,6 +849,22 @@ export function reorderLayer(doc, id, direction) {
   return true;
 }
 
+/**
+ * Put a mark against a side or the middle of the picture.
+ * `to`: "left" | "center" | "right" | "top" | "middle" | "bottom"
+ */
+export function alignLayer(doc, id, to) {
+  const layer = findLayer(doc, id);
+  const box = layer && getLayerBounds(layer);
+  if (!box || layer.locked) return false;
+  const { contentRect: r } = computeCanvasLayout(doc);
+  const dx = { left: r.x - box.x, center: r.x + (r.width - box.width) / 2 - box.x, right: r.x + r.width - box.width - box.x }[to] || 0;
+  const dy = { top: r.y - box.y, middle: r.y + (r.height - box.height) / 2 - box.y, bottom: r.y + r.height - box.height - box.y }[to] || 0;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return false;
+  moveLayerBy(layer, dx, dy);
+  return true;
+}
+
 export function duplicateLayer(doc, id, offset = 24) {
   const layer = findLayer(doc, id);
   if (!layer) return null;
@@ -693,23 +882,17 @@ export function duplicateLayer(doc, id, offset = 24) {
   return copy;
 }
 
-export function moveLayerBy(layer, dx, dy) {
+/** `part` "from" moves only the place a magnifier looks at, "lens" only its lens. */
+export function moveLayerBy(layer, dx, dy, part = "") {
   if (!layer || layer.locked) return;
-  if (Array.isArray(layer.points)) {
-    layer.points.forEach((p) => {
-      p.x += dx;
-      p.y += dy;
-    });
-  }
-  if (typeof layer.x1 === "number") {
-    layer.x1 += dx;
-    layer.x2 += dx;
-    layer.y1 += dy;
-    layer.y2 += dy;
-  }
-  if (typeof layer.x === "number") {
+  if (part === "from") {
+    layer.from.x += dx;
+    layer.from.y += dy;
+  } else if (part === "lens") {
     layer.x += dx;
     layer.y += dy;
+  } else {
+    shiftLayer(layer, dx, dy);
   }
 }
 
@@ -752,6 +935,13 @@ export function transformAnnotations(doc, op, before, after) {
       layer.y1 = p1.y;
       layer.x2 = p2.x;
       layer.y2 = p2.y;
+      if (layer.bend && !turn) layer.bend = -layer.bend; // mirrored
+    }
+    if (layer.from) {
+      const f = layer.from;
+      const c1 = map(f.x, f.y);
+      const c2 = map(f.x + f.width, f.y + f.height);
+      layer.from = { x: Math.min(c1.x, c2.x), y: Math.min(c1.y, c2.y), width: Math.abs(c2.x - c1.x), height: Math.abs(c2.y - c1.y) };
     }
     if (typeof layer.x === "number" && typeof layer.width === "number" && layer.type !== "image") {
       const c1 = map(layer.x, layer.y);
@@ -771,22 +961,27 @@ export function transformAnnotations(doc, op, before, after) {
   }
 }
 
+const BOXES = new Set(["rect", "ellipse", "blur", "spotlight", "image", "magnify"]);
+const isBox = (layer) => BOXES.has(layer.type);
+const isLine = (layer) => layer.type === "arrow" || layer.type === "measure";
+
 /**
  * Compute axis-aligned bounding box `{ x, y, width, height }` for any layer
  * in canvas coordinates.
  */
 export function getLayerBounds(layer) {
   if (!layer) return null;
-  if (layer.type === "rect" || layer.type === "ellipse" || layer.type === "blur" || layer.type === "spotlight" || layer.type === "image") {
+  if (isBox(layer)) {
     const x = layer.width < 0 ? layer.x + layer.width : layer.x;
     const y = layer.height < 0 ? layer.y + layer.height : layer.y;
     return { x, y, width: Math.abs(layer.width || 0), height: Math.abs(layer.height || 0) };
   }
-  if (layer.type === "arrow") {
-    const minX = Math.min(layer.x1, layer.x2);
-    const minY = Math.min(layer.y1, layer.y2);
-    const maxX = Math.max(layer.x1, layer.x2);
-    const maxY = Math.max(layer.y1, layer.y2);
+  if (isLine(layer)) {
+    const pts = arrowPoints(layer);
+    const minX = Math.min(...pts.map((p) => p.x));
+    const minY = Math.min(...pts.map((p) => p.y));
+    const maxX = Math.max(...pts.map((p) => p.x));
+    const maxY = Math.max(...pts.map((p) => p.y));
     const pad = Math.max(12, (layer.lineWidth || 5) * 2.5);
     return { x: minX - pad, y: minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
   }
@@ -842,11 +1037,10 @@ export function hitTestLayers(doc, px, py, tolerance = 10) {
     const layer = doc.layers[i];
     if (!layer.visible || layer.locked) continue;
 
-    if (layer.type === "arrow") {
+    if (isLine(layer)) {
+      const pts = arrowPoints(layer);
       const hitDist = Math.max(tolerance, (layer.lineWidth || 6) * 2.2);
-      if (distToSegment(px, py, layer.x1, layer.y1, layer.x2, layer.y2) <= hitDist) {
-        return layer;
-      }
+      if (pts.some((p, j) => j && distToSegment(px, py, pts[j - 1].x, pts[j - 1].y, p.x, p.y) <= hitDist)) return layer;
       continue;
     }
 
@@ -863,11 +1057,18 @@ export function hitTestLayers(doc, px, py, tolerance = 10) {
 
     const b = getLayerBounds(layer);
     if (!b) continue;
-    if (px >= b.x - tolerance && px <= b.x + b.width + tolerance && py >= b.y - tolerance && py <= b.y + b.height + tolerance) {
-      return layer;
-    }
+    if (isIn(b, px, py, tolerance) || (layer.from && isIn(layer.from, px, py, tolerance))) return layer;
   }
   return null;
+}
+
+const isIn = (b, px, py, tolerance) =>
+  px >= b.x - tolerance && px <= b.x + b.width + tolerance && py >= b.y - tolerance && py <= b.y + b.height + tolerance;
+
+/** Which part of a magnifier is under a point: its lens, or the place it looks at. */
+export function partAt(layer, px, py) {
+  if (layer?.type !== "magnify") return "";
+  return isIn(layer.from, px, py, 0) && !isIn(layer, px, py, 0) ? "from" : "lens";
 }
 
 /**
@@ -875,13 +1076,28 @@ export function hitTestLayers(doc, px, py, tolerance = 10) {
  */
 export function getResizeHandles(layer) {
   if (!layer || layer.locked || !layer.visible) return [];
-  if (layer.type === "arrow") {
-    return [
+  if (isLine(layer)) {
+    const ends = [
       { id: "start", x: layer.x1, y: layer.y1, cursor: "grab" },
       { id: "end", x: layer.x2, y: layer.y2, cursor: "grab" },
     ];
+    if (layer.type === "arrow") {
+      const { mx, my } = arrowCurve(layer);
+      ends.push({ id: "bend", x: mx, y: my, cursor: "grab", round: true });
+    }
+    return ends;
   }
-  if (layer.type === "rect" || layer.type === "ellipse" || layer.type === "blur" || layer.type === "spotlight" || layer.type === "image") {
+  if (layer.type === "magnify") {
+    const f = layer.from;
+    const corners = (b, pre) => [
+      { id: `${pre}tl`, x: b.x, y: b.y, cursor: "nwse-resize" },
+      { id: `${pre}tr`, x: b.x + b.width, y: b.y, cursor: "nesw-resize" },
+      { id: `${pre}br`, x: b.x + b.width, y: b.y + b.height, cursor: "nwse-resize" },
+      { id: `${pre}bl`, x: b.x, y: b.y + b.height, cursor: "nesw-resize" },
+    ];
+    return [...corners(layer, ""), { ...corners(f, "from-")[2], round: true }];
+  }
+  if (isBox(layer)) {
     const b = getLayerBounds(layer);
     if (!b) return [];
     const mx = b.x + b.width / 2;
@@ -920,8 +1136,10 @@ export function hitTestHandle(layer, px, py, radius = 12) {
 
 export function applyHandleDrag(layer, startSnap, handleId, px, py, dx, dy, shiftKey = false) {
   if (!layer || !startSnap || layer.locked) return;
-  if (layer.type === "arrow") {
-    if (handleId === "start") {
+  if (isLine(layer)) {
+    if (handleId === "bend") {
+      layer.bend = bendTo(layer, px, py);
+    } else if (handleId === "start") {
       if (shiftKey) {
         const ang = Math.round(Math.atan2(py - layer.y2, px - layer.x2) / (Math.PI / 4)) * (Math.PI / 4);
         const len = Math.max(10, Math.hypot(px - layer.x2, py - layer.y2));
@@ -954,7 +1172,27 @@ export function applyHandleDrag(layer, startSnap, handleId, px, py, dx, dy, shif
     return;
   }
 
-  if (layer.type === "rect" || layer.type === "ellipse" || layer.type === "blur" || layer.type === "spotlight" || layer.type === "image") {
+  if (layer.type === "magnify") {
+    const f = startSnap.from;
+    if (handleId === "from-br") {
+      // Look at more or less of the picture, enlarged as much as before.
+      const zoom = startSnap.width / f.width;
+      layer.from.width = Math.max(12, f.width + dx);
+      layer.from.height = Math.max(12, f.height + dy);
+      layer.width = Math.round(layer.from.width * zoom);
+      layer.height = Math.round(layer.from.height * zoom);
+      return;
+    }
+    const wide = Math.max(24, startSnap.width + (handleId.includes("l") ? -dx : dx));
+    const zoom = clamp(wide / f.width, 1, 8);
+    layer.width = Math.round(f.width * zoom);
+    layer.height = Math.round(f.height * zoom);
+    layer.x = handleId.includes("l") ? startSnap.x + startSnap.width - layer.width : startSnap.x;
+    layer.y = handleId.includes("t") ? startSnap.y + startSnap.height - layer.height : startSnap.y;
+    return;
+  }
+
+  if (isBox(layer)) {
     const sb = getLayerBounds(startSnap);
     if (!sb) return;
     let x1 = sb.x;

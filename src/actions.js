@@ -8,17 +8,23 @@
  *   mode      how the rest of the code names it ("ss-run" carries it)
  *   command   the chrome.commands id in manifest.json
  *   menu      its right-click menu title (no title, no menu entry)
+ *   short     the same where there is little room
  *   keys      single keys while the toolbar is open (opt-in in Settings)
  *   alt       the letter that, with Alt, mirrors Chrome's own command
  */
 export const ACTIONS = Object.freeze([
   { mode: "region", command: "activate-selection", menu: "Select Area" },
-  { mode: "last", command: "capture-last-region", menu: "Repeat Last Area", keys: ["r"] },
+  { mode: "last", command: "capture-last-region", menu: "Repeat Last Area", short: "Repeat Last", keys: ["r"] },
+  { mode: "text", command: "copy-text", menu: "Copy Text", keys: ["w"] },
+  { mode: "several", command: "capture-several", menu: "Several Areas", keys: ["m"] },
+  { mode: "panel", command: "capture-panel", menu: "Whole Panel", keys: ["p"] },
   { mode: "visible", command: "capture-visible-download", menu: "Visible Area", keys: ["v", "s"], alt: "s" },
   { mode: "full", command: "capture-full-page", menu: "Full Page", keys: ["f"], alt: "f" },
   { mode: "horizontal", command: "capture-horizontal", menu: "Full Width", keys: ["h"], alt: "h" },
-  { mode: "timer", command: "capture-timer", menu: "Delayed Capture", keys: ["t", "3"], alt: "t" },
-  { mode: "annotate", command: "", menu: "Annotate This Page", keys: ["a"], pageOnly: true },
+  { mode: "timer", command: "capture-timer", menu: "Delayed Capture", short: "Delay", keys: ["t", "3"], alt: "t" },
+  { mode: "record", command: "record-tab", menu: "Record This Tab", short: "Record", keys: ["o"] },
+  { mode: "clipboard", command: "open-clipboard", menu: "Clipboard", keys: ["b"] },
+  { mode: "annotate", command: "", menu: "Annotate This Page", short: "Annotate", keys: ["a"], pageOnly: true },
 ]);
 
 export const MODES = Object.freeze(ACTIONS.map((a) => a.mode));

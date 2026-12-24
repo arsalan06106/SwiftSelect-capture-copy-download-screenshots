@@ -3,7 +3,10 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CHROME, DEST } from './lib.mjs';
-const JOBS = { area: 'screenshot-1-area', full: 'screenshot-2-full-page', studio: 'screenshot-3-studio', gallery: 'screenshot-4-gallery', panel: 'screenshot-5-panel', snap: 'spare-snap', converter: 'spare-converter' };
+const JOBS = {
+  area: 'screenshot-1-area', full: 'screenshot-2-full-page', hide: 'screenshot-3-hide-private', find: 'screenshot-4-find', record: 'screenshot-5-record',
+  studio: 'spare-studio', words: 'spare-copy-text', compare: 'spare-compare', gallery: 'spare-gallery', panel: 'spare-panel', clipboard: 'spare-clipboard', snap: 'spare-snap', converter: 'spare-converter',
+};
 fs.mkdirSync(DEST, { recursive: true });
 const b = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--force-color-profile=srgb', '--allow-file-access-from-files'] });
 for (const [k, name] of Object.entries(JOBS)) {

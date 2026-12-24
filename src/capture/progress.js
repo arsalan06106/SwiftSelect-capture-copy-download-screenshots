@@ -19,14 +19,34 @@ export const PROGRESS_BAND = 132;
 
 const ui = () => window.SwiftSelect?.ui;
 
+let share = null; // 0 to 1, null while the number of parts is not known
+let told = null;
+
+/** How far along the capture is, for whoever else shows it. */
+export const workShare = () => share;
+
+/** `tell` is called at every step. Returns what stops that. */
+export function onProgress(tell) {
+  share = null;
+  told = tell;
+  return () => (told = null);
+}
+
+function step(to) {
+  share = to;
+  told?.();
+}
+
 /** Show the pill at 0 %. `total` is the number of frames, when known. */
 export function showCaptureProgress({ title = "Capturing page", total = 0 } = {}) {
   ui()?.showProgressStatus?.({ title, total });
+  step(total > 0 ? 0 : null);
 }
 
 /** Advance the pill. Safe to call when it is not showing. */
 export function setCaptureProgress(done, total) {
   ui()?.updateProgressStatus?.(done, total);
+  step(total > 0 ? Math.min(1, done / total) : null);
 }
 
 /** Frames are in; the image is being put together. */

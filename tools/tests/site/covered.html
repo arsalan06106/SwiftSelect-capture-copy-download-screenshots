@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Things a page puts over itself: a dialog, a full screen, an effect on the body. -->
+<meta charset="utf-8" />
+<title>Covered</title>
+<style>
+  body { margin: 0; height: 2400px; font: 16px/24px sans-serif; background: #fff; }
+  :popover-open::backdrop { background: rgb(255 0 0 / 0.9); }
+  #green { position: absolute; left: 100px; top: 420px; width: 240px; height: 120px; background: rgb(10 125 79); }
+  dialog { width: 600px; height: 420px; box-sizing: border-box; border: 0; padding: 40px; background: #ffd000; }
+  dialog p { margin: 0; width: 300px; height: 100px; background: rgb(10 125 79); color: #fff; }
+  #film { width: 400px; height: 200px; background: rgb(20 20 120); }
+</style>
+<div id="green"></div>
+<div id="film"></div>
+<button id="full">Full screen</button>
+<dialog id="ask"><p id="inside">Words in the dialog</p><input id="name" /></dialog>
+<script>
+  window.pressed = [];
+  ask.addEventListener("click", (e) => {
+    const r = ask.getBoundingClientRect();
+    pressed.push(e.target.id || e.target.tagName);
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ask.close();
+  });
+  full.onclick = () => film.requestFullscreen();
+</script>

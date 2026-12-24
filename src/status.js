@@ -2,17 +2,26 @@
  * The status message: one glass pill near the foot of the window that shows
  * a long capture's progress and then turns into its result.
  */
+import { canShelve } from "./clips/send.js";
 import { applyElementTheme, currentUserTheme } from "./theme.js";
-import { getSmartFilename } from "./capture/utils.js";
+import { getSmartFilename, writeTextToClipboard } from "./capture/utils.js";
 import { openAnnotationEditor, warmStudio } from "./capture/annotate.js";
 import { saveFromStatus, downloadBlob } from "./capture/download.js";
+import { extFromBlob } from "./downloadFile.js";
 import { imageToPdf } from "./pdf.js";
-import { liquidEnter, liquidLeave, liquidReset, reducedMotion } from "./motion.js";
-import { toastTile, toastKind, playTile, runRing, TOAST_TONES } from "./toastKit.js";
+import { liquidEnter, liquidLeave, liquidReset, turnInto, reducedMotion } from "./motion.js";
+import { JELLY } from "./jelly.js";
+import { toastTile, toastSign, playTile, runRing } from "./toastKit.js";
+import { secondLine } from "./labels.js";
 import { makeShadowOverlay } from "./overlay.js";
+import { raise } from "./top.js";
 import { attachTooltip, hideCustomTooltip, dropTooltip } from "./tooltip.js";
-import { ICONS } from "./icons.js";
+import { pinPicture } from "./pin.js";
+import { bead, ink } from "./icons/index.js";
 import { studioOpen } from "./run.js";
+import { toPlainText, countWords } from "./words.js";
+import { showText } from "./capture/textView.js";
+import { showPicture, splash } from "./pictureTile.js";
 
 export let statusHost = null;
 export let statusEl = null;
@@ -41,7 +50,8 @@ export function removeStatus() {
 /**
  * The status pill's host is pinned with the same counter-shift the full-page
  * unroll uses, so the pill stays put on screen while <html> is moved. With
- * no unroll the variables are unset and the shift is zero.
+ * no unroll the variables are unset and the shift is zero. In the top layer
+ * nothing moves it in the first place.
  */
 function pinStatusHost(host) {
   Object.assign(host.style, {
@@ -50,48 +60,29 @@ function pinStatusHost(host) {
     top: "0px",
     width: "100vw",
     height: "100vh",
-    transform: "translate3d(calc(-1 * var(--ss-shift-x, 0px)), calc(-1 * var(--ss-shift-y, 0px)), 0)",
+    transform: host.matches(":popover-open") ? "none" : "translate3d(calc(-1 * var(--ss-shift-x, 0px)), calc(-1 * var(--ss-shift-y, 0px)), 0)",
   });
   host.style.setProperty("transition", "none", "important");
 }
 
 function ensureStatusEl() {
-  if (statusHost?.isConnected && statusEl) return;
+  if (statusHost?.isConnected && statusEl) {
+    raise(statusHost, { plain: false }); // the page may have opened something since
+    return;
+  }
   const { host, el } = makeShadowOverlay("qs-status", { show: false });
   statusHost = host;
   statusEl = el;
   pinStatusHost(host);
 }
 
-/**
- * One surface, new contents: the pill springs from its old width to the
- * new one, the icon tile turns into the new one, and anything new on the
- * right (buttons) pops in one after another.
- */
-function morphStatus(fromWidth, fromProgress) {
-  if (!statusEl || reducedMotion()) return;
-  const toWidth = statusEl.getBoundingClientRect().width;
-  statusEl.getAnimations().forEach((a) => {
-    if (a.id === "qs-morph") a.cancel();
-  });
-  if (Math.abs(toWidth - fromWidth) > 1) {
-    const w = statusEl.animate(
-      [{ width: `${fromWidth}px` }, { width: `${toWidth}px` }],
-      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-    w.id = "qs-morph";
-  }
-  // The new outcome's tile springs in and draws its glyph (src/motion.js),
-  // the same as when a message first arrives.
-  statusEl.querySelectorAll(".qs-save-btn").forEach((b, i) => {
-    b.animate(
-      [
-        { transform: "scale(0.9)", opacity: 0 },
-        { transform: "scale(1)", opacity: 1 },
-      ],
-      { duration: 280, delay: (fromProgress ? 120 : 60) + i * 50, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" },
-    );
-  });
+const isShowing = () => !!(currentStatus && statusEl && statusHost?.style.display !== "none" && !statusEl.classList.contains("qs-hiding"));
+
+/** New words where the old ones were, without a jump. */
+function say(el, words) {
+  if (!el || el.textContent === words) return;
+  el.textContent = words;
+  if (!reducedMotion()) el.animate({ opacity: [0, 1], translate: ["0 9px", "0 0"], scale: ["0.96 0.7", "1 1"] }, { duration: 520, easing: JELLY });
 }
 
 // ─── Full-page capture progress, shown in the status pill itself ─────
@@ -100,13 +91,18 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   ensureStatusEl();
   // Already showing progress (the Lazy pace's "Loading the page"): carry
   // on in the same pill instead of popping a new one.
-  const already = currentStatus === "progress" && statusEl.classList.contains("qs-progressing");
+  const words = total > 1 ? `Part 1 of ${total} · Esc to stop` : "Esc to stop";
   clearTimeout(hideStatusTimer);
+  if (currentStatus === "progress" && statusEl.classList.contains("qs-progressing")) {
+    statusHost.style.display = "";
+    statusEl.style.display = "flex";
+    say(statusEl.querySelector(".qs-status-text b"), title);
+    say(statusEl.querySelector(".qs-status-text small"), words);
+    return;
+  }
   statusTimeout = 0;
   statusEl.className = "qs-status ss-toast qs-progressing";
-  statusEl.style.setProperty("--tone-a", "#8fb2ff");
-  statusEl.style.setProperty("--tone-b", "#6b57ef");
-  statusEl.dataset.kind = "progress";
+  statusEl.dataset.hue = "violet";
   while (statusEl.firstChild) statusEl.removeChild(statusEl.firstChild);
 
   const iconEl = document.createElement("div");
@@ -130,7 +126,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   const b = document.createElement("b");
   b.textContent = title;
   const small = document.createElement("small");
-  small.textContent = total > 1 ? `Part 1 of ${total} · Esc to stop` : "Esc to stop";
+  small.textContent = words;
   const pct = document.createElement("span");
   pct.className = "qs-status-pct";
   pct.textContent = "0%";
@@ -153,7 +149,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   applyElementTheme(statusEl, currentUserTheme);
   statusHost.style.display = "";
   statusEl.style.display = "flex";
-  if (!already) liquidEnter(statusEl, { tile: iconEl });
+  liquidEnter(statusEl, { tile: iconEl });
   currentStatus = "progress";
 }
 
@@ -199,8 +195,8 @@ export function stitchingProgressStatus() {
   const small = statusEl.querySelector(".qs-status-text small");
   const pct = statusEl.querySelector(".qs-status-pct");
   statusEl.style.setProperty("--pp", "100%");
-  if (b) b.textContent = "Putting it together";
-  if (small) small.textContent = "Almost done";
+  say(b, "Putting it together");
+  say(small, "Almost done");
   if (pct) {
     cancelAnimationFrame(pct._countRaf || 0);
     pct.textContent = "";
@@ -212,112 +208,142 @@ const STAY = { success: 5000, saved: 3500, error: 3500 };
 
 /**
  * Say what happened. A new message condenses out of the glass; one that
- * replaces another keeps the surface and morphs into its new shape.
+ * comes while another is up turns that one into it (turnInto, src/motion.js).
  *   options.sourceBlob  the capture it is about: adds Download and Annotate
  *   options.downloaded  it is a file already, so no Download
- *   options.detail      a quiet second line
+ *   options.detail      a quiet second line: words, or what is known of a file
  *   options.offerPdf    adds Save as PDF
+ *   options.text        the words in it, { width, height, words }: adds Copy text
+ *   options.icon        what it is about, when that says more than how it went
+ *   options.keys        more keys: [{ label, icon, onClick, wide }]; a wide one
+ *                       has its label written on it
  */
 export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, options = {}) {
   if (!msg?.trim()) return;
 
   ensureStatusEl();
-
   clearTimeout(hideStatusTimer);
+  const turning = isShowing() && !noAnim;
+  const colour = /#[0-9a-f]{6}\b/i.exec(msg)?.[0];
+  const sign = toastSign(type, options.icon);
+  const tile = toastTile(sign, { swatch: colour });
+  const change = () => {
+    statusEl.className = "qs-status ss-toast";
+    if (noAnim) statusEl.classList.add("no-anim");
+    if (type === "success") statusEl.classList.add("qs-success");
+    if (type === "saved") statusEl.classList.add("qs-saved");
+    if (type === "error") statusEl.classList.add("qs-error");
+    statusEl.dataset.hue = sign.hue;
+    statusEl.replaceChildren(tile, makeWords(msg, options.detail), ...keysFor(type, options));
+    applyElementTheme(statusEl, currentUserTheme);
+    statusHost.style.display = "";
+    statusEl.style.display = "flex";
+  };
+  if (turning) turnInto(statusEl, change);
+  else {
+    change();
+    if (noAnim) liquidReset(statusEl);
+    else liquidEnter(statusEl);
+  }
+  playTile(tile, turning ? { delay: 60, turning } : {});
+  // To show it, it has to be unpacked once more: not a very long page.
+  if (options.sourceBlob && type !== "error" && !(options.pixels > 50e6)) wearPicture(tile, options);
+  announce(msg, ...lineWords(), statusEl.querySelector("button:not(.is-was)") && "Actions available");
 
-  const isUpdating = !!(
-    currentStatus &&
-    statusEl &&
-    statusHost &&
-    statusHost.style.display !== "none" &&
-    !statusEl.classList.contains("qs-hiding")
-  );
+  currentStatus = type;
+  statusTimeout = options.keys ? timeout : STAY[type] || timeout;
+  if (options.offerPdf && options.sourceBlob) statusTimeout = Math.max(statusTimeout, 6000);
+  wireStatusHoverPause();
+  armStatusHide(statusTimeout);
+}
 
-  const fromWidth = isUpdating ? statusEl.getBoundingClientRect().width : 0;
-  const wasProgress = statusEl.classList.contains("qs-progressing");
+/**
+ * One of its keys has done its work: the message says so, and the keys stay
+ * for whatever else is wanted.
+ */
+function restate(msg, detail, type, swap = () => {}, icon = "") {
+  if (!isShowing()) return;
+  const sign = toastSign(type, icon);
+  const tile = toastTile(sign);
+  turnInto(statusEl, () => {
+    statusEl.dataset.hue = sign.hue;
+    statusEl.querySelector(":scope > .ss-toast-tile").replaceWith(tile);
+    statusEl.querySelector(":scope > .qs-status-text").replaceWith(makeWords(msg, detail));
+    swap();
+  });
+  playTile(tile, { delay: 60, turning: true });
+}
 
-  statusEl.className = "qs-status ss-toast";
-  statusEl.classList.remove("qs-hiding");
-  if (noAnim) statusEl.classList.add("no-anim");
+/** The second line as it is read out: a label at a time. */
+const lineWords = () => {
+  const line = statusEl.querySelector(".qs-status-text small");
+  return line ? (line.children.length ? [...line.children].map((l) => l.textContent) : [line.textContent]) : [];
+};
 
-  while (statusEl.firstChild) statusEl.removeChild(statusEl.firstChild);
-  // The extension's one toast tile (src/toastKit.js): a glyph that draws
-  // itself and acts out the outcome, and the ring that shows the time left.
-  const colorMatch = /#[0-9a-f]{6}\b/i.exec(msg);
-  const kind = toastKind(msg, type === "info" && /timer|second/i.test(msg) ? "" : type);
-  statusEl.dataset.kind = kind;
-  const [toneA, toneB] = TOAST_TONES[kind] || TOAST_TONES.success;
-  statusEl.style.setProperty("--tone-a", toneA);
-  statusEl.style.setProperty("--tone-b", toneB);
-  const iconEl = toastTile(kind, { swatch: kind === "color" && colorMatch ? colorMatch[0] : "" });
-  statusEl.appendChild(iconEl);
-  const textSpan = document.createElement("span");
-  textSpan.className = "qs-status-text";
+function makeWords(msg, detail) {
+  const text = document.createElement("span");
+  text.className = "qs-status-text";
   const title = document.createElement("b");
   title.textContent = msg;
-  textSpan.appendChild(title);
-  if (options.detail) {
-    const detail = document.createElement("small");
-    detail.textContent = options.detail;
-    textSpan.appendChild(detail);
-  }
-  statusEl.appendChild(textSpan);
+  text.append(title);
+  if (detail) text.append(secondLine(detail));
+  return text;
+}
 
-  // Offer Download only when the capture is not a file already.
-  const isCapture = !!options.sourceBlob;
-  if (type === "success" || type === "saved") {
-    statusEl.classList.add(type === "success" ? "qs-success" : "qs-saved");
-    if (isCapture && !options.downloaded) {
-      statusEl.appendChild(statusKey("Download", ICONS.download, () => saveFromStatus(options.detail)));
-    }
-    if (isCapture && !studioOpen()) {
-      const key = statusKey("Annotate", ICONS.annotateSmall, () => openAnnotationEditor(options.sourceBlob));
-      key.classList.add("qs-status-annotate-btn");
-      Object.assign(key.firstElementChild.style, { width: "18px", height: "18px" });
-      key.addEventListener("pointerenter", warmStudio, { once: true });
-      statusEl.appendChild(key);
-    }
-  } else if (type === "error") {
-    statusEl.classList.add("qs-error");
-  }
-  timeout = STAY[type] || timeout;
+/** The tile shows the capture it is about, which can be dragged away. */
+function wearPicture(tile, { sourceBlob, scale, text, pdfType = "visible" }) {
+  const annotate = studioOpen() ? null : () => openAnnotationEditor(sourceBlob, { text, scale });
+  const turned = showPicture(tile, sourceBlob, {
+    name: getSmartFilename(pdfType, extFromBlob(sourceBlob, "png")),
+    onPress: () => {
+      hideCustomTooltip();
+      annotate?.();
+    },
+    onDrag(going, landed) {
+      hideCustomTooltip();
+      statusBusy = going;
+      clearTimeout(hideStatusTimer);
+      if (going) return pauseLifeLine();
+      // The pointer is where the picture went, whatever was heard of it.
+      statusHovered = false;
+      if (landed) dismissStatus();
+      else armStatusHide(2400);
+    },
+  });
+  turned.then(() => tile.isConnected && tile.draggable && attachTooltip(tile, "Drag it anywhere", `Into a page, a chat or a folder.${annotate ? " Click to annotate." : ""}`, "", 350));
+}
 
+/** This one is worth a smile: it says so in its second line. */
+export function celebrate(words) {
+  const small = isShowing() && statusEl.querySelector(".qs-status-text small");
+  if (!small || !statusEl.querySelector(".ss-toast-tile")) return;
+  small.className = "";
+  say(small, words);
+  splash(statusEl.querySelector(".ss-toast-tile"));
+}
+
+/** What can be done with the capture the message is about. */
+function keysFor(type, { sourceBlob, downloaded, detail, scale, text, keys = [], offerPdf, pdfType = "fullpage" }) {
+  const all = [];
+  const good = type === "success" || type === "saved";
+  if (sourceBlob && good && !downloaded) all.push(statusKey("Download", bead("download"), () => saveFromStatus(detail)));
+  if (sourceBlob && good && !studioOpen()) {
+    const key = statusKey("Annotate", bead("annotate"), () => openAnnotationEditor(sourceBlob, { text, scale }));
+    key.addEventListener("pointerenter", warmStudio, { once: true });
+    all.push(key);
+  }
+  if (sourceBlob && type !== "error" && !studioOpen()) {
+    const pin = () => {
+      pinPicture(sourceBlob, { scale });
+      setStatus("Pinned to the Page", 2600, "info", false, { icon: "pin", detail: canShelve() ? "Drag it to an edge to tuck it away" : "It goes when you leave the page" });
+    };
+    all.push(statusKey("Pin to page", bead("pin"), pin, "It floats here while you work"));
+  }
+  for (const { label, icon, onClick, wide, hint } of keys) all.push(wide ? wideKey(label, icon, onClick) : statusKey(label, icon, onClick, hint));
+  if (sourceBlob && text) all.push(makeTextButton(text, pdfType));
   // Full-page captures can also leave as a paged PDF.
-  if (options.offerPdf && isCapture) {
-    statusEl.appendChild(makePdfButton(options.sourceBlob, options.pdfType || "fullpage"));
-    timeout = Math.max(timeout, 6000);
-  }
-
-  applyElementTheme(statusEl, currentUserTheme);
-  statusHost.style.display = "";
-  statusEl.style.display = "flex";
-  announce(msg, options.detail, statusEl.querySelector("button") && "Actions available");
-  currentStatus = type;
-  statusTimeout = timeout;
-  wireStatusHoverPause();
-  // A fresh message condenses out of the glass (src/motion.js); an update
-  // keeps the surface and morphs it below.
-  if (noAnim) liquidReset(statusEl);
-  else if (!isUpdating) liquidEnter(statusEl);
-  playTile(iconEl, { delay: isUpdating ? 40 : 90 });
-
-  // An update keeps the pill and changes what is in it: stale motion is
-  // dropped, the new text rises in, and the pill morphs to its new shape.
-  if (isUpdating) {
-    statusEl.getAnimations().forEach((anim) => {
-      if (!anim.animationName) anim.cancel();
-    });
-    statusEl.querySelector(".qs-status-text")?.animate(
-      [
-        { opacity: 0, transform: "translateY(6px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 320, delay: 60, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
-    );
-    if (fromWidth) morphStatus(fromWidth, wasProgress);
-  }
-
-  armStatusHide(timeout);
+  if (sourceBlob && offerPdf) all.push(makePdfButton(sourceBlob, pdfType, text));
+  return all;
 }
 
 let statusTimeout = 0;
@@ -351,7 +377,7 @@ function wireStatusHoverPause() {
   statusEl.addEventListener("focusout", () => setTimeout(release));
 }
 
-/** A round key on the message: an icon, a name, and its tooltip. */
+/** A round key on the message: an icon, a name, and its tooltip (none when `hint` is null). */
 function statusKey(label, svg, onClick, hint = "") {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -360,7 +386,7 @@ function statusKey(label, svg, onClick, hint = "") {
   // over whatever opens next.
   btn.setAttribute("aria-label", label);
   btn.innerHTML = svg;
-  attachTooltip(btn, label, hint, "", 450);
+  if (hint !== null) attachTooltip(btn, label, hint, "", 450);
   btn.onclick = () => {
     hideCustomTooltip();
     onClick();
@@ -368,44 +394,93 @@ function statusKey(label, svg, onClick, hint = "") {
   return btn;
 }
 
-function makePdfButton(sourceBlob, pdfType) {
+/** A key with its name on it, for what most people will want next. */
+function wideKey(label, svg, onClick) {
+  const key = statusKey(label, svg, onClick, null);
+  key.classList.add("is-text");
+  key.append(label);
+  return key;
+}
+
+/**
+ * A key that does something with the capture and shows how it went in place:
+ * it turns, then ticks or crosses. `work` throws when it fails, and may
+ * return what to say when it is done; `next` is the key that then takes its
+ * place, with a word about it.
+ */
+function workKey({ label, icon, hint = "", busy = label, done, failed, work, next }) {
   const btn = statusKey(
-    "Save as PDF",
-    `${ICONS.pdf}<span class="pdf-state pdf-busy">${ICONS.busy}</span><span class="pdf-state pdf-done">${ICONS.done}</span><span class="pdf-state pdf-failed">${ICONS.failed}</span>`,
+    label,
+    `${icon}<span class="work-state work-busy">${ink("busy")}</span><span class="work-state work-done">${bead("check", "", "green")}</span><span class="work-state work-failed">${bead("close", "", "red")}</span>`,
     () => {},
-    "Paged A4, breaks between lines",
+    hint,
   );
-  btn.classList.add("qs-status-pdf-btn");
+  btn.classList.add("qs-status-work-btn");
   btn.onclick = async () => {
     if (btn.classList.contains("is-busy") || btn.classList.contains("is-done")) return;
     hideCustomTooltip();
     statusBusy = true;
     clearTimeout(hideStatusTimer);
     btn.classList.add("is-busy");
-    btn.setAttribute("aria-label", "Making PDF");
+    btn.setAttribute("aria-label", busy);
     try {
-      const pdf = await imageToPdf(sourceBlob, { title: document.title || "Screenshot" });
-      const ok = await downloadBlob(pdf, getSmartFilename(pdfType, "pdf"));
+      const said = (await work()) || done;
       btn.classList.remove("is-busy");
-      if (ok === false) throw new Error("Download blocked");
       btn.classList.add("is-done");
-      btn.setAttribute("aria-label", "PDF saved");
+      btn.setAttribute("aria-label", said);
+      announce(said, next && `${next.key.textContent} available`);
+      restate(said, next?.detail, "success", () => next && btn.replaceWith(next.key));
     } catch (e) {
-      console.warn("SwiftSelect: PDF export failed:", e?.message || e);
+      console.warn(`SwiftSelect: ${label} failed:`, e?.message || e);
       btn.classList.remove("is-busy");
       btn.classList.add("is-failed");
-      btn.setAttribute("aria-label", "PDF failed, try again");
+      btn.setAttribute("aria-label", failed);
+      restate(failed, "", "error");
       setTimeout(() => {
         btn.classList.remove("is-failed");
-        btn.setAttribute("aria-label", "Save as PDF");
+        btn.setAttribute("aria-label", label);
       }, 2200);
     } finally {
       statusBusy = false;
-      if (!statusHovered) armStatusHide(2400);
+      if (!statusHovered) armStatusHide(next && btn.classList.contains("is-done") ? 6000 : 2400);
     }
   };
   return btn;
 }
+
+const makePdfButton = (sourceBlob, pdfType, text) =>
+  workKey({
+    label: "Save as PDF",
+    icon: bead("pdf"),
+    hint: "Paged A4, breaks between lines",
+    busy: "Making PDF",
+    done: "PDF saved",
+    failed: "PDF failed",
+    async work() {
+      const pdf = await imageToPdf(sourceBlob, { title: document.title || "Screenshot", text });
+      if ((await downloadBlob(pdf, getSmartFilename(pdfType, "pdf"))) === false) throw new Error("Download blocked");
+    },
+  });
+
+const makeTextButton = (text, type) =>
+  workKey({
+    label: "Copy text",
+    icon: bead("words"),
+    hint: countWords(text.words),
+    failed: "The clipboard refused the text",
+    async work() {
+      if (!(await writeTextToClipboard(toPlainText(text.words)))) throw new Error("Clipboard refused");
+      return `Copied ${countWords(text.words)}`;
+    },
+    next: {
+      detail: "Pick out or change what you need",
+      key: wideKey("View & edit", bead("words"), () => {
+        dismissStatus();
+        // A whole page is mostly menus; an area was chosen for what is in it.
+        showText({ words: text.words, main: type !== "region" });
+      }),
+    },
+  });
 
 /**
  * The time a message has left, as a liquid line along the pill's foot (the
@@ -445,21 +520,26 @@ function armStatusHide(timeout) {
   clearTimeout(hideStatusTimer);
   if (timeout > 0) runLifeLine(timeout);
   if (timeout > 0) {
-    hideStatusTimer = setTimeout(() => {
-      if (!statusEl) return;
-      dropTooltip(statusEl.getRootNode());
-      statusEl.classList.add("qs-hiding");
-      const leaving = statusEl;
-      // The lens closes into a drop and evaporates. A new message arriving
-      // meanwhile clears qs-hiding and takes the surface over.
-      liquidLeave(leaving, { tile: leaving.querySelector(".ss-toast-tile, .qs-status-icon") }).then(() => {
-        if (leaving !== statusEl || !leaving.classList.contains("qs-hiding")) return;
-        leaving.style.display = "none";
-        if (statusHost) statusHost.style.display = "none";
-        leaving.classList.remove("qs-hiding");
-        liquidReset(leaving);
-        currentStatus = null;
-      });
-    }, timeout);
+    hideStatusTimer = setTimeout(dismissStatus, timeout);
   }
+}
+
+/** The message has been read, or acted on. */
+export function dismissStatus() {
+  if (!statusEl) return;
+  clearTimeout(hideStatusTimer);
+  statusTimeout = 0; // the pointer leaving it must not bring its time back
+  dropTooltip(statusEl.getRootNode());
+  statusEl.classList.add("qs-hiding");
+  const leaving = statusEl;
+  // The lens closes into a drop and evaporates. A new message arriving
+  // meanwhile clears qs-hiding and takes the surface over.
+  liquidLeave(leaving, { tile: leaving.querySelector(".ss-toast-tile, .qs-status-icon") }).then(() => {
+    if (leaving !== statusEl || !leaving.classList.contains("qs-hiding")) return;
+    leaving.style.display = "none";
+    if (statusHost) statusHost.style.display = "none";
+    leaving.classList.remove("qs-hiding");
+    liquidReset(leaving);
+    currentStatus = null;
+  });
 }

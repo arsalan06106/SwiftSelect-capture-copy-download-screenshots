@@ -1,0 +1,454 @@
+// Choosing an area: shapes, sizes, handles, several at once, whole panels.
+import assert from "node:assert/strict";
+import { drag, near, sleep, until } from "../kit.mjs";
+
+const LAB = "lab.example/lab.html";
+const PANELS = "lab.example/panels.html";
+const GREEN = [10, 125, 79];
+
+const press = (p, b, label) => b.own(p, "qs-ovl", (root, label) => {
+  const key = [...root.querySelectorAll(".qs-hud-keys button")].find((x) => x.getAttribute("aria-label").startsWith(label));
+  key?.click();
+  return !!key;
+}, label);
+const shown = (p, b, sel) => b.own(p, "qs-ovl", (root, sel) => {
+  const el = root.querySelector(sel);
+  return !!el && getComputedStyle(el).display !== "none" && (el.textContent || true);
+}, sel);
+
+const key = (p, b, label) => b.own(p, "qs-status", (root, label) => {
+  const btn = [...root.querySelectorAll("button")].find((x) => x.getAttribute("aria-label") === label);
+  btn?.click();
+  return !!btn;
+}, label);
+/** Every capture there is, the Trash too. */
+const all = (b) => b.ctl.evaluate(async () => (await (await import("/src/storage.js")).listCaptures()).map(({ width, height, deletedAt }) => ({ width, height, deletedAt })));
+
+async function open(b, page = LAB, mode = "region") {
+  const p = await b.open(page);
+  await b.run(/(\w+)\.html/.exec(page)[1], mode);
+  await b.toolbar(p);
+  return p;
+}
+const clean = (p) => until("a clean page", () => p.evaluate(() => !document.querySelector("#qs-guide-host, [data-qs-role=qs-ovl], #qs-cursor-style, [data-swiftselect-unroll]")));
+
+const wordsOf = async (b, id) => {
+  const text = await b.ctl.evaluate(async (id) => (await import("/src/storage.js")).getText(id), id);
+  const { words } = typeof text === "string" ? JSON.parse(text) : text;
+  return words.map((w) => w.text ?? w[0]).join(" ");
+};
+
+export const select = {
+  "a drag can be held to a shape, and Shift lets it go": async (b) => {
+    await b.set({ areaShape: "16:9" });
+    const p = await open(b);
+    await drag(p, [100, 300], [420, 310]);
+    let img = await b.look((await b.saved()).bytes);
+    assert.deepEqual([img.width, img.height], [320, 180]);
+    await sleep(1100);
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    await p.keyboard.down("Shift");
+    await drag(p, [100, 300], [400, 350]);
+    await p.keyboard.up("Shift");
+    img = await b.look((await b.saved()).bytes);
+    assert.deepEqual([img.width, img.height], [300, 50]);
+  },
+
+  "an exact size is set down with one press": async (b) => {
+    await b.set({ areaShape: "exact", areaSize: "300x200" });
+    const p = await open(b);
+    await p.mouse.move(90, 440);
+    await until("the frame", () => shown(p, b, ".qs-box"));
+    await p.mouse.down();
+    await p.keyboard.press("ArrowRight");
+    await p.mouse.up();
+    const img = await b.look((await b.saved()).bytes, [[8, 9], [9, 10], [248, 129], [249, 130]]);
+    assert.deepEqual([img.width, img.height], [300, 200]);
+    assert.ok(near(img.at[1], GREEN) && near(img.at[2], GREEN) && !near(img.at[0], GREEN) && !near(img.at[3], GREEN), "one pixel to the right of where it was put");
+  },
+
+  "a size the window has no room for says so": async (b) => {
+    await b.set({ areaShape: "exact", areaSize: "1920x1080" });
+    const p = await open(b);
+    await p.mouse.move(300, 400);
+    await until("the reason", async () => /1920 × 1080 does not fit/.test((await shown(p, b, ".qs-hud-purpose")) || ""));
+    await drag(p, [90, 440], [350, 580]);
+    assert.equal((await b.look((await b.saved()).bytes)).width, 260, "and a plain drag still works");
+  },
+
+  "Adjust first: handles, arrows and Enter": async (b) => {
+    await b.set({ adjustFirst: true });
+    const p = await open(b);
+    await drag(p, [90, 440], [350, 580]);
+    await until("the handles", () => shown(p, b, ".qs-grip"));
+    await sleep(200);
+    assert.equal((await b.captures()).length, 0, "nothing is taken yet");
+    await drag(p, [350, 580], [340, 570]); // the corner
+    await p.keyboard.press("ArrowRight");
+    await p.keyboard.down("Shift");
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.up("Shift");
+    await p.keyboard.press("Enter");
+    const img = await b.look((await b.saved()).bytes, [[8, 9], [9, 10]]);
+    assert.deepEqual([img.width, img.height], [250, 131]);
+    assert.ok(!near(img.at[0], GREEN) && near(img.at[1], GREEN));
+    await clean(p);
+  },
+
+  "Alt while letting go adjusts once; the keys and a double click work": async (b) => {
+    const p = await open(b);
+    await p.keyboard.down("Alt");
+    await drag(p, [90, 440], [350, 580]);
+    await p.keyboard.up("Alt");
+    await until("the handles", () => shown(p, b, ".qs-grip"));
+    await p.mouse.click(200, 500, { count: 2 });
+    assert.equal((await b.look((await b.saved()).bytes)).width, 260);
+    await clean(p);
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    await p.keyboard.down("Alt");
+    await drag(p, [90, 440], [350, 580]);
+    await p.keyboard.up("Alt");
+    await until("the keys", () => press(p, b, "Cancel"));
+    await clean(p);
+    await sleep(300);
+    assert.equal((await b.captures()).length, 1);
+  },
+
+  "several areas become one picture, across a scroll": async (b) => {
+    const p = await open(b, LAB, "several");
+    await drag(p, [100, 450], [340, 570]); // the green card, exactly
+    await until("the first mark", () => shown(p, b, ".qs-area-mark"));
+    await drag(p, [500, 200], [600, 260]);
+    await until("two areas", async () => /^2 areas/.test(await shown(p, b, ".qs-hud-keys")));
+    await p.keyboard.press("Backspace");
+    await until("one area", async () => /^1 area/.test(await shown(p, b, ".qs-hud-keys")));
+    await p.evaluate(() => scrollTo(0, 950)); // band 4 begins at 950
+    await sleep(700); // Chrome allows two pictures a second
+    await drag(p, [400, 100], [500, 150]);
+    await until("two areas", async () => /^2 areas/.test(await shown(p, b, ".qs-hud-keys")), 4000);
+    await p.keyboard.press("Enter");
+    const img = await b.look((await b.saved()).bytes, [[2, 2], [237, 117], [120, 126], [2, 134], [97, 179], [200, 160]]);
+    assert.deepEqual([img.width, img.height], [240, 120 + 12 + 50]);
+    assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN), "the first area");
+    assert.ok(near(img.at[2], [255, 255, 255]) && near(img.at[5], [255, 255, 255]), "the page's own colour between and beside");
+    assert.ok(near(img.at[3], [70, 195, 35]) && near(img.at[4], [70, 195, 35]), "the second, from further down");
+    await clean(p);
+  },
+
+  "each of several areas can be moved, pulled and taken away, and follows the page": async (b) => {
+    const p = await open(b, LAB, "several");
+    const marks = () => b.own(p, "qs-ovl", (root) => [...root.querySelectorAll(".qs-area-mark")].filter((m) => m.style.display !== "none").map((m) => { const r = m.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }));
+    const are = (...want) => until(`the areas at ${want.join(" and ")}`, async () => (await marks())?.join(" ") === want.join(" "));
+    const free = () => until("the last cut", () => b.own(p, "qs-ovl", (root) => root.querySelector(".qs-hud-keys").style.display !== "none"));
+    await drag(p, [110, 460], [340, 570]);
+    await are("110,460,230,110");
+    await free();
+    await drag(p, [500, 200], [600, 260]);
+    await are("110,460,230,110", "500,200,100,60");
+    await free();
+    // Pull the corner of the first, so that it is the green card exactly.
+    await drag(p, [110, 460], [100, 450]);
+    await are("100,450,240,120", "500,200,100,60");
+    await free();
+    // Move the second: by hand, then with the keys.
+    await drag(p, [550, 230], [560, 240]);
+    await free();
+    await p.keyboard.press("ArrowLeft");
+    await are("100,450,240,120", "509,210,100,60");
+    // A third, taken away with the key on it.
+    await drag(p, [700, 300], [760, 360]);
+    await are("100,450,240,120", "509,210,100,60", "700,300,60,60");
+    await free();
+    await p.mouse.move(730, 330);
+    const x = await until("its key", () => b.own(p, "qs-ovl", (root) => { const r = root.querySelector(".qs-area-mark.is-held .qs-area-x")?.getBoundingClientRect(); return r?.width && [r.x + r.width / 2, r.y + r.height / 2]; }));
+    await p.mouse.click(...x);
+    await are("100,450,240,120", "509,210,100,60");
+    // The right button in the middle of a drag only calls that drag off.
+    await p.mouse.move(650, 400);
+    await p.mouse.down();
+    await p.mouse.move(700, 450, { steps: 3 });
+    await p.mouse.down({ button: "right" });
+    await p.mouse.move(705, 455, { steps: 2 });
+    await p.mouse.up({ button: "right" });
+    await p.mouse.up();
+    await are("100,450,240,120", "509,210,100,60");
+    await p.evaluate(() => scrollTo(0, 100));
+    await are("100,350,240,120", "509,110,100,60");
+    await p.keyboard.press("Enter");
+    const img = await b.look((await b.saved()).bytes, [[2, 2], [237, 117], [120, 126]]);
+    assert.deepEqual([img.width, img.height], [240, 120 + 12 + 60]);
+    assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN) && !near(img.at[2], GREEN), "the green card, exactly");
+    await clean(p);
+
+    // Back to the same areas, from the message: one of them is dropped.
+    await b.status(p, /Saved|Copied/);
+    await until("the first one kept", async () => (await b.captures()).length === 1);
+    assert.ok(await key(p, b, "Adjust the area"));
+    await are("100,350,240,120", "509,110,100,60");
+    await until("the keys", async () => /^2 areas/.test((await shown(p, b, ".qs-hud-keys")) || ""));
+    await p.keyboard.press("Backspace");
+    await p.keyboard.press("Enter");
+    assert.equal((await b.look((await b.saved()).bytes)).height, 120);
+    await until("the first one in the Trash", async () => (await all(b)).map((r) => [r.height, r.deletedAt > 0].join()).sort().join(" ") === "120,false 192,true");
+  },
+
+  "a first try that was starred stays": async (b) => {
+    const p = await open(b);
+    await drag(p, [110, 460], [340, 570]);
+    await b.saved();
+    await b.status(p, /Saved/);
+    await until("it in the Gallery", async () => (await all(b)).length === 1);
+    await b.ctl.evaluate(async () => { const s = await import("/src/storage.js"); await s.setFavorite((await s.listCaptures()).map((r) => r.id), true); });
+    assert.ok(await key(p, b, "Adjust the area"));
+    await until("the handles", () => shown(p, b, ".qs-grip"));
+    await p.keyboard.press("Enter");
+    await b.saved();
+    await until("both", async () => (await all(b)).length === 2);
+    await sleep(300);
+    assert.ok((await all(b)).every((r) => !r.deletedAt));
+  },
+
+  "what was just taken can be adjusted, and takes the place of the first try": async (b) => {
+    await b.set({ clipShelf: true });
+    const p = await open(b);
+    await drag(p, [110, 460], [340, 570]);
+    assert.equal((await b.look((await b.saved()).bytes)).width, 230);
+    await b.status(p, /Saved|Copied/);
+    // The page changes meanwhile: the second try is still cut from the first picture.
+    await p.evaluate(() => document.body.style.setProperty("filter", "invert(1)"));
+    assert.ok(await key(p, b, "Adjust the area"));
+    await until("the handles", () => shown(p, b, ".qs-grip"));
+    await sleep(300);
+    await drag(p, [110, 460], [100, 450]);
+    await p.keyboard.press("Enter");
+    let img = await b.look((await b.saved()).bytes, [[2, 2], [237, 117]]);
+    assert.deepEqual([img.width, img.height], [240, 120]);
+    assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN));
+    await until("only the second in the Gallery", async () => (await all(b)).map((r) => [r.width, r.deletedAt > 0].join()).sort().join(" ") === "230,true 240,false");
+    const clips = () => b.ctl.evaluate(async () => (await (await import("/src/clips/store.js")).listClips()).map((c) => c.width).join());
+    await until("only the second on the clipboard", async () => ["240", ""].includes(await clips()));
+
+    // Once the page has moved, the area goes along and is photographed anew.
+    await b.status(p, /Saved|Copied/);
+    await p.evaluate(() => scrollTo(0, 100));
+    await sleep(600);
+    assert.ok(await key(p, b, "Adjust the area"));
+    await until("the area where the card is now", () => b.own(p, "qs-ovl", (root) => { const r = root.querySelector(".qs-box")?.getBoundingClientRect(); return r?.width && [r.x, r.y].map(Math.round).join() === "100,350"; }));
+    await p.keyboard.press("Enter");
+    img = await b.look((await b.saved()).bytes, [[2, 2]]);
+    assert.ok(near(img.at[0], GREEN.map((v) => 255 - v)), "as the page looks now");
+
+    // Never mind: nothing is lost.
+    await b.status(p, /Saved|Copied/);
+    await until("the third kept", async () => (await all(b)).length === 3);
+    assert.ok(await key(p, b, "Adjust the area"));
+    await until("the handles", () => shown(p, b, ".qs-grip"));
+    await p.keyboard.press("Escape");
+    await b.status(p, /Left as it was/);
+    await clean(p);
+    assert.equal((await all(b)).filter((r) => !r.deletedAt).length, 1);
+  },
+
+  "Ctrl over a panel offers all of it": async (b) => {
+    const p = await open(b, PANELS);
+    await p.keyboard.down("Control");
+    await p.mouse.move(400, 300);
+    await p.mouse.move(420, 320, { steps: 3 });
+    await until("the offer", async () => /^Whole panel/.test((await shown(p, b, ".qs-hud-keys")) || ""));
+    await p.keyboard.press("Enter");
+    await p.keyboard.up("Control");
+    const { name, bytes } = await b.saved();
+    assert.match(name, /panel/);
+    // 40 for the heading, 40 messages of 50, a border of 4 all round.
+    const at = (n) => [300, 4 + 40 + (n - 1) * 50 + 40];
+    const img = await b.look(bytes, [[1, 1], [300, 20], at(1), at(2), at(20), at(39), at(40), [498, 2046], [60, 600]]);
+    assert.deepEqual([img.width, img.height], [500, 2048]);
+    assert.ok(near(img.at[0], [192, 0, 0]) && near(img.at[7], [192, 0, 0]), "its frame, all round");
+    assert.ok(near(img.at[1], [255, 208, 0]), "the heading once, at the top");
+    const odd = [0, 160, 90];
+    const row = [img.at[2], img.at[3], img.at[4], img.at[5], img.at[6]].map((c) => (near(c, [255, 255, 255]) ? 0 : near(c, odd) ? 1 : 2));
+    assert.ok(row[0] !== row[1] && row[2] === row[4] && row[3] === row[0] && !row.includes(2), `every message in its place (${row})`);
+    assert.ok(!near(img.at[8], [0, 0, 255]), "what floats over the page is not in it");
+    await clean(p);
+    assert.deepEqual(await p.evaluate(() => [getComputedStyle(reply).visibility, chat.getAttribute("style"), document.body.getAttribute("style"), chat.scrollTop]), ["visible", null, null, 0]);
+    const kept = await until("the capture", async () => (await b.captures())[0]);
+    assert.equal(kept.type, "panel");
+    const words = await wordsOf(b, kept.id);
+    assert.ok(words.startsWith("Channel Message 1 ") && words.endsWith("Message 40"), "with its words, and only its words");
+  },
+
+  "a list that only draws the rows in view is captured whole": async (b) => {
+    const p = await open(b, PANELS, "panel");
+    await p.mouse.move(850, 200);
+    await p.mouse.move(860, 210, { steps: 3 });
+    await until("the offer", async () => /^Whole panel/.test((await shown(p, b, ".qs-hud-keys")) || ""));
+    await p.mouse.down();
+    await p.mouse.up();
+    const rows = [0, 9, 10, 25, 50, 75, 98, 99];
+    const img = await b.look((await b.saved(/panel/, 30000)).bytes, rows.map((n) => [200, n * 30 + 25]));
+    assert.equal(img.height, 3000);
+    rows.forEach((n, i) => assert.ok(near(img.at[i], [n * 2, 80, 250 - n * 2], 4), `row ${n} is ${img.at[i]}`));
+    await clean(p);
+    assert.equal(await p.evaluate(() => list.scrollTop), 0);
+    const [kept] = await b.captures();
+    assert.equal(await wordsOf(b, kept.id), Array.from({ length: 100 }, (_, n) => `Row ${n}`).join(" "), "every row's words once");
+  },
+
+  "a code box opens sideways as well": async (b) => {
+    const p = await open(b, PANELS, "panel");
+    await p.mouse.move(850, 500);
+    await p.mouse.move(860, 510, { steps: 3 });
+    await until("the offer", async () => /^Whole panel/.test((await shown(p, b, ".qs-hud-keys")) || ""));
+    await p.keyboard.press("Enter");
+    const img = await b.look((await b.saved(/panel/)).bytes);
+    assert.equal(img.height, 1200);
+    assert.ok(img.width > 1080, `as wide as its longest line (${img.width})`);
+    await clean(p);
+  },
+
+  "the menu leaves with the first press, and Space moves the area": async (b) => {
+    const p = await open(b);
+    // The panel is open and one of its keys was used last.
+    await b.own(p, "qs-guide", (root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(900); // unfolded
+    const at = await b.own(p, "qs-guide", (root) => {
+      const r = root.querySelector('[data-toggle="recordSound"]').getBoundingClientRect();
+      return [r.x + 20, r.y + r.height / 2];
+    });
+    await p.mouse.click(...at);
+    await p.keyboard.press(" "); // still on the switch: it answers
+    await p.mouse.move(100, 300);
+    await p.keyboard.down(" "); // on the page: it does not
+    await p.keyboard.up(" ");
+    assert.equal(await p.evaluate(() => scrollY), 0, "and the page stays where it is");
+    await drag(p, [90, 440], [350, 580], { release: false });
+    await until("the menu gone", () => p.evaluate(() => !document.querySelector("#qs-guide-host")), 600);
+    await p.keyboard.down(" ");
+    await p.mouse.move(360, 590, { steps: 3 });
+    await until("the word Move", async () => /Move/.test(await shown(p, b, ".qs-hud")));
+    await p.keyboard.up(" ");
+    await p.mouse.up();
+    const img = await b.look((await b.saved()).bytes, [[0, 0], [239, 119], [241, 60]]);
+    assert.deepEqual([img.width, img.height], [260, 140]);
+    assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN) && !near(img.at[2], GREEN), "ten pixels on, both ways");
+    await clean(p);
+  },
+
+  "while adjusting, Space moves and the keys show a hand": async (b) => {
+    await b.set({ adjustFirst: true });
+    const p = await open(b);
+    await drag(p, [90, 440], [350, 580]);
+    await until("the keys", () => shown(p, b, ".qs-hud-keys"));
+    await sleep(400);
+    const key = await b.own(p, "qs-ovl", (root) => {
+      const r = root.querySelector(".qs-hud-keys button").getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    const cursor = () => p.evaluate((x, y) => {
+      const root = document.elementFromPoint(x, y).shadowRoot;
+      return getComputedStyle(root.elementFromPoint(x, y)).cursor;
+    }, ...key);
+    await p.mouse.move(...key);
+    assert.equal(await cursor(), "pointer");
+    await p.mouse.move(700, 200); // away from the area
+    await p.keyboard.down(" ");
+    await drag(p, [700, 200], [710, 210]);
+    await p.keyboard.up(" ");
+    await p.keyboard.press("Enter");
+    const img = await b.look((await b.saved()).bytes, [[0, 0], [241, 60]]);
+    assert.deepEqual([img.width, img.height], [260, 140]);
+    assert.ok(near(img.at[0], GREEN) && !near(img.at[1], GREEN));
+  },
+
+  "an adjusted area can be pinned where it is, or annotated": async (b) => {
+    await b.set({ adjustFirst: true });
+    const p = await open(b);
+    await drag(p, [90, 440], [350, 580]);
+    await until("the pin key", () => press(p, b, "Pin"));
+    const box = await until("the pin", () => b.own(p, "qs-pin", (root) => root.querySelector("canvas")?.getBoundingClientRect().toJSON()));
+    await sleep(700);
+    const now = await b.own(p, "qs-pin", (root) => root.querySelector("canvas").getBoundingClientRect().toJSON());
+    assert.deepEqual([now.x, now.y, now.width, now.height].map(Math.round), [90, 440, 260, 140], JSON.stringify(box));
+    await b.status(p, /Pinned/);
+    await sleep(600);
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    await drag(p, [500, 200], [700, 300]);
+    await until("the Studio key", () => press(p, b, "Annotate"));
+    await until("the Studio", () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas")), 12000);
+  },
+
+  "the magnifier shows the pixel and its colour": async (b) => {
+    const p = await open(b);
+    await p.mouse.move(110, 460);
+    await sleep(200);
+    assert.ok(!(await shown(p, b, ".qs-lens")), "not unless it is asked for");
+    await b.set({ magnifier: "on" });
+    await p.mouse.move(110, 460);
+    await p.mouse.move(120, 470, { steps: 2 });
+    await until("the lens", async () => /^120, 470#0A7D4F$/.test((await shown(p, b, ".qs-lens")) || ""));
+    await p.mouse.move(500, 20);
+    await until("the header's colour", async () => /#102030/.test((await shown(p, b, ".qs-lens")) || ""));
+    await b.set({ magnifier: "off" });
+    await p.mouse.move(120, 470, { steps: 2 });
+    await until("no lens", async () => !(await shown(p, b, ".qs-lens")));
+    await p.keyboard.press("Escape");
+  },
+
+  "every tab of the panel fits in it, a long row of captures too": async (b) => {
+    await b.ctl.evaluate(async () => {
+      const { addCapture } = await import("/src/storage.js");
+      for (let i = 0; i < 9; i++) {
+        const c = new OffscreenCanvas(900, 400);
+        c.getContext("2d").fillRect(0, 0, 90 * i, 400);
+        await addCapture({ blob: await c.convertToBlob(), title: `Capture ${i}`, url: "https://x.example", type: "visible", width: 900, height: 400, createdAt: Date.now() - i });
+      }
+    });
+    const p = await b.open("northbound.example/journal.html");
+    await b.run("journal", "region");
+    await b.toolbar(p);
+    await b.own(p, "qs-guide", (root) => root.querySelector(".qs-tile-gallery").click());
+    await until("the captures", () => b.own(p, "qs-guide", (root) => root.querySelectorAll(".qs-peek-card:not(.is-loading)").length > 5));
+    for (const tab of ["gallery", "capture", "settings", "gallery"]) {
+      await b.own(p, "qs-guide", (root, tab) => root.querySelector(`[data-tab="${tab}"]`).click(), tab);
+      await sleep(900);
+      const out = await b.own(p, "qs-guide", (root) => {
+        const panel = root.querySelector(".qs-guide").getBoundingClientRect();
+        return [...root.querySelectorAll(".qs-panel-tab, .qs-peek-open, .qs-pane:not([hidden]) :is(.qs-pn-tool, .qs-pn-sheet)")]
+          .filter((x) => x.offsetWidth)
+          .filter((x) => x.getBoundingClientRect().right > panel.right - 8 || x.getBoundingClientRect().left < panel.left + 8)
+          .map((x) => x.textContent.trim());
+      });
+      assert.deepEqual(out, [], `on ${tab}`);
+    }
+  },
+
+  "the picture in the message is dragged into the page": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await p.evaluate(() => {
+      window.got = [];
+      addEventListener("dragover", (e) => e.preventDefault());
+      addEventListener("drop", (e) => (e.preventDefault(), got.push(...e.dataTransfer.files)));
+    });
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    await drag(p, [100, 100], [300, 220]);
+    await b.saved();
+    await b.status(p, /Saved/);
+    const tile = await until("the picture on it", () => b.own(p, "qs-status", (root) => {
+      const r = root.querySelector(".ss-toast-tile.has-picture")?.getBoundingClientRect();
+      return r && [r.x + r.width / 2, r.y + r.height / 2];
+    }));
+    await drag(p, tile, [500, 200], { steps: 10 });
+    const file = await until("the file on the page", () => p.evaluate(async () => {
+      if (!got[0]) return null;
+      const { width, height } = await createImageBitmap(got[0]);
+      return [got.length, got[0].name, got[0].type, width, height];
+    }));
+    assert.match(file[1], /\.png$/);
+    assert.deepEqual([file[0], ...file.slice(2)], [1, "image/png", 200, 120]);
+    await until("the message to go", () => b.own(p, "qs-status", (root) => root.host.style.display === "none"));
+  },
+};

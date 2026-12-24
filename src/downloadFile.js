@@ -25,6 +25,7 @@ const MIME_EXT_MAP = {
   "image/x-icon": "ico",
   "application/zip": "zip",
   "application/pdf": "pdf",
+  "text/plain": "txt",
 };
 
 /** Infer a clean file extension from a Blob's MIME type. */
