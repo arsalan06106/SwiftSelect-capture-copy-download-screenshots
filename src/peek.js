@@ -463,7 +463,7 @@ function buildCard(item, i) {
     iconBtn("copy", "Copy", "copy"),
     iconBtn("download", "Download", "download"),
     // Four keys fit a narrow card; Convert also has a tile on the bar.
-    ...(fit.width < 146 ? [] : [iconBtn("convert", "Convert", "convert")]),
+    ...(fit.width < 158 ? [] : [iconBtn("convert", "Convert", "convert")]),
     iconBtn("annotate", "Annotate", "annotate"),
     iconBtn("pin", "Pin to page", "pin"),
   );
@@ -488,14 +488,14 @@ function buildCard(item, i) {
  * kept within limits. A capture close to those limits shows whole; a long
  * page keeps its top; a banner or a tiny picture is fitted, not cropped.
  */
-const THUMB_H = 86;
+const THUMB_H = 104;
 const CARD_PAD = 10;
-const CARD_MIN = 118;
-const CARD_MAX = 192;
+const CARD_MIN = 132;
+const CARD_MAX = 212;
 function cardFit(item) {
   const w = Number(item.width) || 0;
   const h = Number(item.height) || 0;
-  if (!w || !h) return { width: 136, wide: false, small: false };
+  if (!w || !h) return { width: 148, wide: false, small: false };
   const natural = (THUMB_H * w) / h + CARD_PAD;
   return {
     width: Math.round(Math.max(CARD_MIN, Math.min(CARD_MAX, natural))),

@@ -2630,7 +2630,7 @@
   background: var(--pk-card-hover);
   box-shadow:
     inset 0 0 0 1px var(--pk-line),
-    0 14px 26px -16px rgba(20, 26, 50, 0.5);
+    0 7px 12px -9px rgba(20, 26, 50, 0.5);
 }
 
 .qs-peek-card:active {
@@ -2662,22 +2662,26 @@
 .qs-peek-acts {
   position: absolute;
   z-index: 3;
-  top: 6px;
-  right: 6px;
+  left: 50%;
+  bottom: 6px;
   display: flex;
   padding: 2px;
   opacity: 0;
+  translate: -50%;
   scale: 0.6 0.5;
-  transform-origin: 100% 0;
+  transform-origin: 50% 100%;
   transition: opacity 120ms, scale 220ms var(--ss-spring);
 }
-.qs-peek-act { --tray-key: 24px; }
+.qs-peek-act { --tray-key: 26px; }
 .qs-peek-card:is(:hover, :focus-within) .qs-peek-acts {
   opacity: 1;
   scale: 1 1;
   transition: opacity 120ms, scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-.qs-peek-card .ss-kind { left: 6px; bottom: 6px; }
+/* The keys come up where the kind was: one thing at a time on a small picture. */
+.qs-peek-card .ss-kind { left: 6px; bottom: 6px; transition: opacity 120ms, scale 220ms var(--ss-spring); transform-origin: 0 100%; }
+.qs-peek-card .ss-kind > b { display: none; }
+.qs-peek-card:is(:hover, :focus-within) .ss-kind { opacity: 0; scale: 0.6; }
 
 /* What went wrong, or is on its way, on the card it is about: glass in its
    own colour over the picture. (What went well is src/doneKey.js.) */
@@ -3214,7 +3218,7 @@
   --pk-well: rgba(255, 255, 255, 0.07);
 }
 .qs-grow .qs-peek-drawer {
-  margin: 0 4px;
+  margin: 0;
 }
 .qs-peek-inner {
   gap: 12px;
@@ -3270,11 +3274,10 @@
 
 /* ── Gallery tab: one row, every card as wide as its picture ───────────── */
 .qs-peek-strip {
-  gap: 10px;
-  padding: 2px 2px 8px;
-  margin: 0;
+  gap: 12px;
+  padding: 3px 0 12px; /* room for a card's shade */
+  margin: 0 0 -8px;
   scroll-snap-type: x proximity;
-  scroll-padding: 2px;
   --fade-l: 0px;
   --fade-r: 0px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
@@ -3306,10 +3309,10 @@
   border-radius: 16px;
 }
 .qs-peek-skeleton {
-  height: 132px !important;
+  height: 156px !important;
 }
 .qs-peek-thumb {
-  height: 86px;
+  height: 104px;
   border-radius: 11px;
 }
 .qs-peek-thumb img {
@@ -3353,7 +3356,8 @@
 }
 .qs-peek-more {
   flex: 0 0 96px !important;
-  height: 132px;
+  height: auto;
+  min-height: 156px;
   border-radius: 16px;
 }
 .qs-peek-more > span:not(.qs-peek-more-ic) {
@@ -3376,11 +3380,11 @@
   }
 }
 .qs-grow-in > .qs-peek-drawer {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .qs-grow-up.qs-grow-in > .qs-peek-drawer {
   margin-top: 0;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 /* ── Editor: style panel ───────────────────────────────────────────────── */
@@ -4003,9 +4007,6 @@
 :where(.qs-peek-drawer).qs-theme-glass-dark {
   --pk-sheet: rgba(255, 255, 255, 0.045);
   --pk-sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.qs-peek-head {
-  padding: 2px 2px 0 !important;
 }
 
 .qs-peek-drawer {
@@ -5634,12 +5635,6 @@
   padding-bottom: 0;
   transition: padding var(--ss-dur-jelly) var(--ss-spring);
 }
-.qs-grow-in:not(.qs-grow-up) .qs-peek-inner:not(#_) {
-  padding-bottom: 12px;
-}
-.qs-grow-up.qs-grow-in .qs-peek-inner:not(#_) {
-  padding-top: 12px;
-}
 .qs-grow-out .qs-peek-inner:not(#_) {
   transition: padding 400ms var(--ss-spring);
 }
@@ -6220,27 +6215,6 @@
 
 /* Picture labels in the toolbar panel are icons: a small round pane of
    smoked glass with the kind of capture in it. */
-
-/* The panel's top row uses its whole width: the tab switch and the two
-   keys share it, so no gap is left after "Open Gallery". */
-.qs-peek-head:not(#_):not(#__) {
-  display: flex !important;
-  align-items: center;
-  gap: 8px !important;
-}
-.qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
-  flex: 1.5 1 auto !important;
-  display: flex !important;
-}
-.qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__) {
-  flex: 0 0 auto !important;
-  justify-content: flex-start !important;
-}
-.qs-peek-head > .qs-peek-open:not(#_):not(#__) {
-  flex: 1 1 auto !important;
-  justify-content: center !important;
-  margin: 0 !important;
-}
 
 /* The studio bar breathes: roomier keys, real gaps between them, and the
    tools keep their soft well so they read as one set. */
@@ -6933,12 +6907,13 @@
   min-width: min(528px, calc(100vw - 40px));
 }
 
-/* Head: the tabs and one key, as tall as every other well */
+/* One measure for all of it: 12 between any two things, as between the keys of
+   the bar, 16 to the glass's edge, and three columns that head and keys share. */
 .qs-peek-inner:not(#_) {
-  gap: 14px;
+  gap: 12px;
 }
 .qs-peek-drawer .qs-panel-tabs:not(#_) {
-  height: 42px;
+  height: 44px;
   padding: 4px;
 }
 .qs-peek-drawer .qs-panel-tab-pill:not(#_) {
@@ -6948,25 +6923,30 @@
 /* A tab is its bead and its word, the bead as far from the round of the tab
    on every side. The well ends with the last one. */
 :where(.qs-peek-drawer) .qs-panel-tab:not(#_) {
-  height: 34px;
-  padding: 0 21px 0 5px;
+  height: 36px;
+  padding: 0 6px 0 5px;
   gap: 9px;
   font-size: 14px;
 }
 .qs-peek-head:not(#_):not(#__) {
-  gap: 10px !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
-  flex: 0 0 auto !important;
+  grid-column: span 2;
+  display: flex;
+  gap: 6px;
 }
-.qs-peek-head > .qs-peek-open:not(#_):not(#__) {
-  margin-left: auto !important;
+.qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_) {
+  flex: 1 1 auto;
 }
 .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
-  flex: 0 0 auto !important;
-  height: 42px;
-  padding: 0 18px 0 7px !important;
-  font-size: 13.5px !important;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px 0 8px !important;
+  gap: 10px;
+  font-size: 14px !important;
   background: var(--pane-fill) !important;
   box-shadow: var(--pane-edge) !important;
 }
@@ -7006,7 +6986,7 @@
 .qs-pn-tools:not(#_) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  gap: 12px;
 }
 /* The same pieces of glass as the bar's own keys: the tile, then its name */
 .qs-pn-tool:not(#_) {
@@ -7015,9 +6995,9 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
-  height: 48px;
+  height: 52px;
   padding: 0 12px 0 8px;
   border-radius: 99px;
   text-align: left;
@@ -7034,20 +7014,23 @@
   background: var(--pane-fill-hot);
   box-shadow: var(--pane-edge-hot);
 }
+.qs-pn-tool > .ssi-bead:not(#_) {
+  --bead: 36px;
+}
 .qs-pn-tool > span:not(#_) {
   display: grid;
   gap: 1px;
   min-width: 0;
 }
 .qs-pn-tool b:not(#_) {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.005em;
 }
 .qs-pn-tool small:not(#_) {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
@@ -7326,6 +7309,9 @@
 @media (max-width: 580px) {
   .qs-pn-tools:not(#_) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qs-peek-head:not(#_):not(#__) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
   .qs-pn-row:not(#_) {
     flex-wrap: wrap;

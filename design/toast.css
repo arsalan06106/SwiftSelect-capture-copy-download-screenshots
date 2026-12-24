@@ -164,8 +164,8 @@
 .ss-toast :is(.ss-toast-text, .qs-status-text) small.ss-toast-facts:not(#_):not(#__):not(#___) {
   display: flex;
   gap: 5px;
-  margin: 1px -3px -3px !important;
-  padding: 1px 3px 5px !important;
+  margin: 1px -6px -8px !important;
+  padding: 1px 6px 10px !important;
   opacity: 1 !important;
 }
 

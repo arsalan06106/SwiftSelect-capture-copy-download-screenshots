@@ -241,6 +241,8 @@ Version 4.0.0 (3.0.0 is on the store). Update README, user guide, architecture, 
 - The Studio bar's icons are larger and in full colour. A star that is not given keeps its bead.
 - Gemini takes what is dropped, too: it asks a file for its entry, which only a file from the disk has. `src/fileEntry.js` answers for ours, in the page, only while something is dragged.
 - The trash blob for an entry waits beside the clipboard, not over the message box at the foot of the page. Carrying the whole clipboard still finds it at the foot.
+- Labels have a light of their own and one fine edge, in dark and in light; a format is a solid drop.
+- The toolbar's panel has one measure: 12 between any two things, 16 to the edge, and three columns that its head and its keys share. Its keys fill their glass. On a capture's picture the kind makes room for the keys.
 - An area nudged with the arrow keys keeps its place when the next drag follows at once.
 - The Language setting is gone: dates and numbers follow the browser. A label in a page's top bar is no longer cut off at its edge.
 - The check on every key that worked is white in both themes.

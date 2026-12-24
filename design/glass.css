@@ -240,33 +240,52 @@
 }
 
 /* ── 5. Labels ────────────────────────────────────────────────────────────
-   A drop of the bars' glass with a little colour in it, data-hue says which:
-   dyed at both ends and clear in the middle, a lit lip, and a shade of its
-   own colour under it. The same drop in every size. */
+   A small drop of glass with its own light, data-hue says which colour: the
+   light gathers at its foot, one fine edge runs round it, bright above and
+   warm below, and nothing dark lies under it. Slate has no colour: it is
+   clear glass, for what matters least. A format is solid, like a bead. */
 .ss-label {
-  --drop-ink: color-mix(in oklab, var(--ib) 56%, #10122a);
-  --drop-dye: 42%;
-  --drop-pale: 12%;
+  --drop-ink: color-mix(in oklab, var(--ib) 74%, #10122a);
+  --drop-body: radial-gradient(80% 95% at 50% 118%, color-mix(in oklab, var(--ia) 48%, transparent), transparent), linear-gradient(color-mix(in oklab, var(--ia) 16%, rgb(255 255 255 / 0.72)), color-mix(in oklab, var(--ia) 26%, rgb(255 255 255 / 0.6)));
+  --drop-rim: linear-gradient(176deg, #fff, rgb(255 255 255 / 0.5) 45%, color-mix(in oklab, var(--ib) 26%, transparent));
+  --drop-lift: 0 0 0 0.5px color-mix(in oklab, var(--ib) 22%, transparent), 0 1px 2px color-mix(in oklab, var(--ib) 18%, transparent);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 11px;
   border-radius: 999px;
-  font: 620 12px/1 var(--ss-font);
+  font: 600 12px/1 var(--ss-font);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--drop-ink);
-  background: linear-gradient(118deg, color-mix(in oklab, var(--ia) var(--drop-dye), transparent), color-mix(in oklab, var(--ib) var(--drop-pale), transparent) 56%, color-mix(in oklab, var(--ia) var(--drop-dye), transparent)), rgb(255 255 255 / 0.36);
+  background: var(--drop-body);
   backdrop-filter: blur(8px) saturate(190%);
-  box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
-    inset 1.3px 2px 0 -1.1px rgb(255 255 255 / 0.95),
-    inset -1.3px -1.3px 0 -1px rgb(255 255 255 / 0.85),
-    inset -0.3px -1px 3px 0 color-mix(in oklab, var(--ib) 28%, transparent),
-    inset -1px 1.7px 1px -1px color-mix(in oklab, var(--ib) 48%, transparent),
-    0 1px 2px color-mix(in oklab, var(--ib) 24%, transparent),
-    0 4px 8px -4px color-mix(in oklab, var(--ib) 52%, transparent);
+  box-shadow: var(--drop-lift);
+}
+.ss-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--drop-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) .ss-label {
+  --drop-ink: color-mix(in oklab, var(--ia) 24%, #fff);
+  --drop-body: radial-gradient(75% 90% at 50% 118%, color-mix(in oklab, var(--ia) 60%, transparent), transparent), color-mix(in oklab, var(--ib) 36%, transparent);
+  --drop-rim: linear-gradient(176deg, color-mix(in oklab, var(--ia) 56%, #fff), color-mix(in oklab, var(--ia) 34%, transparent) 42%, color-mix(in oklab, var(--ia) 20%, transparent) 60%, color-mix(in oklab, var(--ia) 62%, transparent));
+  --drop-lift: none;
+}
+:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) .ss-label[data-hue="slate"] {
+  --drop-ink: rgb(255 255 255 / 0.88);
+  --drop-body: radial-gradient(75% 90% at 50% 118%, rgb(255 255 255 / 0.16), transparent), rgb(255 255 255 / 0.09);
+  --drop-rim: linear-gradient(176deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.14) 42%, rgb(255 255 255 / 0.1) 60%, rgb(255 255 255 / 0.28));
 }
 .ss-label:has(> svg, > i) {
   padding-left: 5px;
@@ -280,20 +299,12 @@
   letter-spacing: 0.002em;
   backdrop-filter: none;
 }
-.ss-label.is-format {
-  --drop-dye: 72%;
-  --drop-pale: 26%;
+.ss-label.is-format:not(#_) {
+  --drop-ink: #fff;
+  --drop-body: linear-gradient(153deg, color-mix(in oklab, var(--ia) 62%, var(--ib)), color-mix(in oklab, var(--ib) 94%, #1a0a30) 88%);
+  --drop-rim: linear-gradient(165deg, color-mix(in oklab, var(--ia) 45%, #fff), color-mix(in oklab, var(--ia) 50%, transparent) 40%, transparent 60%, color-mix(in oklab, var(--ia) 80%, transparent));
+  --drop-lift: 0 2px 6px -2px color-mix(in oklab, var(--ib) 60%, transparent);
+  padding: 0 8px;
   font-weight: 750;
   letter-spacing: 0.03em;
-}
-:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) .ss-label {
-  --drop-ink: color-mix(in oklab, var(--ia) 24%, #fff);
-  background: linear-gradient(118deg, color-mix(in oklab, var(--ib) var(--drop-dye), transparent), color-mix(in oklab, var(--ib) var(--drop-pale), transparent) 56%, color-mix(in oklab, var(--ib) var(--drop-dye), transparent)), rgb(255 255 255 / 0.07);
-  box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.1),
-    inset 1.3px 2px 0.5px -1.1px rgb(255 255 255 / 0.6),
-    inset -1.3px -1.3px 0.5px -1px rgb(255 255 255 / 0.42),
-    inset -1px 1.7px 1px -1px rgb(0 0 0 / 0.24),
-    0 1px 2px rgb(0 0 0 / 0.3),
-    0 4px 8px -4px rgb(0 0 0 / 0.6);
 }

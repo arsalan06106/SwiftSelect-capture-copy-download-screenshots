@@ -215,7 +215,7 @@ To add one: draw it in `set.js` on 24 × 24 with the paint classes (`i1` to `i3`
 
 ### Labels
 
-A short fact (a size, a format, a length, a version) is a `.ss-label`: a drop of glass in its own colour, made by `label()` and `fileLabels()` in `src/labels.js`. The format speaks loudest (`.is-format`). Messages, cards, lists, the converter and the Studio all use them, so a PNG looks the same everywhere.
+A short fact (a size, a format, a length, a version) is a `.ss-label`: a drop of glass in its own colour, made by `label()` and `fileLabels()` in `src/labels.js`. Its light gathers at the foot, one fine edge in its own colour runs round it (`--drop-body`, `--drop-rim`), and in dark nothing black lies under it: a hard white edge, a black shade or a grey middle makes a small label look dirty. The format speaks loudest (`.is-format`): it is solid, like a bead. Slate is clear glass without a colour, for what matters least. Messages, cards, lists, the converter and the Studio all use them, so a PNG looks the same everywhere.
 
 ### Reduced motion
 
