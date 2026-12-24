@@ -3374,11 +3374,6 @@
 /* After a capture: switches. Off is a quiet well, on is a raised pill with
    the accent in its check; never white text on a saturated fill. */
 
-@media (max-width: 560px) {
-  .qs-panel-tabs {
-    margin-right: auto;
-  }
-}
 .qs-grow-in > .qs-peek-drawer {
   margin-top: 12px;
 }
@@ -7321,6 +7316,45 @@
   .qs-pn-seg > button:not(#_) {
     min-width: 0;
     padding: 0 11px;
+  }
+}
+
+/* A small window: every key of the bar is one height, and a folded one
+   takes back exactly the gap before it. */
+@media (max-width: 640px) {
+  .qs-guide-buttons > .qs-guide-btn:not(#_):not(#__) {
+    height: 40px !important;
+  }
+  .qs-guide-buttons > .qs-guide-btn:is(.qs-icon-btn, .qs-gallery-btn):not(#_):not(#__) {
+    width: 40px !important;
+    min-width: 40px !important;
+  }
+  .qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse:not(#_):not(#__):not(#___) {
+    min-width: 0 !important;
+    margin-left: -8px !important;
+  }
+}
+/* Smaller still: the head's own key is its picture, so the tabs keep their
+   names; in the smallest the tabs are names alone. */
+@media (max-width: 480px) {
+  .qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse:not(#_):not(#__):not(#___) {
+    margin-left: -6px !important;
+  }
+  .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+    width: 44px;
+    padding: 0 !important;
+  }
+  .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___) > span {
+    display: none !important;
+  }
+}
+@media (max-width: 400px) {
+  .qs-peek-head > .qs-panel-tabs > .qs-panel-tab > .ssi-bead:not(#_):not(#__) {
+    display: none;
+  }
+  .qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__):not(#___) {
+    justify-content: center !important;
+    padding: 0 6px;
   }
 }
 
