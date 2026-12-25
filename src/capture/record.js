@@ -1,5 +1,5 @@
 /**
- * Recording this tab, seen from the page: a question before it (recordBar.js),
+ * Recording this tab, or the screen, seen from the page: a question before it (recordBar.js),
  * a short countdown, and a message after it. In between, nothing of
  * SwiftSelect is in the picture but the rings that show clicks (film.js).
  */
@@ -18,6 +18,9 @@ const WHY_NOT = {
   busy: ["Already recording", "Click the SwiftSelect icon to stop it"],
   "no-type": ["This Chrome cannot record", "Update Chrome, then try again"],
   "no-voice": ["The microphone cannot be used", "Connect it and allow it, or turn Voice off"],
+  "no-screen": ["This Chrome cannot record the screen", "Record the whole tab instead"],
+  "no-screen-system": ["The system keeps the screen from Chrome", "Allow screen recording for Chrome in the system's settings"],
+  "no-picture": ["Nothing came from that window", "Bring it to the front, then try again"],
   "no-area": ["This Chrome cannot record an area", "Record the whole tab instead"],
 };
 function refuse({ reason }) {
@@ -25,17 +28,48 @@ function refuse({ reason }) {
   ui().setStatus(says, 5000, "error", false, { detail });
 }
 
+const canceled = () => ui().setStatus("Recording Canceled", 1200, "info", false, { icon: "close" });
+
+/**
+ * Chrome's own picker says what is filmed. The countdown here is for whoever
+ * stays on this page; the recorder begins by itself if it was left.
+ */
+async function beginScreen({ recordSound, recordVoice, recordClicks }) {
+  const ready = await sendMessage({ type: "record-screen", sound: recordSound, voice: recordVoice, clicks: recordClicks });
+  if (!ready.success) return ready.reason === "called-off" ? canceled() : refuse(ready);
+  const mute = recordSound && !ready.sound;
+  ui().startTimedCountdown(
+    3,
+    async () => {
+      filmWithoutShelf(true);
+      await ui().hideUiForCapture();
+      const begun = await sendMessage({ type: "record-begin" });
+      if (begun.success) return;
+      filmWithoutShelf(false);
+      canceled(); // the sharing was stopped meanwhile
+    },
+    {
+      title: "Recording Starts",
+      says: mute ? "Without sound: Chrome gave none" : "Go anywhere: it films on. Enter begins now",
+      canceled: "Recording Canceled",
+      now: true,
+      onCancel: () => sendMessage({ type: "record-cancel" }),
+    },
+  );
+}
+
 export async function recordTab() {
   window.SwiftSelect.events.cleanup();
   ui().cleanup();
   const may = await sendMessage({ type: "record-may" });
   if (!may.success) return refuse(may);
-  const { recordSound, recordVoice, recordClicks } = await getSettings();
-  const how = await askHow({ recordSound, recordVoice, recordClicks });
+  const { recordSound, recordVoice, recordClicks, recordWay } = await getSettings();
+  const how = await askHow({ recordSound, recordVoice, recordClicks, recordWay });
   if (how === undefined) return;
-  if (!how) return ui().setStatus("Recording Canceled", 1200, "info", false, { icon: "close" });
-  setSettings({ recordSound: how.recordSound, recordClicks: how.recordClicks });
-  if (!how.area) return begin(how);
+  if (!how) return canceled();
+  setSettings({ recordSound: how.recordSound, recordClicks: how.recordClicks, recordWay: how.way });
+  if (how.way === "screen") return beginScreen(how);
+  if (how.way === "tab") return begin(how);
   // Chosen like any other area; what comes of it is recordArea().
   chosen = how;
   await hideShelf();
@@ -85,8 +119,8 @@ async function begin({ recordSound, recordVoice, recordClicks }, area = null) {
 }
 
 /** How the recording of this page goes, as the service worker tells it. */
-export function filming(how) {
-  showFilming(how);
+export async function filming(how) {
+  await showFilming(how);
   return { success: true };
 }
 

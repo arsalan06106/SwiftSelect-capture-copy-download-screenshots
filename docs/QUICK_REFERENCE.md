@@ -57,6 +57,7 @@ Worker logs are under "Inspect views: service worker". The offscreen document is
 | `capture-several` | unassigned | unassigned | `several` |
 | `capture-panel` | unassigned | unassigned | `panel` |
 | `record-tab` | unassigned | unassigned | `record` |
+| `pause-recording` | unassigned | unassigned | none: pauses a recording, or goes on |
 | `open-clipboard` | unassigned | unassigned | `clipboard` |
 
 <kbd>Alt</kbd>+<kbd>F</kbd> opens Chrome's own menu on Windows and Linux, and Chrome refuses it as a default: Full Page had no shortcut there before 3.0.
@@ -90,9 +91,11 @@ Responses are `{ success, error? }` plus the fields listed.
 | `start-fullpage-capture` | `mode`, `frameInterval`, `format` (MIME), `quality` | `width`, `height`, or `reason`: `no-stream`, `cancelled`, `tab-gone`, `error` |
 | `record-may` | | whether this tab can be recorded now, or a `reason` |
 | `record-open` | `width`, `height`, `title`, `area?` (pixels), `sound`, `page` (what the page gets back) | or `reason`: `no-access`, `no-stream`, `busy`, `no-type`, `no-area` |
+| `record-screen` | `sound`, `voice`, `clicks`; without a page the settings count | `of`: `monitor` \| `window` \| `browser`, `sound`; or `reason`: `called-off`, `no-screen`, `no-screen-system`, `no-picture`, `no-voice`, `busy`, `no-type` |
 | `record-begin`, `record-cancel` | | |
+| `record-resume` | | goes on, after the keys are off the page |
 | `record-state` | from the recorder, each second | |
-| `recording-now` | | `state`, `tabId`, `seconds`, `bytes`, `width`, `height`, `sound`, `page` |
+| `recording-now` | | `state`, `tabId`, `seconds`, `bytes`, `width`, `height`, `sound`, `page`, `of`, `wide` (it goes on in every tab), `voice` |
 | `save-recording` | `id` | saves its file to Downloads |
 | `recover-recording` | | finishes what a crash left |
 | `write-image-to-clipboard` | `dataUrl` | |
@@ -155,7 +158,7 @@ Responses are `{ success, error? }` plus the fields listed.
 | `offscreen-read` | `index` | `dataUrl` (a 6 MiB slice), `total` |
 | `offscreen-clipboard` | `dataUrl` or `text` | |
 | `offscreen-paste` | | `dataUrl`, `size`, `text`; only with `clipboardRead` |
-| `offscreen-record` | `does`: `open` \| `begin` \| `pause` \| `resume` \| `stop` \| `cancel` \| `discard` \| `state` \| `recover` \| `link` \| `unlink` | `state`, `seconds` |
+| `offscreen-record` | `does`: `open` \| `screen` \| `begin` \| `pause` \| `resume` \| `stop` (`at?`: where it ends) \| `cancel` \| `discard` \| `again` \| `mute` \| `state` \| `recover` \| `link` \| `unlink` | `state`, `seconds` |
 
 ### Other channels
 
@@ -182,6 +185,8 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `recordSound` | boolean | `true` | A recording holds what the tab plays |
 | `recordVoice` | boolean | `false` | The microphone goes into a recording. Turns itself off again unless Chrome allows it |
 | `recordClicks` | boolean | `true` | Rings mark the clicks in a recording |
+| `recordWay` | string | `"tab"` | `tab`, `area`, `screen`: what was recorded last |
+| `recordKeys` | boolean | `false` | The keys stay on the page while the screen is filmed |
 | `captureSpeed` | string | `"optimal"` | `fast`, `optimal`, `lazy` (full-page pace) |
 | `autoSaveConvertedToGallery` | boolean | `false` | Keep Batch Converter results in the Gallery |
 | `captureDelay` | number | `0` | `0`, `3`, `5` |
@@ -372,6 +377,8 @@ A word is `{ text, x, y, width, height, block, href? }`; a text is `{ width, hei
 | `openFilm(blob)`, `pictureAt(video, seconds)`, `stillOf(blob)` in `video.js` | Pictures out of a film |
 | `gifOf(blob, { from, to, onStep, stopped })` | Part of a film as a GIF, 30 seconds at most |
 | `createGif(width, height, palette)`, `makePalette(pictures)` in `gif.js` | The same for any pictures |
+| `askScreen({ sound })` in `screen.js` | Chrome's picker: `{ stream }` or `{ reason }` |
+| `steady(track)` | The same picture in one size: `{ track, size, again }` |
 | `areaIn(area, scale, whole)` | An area of the page in the pixels of its stream |
 | `clock(seconds)`, `shortClock(seconds)`, `isRecording(record)` | `1:05`; what fits on the icon |
 

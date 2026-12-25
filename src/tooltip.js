@@ -78,7 +78,7 @@ export function attachTooltip(btn, title, desc, key, delayMs = 700, host = null)
     if (tooltipTimer) clearTimeout(tooltipTimer);
     tooltipTimer = setTimeout(() => {
       tooltipTimer = null;
-      showCustomTooltip(btn, title, desc, key, host);
+      showCustomTooltip(btn, title, typeof desc === "function" ? desc() : desc, key, host);
     }, tipClock.delay(delayMs));
   });
   btn.addEventListener("pointerleave", () => hideCustomTooltip(false));

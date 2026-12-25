@@ -27,6 +27,8 @@ export const DEFAULTS = Object.freeze({
   trashDays: 30, // how long deleted captures stay recoverable: 7 | 30
   recordSound: true, // the tab's sound goes into a recording
   recordVoice: false, // the microphone goes into it too; only once Chrome was told so (microphone.html)
+  recordWay: "tab", // what was recorded last: "tab", "area" or "screen"
+  recordKeys: false, // a film of the screen keeps its keys on the page
   recordClicks: true, // a ring shows in it where the pointer goes down
   uiColour: "dynamic", // dynamic | calm | plain (see COLOURS)
   magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
@@ -116,6 +118,8 @@ export function normalizeSettings(raw = {}) {
     recordSound: raw.recordSound !== false,
     recordVoice: raw.recordVoice === true,
     recordClicks: raw.recordClicks !== false,
+    recordWay: ["area", "screen"].includes(raw.recordWay) ? raw.recordWay : "tab",
+    recordKeys: raw.recordKeys === true,
     areaShape: SHAPES.some((s) => s.id === raw.areaShape) ? raw.areaShape : DEFAULTS.areaShape,
     areaSize: parseSize(raw.areaSize) ? raw.areaSize : DEFAULTS.areaSize,
     barKeys: normalizeBar(raw.barKeys),

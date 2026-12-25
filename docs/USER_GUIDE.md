@@ -4,7 +4,7 @@ Everything SwiftSelect does, and every key it listens to. For a quick look, star
 
 - [Capturing](#capturing)
 - [The clipboard](#the-clipboard)
-- [Recording a tab](#recording-a-tab)
+- [Recording](#recording)
 - [Annotate Studio](#annotate-studio)
 - [Gallery](#gallery)
 - [When something goes wrong](#when-something-goes-wrong)
@@ -28,7 +28,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 | Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | The whole page, top to bottom, in one image |
 | Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | Wide boards and tables that scroll sideways |
 | Delayed | Quick menu, right-click menu | The visible area after a countdown, for menus and hover states |
-| Record | Quick menu, right-click menu, the Capture tab, or <kbd>O</kbd> | A video of the tab or an area of it, see [below](#recording-a-tab) |
+| Record | Quick menu, right-click menu, the Capture tab, or <kbd>O</kbd> | A video of the tab, an area of it, a window or the whole screen, see [below](#recording) |
 
 - **Where captures go.** To the clipboard, your Downloads folder, the gallery, or any mix of them: choose in Settings. Full page and full width captures are always saved as files.
 - **Magnifier.** Turn it on in the toolbar's Capture tab, and beside the pointer you see the pixels enlarged, the exact position and the color. It is off to begin with, and stays away after the page has scrolled.
@@ -68,23 +68,38 @@ What you pin, and what you copy if you like, in one small place at the edge of t
 - **How long.** The latest 60 entries, for a week. Those you keep stay until you remove them. Everything stays on this computer.
 - **Never in the picture.** It hides while you capture or record.
 
-## Recording a tab
+## Recording
 
 Choose **Record** in a menu or the toolbar's Capture tab. A small bar asks how:
 
-- **Whole tab** or **An area.** For an area you press Choose the area, drag over it and pull its edges right before it starts.
+- **Whole tab, An area,** or **Screen or window.** The last one goes with you: through other tabs, other windows and other programs, see [below](#the-screen-or-a-window). For an area you press Choose the area, drag over it and pull its edges right before it starts.
 - **Sound.** What the tab plays goes into the film, and you keep hearing it.
 - **Voice.** Your microphone goes into it as well. It is off until you turn it on. The first time, a small window opens in which Chrome asks for the microphone. While you record, the key with the microphone behind the SwiftSelect icon mutes you and lets you in again.
 - **Clicks.** A ring marks each click, for whoever watches it later.
 
 Then press <kbd>Enter</kbd>. After a count of three it films until you stop it. The bar remembers your last answers. <kbd>Esc</kbd> calls it off.
 
-- **Pause and stop.** Click the SwiftSelect icon: it shows the time, the size so far, Pause, and Stop and save. For an area the same keys also stand beside its frame, outside the film. The time is on the icon as well. A shortcut you give to "Record This Tab" starts and stops it.
-- **It went wrong?** The bin in the same place throws the recording away. It asks once more before it does.
-- **It follows the tab,** also when you open another page in it or look at another tab. If the tab closes, what you have is saved.
+- **Pause and stop.** Click the SwiftSelect icon: it shows the time, the size so far, Pause, and Stop and save. For an area the same keys also stand beside its frame, outside the film. The time is on the icon as well. A shortcut you give to "Record, or stop recording" starts and stops it, and one for "Pause a recording, or go on" does that.
+- **It went wrong?** The round arrow in the same place starts over with the same picture, without asking anything again. The bin throws the recording away. Both ask once more before they do it.
+- **Whole tab stays with its tab,** also when you open another page in it or look at another tab. If the tab closes, what you have is saved.
 - **MP4,** as large as the window or the area, up to 4K, 30 pictures a second. It plays everywhere. It needs Chrome 126 or newer.
 - **Nothing lost.** The video is written to disk every second. If Chrome closes in the middle, it is in the Gallery the next time.
 - **Where it goes.** To the Gallery, and to Downloads as well when After Capture saves files.
+
+### The screen or a window
+
+Choose **Screen or window** and press <kbd>Enter</kbd>. Chrome shows its own window: pick the whole screen, one window, or a tab, and press Share. After the count of three it films, wherever you go. <kbd>Enter</kbd> skips the count.
+
+- **Nothing of SwiftSelect is in your film.** The time is on the icon. Only while it is paused, small keys to go on or stop stand at the lower edge of the page you are looking at. The pin on them keeps them there while it films too; then they are in the film.
+- **Stop** with the icon, your shortcut, or Stop sharing in Chrome's own bar. The menu behind the icon would be the end of a film of the whole screen, so that end is cut off. A shortcut can also work while you are in another program: set it to Global at `chrome://extensions/shortcuts`.
+- **Chrome's bar.** Chrome says at the edge of the screen that it is being shared. Press Hide in it, or it is in the film.
+- **Sound.** Turn it on in Chrome's window too. On Linux Chrome only has the sound of a tab. On Windows, and on newer versions of macOS, it can have that of the whole computer. Your voice always works.
+- **Clicks** get their ring on web pages in Chrome. Chrome cannot see clicks in other programs.
+- **A window that changes its size** is fitted into the film, which keeps the size it began with. Screens larger than 2560 pixels are scaled down to that.
+- **From any page.** On pages Chrome protects, the menu behind the icon has **Record the screen**.
+- **macOS** asks once if Chrome may record the screen: System Settings, Privacy & Security.
+
+### Afterwards
 
 Open a recording in the Gallery to work on it:
 
@@ -170,7 +185,7 @@ In the gallery's sidebar, or right-click the toolbar icon. Changes save as you m
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
 | Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | <kbd>Ctrl</kbd>+<kbd>F</kbd> |
 | Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | <kbd>Ctrl</kbd>+<kbd>H</kbd> |
-| Repeat last area, Copy text, Several areas, Whole panel, Delayed, Record, Clipboard | Choose your own | Choose your own |
+| Repeat last area, Copy text, Several areas, Whole panel, Delayed, Record, Pause a recording, Clipboard | Choose your own | Choose your own |
 
 Change any of them at `chrome://extensions/shortcuts`. If one does nothing, another extension may already use it.
 

@@ -45,7 +45,7 @@ No account. No uploads. No watermark.
 What you can do
 • Capture an area, the window, a full page, or several areas as one picture
 • Copy the text of any part of a page
-• Record the tab with sound and voice, as MP4 or GIF
+• Record the tab, a window or the screen with sound and voice, as MP4 or GIF
 • Mark it up in the Studio: arrows, steps, text, blur, backdrops
 • Keep every capture in a private gallery, with collections and search
 • Use a clipboard that keeps your pictures and text at hand while you browse
@@ -85,9 +85,9 @@ Click the toolbar icon and drag. Let go and the image is already on your clipboa
 
 Drag over any words and they are on your clipboard, laid out as on the page, in any language. Tables paste into a spreadsheet as tables.
 
-▸ Record the tab
+▸ Record the tab or the screen
 
-An MP4 of the whole tab or one area of it, with its sound and your voice if you like, and a ring at every click. Pause and stop from the toolbar icon, so nothing of it is in your video. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. The microphone is off until you turn on Voice.
+An MP4 of the whole tab, one area of it, a window or your whole screen, so you can move between tabs and programs while it films, with its sound and your voice if you like, and a ring at every click. Pause and stop from the toolbar icon, so nothing of it is in your video. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. The microphone is off until you turn on Voice.
 
 ──────────────── ANNOTATE STUDIO ────────────────
 
@@ -220,7 +220,7 @@ Remove the 3.0 screenshots first.
 ## Single purpose
 
 ```text
-Captures web pages as pictures, text or video, and lets the user copy, mark up and keep those captures in a gallery and clipboard on their own device.
+Captures web pages, and the screen or window the user chooses, as pictures, text or video, and lets the user copy, mark up and keep those captures in a gallery and clipboard on their own device.
 ```
 
 ## Permission justifications
@@ -250,7 +250,7 @@ Reads the title and address of the tab being captured, to name the file and labe
 
 **offscreen**
 ```text
-A service worker has no canvas, media recorder or clipboard. The offscreen document records the tab the user chose to record, plays its sound on to the speakers, stitches very long captures, and copies an image to the clipboard when the page itself is not allowed to. It closes after 20 seconds without work.
+A service worker has no canvas, media recorder or clipboard. The offscreen document records the tab the user chose to record, or the screen, window or tab the user picks in Chrome's own sharing dialog, plays a tab's sound on to the speakers, stitches very long captures, and copies an image to the clipboard when the page itself is not allowed to. It closes after 20 seconds without work.
 ```
 
 **clipboardWrite**
@@ -320,7 +320,8 @@ No account is needed. Everything works offline.
 3. Click the icon again, then the third button in the toolbar, for a full-page capture.
 4. Click the icon again, then Annotate, to open the Studio.
 5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "See all" opens the gallery.
-6. To record: right-click the toolbar icon and choose Record This Tab. After the countdown, click the icon and choose Stop. The video is in the gallery.
+6. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, click the icon and choose Stop. The video is in the gallery.
+7. To record the screen: the same, but choose "Screen or window" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
 ```
 
 # Promo video
@@ -330,6 +331,24 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## Next version (4.1)
+
+What this file says about recording a window or the screen belongs to it: 4.0.0 only records the tab.
+
+```text
+New
+• Record a window or your whole screen, and move between tabs and programs while it films
+• Nothing of SwiftSelect in that film: its keys come only while it is paused
+• Start over with one key, without choosing again
+• A shortcut to pause a recording and go on
+
+Fixed
+• The bar that asks how to record opened beside its place
+• "Throw away?" did not fit on its key
+```
+
+## 4.0.0
 
 ```text
 SwiftSelect 4.0.0

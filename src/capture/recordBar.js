@@ -1,10 +1,10 @@
 /**
- * What to record, asked once before it begins: the whole tab or an area,
- * with its sound, your voice and your clicks, or without. Enter begins at once,
+ * What to record, asked once before it begins: the whole tab, an area, or the
+ * screen or a window (Chrome then asks which), with its sound, your voice and your clicks, or without. Enter begins at once,
  * so for most recordings it is one key.
  *
- *   const how = await askHow({ recordSound, recordVoice, recordClicks });
- *   how  { area, recordSound, recordVoice, recordClicks }; null when called off, and
+ *   const how = await askHow({ recordSound, recordVoice, recordClicks, recordWay });
+ *   how  { way, recordSound, recordVoice, recordClicks }; null when called off, and
  *        undefined when something else began meanwhile
  */
 import { makeShadowOverlay } from "../overlay.js";
@@ -18,9 +18,13 @@ import { setSettings } from "../settings.js";
 let open = null;
 
 const WAYS = [
-  { id: "tab", icon: "tab", label: "Whole tab" },
-  { id: "area", icon: "region", label: "An area" },
+  { id: "tab", icon: "tab", label: "Whole tab", says: "This tab, also when you look at another", go: "Record" },
+  { id: "area", icon: "region", label: "An area", says: "A part of this tab", go: "Choose the area" },
+  { id: "screen", icon: "screen", label: "Screen or window", says: "Goes with you: other tabs, other programs", go: "Choose what" },
 ];
+/** Chrome on Linux has no sound of a screen or a window to give. */
+const SILENT = /linux/i.test(navigator.userAgentData?.platform || navigator.platform) && !/android/i.test(navigator.userAgent);
+const SCREEN_SOUND = SILENT ? "On Linux only a tab has sound: choose one in Chrome's window" : "Turn on the sound in Chrome's window as well";
 /** Voice is the setting itself: it only stays on when Chrome allows the microphone. */
 const SWITCHES = [
   { id: "recordSound", icon: "sound", label: "Sound", says: "What the tab plays goes into it" },
@@ -43,17 +47,17 @@ export function askHow(settings) {
       </div>
       <button type="button" class="qs-record-go ss-tinted" data-hue="red">${white("record")}<span>Record</span><kbd>Enter</kbd></button>
       <button type="button" class="qs-record-no" aria-label="Cancel">${bead("close")}</button>`;
-    const { recordSound, recordVoice, recordClicks } = settings;
-    const how = { area: false, recordSound, recordVoice, recordClicks };
+    const { recordSound, recordVoice, recordClicks, recordWay } = settings;
+    const how = { way: recordWay, recordSound, recordVoice, recordClicks };
     const ways = [...el.querySelectorAll("[data-way]")];
     const show = () => {
       for (const way of ways) {
-        const on = (way.dataset.way === "area") === how.area;
+        const on = way.dataset.way === how.way;
         way.setAttribute("aria-checked", String(on));
         way.tabIndex = on ? 0 : -1;
       }
       for (const { id } of SWITCHES) el.querySelector(`[data-with="${id}"]`).setAttribute("aria-checked", String(how[id]));
-      el.querySelector(".qs-record-go > span").textContent = how.area ? "Choose the area" : "Record";
+      el.querySelector(".qs-record-go > span").textContent = WAYS.find((w) => w.id === how.way).go;
     };
     const end = (answer) => {
       if (open !== end) return;
@@ -78,7 +82,8 @@ export function askHow(settings) {
       if (e.key === "Escape") end(null);
       else if (e.key === "Enter" && !here?.matches("[data-with], .qs-record-no")) end(how);
       else if (by && here?.dataset.way) {
-        how.area = !how.area;
+        const at = WAYS.findIndex((w) => w.id === how.way);
+        how.way = WAYS[(at + by + WAYS.length) % WAYS.length].id;
         show();
         ways.find((w) => w.tabIndex === 0).focus();
       } else return;
@@ -86,14 +91,16 @@ export function askHow(settings) {
       e.stopImmediatePropagation();
     }
     for (const way of ways) {
+      const { label, says } = WAYS.find((w) => w.id === way.dataset.way);
+      attachTooltip(way, label, says, "", 450);
       way.onclick = () => {
-        how.area = way.dataset.way === "area";
+        how.way = way.dataset.way;
         show();
       };
     }
     for (const { id, label, says } of SWITCHES) {
       const key = el.querySelector(`[data-with="${id}"]`);
-      attachTooltip(key, label, says, "", 450);
+      attachTooltip(key, label, () => (id === "recordSound" && how.way === "screen" ? SCREEN_SOUND : says), "", 450);
       key.onclick = () => {
         how[id] = !how[id];
         show();

@@ -11,7 +11,7 @@ SwiftSelect works entirely on your device. It has no server, no account, no anal
 | Data | When | Where it is kept | Why |
 | :--- | :--- | :--- | :--- |
 | The picture you capture | Only when you start a capture | Your clipboard, your Downloads folder or SwiftSelect's gallery on this device, as you choose in Settings | This is what the extension is for |
-| A video of a tab, with the sound it plays unless you turn that off | Only while you record, after you start it | The gallery on this device, and your Downloads folder if you choose that. While recording, its parts are written to this device and deleted once the video is saved | Recording a tab |
+| A video of a tab, a window or your screen, with its sound unless you turn that off | Only while you record, after you start it. For a window or the screen, Chrome asks you first which one | The gallery on this device, and your Downloads folder if you choose that. While recording, its parts are written to this device and deleted once the video is saved | Recording what you choose |
 | The title and address of the page you captured | With each capture kept in the gallery | The gallery, on this device | So you can find a capture again, and to name files |
 | The text you could see in the picture, with where each word stands and the links on them | With each capture kept in the gallery, unless you turn off "Keep the text of captures" | The gallery, on this device | So you can find a capture by a word in it, copy its text, and save PDFs with text you can select |
 | Text you copy with Copy Text, and what you change in it | When you copy it, while the gallery is on. Text that looks like a password, key, card or account number is left out, unless you press "Save to Gallery" yourself | The gallery, on this device | So you can find, change and copy it again |
@@ -37,7 +37,7 @@ Pictures you copy, and what a website's Copy button copies, can only be had from
 
 SwiftSelect does not read pages in the background and does not record your browsing. It reads the text of a page only when you open its toolbar or start a capture there, and forgets it at once if you do not capture. Password fields, one-time codes, and text the page hides are never read. Apart from that, a capture and its text contain whatever was visible when you took it, including what you had typed into a form.
 
-A recording shows everything the tab shows until you stop it, also pages you open in it meanwhile. The icon shows the time for as long as it runs. Your microphone is used only if you turn on Voice and also say yes when Chrome asks: then what it hears while you record goes into that recording, on this computer, and nowhere else. You can mute it meanwhile, and take the permission back in Chrome's settings at any time. Your camera is never used.
+A recording shows everything the tab shows until you stop it, also pages you open in it meanwhile. If you choose a window or the whole screen, it shows everything on that, other programs and messages that appear included; Chrome says all the while that it is shared, and you can stop it there as well. The icon shows the time for as long as it runs. Your microphone is used only if you turn on Voice and also say yes when Chrome asks: then what it hears while you record goes into that recording, on this computer, and nowhere else. You can mute it meanwhile, and take the permission back in Chrome's settings at any time. Your camera is never used.
 
 ## Sharing
 
@@ -64,7 +64,7 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 | Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used only after you start a capture, unless you turn on the clipboard for every page |
 | `activeTab`, `scripting` | Adding the capture toolbar to that page, and the clipboard to the pages you want it on |
 | `tabs` | The page's title and address, to name the capture; finding the tab to capture |
-| `tabCapture`, `offscreen` | Recording a tab when you ask for it, capturing very long pages at the Fast pace, and copying when the page itself blocks it |
+| `tabCapture`, `offscreen` | Recording when you ask for it (a window or the screen needs no permission: Chrome asks you each time), capturing very long pages at the Fast pace, and copying when the page itself blocks it |
 | Microphone (asked for by Chrome) | Your voice in a recording. Only if you turn on Voice; off otherwise |
 | `clipboardWrite`, `downloads` | Copying and saving your captures and their text |
 | `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, and only if you turn on "Remember what you copy" |

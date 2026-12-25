@@ -6,6 +6,9 @@
  *              of it. Without room beside it the toolbar icon does the job.
  *   clicks     a ring where the pointer goes down. This one is meant to be
  *              in the film.
+ *   the screen the time, pause and stop at the lower edge of the page in
+ *              front while it is paused. They would be in the film, so they
+ *              go before it goes on; the pin keeps them there all the same.
  *
  * The service worker says how the recording goes (showRecording), also to a
  * page that was opened half way.
@@ -14,16 +17,18 @@ import { besideArea } from "../area.js";
 import { makeShadowOverlay } from "../overlay.js";
 import { applyElementTheme, currentUserTheme } from "../theme.js";
 import { bead } from "../icons/index.js";
+import { attachTooltip, hideCustomTooltip } from "../tooltip.js";
+import { setSettings } from "../settings.js";
 import { clock } from "../record/video.js";
 import { filmWithoutShelf } from "../clips/stage.js";
 import { reducedMotion } from "../motion.js";
 import { sendMessage } from "../shared.js";
 
-let stage = null; // { host, el, keys, area, clicks, timer, state, before, since }
+let stage = null; // { host, el, keys, area, clicks, wide, keep, timer, state, before, since }
 
-function build(area, clicks) {
+function build(area, clicks, wide) {
   const { host, el } = makeShadowOverlay("qs-film");
-  stage = { host, el, area, clicks, keys: null, timer: 0, state: "", before: 0, since: 0 };
+  stage = { host, el, area, clicks, wide, keep: false, keys: null, timer: 0, state: "", before: 0, since: 0 };
   if (area) {
     const frame = el.appendChild(document.createElement("div"));
     frame.className = "qs-film-frame";
@@ -36,11 +41,13 @@ const ask = (does) => sendMessage({ type: "offscreen-record", does }, null);
 
 function addKeys() {
   const keys = stage.el.appendChild(document.createElement("div"));
-  keys.className = "qs-hud qs-hud-keys qs-film-keys";
-  keys.innerHTML = `<i class="qs-film-dot"></i><b role="timer"></b><button type="button" data-do="pause"></button><button type="button" data-do="stop" aria-label="Stop and save">${bead("stop", "", "red")}</button>`;
+  keys.className = `qs-hud qs-hud-keys qs-film-keys${stage.wide ? " is-wide" : ""}`;
+  keys.innerHTML = `<i class="qs-film-dot"></i><b role="timer"></b><button type="button" data-do="pause"></button><button type="button" data-do="stop" aria-label="Stop and save">${bead("stop", "", "red")}</button>${stage.wide ? `<button type="button" data-do="keep">${bead("pin")}</button>` : ""}`;
   keys.querySelector("[data-do=stop]").onclick = () => ask("stop");
-  keys.querySelector("[data-do=pause]").onclick = () => ask(stage.state === "paused" ? "resume" : "pause");
+  keys.querySelector("[data-do=pause]").onclick = () => (stage.state !== "paused" ? ask("pause") : stage.wide ? sendMessage({ type: "record-resume" }, null) : ask("resume"));
   stage.keys = keys;
+  applyElementTheme(keys, currentUserTheme);
+  if (stage.wide) return pinKey(keys.querySelector("[data-do=keep]"));
   const at = besideArea(stage.area, { width: keys.offsetWidth || 170, height: keys.offsetHeight || 42 }, { width: innerWidth, height: innerHeight });
   if (!at) {
     keys.remove();
@@ -48,8 +55,29 @@ function addKeys() {
     return;
   }
   Object.assign(keys.style, { left: `${Math.round(at.left)}px`, top: `${Math.round(at.top)}px` });
-  applyElementTheme(keys, currentUserTheme);
 }
+
+/** The keys stay while it films, or go again. */
+function pinKey(key) {
+  const show = () => key.setAttribute("aria-pressed", String(stage.keep));
+  key.setAttribute("aria-label", "Keep these keys here");
+  attachTooltip(key, "Keep these keys here", "Also while it films. They are in the film then", "", 450);
+  key.onclick = () => {
+    stage.keep = !stage.keep;
+    setSettings({ recordKeys: stage.keep });
+    show();
+    if (!stage.keep && stage.state === "recording") dropKeys();
+  };
+  show();
+}
+
+function dropKeys() {
+  hideCustomTooltip();
+  stage.keys?.remove();
+  stage.keys = null;
+}
+
+const twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 function drawTime() {
   if (!stage?.keys) return;
@@ -59,20 +87,34 @@ function drawTime() {
 }
 
 /**
- * How it goes: { state, seconds, area, clicks }. "ready" shows only the
- * frame; anything but ready, recording and paused takes it all away.
+ * How it goes: { state, seconds, area, clicks, wide, keys }. "ready" shows
+ * only the frame, "resuming" takes the keys off a film of the screen;
+ * anything but these, recording and paused takes it all away.
  */
-export function showFilming({ state, seconds = 0, area = null, clicks = false }) {
+export async function showFilming({ state, seconds = 0, area = null, clicks = false, wide = false, keys = false }) {
+  if (state === "resuming") {
+    if (!stage?.keys) return;
+    dropKeys();
+    return twoFrames();
+  }
   const on = ["ready", "recording", "paused"].includes(state);
   filmWithoutShelf(on && state !== "ready");
   if (!on) return clearStage();
-  if (!stage) build(area, clicks);
+  if (!stage) build(area, clicks, wide);
+  if (stage.wide) {
+    stage.keep = keys;
+    if (!keys && state !== "paused") dropKeys();
+    else if (!stage.keys && state !== "ready") {
+      addKeys();
+      stage.state = ""; // new keys: their signs are set below
+    }
+  }
   if (stage.area && state !== "ready" && !stage.keys && !stage.state) addKeys();
   if (state === "ready") return;
   stage.before = seconds;
   stage.since = state === "recording" ? performance.now() : 0;
   if (stage.state !== state) {
-    if (state === "recording") wake();
+    if (state === "recording" && !stage.wide) wake();
     stage.state = state;
     stage.el.dataset.state = state;
     const pause = stage.keys?.querySelector("[data-do=pause]");

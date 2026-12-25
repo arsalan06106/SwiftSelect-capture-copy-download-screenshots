@@ -168,7 +168,7 @@ Files are saved with a plain download link on ordinary pages, and through the wo
 
 <br>
 
-A recording does not come this way: see [ARCHITECTURE.md](ARCHITECTURE.md#recording-a-tab).
+A recording does not come this way: see [ARCHITECTURE.md](ARCHITECTURE.md#recording).
 
 <br>
 

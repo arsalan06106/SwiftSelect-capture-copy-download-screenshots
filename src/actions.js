@@ -22,7 +22,7 @@ export const ACTIONS = Object.freeze([
   { mode: "full", command: "capture-full-page", menu: "Full Page", keys: ["f"], alt: "f" },
   { mode: "horizontal", command: "capture-horizontal", menu: "Full Width", keys: ["h"], alt: "h" },
   { mode: "timer", command: "capture-timer", menu: "Delayed Capture", short: "Delay", keys: ["t", "3"], alt: "t" },
-  { mode: "record", command: "record-tab", menu: "Record This Tab", short: "Record", keys: ["o"] },
+  { mode: "record", command: "record-tab", menu: "Record", short: "Record", keys: ["o"] },
   { mode: "clipboard", command: "open-clipboard", menu: "Clipboard", keys: ["b"] },
   { mode: "annotate", command: "", menu: "Annotate This Page", short: "Annotate", keys: ["a"], pageOnly: true },
 ]);

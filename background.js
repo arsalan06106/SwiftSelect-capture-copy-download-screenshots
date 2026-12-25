@@ -120,6 +120,7 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   dressIcon(tab);
   rememberTab(tab);
+  filmOn(tabId);
 });
 
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
@@ -140,7 +141,11 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 async function start(tab, mode) {
   if (!tab?.id || !MODES.includes(mode)) return;
   // The same key, or menu item, stops it: also from another tab.
-  if (mode === "record" && (await recorderState()).state !== "idle") return stopRecording();
+  if (mode === "record") {
+    const { state } = await recorderState();
+    if (state === "choosing") return; // Chrome's picker is open
+    if (state !== "idle") return stopRecording();
+  }
   const url = tab.url || "";
   if (isRestrictedUrl(url) || !(await canReadFile(url))) {
     await showNotice(tab);
@@ -179,6 +184,7 @@ async function showNotice(tab) {
 }
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command === "pause-recording") return pauseOrGoOn();
   const target = tab?.id ? tab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   start(target, actionForCommand(command)?.mode);
 });
@@ -223,8 +229,8 @@ async function withOffscreen(work) {
       offscreenOpening ||= chrome.offscreen
         .createDocument({
           url: "offscreen.html",
-          reasons: ["USER_MEDIA", "CLIPBOARD"],
-          justification: "Reads the tab's own picture for very long full-page captures and recordings, and reads and writes the clipboard.",
+          reasons: ["USER_MEDIA", "DISPLAY_MEDIA", "CLIPBOARD"],
+          justification: "Reads the tab's own picture for very long full-page captures and recordings, records the screen or window the person chooses, and reads and writes the clipboard.",
         })
         .finally(() => (offscreenOpening = null));
       await offscreenOpening;
@@ -258,9 +264,62 @@ const stopRecording = () => askRecorder("stop").catch(quiet);
 /** What the page has to know of its recording: see src/capture/film.js. */
 const tellPage = (tabId, message) => chrome.tabs.sendMessage(tabId, { type: "ss-filming", ...message }, { frameId: 0 });
 
+/**
+ * A film of the screen goes on in every tab: the one in front of each window
+ * shows its clicks, and the keys while it is paused (or always, if they were
+ * pinned). Nothing is put into a page that needs none of it.
+ */
+async function filmOnTab(tab, { state, seconds, page }) {
+  if (isRestrictedUrl(tab.url || "")) return;
+  const { recordKeys } = await getSettings();
+  const target = { tabId: tab.id };
+  if (page?.clicks || recordKeys || state === "paused") {
+    const here = await chrome.tabs.sendMessage(tab.id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
+    if (!here?.pong) await chrome.scripting.executeScript({ target, files: ["contentScript.js"] });
+  }
+  await tellPage(tab.id, { state, seconds, ...page, wide: true, keys: recordKeys });
+}
+
+/** Every page that has to know; once it is over, also those left behind. */
+async function tellTabs(now) {
+  const going = ["recording", "paused", "resuming"].includes(now.state);
+  const tabs = await chrome.tabs.query(going ? { active: true } : {});
+  await Promise.all(tabs.map((tab) => (going ? filmOnTab(tab, now) : tellPage(tab.id, { state: now.state })).catch(quiet)));
+}
+
+/** Paused, the keys are on the page: they go before the film goes on. */
+async function goOn() {
+  const now = await recorderState();
+  if (now.wide && now.state === "paused" && !(await getSettings()).recordKeys) {
+    await Promise.race([tellTabs({ ...now, state: "resuming" }), sleep(400)]);
+    await sleep(80); // the screen shows it a moment after the page
+  }
+  return askRecorder("resume");
+}
+
+async function pauseOrGoOn() {
+  const { state } = await recorderState();
+  if (state === "paused") await goOn();
+  else if (state === "recording") await askRecorder("pause");
+}
+
+/** Chrome's own picker, then the film. `tabId`: the page it was started from. */
+async function recordScreen(tabId, { sound, voice, clicks }) {
+  const done = await withOffscreen(() => askRecorder("screen", { tabId, sound, voice, page: { clicks } }));
+  if (!done.success && !["called-off", "busy"].includes(done.reason)) {
+    recordIssue({ kind: "warn", title: "The screen could not be recorded", detail: done.error || "", source: "" }).catch(quiet);
+  }
+  return done;
+}
+
 /** The recorded tab shows another page: its clicks and the frame go on there. */
 async function filmOn(tabId) {
   const { recording } = await chrome.storage.session.get("recording");
+  if (recording?.wide) {
+    const [tab, now] = await Promise.all([chrome.tabs.get(tabId).catch(() => null), recorderState()]);
+    if (tab?.active && ["recording", "paused"].includes(now.state)) await filmOnTab(tab, now).catch(quiet);
+    return;
+  }
   if (recording?.tabId !== tabId || !(recording.page?.area || recording.page?.clicks)) return;
   const now = await recorderState();
   if (!["recording", "paused"].includes(now.state)) return;
@@ -269,20 +328,23 @@ async function filmOn(tabId) {
 }
 
 /** Show on the icon, and on its page, what the recorder is doing. */
-async function showRecording({ state, tabId, seconds, page }) {
+async function showRecording({ state, tabId, seconds, page, wide, left, anew }) {
+  if (state === "choosing") return;
   const { recording } = await chrome.storage.session.get("recording");
-  if (tabId && recording?.state !== state) tellPage(tabId, { state, seconds, ...page }).catch(quiet);
+  if (wide || recording?.wide) {
+    if ((recording && recording.state !== state && state !== "ready") || anew) tellTabs({ state, seconds, page });
+  } else if (tabId && (recording?.state !== state || anew)) tellPage(tabId, { state, seconds, ...page }).catch(quiet);
   if (state === "idle") {
     if (!recording) return;
     await chrome.storage.session.remove("recording");
     await chrome.action.setBadgeText({ text: "" }).catch(quiet);
     return dressAllIcons();
   }
-  chrome.action.setBadgeText({ text: { paused: "II", saving: "…" }[state] || shortClock(seconds) }).catch(quiet);
+  chrome.action.setBadgeText({ text: { ready: String(left || ""), paused: "II", saving: "…" }[state] || shortClock(seconds) }).catch(quiet);
   if (recording?.state === state) return;
-  await chrome.storage.session.set({ recording: { state, tabId, page } });
+  await chrome.storage.session.set({ recording: { state, tabId, page, wide: !!wide } });
   chrome.action.setBadgeTextColor({ color: "#FFFFFF" }).catch(quiet);
-  chrome.action.setBadgeBackgroundColor({ color: state === "recording" ? "#E5484D" : "#6E7480" }).catch(quiet);
+  chrome.action.setBadgeBackgroundColor({ color: ["recording", "ready"].includes(state) ? "#E5484D" : "#6E7480" }).catch(quiet);
   if (!recording) dressAllIcons();
 }
 
@@ -312,30 +374,33 @@ async function saveRecording(id) {
   });
 }
 
-/** Say on the page that it is saved; where that page is gone, on the one in front. */
-async function sayRecorded(tabId, message) {
+/**
+ * Say on the page that it is saved; where that page is gone, on the one in
+ * front. After a film of the screen, on the one in front to begin with.
+ */
+async function sayRecorded(tabId, message, wide = false) {
   const [front] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  for (const id of new Set([tabId, front?.id])) {
+  for (const id of new Set(wide ? [front?.id, tabId] : [tabId, front?.id])) {
     const tab = await chrome.tabs.get(id).catch(() => null);
     if (!tab || isRestrictedUrl(tab.url || "")) continue;
     try {
       const here = await chrome.tabs.sendMessage(id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
       if (!here?.pong) await chrome.scripting.executeScript({ target: { tabId: id }, files: ["contentScript.js"] });
       await chrome.tabs.sendMessage(id, { type: "ss-recorded", ...message }, { frameId: 0 });
-      if (tab.active) return;
+      if (tab.active || wide) return;
     } catch {}
   }
 }
 
-async function recordingSaved({ tabId, saved, why }) {
+async function recordingSaved({ tabId, saved, why, wide }) {
   const { saveToGallery, outputDestination } = await getSettings();
   if (!saved.success) {
     recordIssue({ kind: "error", title: "A recording could not be saved", detail: saved.error || "", source: "" }).catch(quiet);
-    return sayRecorded(tabId, { failed: true });
+    return sayRecorded(tabId, { failed: true }, wide);
   }
   // A recording cannot be copied, so "Copy Only" keeps it in the Gallery.
   const file = !saveToGallery || wantsDownload(outputDestination);
-  sayRecorded(tabId, { ...saved, file, kept: saveToGallery, why });
+  sayRecorded(tabId, { ...saved, file, kept: saveToGallery, why }, wide);
   scheduleRetention(4000);
   if (!file) return;
   try {
@@ -521,6 +586,12 @@ const HANDLERS = {
     }
     return withOffscreen(() => askRecorder("open", { streamId, tabId: tab.id, width, height, area, page, sound, voice, title: title || tab.title, url: tab.url }));
   },
+  /** The screen, a window or a tab. Without a page: from the popup, with what was chosen last. */
+  "record-screen": async (m, { tab }) => {
+    const { recordSound, recordVoice, recordClicks } = await getSettings();
+    return recordScreen(tab?.id ?? m.tabId ?? 0, { sound: recordSound, voice: recordVoice, clicks: recordClicks, ...(tab && { sound: m.sound, voice: m.voice, clicks: m.clicks }) });
+  },
+  "record-resume": goOn,
   "record-begin": () => withOffscreen(() => askRecorder("begin")),
   "record-cancel": () => askRecorder("cancel"),
   "record-state": async (m) => {

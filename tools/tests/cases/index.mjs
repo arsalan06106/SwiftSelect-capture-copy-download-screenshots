@@ -13,7 +13,7 @@ import { covered } from "./covered.mjs";
 import { gallery } from "./gallery.mjs";
 import { welcome } from "./welcome.mjs";
 import { trouble } from "./trouble.mjs";
-import { recording } from "./record.mjs";
+import { recording, screens, sharedTabs } from "./record.mjs";
 
 export const groups = [
   { name: "capture", cases: capture },
@@ -32,4 +32,9 @@ export const groups = [
   { name: "welcome", cases: welcome },
   { name: "trouble", cases: trouble },
   { name: "record", cases: recording, options: { sound: true, args: ["--use-fake-device-for-media-stream"] } },
+  // Chrome's picker answers itself: with the whole screen, or with one tab.
+  // Without a window there is no screen to film, only a pretended one; with
+  // SHOW=1 (on a display of its own, at best) the film's pictures are checked.
+  { name: "screen", cases: screens, options: { sound: true, args: ["--use-fake-device-for-media-stream", ...(process.env.SHOW ? ["--auto-select-desktop-capture-source=Entire screen", "--disable-accelerated-video-decode"] : ["--use-fake-ui-for-media-stream"])] } },
+  { name: "shared tab", cases: sharedTabs, options: { sound: true, args: ["--auto-select-tab-capture-source-by-title=Tally"] } },
 ];

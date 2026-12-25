@@ -7748,7 +7748,7 @@ html[data-theme="dark"] .switch:not([aria-checked="true"]):not(#_):not(#__) {
 /* ==========================================================================
    RECORDING A TAB
    ========================================================================== */
-/* The controls, in the popup: the one place that is never in the recording. */
+/* The controls, in the popup: never in the recording of a tab. */
 .recording:not([hidden]) {
   display: grid;
   padding: 16px;
@@ -7788,8 +7788,9 @@ html[data-theme="dark"] .switch:not([aria-checked="true"]):not(#_):not(#__) {
   background: linear-gradient(135deg, transparent 46%, currentColor 46% 54%, transparent 54%);
   box-shadow: inset 0 0 0 2px currentColor;
 }
+#recording-again.is-sure:not(#_):not(#__):not(#___),
 #recording-drop.is-sure:not(#_):not(#__):not(#___) {
-  width: auto;
+  width: auto !important;
   padding: 0 14px 0 11px !important;
   gap: 7px;
   color: #fff;

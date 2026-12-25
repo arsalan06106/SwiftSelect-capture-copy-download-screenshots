@@ -81,6 +81,7 @@ export const CHROME_STORE_FILES = [
   "src/record/mp4.js",
   "src/record/parts.js",
   "src/record/recorder.js",
+  "src/record/screen.js",
   "src/record/video.js",
   "src/gallery/player.js",
   "src/capture/stitch.js",

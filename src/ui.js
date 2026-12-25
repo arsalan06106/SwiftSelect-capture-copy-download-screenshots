@@ -48,7 +48,7 @@ let countdown = null; // { host, timer, stop }
  * Count down on a small glass card, then call onDone. Esc calls it off:
  * then `canceled` is said and onCancel called.
  */
-export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", says = "Open the menu or tooltip you want in it", canceled = "Timer Canceled", onCancel } = {}) {
+export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", says = "Open the menu or tooltip you want in it", canceled = "Timer Canceled", onCancel, now = false } = {}) {
   countdown?.stop();
   // The toolbar would only be in the way of the menu being opened.
   window.SwiftSelect.events.cleanup();
@@ -86,10 +86,12 @@ export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", 
     onCancel?.();
   };
   function onKey(e) {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" && !(now && e.key === "Enter")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    cancel();
+    if (e.key === "Escape") return cancel();
+    stop();
+    onDone();
   }
   window.addEventListener("keydown", onKey, true);
   el.querySelector(".qs-countdown-cancel").onclick = cancel;

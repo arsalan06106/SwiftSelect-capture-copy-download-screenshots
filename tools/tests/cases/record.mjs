@@ -315,6 +315,22 @@ export const recording = {
     assert.ok(near(seen.first, [200, 30, 30], 30) && near(seen.last, [30, 30, 200], 30), `red, then blue: ${seen.first} | ${seen.last}`);
   },
 
+  "the question opens where it stays": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await askedHow(b, p);
+    // Its motion taken back to a moment half way: only its size may differ.
+    const middles = await b.own(p, "qs-record", (root) => {
+      const el = root.querySelector(".qs-record");
+      const middle = () => { const { left, right } = el.getBoundingClientRect(); return Math.round((left + right) / 2); };
+      const moves = el.getAnimations();
+      const early = moves.map((a) => { a.pause(); a.currentTime = 200; return middle(); });
+      moves.forEach((a) => a.finish());
+      return [...early, middle(), innerWidth / 2];
+    });
+    assert.ok(middles.length > 2 && middles.every((x) => Math.abs(x - middles.at(-1)) <= 1), `always the middle: ${middles}`);
+    await p.keyboard.press("Escape");
+  },
+
   "the question goes away when something else begins": async (b) => {
     const p = await b.open("lab.example/lab.html");
     await askedHow(b, p);
@@ -417,5 +433,212 @@ export const recording = {
       return { added: done.added, same: now.blob.size === was.blob.size, type: now.blob.type, kind: now.type, length: now.duration === was.duration, thumb: !!now.thumb };
     });
     assert.deepEqual(back, { added: 1, same: true, type: "video/mp4", kind: "recording", length: true, thumb: true });
+  },
+};
+
+// ─── The screen, a window or a tab through Chrome's own picker ───────
+
+const REAL = !!process.env.SHOW; // a screen there is something on
+const command = (b, does) => b.ctl.evaluate((does) => chrome.runtime.sendMessage({ type: "offscreen-record", does }), does);
+const keys = (b, p) =>
+  b.own(p, "qs-film", (root) => {
+    const box = root.querySelector(".qs-film-keys")?.getBoundingClientRect();
+    return !!box && box.width > 120 && box.bottom < innerHeight && box.top > innerHeight - 120; // where they can be seen
+  });
+const front = async (b, p) => {
+  await p.bringToFront();
+  await until("the tab to be in front", () => p.evaluate(() => document.visibilityState === "visible"));
+  await sleep(300);
+};
+
+/** Choose Screen or window in the bar, and let the countdown run. */
+async function recordScreen(b, p) {
+  await askedHow(b, p);
+  await b.tap(p, '[data-way="screen"]', "qs-record");
+  await p.keyboard.press("Enter");
+  await runs(b, p);
+}
+
+export const screens = {
+  "the screen is recorded from tab to tab, and the keys come only while it is paused": async (b) => {
+    await b.set({ outputDestination: "none" });
+    const other = await b.open("tally.example/dash.html");
+    await paint(other, "rgb(30, 160, 30)");
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await recordScreen(b, p);
+    assert.equal(await b.own(p, "qs-countdown-card", (root) => !!root), null, "the page is clear");
+    assert.ok(!(await keys(b, p)), "nothing of ours in the film");
+    await sleep(1600);
+    await front(b, other);
+    await until("the next tab to show clicks", () => b.own(other, "qs-film", () => true));
+    assert.ok(!(await keys(b, other)));
+    await sleep(1500);
+    await command(b, "pause");
+    await until("the keys", () => keys(b, other));
+    await front(b, p);
+    await until("the keys to come along", () => keys(b, p));
+    await sleep(600);
+    await b.tap(p, "[data-do=pause]", "qs-film");
+    await until("the rest", async () => (await state(b)).state === "recording");
+    assert.ok(!(await keys(b, p)), "gone before it goes on");
+    await sleep(1200);
+    await command(b, "stop");
+    await b.status(p, /Saved to Gallery/);
+    await kept(b);
+    const now = await state(b);
+    assert.equal(now.state, "idle");
+    const film = await watch(b, [[0.6, 500, 400], [2.9, 500, 400]]);
+    assert.equal(film.title, "Screen recording");
+    assert.ok(film.width >= 800 && film.height >= 600, `${film.width} × ${film.height}`);
+    assert.ok(film.duration > 3.9 && film.duration < 6.2, `without the pause: ${film.duration}`);
+    assert.ok(Math.abs(film.duration - film.plays) < 0.2);
+    if (REAL) assert.ok(film.at[0][0] - film.at[0][1] > 90, `first red: ${film.at[0]}`);
+    if (REAL) assert.ok(film.at[1][1] - film.at[1][0] > 60, `then green: ${film.at[1]}`);
+    assert.equal(await badge(b), "");
+    assert.equal(await b.own(other, "qs-film", () => true), null, "the other tab is clear too");
+  },
+
+  "a still screen is as long as it was, with the voice, and what was cut short is kept": async (b) => {
+    await b.ctl.createCDPSession().then((c) => c.send("Browser.setPermission", { origin: `chrome-extension://${b.id}`, permission: { name: "microphone" }, setting: "granted" }));
+    await b.set({ outputDestination: "none", recordVoice: true });
+    const p = await b.open("lab.example/lab.html");
+    await recordScreen(b, p);
+    await sleep(3600);
+    assert.equal((await state(b)).voice, "on");
+    await until("some of it on the disk", () => b.ctl.evaluate(async () => (await (await import("/src/record/parts.js")).readParts())?.about.seconds > 2.5));
+    await b.ctl.evaluate(() => chrome.offscreen.closeDocument()); // as a crash would
+    await b.page("gallery.html");
+    await kept(b);
+    const film = await watch(b);
+    assert.ok(film.plays > 2.4, `most of it: ${film.plays}`);
+    assert.ok(film.loud > 0.005, `the voice: ${film.loud}`);
+  },
+
+  "start over keeps the picture and drops the first try": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await recordScreen(b, p);
+    await sleep(2500);
+    await paint(p, "rgb(30, 30, 200)");
+    await sleep(400);
+    const popup = await b.page("popup.html?view=recording");
+    await popup.waitForSelector("#recording:not([hidden])");
+    assert.match(await popup.$eval("#recording-facts", (el) => el.textContent), /Whole screen/);
+    await popup.click("#recording-again");
+    await popup.click("#recording-again");
+    await until("it to begin anew", async () => (await state(b)).seconds < 1.5);
+    await front(b, p);
+    await sleep(1500);
+    await command(b, "stop");
+    await kept(b);
+    const film = await watch(b, [[1.3, 500, 400]]);
+    assert.ok(film.duration < 4, `only the second try: ${film.duration}`);
+    if (REAL) assert.ok(film.at[0][2] - film.at[0][0] > 90, `blue: ${film.at[0]}`);
+  },
+
+  "the menu that stops it is not in the film": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const p = await b.open("lab.example/lab.html");
+    await recordScreen(b, p);
+    await sleep(2000);
+    const popup = await b.page("popup.html?view=recording");
+    await popup.waitForSelector("#recording:not([hidden])");
+    const opened = (await state(b)).seconds;
+    await sleep(2500);
+    await popup.click("#recording-stop");
+    await kept(b);
+    const film = await watch(b);
+    assert.ok(film.duration <= opened + 0.1 && film.plays <= opened + 0.3, `it ends where the menu came: ${film.duration} of ${opened}`);
+  },
+
+  "the pin keeps the keys on every page, and Enter skips the countdown": async (b) => {
+    await b.set({ outputDestination: "none", recordKeys: true });
+    const other = await b.open("tally.example/dash.html");
+    const p = await b.open("lab.example/lab.html");
+    await askedHow(b, p);
+    await b.tap(p, '[data-way="screen"]', "qs-record");
+    await p.keyboard.press("Enter");
+    await until("the countdown", () => b.own(p, "qs-countdown-card", (root) => !!root.querySelector(".qs-countdown-num")?.textContent));
+    await p.keyboard.press("Enter");
+    await until("the recording", async () => (await state(b)).state === "recording", 1500);
+    await until("the keys", () => keys(b, p));
+    await front(b, other);
+    await until("the keys there", () => keys(b, other));
+    await b.tap(other, "[data-do=keep]", "qs-film");
+    assert.ok(!(await keys(b, other)), "unpinned, they go");
+    await front(b, p);
+    await until("them to go here too", async () => !(await keys(b, p)));
+    await askedHowNext(b, p);
+  },
+
+  "from a page Chrome protects, it begins by itself": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const popup = await b.page("popup.html?view=restricted");
+    await until("the way in", () => popup.$$eval(".ss-notice-main b", (all) => all.some((el) => el.textContent === "Record the screen")));
+    await popup.$$eval(".ss-notice-main", (all) => all.find((el) => /Record the screen/.test(el.textContent)).click());
+    await until("the count on the icon", async () => /^[123]$/.test(await badge(b)));
+    await until("the recording", async () => (await state(b)).state === "recording");
+    await sleep(1200);
+    await command(b, "stop");
+    await kept(b);
+  },
+
+  "Esc in the countdown lets go of the screen": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await askedHow(b, p);
+    await b.tap(p, '[data-way="screen"]', "qs-record");
+    await p.keyboard.press("Enter");
+    await until("the countdown", () => b.own(p, "qs-countdown-card", (root) => !!root.querySelector(".qs-countdown-num")?.textContent));
+    await p.keyboard.press("Escape");
+    await b.status(p, /Canceled/);
+    await sleep(3500);
+    assert.equal((await state(b)).state, "idle");
+    assert.equal((await b.captures()).length, 0);
+  },
+};
+
+/** What was recorded last is chosen the next time. */
+async function askedHowNext(b, p) {
+  await command(b, "stop");
+  await kept(b);
+  await until("the icon to be itself again", () => b.ctl.evaluate(async () => !/recording/.test(await chrome.action.getPopup({ tabId: (await chrome.tabs.query({ url: "*://lab.example/*" }))[0].id }))));
+  await askedHow(b, p);
+  assert.equal(await b.own(p, "qs-record", (root) => root.querySelector("[aria-checked=true][data-way]").dataset.way), "screen");
+  await p.keyboard.press("Escape");
+}
+
+export const sharedTabs = {
+  "a tab chosen in Chrome's window: it stands still, sounds once, and is kept when it closes": async (b) => {
+    await b.set({ outputDestination: "none" });
+    const other = await b.open("tally.example/dash.html");
+    await other.evaluate(() => (document.title = "Tally"));
+    await other.mouse.click(5, 690);
+    await other.evaluate(() => {
+      const ctx = new AudioContext();
+      const tone = ctx.createOscillator();
+      const quiet = ctx.createGain();
+      quiet.gain.value = 0.02;
+      tone.connect(quiet).connect(ctx.destination);
+      tone.start();
+    });
+    await paint(other, "rgb(30, 160, 30)");
+    const p = await b.open("lab.example/lab.html");
+    await askedHow(b, p);
+    await b.tap(p, '[data-way="screen"]', "qs-record");
+    await p.keyboard.press("Enter");
+    await until("the recording", async () => (await state(b)).state === "recording", 12000);
+    assert.deepEqual([(await state(b)).of, (await state(b)).sound], ["browser", true]);
+    await sleep(1600);
+    await paint(other, "rgb(30, 30, 200)");
+    await sleep(1800);
+    await other.close(); // as "Stop sharing" ends it: Chrome ends the picture
+    await kept(b);
+    const film = await watch(b, [[0.8, 500, 300], [2.9, 500, 300]]);
+    assert.deepEqual([film.width, film.height], [1000, 700]);
+    assert.ok(near(film.at[0], [30, 160, 30], 30), `the tab: ${film.at[0]}`);
+    assert.ok(near(film.at[1], [30, 30, 200], 30), `and what became of it: ${film.at[1]}`);
+    assert.ok(film.loud > 0.01 && film.loud < 0.04, `its sound: ${film.loud}`);
   },
 };

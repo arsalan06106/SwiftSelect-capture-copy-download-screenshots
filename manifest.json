@@ -90,7 +90,10 @@
       "description": "Delayed capture (3 seconds, or the delay in Settings)"
     },
     "record-tab": {
-      "description": "Record this tab, or stop recording"
+      "description": "Record, or stop recording"
+    },
+    "pause-recording": {
+      "description": "Pause a recording, or go on"
     },
     "open-clipboard": {
       "description": "Open the clipboard on this page"

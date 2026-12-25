@@ -123,7 +123,10 @@ async function renderRecent() {
 /** The controls of a recording that is going on. False when there is none. */
 async function showRecording() {
   let now = await send({ type: "recording-now" });
-  if (!now?.success || now.state === "idle") return false;
+  if (!now?.success || ["idle", "choosing"].includes(now.state)) return false;
+  // The menu itself is in a film of the whole screen: "Stop" ends it before.
+  const at = now.of === "monitor" ? now.seconds : undefined;
+  const openedAt = performance.now();
   let since = performance.now();
   const button = $("recording-pause");
   const mute = $("recording-mute");
@@ -133,14 +136,15 @@ async function showRecording() {
     $("recording-time").textContent = clock(now.seconds + running);
     $("recording").dataset.state = now.state;
     const facts = [
-      label(now.page?.area ? "An area" : "Whole tab", "indigo"),
+      label({ area: "An area", monitor: "Whole screen", window: "A window", browser: "A tab" }[now.of] || "Whole tab", "indigo"),
       label(`${formatNumber(now.width)} × ${formatNumber(now.height)}`, "indigo"),
       label(now.sound ? "With sound" : "No sound", now.sound ? "teal" : "slate"),
+      ...(now.voice === "lost" ? [label("Microphone gone", "amber")] : []),
       ...(now.bytes ? [label(formatBytes(now.bytes), "slate")] : []),
     ];
     $("recording-facts").replaceChildren(...facts);
-    mute.hidden = !now.voice;
-    if (now.voice && mute.dataset.voice !== now.voice) {
+    mute.hidden = !now.voice || now.voice === "lost";
+    if (!mute.hidden && mute.dataset.voice !== now.voice) {
       mute.dataset.voice = now.voice;
       const on = now.voice === "on";
       mute.innerHTML = bead("mic");
@@ -148,14 +152,15 @@ async function showRecording() {
       mute.setAttribute("aria-label", "Your voice");
       mute.dataset.tip = on ? "Mute your voice" : "Let your voice in again";
     }
+    button.disabled = $("recording-again").disabled = now.state === "ready";
     if (button.dataset.does === (paused ? "resume" : "pause")) return;
     button.dataset.does = paused ? "resume" : "pause";
     button.innerHTML = `${bead(paused ? "record" : "pause")}${paused ? "Resume" : "Pause"}`;
   };
   const tab = await chrome.tabs.get(now.tabId).catch(() => null);
-  $("recording-of").textContent = tab?.title || "";
+  $("recording-of").textContent = now.wide ? "Go anywhere: it films on" : tab?.title || "";
   button.onclick = async () => {
-    now = await send({ type: "offscreen-record", does: button.dataset.does });
+    now = await send(button.dataset.does === "resume" ? { type: "record-resume" } : { type: "offscreen-record", does: "pause" });
     since = performance.now();
     show();
   };
@@ -165,24 +170,29 @@ async function showRecording() {
     show();
   };
   $("recording-stop").onclick = async () => {
-    send({ type: "offscreen-record", does: "stop" });
+    // Somebody who left the menu open for long was filming with it.
+    send({ type: "offscreen-record", does: "stop", ...(performance.now() - openedAt < 10000 && { at }) });
     window.close();
   };
   // The first press asks, the second one does it.
-  const drop = $("recording-drop");
-  drop.onclick = async () => {
-    if (!drop.classList.contains("is-sure")) {
-      drop.classList.add("is-sure");
-      drop.innerHTML = `${white("trash")}<span>Throw away?</span>`;
-      setTimeout(() => {
-        drop.classList.remove("is-sure");
-        drop.innerHTML = bead("trash");
-      }, 3000);
-      return;
-    }
-    await send({ type: "offscreen-record", does: "discard" });
-    window.close();
+  const sure = (key, sign, asks, does) => {
+    key.innerHTML = bead(sign);
+    key.onclick = async () => {
+      if (!key.classList.contains("is-sure")) {
+        key.classList.add("is-sure");
+        key.innerHTML = `${white(sign)}<span>${asks}</span>`;
+        setTimeout(() => {
+          key.classList.remove("is-sure");
+          key.innerHTML = bead(sign);
+        }, 3000);
+        return;
+      }
+      await send({ type: "offscreen-record", does });
+      window.close();
+    };
   };
+  sure($("recording-drop"), "trash", "Throw away?", "discard");
+  sure($("recording-again"), "restore", "Start over?", "again");
   show();
   setInterval(show, 200);
   // How large it is by now, and whether it was paused from the page.
@@ -282,6 +292,17 @@ async function init() {
         }),
       );
     } else actions.push(cta({ iconName: "annotated", title: "Open the Studio", detail: "Mark up a picture", onClick: goStudio }));
+    actions.push(
+      cta({
+        iconName: "screen",
+        title: "Record the screen",
+        detail: "Works from any page",
+        onClick: () => {
+          send({ type: "record-screen", tabId: tab?.id });
+          window.close();
+        },
+      }),
+    );
     showNotice({
       glyph: "lock",
       title: "Can't capture this page",

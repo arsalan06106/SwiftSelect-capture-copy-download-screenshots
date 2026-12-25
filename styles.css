@@ -7669,8 +7669,10 @@
   all: initial;
   position: fixed;
   top: 28px;
-  left: 50%;
-  translate: -50% 0;
+  /* In the middle without a translate: the jelly moves by that one. */
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -7777,7 +7779,7 @@
 .qs-record-no:hover {
   scale: 1.12;
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .qs-record { gap: 6px; }
   .qs-record-ways span,
   .qs-record-with span,
@@ -7827,6 +7829,26 @@
   margin-right: 5px;
   font: 650 15px/1 var(--ss-font, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
+}
+/* A film of the screen: no area to stand beside, so at the lower edge. */
+.qs-hud.qs-film-keys.is-wide:not(#_):not(#__):not(#___) {
+  inset: auto 0 24px;
+  width: max-content;
+  margin-inline: auto;
+}
+/* Not pinned: the sign without its bead. */
+.qs-film-keys > [data-do="keep"][aria-pressed="false"] > .ssi-bead {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lg-ink) 40%, transparent);
+}
+.qs-film-keys > [data-do="keep"][aria-pressed="false"] > .ssi-bead > .ssi {
+  --ib: transparent;
+}
+.qs-film-keys > [data-do="keep"][aria-pressed="false"] > .ssi-bead :is(.i1, .i3) {
+  fill: color-mix(in srgb, var(--lg-ink) 66%, transparent);
+}
+.qs-film-keys > [data-do="keep"][aria-pressed="false"] > .ssi-bead :is(.i1s, .i3s) {
+  stroke: color-mix(in srgb, var(--lg-ink) 66%, transparent);
 }
 /* A click, for whoever watches it later. */
 .qs-film-click {

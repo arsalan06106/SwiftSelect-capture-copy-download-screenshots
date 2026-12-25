@@ -61,7 +61,7 @@ Two facts shape the design:
 | `full` | `capture-full-page` | Full Page | <kbd>F</kbd> |
 | `horizontal` | `capture-horizontal` | Full Width | <kbd>H</kbd> |
 | `timer` | `capture-timer` | Delayed Capture | <kbd>T</kbd> <kbd>3</kbd> |
-| `record` | `record-tab` | Record This Tab | <kbd>O</kbd> |
+| `record` | `record-tab` | Record | <kbd>O</kbd> |
 | `annotate` | none | Annotate This Page (pages only) | <kbd>A</kbd> |
 
 On the page, every route ends in `run(mode, { delay })` in `src/run.js`.
@@ -113,8 +113,8 @@ src/contentScript.js          message handlers, window.SwiftSelect
     ├── annotate.js           fetches and opens the Studio
     ├── textView.js           opens the text window on a page
     ├── record.js             the count of three, and what is said after
-    ├── recordBar.js          asks how to record: tab or area, sound, clicks
-    ├── film.js               frame and keys beside an area, rings for clicks
+    ├── recordBar.js          asks how to record: tab, area or screen, sound, voice, clicks
+    ├── film.js               frame and keys beside an area, keys while a screen is paused, rings
     └── utils.js              cached settings, clipboard, media bounds
 
 src/editor/unified.js         opens, builds and closes the Studio
@@ -141,7 +141,7 @@ gallery.js            ── gallery/cardWindow.js, collections.js, compare.js (
                          feedback.js, noteCard.js ── links.js; textWindow.js
 welcome.html, .js     ── the practice page: both page bundles, run on a page of our own
 microphone.html, .js  ── asks for the microphone once: the offscreen document cannot
-src/record/           recorder.js (offscreen), parts.js (its own database),
+src/record/           recorder.js (offscreen), screen.js (Chrome's picker, one size), parts.js (its own database),
                       mp4.js (reads, finishes and cuts files), video.js (sizes, clock, stills),
                       gif.js (part of a film as a GIF)
 src/icons/            index.js (every icon goes through here), set.js (the drawings), logo.js
@@ -188,7 +188,7 @@ Some tabs override this: protected pages get `popup.html?view=restricted`, and `
 
 ## 5. Offscreen document
 
-Workers have no DOM, no `getUserMedia` and no clipboard. `withOffscreen(work)` opens one document (reasons `USER_MEDIA`, `CLIPBOARD`), runs the work, and closes it after 20 idle seconds. That is under the 30 seconds after which Chrome stops the worker, so the timer always gets to fire.
+Workers have no DOM, no `getUserMedia` and no clipboard. `withOffscreen(work)` opens one document (reasons `USER_MEDIA`, `DISPLAY_MEDIA`, `CLIPBOARD`), runs the work, and closes it after 20 idle seconds. That is under the 30 seconds after which Chrome stops the worker, so the timer always gets to fire.
 
 - **Very long pages at the Fast pace.** See [CAPTURE_ENGINE.md](CAPTURE_ENGINE.md). The finished picture stays there until the page has read it in 6 MiB slices (`offscreen-read`).
 - **Clipboard fallback.** Writes the PNG, or copied text, when a page may not. This document never has the focus `navigator.clipboard` asks for, so it uses the old copy command: on a selected field for text, and for a picture on a frame that holds nothing but that picture.
@@ -197,9 +197,19 @@ Workers have no DOM, no `getUserMedia` and no clipboard. `withOffscreen(work)` o
 
 It can only use `chrome.runtime`, so the worker relays what it asks of the page.
 
-### Recording a tab
+### Recording
 
 `src/record/recorder.js` holds the stream and its state; the worker only shows it, and asks (`state`) after it was stopped. The steps are `record-open` (Chrome gives the stream, or refuses when nobody clicked), a count of three on the page, `record-begin`. With Voice on, `open` also takes the microphone and mixes it with the tab's sound into the one track that is recorded; `mute` leaves it out for a while. The offscreen document cannot ask for the microphone, so when `recordVoice` turns on without Chrome's yes, the worker (`allowVoice`) turns it off again and opens `microphone.html`, which asks and turns it on.
+
+**The screen or a window** (`record-screen`) comes from `getDisplayMedia`, called in the offscreen document: Chrome opens its picker over the window, and no permission is needed. Such a film is `wide`: it belongs to no tab.
+
+- The page counts to three and says `record-begin`. The recorder counts too, on the icon, and begins by itself a moment later when no page did: it was started from the popup, or the page was left for the window that is filmed.
+- `steady()` (`screen.js`) hands every picture on in the size of the first one, and shows the last one again every second when nothing moves. Chrome keeps the time a picture was taken inside of it, also in a copy with a new timestamp, and the encoder goes by it: the repeated one is made anew from its pixels. A tab that stands still sends no first picture until a second reader asks for one.
+- The worker tells the tab in front of each window how it goes (`filmOnTab`), and a tab that comes to the front. `contentScript.js` is put into a page only when there is something to show: rings, or the keys.
+- The keys leave the page before the film goes on (`record-resume`, state `resuming`).
+- Stop in the popup carries the second at which the popup opened; the film of a whole screen ends there.
+
+**All of them:**
 
 - **On disk as it goes.** `MediaRecorder` gives a piece every second, and `parts.js` writes it to a database of its own. What a crash leaves there is finished when Chrome starts again or the Gallery opens.
 - **An ordinary MP4.** Chrome writes fragments without a length, and nothing while the page stands still. `finishMp4()` rewrites the tables as a normal file and holds the last picture as long as the clock ran. Pictures and sound are copied, never encoded again, and never all in memory.

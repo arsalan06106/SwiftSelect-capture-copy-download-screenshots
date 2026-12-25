@@ -24,7 +24,7 @@ No account · No uploads · No watermark
 - **Snap** to an image, card or button by holding <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on macOS), and turn on a magnifier with a color picker when pixels matter.
 - **Hide private details** in one click: emails, phone numbers, cards, keys and passwords.
 - **Annotate** with arrows, shapes, steps, text, measurements and a magnifier, then add a backdrop or a frame. Marks stay changeable later.
-- **Record** the tab with its sound and your voice, and cut the ends off.
+- **Record** the tab, a window or the whole screen with sound and your voice, and cut the ends off.
 - **Find it again** by any word in it, sort it into collections, or compare two captures.
 - **Pin and paste.** Pin a capture on the page, or tuck it into a small clipboard at the edge that can remember what you copy.
 - **Convert** batches of images to JPG, PNG, WebP or ICO.
