@@ -7751,6 +7751,7 @@ html[data-theme="dark"] .switch:not([aria-checked="true"]):not(#_):not(#__) {
 /* The controls, in the popup: never in the recording of a tab. */
 .recording:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   padding: 16px;
 }
 .recording-now {
@@ -7783,7 +7784,7 @@ html[data-theme="dark"] .switch:not([aria-checked="true"]):not(#_):not(#__) {
   line-height: 1;
 }
 /* Muted: the sign without its bead, struck through */
-#recording-mute[aria-pressed="false"] > .ssi-bead {
+:is(#recording-mute, #recording-hide)[aria-pressed="false"] > .ssi-bead {
   color: var(--text-2);
   background: linear-gradient(135deg, transparent 46%, currentColor 46% 54%, transparent 54%);
   box-shadow: inset 0 0 0 2px currentColor;
@@ -7796,9 +7797,20 @@ html[data-theme="dark"] .switch:not([aria-checked="true"]):not(#_):not(#__) {
   color: #fff;
   background: linear-gradient(153deg, #ff928f, #e63844) !important;
 }
-.recording-of {
-  overflow: hidden;
+/* The other key makes room for the question. */
+.recording-now:has(.is-sure) .btn:not(.is-sure) {
+  display: none;
+}
+/* What is filmed, and what there is of the person in it. */
+.recording-you {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin-top: 9px;
+}
+.recording-of {
+  flex: 1;
+  overflow: hidden;
   color: var(--text-2);
   font-size: 12.5px;
   text-overflow: ellipsis;

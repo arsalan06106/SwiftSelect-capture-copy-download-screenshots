@@ -10,7 +10,7 @@
  */
 import { sendMessage, canvasToBlob, toPng } from "./src/shared.js";
 import { planCapture, createStitcher } from "./src/capture/stitch.js";
-import { handleRecorder } from "./src/record/recorder.js";
+import { handleRecorder, handleStage } from "./src/record/recorder.js";
 
 // A multiple of 3, so every slice is whole base64 on its own.
 const SLICE_BYTES = 6 * 1024 * 1024;
@@ -165,6 +165,9 @@ async function copyPicture(png) {
     URL.revokeObjectURL(url);
   }
 }
+
+// A page that is recorded, or about to be, holds a line to the recorder.
+chrome.runtime.onConnect.addListener((port) => port.name === "stage" && handleStage(port));
 
 const HANDLERS = {
   "offscreen-capture": capturePage,

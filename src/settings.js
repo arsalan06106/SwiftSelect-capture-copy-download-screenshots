@@ -6,6 +6,7 @@
  * anywhere reaches every context through storage.onChanged.
  */
 
+import { DEFAULT_FACE, normalizeFace } from "./record/blob.js";
 import { SHAPES, parseSize } from "./area.js";
 import { DEFAULT_BAR, normalizeBar } from "./barKeys.js";
 
@@ -27,8 +28,13 @@ export const DEFAULTS = Object.freeze({
   trashDays: 30, // how long deleted captures stay recoverable: 7 | 30
   recordSound: true, // the tab's sound goes into a recording
   recordVoice: false, // the microphone goes into it too; only once Chrome was told so (microphone.html)
+  recordCamera: false, // the person is in it, in a small round picture; only once Chrome allowed the camera (microphone.html)
+  recordFace: DEFAULT_FACE, // where that is, how large and in what shape (record/blob.js)
+  recordDock: { x: 0.5, y: 0 }, // where the keys lie on the page meanwhile, from 0 to 1
+  recordInk: { tool: "pen", color: "#FF3333", width: 5, fade: true }, // drawing on the page meanwhile; `fade`: it goes away by itself
+  recordCount: 3, // seconds counted down before it begins: 0 | 3 | 5
+  recordSmooth: false, // 60 pictures a second in place of 30
   recordWay: "tab", // what was recorded last: "tab", "area" or "screen"
-  recordKeys: false, // a film of the screen keeps its keys on the page
   recordClicks: true, // a ring shows in it where the pointer goes down
   uiColour: "dynamic", // dynamic | calm | plain (see COLOURS)
   magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
@@ -66,6 +72,10 @@ export const CAPTURE_PACE = Object.freeze({
   optimal: { settle: 260, gap: 620, stream: 0, preload: false, images: 900 },
   lazy: { settle: 520, gap: 760, stream: 0, preload: true, images: 2400 },
 });
+
+export const COUNT_CHOICES = [0, 3, 5];
+export const INK_TOOLS = ["pen", "highlighter", "arrow", "rect", "ellipse", "counter", "text", "spotlight", "blur"];
+const within = (v, or) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or);
 
 export const RETENTION_CHOICES = [0, 7, 30, 90];
 export const TRASH_CHOICES = [7, 30];
@@ -117,9 +127,19 @@ export function normalizeSettings(raw = {}) {
     adjustFirst: raw.adjustFirst === true,
     recordSound: raw.recordSound !== false,
     recordVoice: raw.recordVoice === true,
+    recordCamera: raw.recordCamera === true,
+    recordFace: normalizeFace(raw.recordFace),
+    recordDock: { x: within(raw.recordDock?.x, 0.5), y: within(raw.recordDock?.y, 0) },
+    recordInk: {
+      tool: INK_TOOLS.includes(raw.recordInk?.tool) ? raw.recordInk.tool : "pen",
+      color: /^#[0-9a-f]{6}$/i.test(raw.recordInk?.color) ? raw.recordInk.color : "#FF3333",
+      width: [3, 5, 9].includes(raw.recordInk?.width) ? raw.recordInk.width : 5,
+      fade: raw.recordInk?.fade !== false,
+    },
+    recordCount: COUNT_CHOICES.includes(raw.recordCount) ? raw.recordCount : DEFAULTS.recordCount,
+    recordSmooth: raw.recordSmooth === true,
     recordClicks: raw.recordClicks !== false,
     recordWay: ["area", "screen"].includes(raw.recordWay) ? raw.recordWay : "tab",
-    recordKeys: raw.recordKeys === true,
     areaShape: SHAPES.some((s) => s.id === raw.areaShape) ? raw.areaShape : DEFAULTS.areaShape,
     areaSize: parseSize(raw.areaSize) ? raw.areaSize : DEFAULTS.areaSize,
     barKeys: normalizeBar(raw.barKeys),

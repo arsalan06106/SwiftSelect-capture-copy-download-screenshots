@@ -36,5 +36,5 @@ export const groups = [
   // Without a window there is no screen to film, only a pretended one; with
   // SHOW=1 (on a display of its own, at best) the film's pictures are checked.
   { name: "screen", cases: screens, options: { sound: true, args: ["--use-fake-device-for-media-stream", ...(process.env.SHOW ? ["--auto-select-desktop-capture-source=Entire screen", "--disable-accelerated-video-decode"] : ["--use-fake-ui-for-media-stream"])] } },
-  { name: "shared tab", cases: sharedTabs, options: { sound: true, args: ["--auto-select-tab-capture-source-by-title=Tally"] } },
+  { name: "shared tab", cases: sharedTabs, options: { sound: true, args: ["--use-fake-device-for-media-stream", "--auto-select-tab-capture-source-by-title=Tally"] } },
 ];

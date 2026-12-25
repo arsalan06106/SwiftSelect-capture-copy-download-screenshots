@@ -33,7 +33,7 @@ export function areaIn({ left, top, width, height }, scale, whole) {
 }
 
 /** Enough for small text to stay sharp while a page scrolls. */
-export const bitRate = ({ width, height }) => Math.round(Math.min(16e6, Math.max(2.5e6, width * height * 30 * 0.15)));
+export const bitRate = ({ width, height }, smooth = false) => Math.round(Math.min(smooth ? 24e6 : 16e6, Math.max(2.5e6, width * height * (smooth ? 48 : 30) * 0.15)));
 
 /** 65 → "1:05", 3700 → "1:01:40" */
 export function clock(seconds) {

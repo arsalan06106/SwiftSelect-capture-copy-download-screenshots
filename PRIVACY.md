@@ -37,7 +37,9 @@ Pictures you copy, and what a website's Copy button copies, can only be had from
 
 SwiftSelect does not read pages in the background and does not record your browsing. It reads the text of a page only when you open its toolbar or start a capture there, and forgets it at once if you do not capture. Password fields, one-time codes, and text the page hides are never read. Apart from that, a capture and its text contain whatever was visible when you took it, including what you had typed into a form.
 
-A recording shows everything the tab shows until you stop it, also pages you open in it meanwhile. If you choose a window or the whole screen, it shows everything on that, other programs and messages that appear included; Chrome says all the while that it is shared, and you can stop it there as well. The icon shows the time for as long as it runs. Your microphone is used only if you turn on Voice and also say yes when Chrome asks: then what it hears while you record goes into that recording, on this computer, and nowhere else. You can mute it meanwhile, and take the permission back in Chrome's settings at any time. Your camera is never used.
+A recording shows everything the tab shows until you stop it, also pages you open in it meanwhile. If you choose a window or the whole screen, it shows everything on that, other programs and messages that appear included; Chrome says all the while that it is shared, and you can stop it there as well. The icon shows the time for as long as it runs. Your microphone and your camera are each used only if you turn them on and also say yes when Chrome asks. The small window in which Chrome asks for the camera shows you your own picture until you close it. After that, both run from the moment the card that asks what to record is open, so that you can see and hear that they work, until the recording ends or you close the card. Nothing is kept until the recording begins. Then your voice and your picture go into that recording, on this computer, and nowhere else. While it runs you see your picture on the page; the page itself cannot read it. Muting leaves your voice out, though the microphone stays open; the Camera key switches the camera off until you turn it on again. Both permissions can be taken back in Chrome's settings at any time.
+
+What you draw on a page while you record is only laid over it, and is gone when the recording ends. The website is not changed.
 
 ## Sharing
 
@@ -65,7 +67,8 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 | `activeTab`, `scripting` | Adding the capture toolbar to that page, and the clipboard to the pages you want it on |
 | `tabs` | The page's title and address, to name the capture; finding the tab to capture |
 | `tabCapture`, `offscreen` | Recording when you ask for it (a window or the screen needs no permission: Chrome asks you each time), capturing very long pages at the Fast pace, and copying when the page itself blocks it |
-| Microphone (asked for by Chrome) | Your voice in a recording. Only if you turn on Voice; off otherwise |
+| Microphone (asked for by Chrome) | Your voice in a recording. Only if you turn on Your voice; off otherwise |
+| Camera (asked for by Chrome) | Your picture in a recording. Only if you turn on You; off otherwise |
 | `clipboardWrite`, `downloads` | Copying and saving your captures and their text |
 | `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, and only if you turn on "Remember what you copy" |
 | `storage`, `unlimitedStorage` | Your settings, and room for the gallery |

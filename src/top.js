@@ -31,6 +31,13 @@ function fullScreen() {
   return el && !/^(VIDEO|IMG|CANVAS|IFRAME|EMBED|OBJECT)$/.test(el.tagName) && !el.shadowRoot && el !== document.documentElement ? el : null;
 }
 
+/** Over our own other layers as well. */
+export function toTop(host) {
+  if (!host?.matches(":popover-open")) return;
+  host.hidePopover();
+  host.showPopover();
+}
+
 /** A press on ours is not one beside the page's dialog, nor one on its player. */
 const HEARD = ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend"];
 const keepIn = (e) => e.stopPropagation();

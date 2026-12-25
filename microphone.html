@@ -3,21 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Your voice in recordings</title>
+    <title>Recording with SwiftSelect</title>
     <link rel="icon" type="image/png" sizes="32x32" href="icons/tab-icon-32.png" />
     <script src="src/pageTheme.js"></script>
     <link rel="stylesheet" href="pages.css" />
   </head>
   <body class="mic">
     <main class="mic-card glass">
-      <span class="mic-sign" id="sign"><i data-icon="mic" data-bead></i></span>
-      <h1 id="title" aria-live="polite">Allow the microphone</h1>
+      <span class="mic-sign" id="sign"></span>
+      <h1 id="title" aria-live="polite"></h1>
       <p id="says"></p>
       <div class="mic-keys">
         <button type="button" class="btn" id="no">Not now</button>
         <button type="button" class="btn btn-primary" id="yes"></button>
       </div>
-      <small>Your voice goes into the recordings you make with Voice on, and stays on this computer.</small>
+      <small id="where"></small>
     </main>
     <script type="module" src="microphone.js"></script>
   </body>

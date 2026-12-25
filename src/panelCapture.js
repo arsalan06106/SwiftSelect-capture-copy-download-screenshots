@@ -63,6 +63,7 @@ export function mountCaptureTab(root) {
       ${row("Magnifier", "Exact pixels and their color by the pointer", toggle("magnifier", "Magnifier"))}
       ${row("Tab sound", "What the tab plays goes into a recording", toggle("recordSound", "Tab sound"))}
       ${row("Your voice", "The microphone goes into it, once you allow it", toggle("recordVoice", "Your voice"))}
+      ${row("Your camera", "You, live in it, once you allow it", toggle("recordCamera", "Your camera"))}
       ${row("Show clicks", "A ring marks each click in a recording", toggle("recordClicks", "Show clicks"))}
     </div>`;
 

@@ -45,7 +45,7 @@ No account. No uploads. No watermark.
 What you can do
 • Capture an area, the window, a full page, or several areas as one picture
 • Copy the text of any part of a page
-• Record the tab, a window or the screen with sound and voice, as MP4 or GIF
+• Record the tab, a window or the screen with sound, voice and camera, as MP4 or GIF
 • Mark it up in the Studio: arrows, steps, text, blur, backdrops
 • Keep every capture in a private gallery, with collections and search
 • Use a clipboard that keeps your pictures and text at hand while you browse
@@ -87,7 +87,7 @@ Drag over any words and they are on your clipboard, laid out as on the page, in 
 
 ▸ Record the tab or the screen
 
-An MP4 of the whole tab, one area of it, a window or your whole screen, so you can move between tabs and programs while it films, with its sound and your voice if you like, and a ring at every click. Pause and stop from the toolbar icon, so nothing of it is in your video. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. The microphone is off until you turn on Voice.
+An MP4 of the whole tab, one area of it, a window or your whole screen, so you can move between tabs and programs while it films, with its sound and your voice if you like, and a ring at every click. Turn on the camera and you are on the page, live: drag yourself anywhere, in the shape and size you like. Draw on the page while you talk, with arrows, numbers, a spotlight, or a cover for what is private, and it fades by itself. You see the time and the keys, your video does not. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. Microphone and camera are off until you turn them on.
 
 ──────────────── ANNOTATE STUDIO ────────────────
 
@@ -244,7 +244,7 @@ Reads the title and address of the tab being captured, to name the file and labe
 
 **tabCapture**
 ```text
-1. Records the current tab as a video when the user chooses Record, with the tab's sound unless they turn that off. A countdown is shown first, the toolbar icon shows the time while it runs, and the user stops it from there. The video is saved on the device only. The microphone is used only if the user turns on "Voice" and allows it in Chrome's own question; it goes into the recording and nowhere else. The camera is never used.
+1. Records the current tab as a video when the user chooses Record, with the tab's sound unless they turn that off. A countdown is shown first, the toolbar icon shows the time while it runs, and the user stops it from there. The video is saved on the device only. The microphone is used only if the user turns on "Your voice" and allows it in Chrome's own question; it goes into the recording and nowhere else. The same is true of the camera: it is used only if the user turns on "You" and allows it in Chrome's own question. Its picture is shown to the user on the page and drawn into the recording, and goes nowhere else.
 2. Full-page captures of very long pages when the user has chosen the Fast setting: still frames are read from the tab and stitched into one picture, without sound, and no video is kept.
 ```
 
@@ -296,7 +296,7 @@ Nothing leaves the device, but Google counts information handled **only on the d
 
 | Box | Tick | Why |
 | :--- | :---: | :--- |
-| Website content | yes | The screenshots, recordings (with the user's voice if they turn that on), the words in a screenshot, and text the user copies if they turn that on |
+| Website content | yes | The screenshots, recordings (with the user's voice and camera picture if they turn those on), the words in a screenshot, and text the user copies if they turn that on |
 | Web history | yes | The title and address stored with each screenshot, and the site a copied text came from |
 | Everything else | no | |
 
@@ -320,8 +320,8 @@ No account is needed. Everything works offline.
 3. Click the icon again, then the third button in the toolbar, for a full-page capture.
 4. Click the icon again, then Annotate, to open the Studio.
 5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "See all" opens the gallery.
-6. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, click the icon and choose Stop. The video is in the gallery.
-7. To record the screen: the same, but choose "Screen or window" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
+6. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, press Stop on the bar at the top of the page. The video is in the gallery.
+7. To record the screen: the same, but choose "Whole screen" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
 ```
 
 # Promo video
@@ -339,7 +339,10 @@ What this file says about recording a window or the screen belongs to it: 4.0.0 
 ```text
 New
 • Record a window or your whole screen, and move between tabs and programs while it films
-• Nothing of SwiftSelect in that film: its keys come only while it is paused
+• You in the film, if you like: live on the page, dragged anywhere, in four shapes and sizes
+• Draw while you record: arrows, numbers, text, a spotlight, or hide what is private
+• The time and the keys on the page, and not in the film
+• A countdown of 3 or 5 seconds, or none, and 60 pictures a second if you want them
 • Start over with one key, without choosing again
 • A shortcut to pause a recording and go on
 

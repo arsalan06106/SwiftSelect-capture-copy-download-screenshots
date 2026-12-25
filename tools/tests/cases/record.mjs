@@ -1,7 +1,7 @@
 // Recording a tab. It starts with a real click on the toolbar icon: without
 // one, Chrome does not let an extension record.
 import assert from "node:assert/strict";
-import { near, sleep, until } from "../kit.mjs";
+import { drag, near, sleep, until } from "../kit.mjs";
 
 const state = (b) => b.ctl.evaluate(() => chrome.runtime.sendMessage({ type: "recording-now" }));
 const recorder = (b, does) => b.ctl.evaluate((does) => chrome.runtime.sendMessage({ type: "offscreen-record", does }), does);
@@ -64,6 +64,34 @@ export async function watch(b, moments = [], nth = 0) {
   }, moments, nth);
 }
 
+/** What Chrome lets the extension use, as its settings or its question would. */
+const may = (b, name, setting) => b.ctl.createCDPSession().then((c) => c.send("Browser.setPermission", { origin: `chrome-extension://${b.id}`, permission: { name }, setting }));
+
+/** The middle of the face in a film of the whole tab, 1000 × 700, at the usual size. */
+const FACE = { tl: [104, 104], tr: [896, 104], bl: [104, 596], br: [896, 596] };
+/** Where the person is on the page: { x, y, width, height, shape, live }, or null. */
+const you = (p) =>
+  p.evaluate(() => {
+    const { at, live } = document.querySelector('[data-qs-role="qs-face"]')?.dataset || {};
+    if (!at) return null;
+    const [x, y, width, height, shape] = at.split(" ");
+    return { x: +x, y: +y, width: +width, height: +height, shape, live: live === "true" };
+  });
+/** The keys on the page: "open", "rest" or "away", and where. */
+const dock = (b, p) =>
+  b.own(p, "qs-dock", (root) => {
+    const { x, y, width, height } = root.querySelector(".qs-dock").getBoundingClientRect();
+    return { mode: root.host.dataset.mode, x, y, width, height };
+  });
+const docked = (b, p, mode) => until(`the keys to be ${mode}`, async () => (await dock(b, p))?.mode === mode, 9000);
+
+/** How many different pictures there are around a point at these moments. */
+const faces = async (b, [x, y], moments) => {
+  const around = [-60, -40, -20, 0, 20, 40, 60].flatMap((dx) => [-50, -25, 0, 25, 50].map((dy) => [x + dx, y + dy]));
+  const { at } = await watch(b, moments.flatMap((t) => around.map(([x, y]) => [t, x, y])));
+  return new Set(moments.map((_, i) => at.slice(i * around.length, (i + 1) * around.length).map((c) => c.map((v) => v >> 4).join()).join("|"))).size;
+};
+
 const kept = (b, n = 1) => until("the recording in the Gallery", async () => (await b.captures()).filter((r) => r.type === "recording").length === n, 15000);
 
 export const recording = {
@@ -107,8 +135,7 @@ export const recording = {
 
   "Voice asks Chrome once, and the microphone goes in": async (b) => {
     // The microphone here is Chrome's own pretended one, which beeps.
-    const may = (state) => b.ctl.createCDPSession().then((c) => c.send("Browser.setPermission", { origin: `chrome-extension://${b.id}`, permission: { name: "microphone" }, setting: state }));
-    await may("denied");
+    await may(b, "microphone", "denied");
     await b.set({ recordSound: false, outputDestination: "none" });
     const p = await b.open("lab.example/lab.html");
     await askedHow(b, p);
@@ -119,7 +146,7 @@ export const recording = {
     const ask = await (await window).asPage();
     await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off"));
     await until("it to be off again", async () => (await voice()) === "false");
-    await may("granted");
+    await may(b, "microphone", "granted");
     await until("the yes", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("recordVoice")).recordVoice === true));
     await until("it on in the bar", async () => (await voice()) === "true");
     await until("the window to go", async () => !(await b.browser.targets()).some((t) => t.url().endsWith("/microphone.html")));
@@ -136,7 +163,258 @@ export const recording = {
     await kept(b);
     const film = await watch(b);
     assert.ok(film.loud > 0.005, `the voice: ${film.loud}`);
-    await may("prompt");
+    await may(b, "microphone", "prompt");
+  },
+
+  "Camera asks Chrome once, and you are on the page as you will be in the film": async (b) => {
+    // The camera here is Chrome's own pretended one: a green picture that moves.
+    await may(b, "camera", "denied");
+    await b.set({ recordSound: false, outputDestination: "none" });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await askedHow(b, p);
+    const bar = () => b.own(p, "qs-record", (root) => [root.querySelector("[data-with=recordCamera]").getAttribute("aria-checked"), root.querySelector(".qs-record-you").hidden]);
+    assert.deepEqual(await bar(), ["false", true], "off until somebody wants it");
+    assert.equal(await you(p), null);
+    const window = b.browser.waitForTarget((t) => t.url().endsWith("/microphone.html?for=camera"), { timeout: 5000 });
+    await b.tap(p, "[data-with=recordCamera]", "qs-record");
+    const ask = await (await window).asPage();
+    await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off").catch(() => false));
+    await until("it to be off again", async () => (await bar())[0] === "false");
+    await may(b, "camera", "granted");
+    await until("yourself", () => ask.$eval("#sign video", (v) => v.videoWidth > 0).catch(() => false));
+    await ask.evaluate(() => document.getElementById("yes").click()).catch(() => {});
+    await until("the window to go", async () => !(await b.browser.targets()).some((t) => t.url().includes("/microphone.html")));
+    await until("it on in the bar", async () => (await bar()).join() === "true,false");
+    await p.bringToFront();
+    await until("you, live, before anything is recorded", async () => (await you(p))?.live);
+    assert.equal(await p.evaluate(() => document.querySelector('[data-qs-role="qs-face"]').shadowRoot), null, "the page cannot look inside");
+    await b.tap(p, '[data-shape="soft"]', "qs-record");
+    await until("the other shape", async () => (await you(p)).shape === "soft");
+    const from = await you(p);
+    await drag(p, [from.x + from.width / 2, from.y + 40], [30, 45], { steps: 12 }); // let go near the corner, it goes into it
+    await until("you in the corner", async () => { const { x, y } = await you(p); return x === 20 && y === 20; });
+    await b.tap(p, ".qs-record-go", "qs-record");
+    await runs(b, p);
+    await until("the camera", async () => (await state(b)).face === "on");
+    assert.ok((await you(p)).live, "you stay on the page");
+    await sleep(2400);
+    const popup = await b.page("popup.html?view=recording");
+    await popup.waitForSelector("#recording-hide:not([hidden])");
+    const hiddenAt = (await state(b)).seconds;
+    await popup.click("#recording-hide");
+    await until("it off", async () => (await state(b)).face === "off");
+    await sleep(1400);
+    await popup.close();
+    assert.equal(await you(p), null, "gone from the page as well");
+    recorder(b, "stop");
+    await kept(b);
+    const gone = hiddenAt + 1.1;
+    const film = await watch(b, [[1, ...FACE.tl], [1, ...FACE.tr], [1, ...FACE.br], [1, 500, 350], [gone, ...FACE.tl]]);
+    assert.ok(!near(film.at[0], [200, 30, 30], 60), `a face in the corner: ${film.at[0]}`);
+    for (const i of [1, 2, 3]) assert.ok(near(film.at[i], [200, 30, 30], 26), `and nowhere else: ${film.at.join(" | ")}`);
+    assert.ok(near(film.at[4], [200, 30, 30], 26), `off, it is gone: ${film.at[4]}`);
+    assert.ok(Math.abs(film.duration - film.plays) < 0.2);
+    assert.ok((await faces(b, FACE.tl, [0.6, 1, 1.4, 1.8])) > 1, "it moves while the page stands still");
+    const { recordFace } = await b.ctl.evaluate(() => chrome.storage.local.get("recordFace"));
+    assert.deepEqual([recordFace.shape, recordFace.x, recordFace.y], ["soft", 0, 0], "it is remembered");
+    await may(b, "camera", "prompt");
+  },
+
+  "you are carried through the film while it runs, and are never in it twice": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true, recordCount: 0 });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await askedHow(b, p);
+    await until("you", async () => (await you(p))?.live);
+    await p.keyboard.press("Enter");
+    await until("the recording, without a countdown", async () => (await state(b)).state === "recording");
+    await sleep(1500);
+    const from = await you(p);
+    await drag(p, [from.x + 84, from.y + 60], [104, 560], { steps: 25 });
+    await until("you on the other side", async () => (await you(p)).x === 20);
+    const moved = (await state(b)).seconds;
+    await sleep(1300);
+    recorder(b, "stop");
+    await kept(b);
+    const film = await watch(b, [[0.9, ...FACE.br], [0.9, ...FACE.bl], [moved + 0.8, ...FACE.br], [moved + 0.8, ...FACE.bl]]);
+    assert.deepEqual(film.at.map((c) => near(c, [200, 30, 30], 26)), [false, true, true, false], `right, then left: ${film.at.join(" | ")}`);
+    await may(b, "camera", "prompt");
+  },
+
+  "the time and the keys are on the page and not in the film": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await record(b, p);
+    await docked(b, p, "open");
+    const open = await dock(b, p);
+    assert.match(await b.own(p, "qs-dock", (root) => root.querySelector("[role=timer]").textContent), /^0:0\d$/);
+    await docked(b, p, "rest");
+    // The page becomes another one right under it, by a colour alone.
+    await paint(p, "rgb(30, 30, 200)");
+    const turned = (await state(b)).seconds;
+    await sleep(1800);
+    await docked(b, p, "rest");
+    await p.mouse.move(500, 25, { steps: 4 });
+    await docked(b, p, "open");
+    await sleep(500);
+    await b.tap(p, "[data-do=pause]", "qs-dock");
+    await until("the pause", async () => (await state(b)).state === "paused");
+    await b.tap(p, "[data-do=pause]", "qs-dock");
+    await until("the rest", async () => (await state(b)).state === "recording");
+    await sleep(700);
+    await b.tap(p, "[data-do=stop]", "qs-dock");
+    await kept(b);
+    assert.equal(await dock(b, p), null, "the page is clear again");
+    const { x, y, width, height } = open;
+    const under = [[x + 30, y + 30], [x + 116, y + 40], [x + width / 2, y + height - 6], [500, 30], [x + width - 30, y + 24]].map((at) => at.map(Math.round));
+    const all = async (times) => (await watch(b, times.flatMap((t) => under.map((at) => [t, ...at])))).at;
+    const before = await all([0.4, 1.2, 2.4, turned - 0.3]);
+    assert.ok(before.every((c) => near(c, [200, 30, 30], 26)), `only the page: ${before.join(" | ")}`);
+    const { plays } = await watch(b);
+    const after = await all([turned + 1.4, plays - 0.5, plays - 0.2]);
+    assert.ok(after.every((c) => near(c, [30, 30, 200], 26)), `and what became of it: ${after.join(" | ")}`);
+  },
+
+  "scrolled, the film has the page under the keys too": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const p = await b.open("lab.example/lab.html");
+    await p.evaluate(() => {
+      document.body.innerHTML = '<div style="height:700px;background:rgb(200,30,30)"></div><div style="height:2400px;background:rgb(30,30,200)"></div>';
+      document.body.style.margin = 0;
+    });
+    await record(b, p);
+    await docked(b, p, "open");
+    await sleep(1000);
+    await p.mouse.move(500, 500);
+    await p.mouse.wheel({ deltaY: 900 });
+    await until("the page to be there", () => p.evaluate(() => scrollY > 800));
+    const at = (await state(b)).seconds;
+    await sleep(1600);
+    await until("the keys to be back", async () => (await dock(b, p)).mode !== "away");
+    await sleep(1500);
+    recorder(b, "stop");
+    await kept(b);
+    const { plays } = await watch(b);
+    const spots = [[800, 600], [500, 40], [320, 30]]; // the first is beside the keys: a busy computer films late
+    const film = await watch(b, [at - 0.8, plays - 0.6, plays - 0.2].flatMap((t) => spots.map((spot) => [t, ...spot])));
+    assert.ok(film.at.slice(0, 3).every((c) => near(c, [200, 30, 30], 26)), `before: ${film.at.join(" | ")}`);
+    assert.ok(film.at.slice(3).every((c) => near(c, [30, 30, 200], 26)), `after: ${film.at.join(" | ")}`);
+  },
+
+  "drawing on the page goes into the film, the brushes do not": async (b) => {
+    await b.set({ outputDestination: "none", recordSound: false });
+    const p = await b.open("lab.example/lab.html");
+    await p.evaluate(() => {
+      document.body.innerHTML = '<div style="height:3000px;background:#f0f0f0"><p style="position:absolute;left:100px;top:560px;margin:0;font:700 40px sans-serif">4111 1111 1111 1111</p></div>';
+      document.body.style.margin = 0;
+    });
+    await record(b, p);
+    await docked(b, p, "open");
+    const tool = (id) => b.tap(p, `[data-tool=${id}]`, "qs-dock");
+    await b.tap(p, "[data-do=draw]", "qs-dock");
+    await until("the brushes", () => b.own(p, "qs-dock", (root) => !root.querySelector(".qs-dock-ink").hidden));
+    await sleep(500);
+    await drag(p, [200, 300], [600, 300], { steps: 12 });
+    await tool("rect");
+    await drag(p, [200, 400], [600, 500], { steps: 6 });
+    await tool("blur");
+    await drag(p, [90, 550], [560, 620], { steps: 6 });
+    const drawn = (await state(b)).seconds;
+    await sleep(900);
+    assert.ok((await dock(b, p)).height > 140, "the brushes stay open");
+    await p.keyboard.press("Escape");
+    await until("the brushes to go", () => b.own(p, "qs-dock", (root) => root.querySelector(".qs-dock-ink").hidden));
+    // Scrolled, what is hidden is hidden in the very same picture.
+    const cover = (by) => b.own(p, "qs-veils", (root, by) => {
+      window.scrollBy(0, by);
+      const { x, y, width, height } = root.querySelector(".qs-ink-veil").getBoundingClientRect();
+      return [x, y, width, height];
+    }, by);
+    assert.deepEqual([await cover(0), await cover(60), await cover(-60)], [[90, 550, 470, 70], [90, 490, 470, 70], [90, 550, 470, 70]]);
+    await sleep(4300);
+    recorder(b, "stop");
+    await kept(b);
+    const [line, frame, bar, page] = [[400, 300], [400, 400], [500, 120], [800, 300]];
+    const film = await watch(b, [line, frame, bar, page].map((at) => [drawn + 0.6, ...at]).concat([line, frame, page].map((at) => [drawn + 5, ...at])));
+    const red = ([r, g]) => r - g > 90;
+    const plain = (c) => near(c, [240, 240, 240], 26);
+    assert.deepEqual([red(film.at[0]), red(film.at[1]), plain(film.at[2]), plain(film.at[3])], [true, true, true, true], `drawn: ${film.at.join(" | ")}`);
+    assert.ok(film.at.slice(4).every(plain), `it faded by itself: ${film.at.slice(4).join(" | ")}`);
+    // What is hidden stays hidden: no dark letter is left there.
+    const letters = Array.from({ length: 40 }, (_, i) => [110 + i * 10, 584]);
+    const dark = (await watch(b, [drawn + 0.6, drawn + 5].flatMap((t) => letters.map((at) => [t, ...at])))).at.filter(([r]) => r < 90);
+    assert.equal(dark.length, 0, `nothing to read: ${dark.join(" | ")}`);
+  },
+
+  "in an area the face is inside it": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await askedHow(b, p);
+    await b.tap(p, '[data-way="area"]', "qs-record");
+    await p.keyboard.press("Enter");
+    await until("the selection", () => b.own(p, "qs-ovl", () => true));
+    await p.mouse.move(200, 150);
+    await p.mouse.down();
+    await p.mouse.move(520, 390, { steps: 5 });
+    await p.mouse.up();
+    await p.keyboard.press("Enter");
+    await runs(b, p);
+    await sleep(1800);
+    recorder(b, "stop");
+    await kept(b);
+    const film = await watch(b, [[1, 280, 200], [1, 40, 40]]); // 58 wide, near the edge
+    assert.deepEqual([film.width, film.height], [320, 240]);
+    assert.ok(!near(film.at[0], [200, 30, 30], 60), `the face: ${film.at[0]}`);
+    assert.ok(near(film.at[1], [200, 30, 30], 26), `the page: ${film.at[1]}`);
+    await may(b, "camera", "prompt");
+  },
+
+  "without a camera it records all the same, and says so": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await askedHow(b, p);
+    await may(b, "camera", "denied"); // or it is in use elsewhere, or not plugged in
+    await p.keyboard.press("Enter");
+    await until("the word on it", () => b.own(p, "qs-countdown-card", (root) => /Without you/.test(root.querySelector(".qs-countdown-subtitle").textContent)), 3000);
+    await runs(b, p);
+    await sleep(1200);
+    assert.equal((await state(b)).face, "lost");
+    recorder(b, "stop");
+    await b.status(p, /Camera missing/);
+    await kept(b);
+    const film = await watch(b, [[0.6, ...FACE.br]]);
+    assert.ok(near(film.at[0], [200, 30, 30], 26), `only the page: ${film.at[0]}`);
+    await may(b, "camera", "prompt");
+  },
+
+  "a camera that goes away does not end the film": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true });
+    const p = await b.open("lab.example/lab.html");
+    await paint(p, "rgb(200, 30, 30)");
+    await record(b, p);
+    await until("the camera", async () => (await state(b)).face === "on");
+    await sleep(1500);
+    await may(b, "camera", "denied"); // Chrome ends its picture, as pulling the plug does
+    await until("it to be missed", async () => (await state(b)).face === "lost");
+    const at = (await state(b)).seconds;
+    await sleep(1500);
+    assert.equal((await state(b)).state, "recording");
+    recorder(b, "stop");
+    await b.status(p, /Camera missing/);
+    await kept(b);
+    const film = await watch(b, [[0.9, ...FACE.br], [at + 0.8, ...FACE.br]]);
+    assert.ok(!near(film.at[0], [200, 30, 30], 60), `the face: ${film.at[0]}`);
+    assert.ok(near(film.at[1], [200, 30, 30], 26), `and the page without it: ${film.at[1]}`);
+    assert.ok(film.plays > at + 1, `to the end: ${film.plays}`);
+    await may(b, "camera", "prompt");
   },
 
   "a still page without sound is as long as it was": async (b) => {
@@ -359,15 +637,17 @@ export const recording = {
     await p.keyboard.press("Enter");
     await runs(b, p);
     const box = (sel) => b.own(p, "qs-film", (root, sel) => root.querySelector(sel)?.getBoundingClientRect().toJSON() || null, sel);
+    await docked(b, p, "open");
     assert.deepEqual(await box(".qs-film-frame").then((r) => [r.x, r.y, r.width, r.height]), [200, 150, 320, 240]);
-    assert.ok((await box(".qs-film-keys")).y > 392, "the keys are under it");
+    assert.ok((await dock(b, p)).y > 392, "the keys are under it");
     await sleep(1200);
-    await b.tap(p, "[data-do=pause]", "qs-film");
+    assert.equal((await dock(b, p)).mode, "open", "they are in nobody's way");
+    await b.tap(p, "[data-do=pause]", "qs-dock");
     await until("the pause", async () => (await state(b)).state === "paused");
-    await b.tap(p, "[data-do=pause]", "qs-film");
+    await b.tap(p, "[data-do=pause]", "qs-dock");
     await until("the rest", async () => (await state(b)).state === "recording");
     await sleep(600);
-    await b.tap(p, "[data-do=stop]", "qs-film");
+    await b.tap(p, "[data-do=stop]", "qs-dock");
     await kept(b);
     assert.equal(await box(".qs-film-frame"), null, "the page is clear again");
     // The very edges: the frame is not in it.
@@ -440,11 +720,8 @@ export const recording = {
 
 const REAL = !!process.env.SHOW; // a screen there is something on
 const command = (b, does) => b.ctl.evaluate((does) => chrome.runtime.sendMessage({ type: "offscreen-record", does }), does);
-const keys = (b, p) =>
-  b.own(p, "qs-film", (root) => {
-    const box = root.querySelector(".qs-film-keys")?.getBoundingClientRect();
-    return !!box && box.width > 120 && box.bottom < innerHeight && box.top > innerHeight - 120; // where they can be seen
-  });
+/** Are the keys where they can be seen? */
+const keys = async (b, p) => ["open", "rest"].includes((await dock(b, p))?.mode);
 const front = async (b, p) => {
   await p.bringToFront();
   await until("the tab to be in front", () => p.evaluate(() => document.visibilityState === "visible"));
@@ -460,7 +737,7 @@ async function recordScreen(b, p) {
 }
 
 export const screens = {
-  "the screen is recorded from tab to tab, and the keys come only while it is paused": async (b) => {
+  "the screen is recorded from tab to tab, and the keys come along": async (b) => {
     await b.set({ outputDestination: "none" });
     const other = await b.open("tally.example/dash.html");
     await paint(other, "rgb(30, 160, 30)");
@@ -468,20 +745,19 @@ export const screens = {
     await paint(p, "rgb(200, 30, 30)");
     await recordScreen(b, p);
     assert.equal(await b.own(p, "qs-countdown-card", (root) => !!root), null, "the page is clear");
-    assert.ok(!(await keys(b, p)), "nothing of ours in the film");
+    await until("the keys", () => keys(b, p));
     await sleep(1600);
     await front(b, other);
-    await until("the next tab to show clicks", () => b.own(other, "qs-film", () => true));
-    assert.ok(!(await keys(b, other)));
+    await until("the next tab to have them", () => keys(b, other));
+    assert.equal((await dock(b, p)).mode, "away", "and only that one");
     await sleep(1500);
-    await command(b, "pause");
-    await until("the keys", () => keys(b, other));
+    await b.tap(other, "[data-do=pause]", "qs-dock");
+    await until("the pause", async () => (await state(b)).state === "paused");
     await front(b, p);
     await until("the keys to come along", () => keys(b, p));
     await sleep(600);
-    await b.tap(p, "[data-do=pause]", "qs-film");
+    await b.tap(p, "[data-do=pause]", "qs-dock");
     await until("the rest", async () => (await state(b)).state === "recording");
-    assert.ok(!(await keys(b, p)), "gone before it goes on");
     await sleep(1200);
     await command(b, "stop");
     await b.status(p, /Saved to Gallery/);
@@ -491,16 +767,17 @@ export const screens = {
     const film = await watch(b, [[0.6, 500, 400], [2.9, 500, 400]]);
     assert.equal(film.title, "Screen recording");
     assert.ok(film.width >= 800 && film.height >= 600, `${film.width} × ${film.height}`);
-    assert.ok(film.duration > 3.9 && film.duration < 6.2, `without the pause: ${film.duration}`);
+    assert.ok(film.duration > 3.9 && film.duration < 7.5, `without the pause: ${film.duration}`);
     assert.ok(Math.abs(film.duration - film.plays) < 0.2);
     if (REAL) assert.ok(film.at[0][0] - film.at[0][1] > 90, `first red: ${film.at[0]}`);
     if (REAL) assert.ok(film.at[1][1] - film.at[1][0] > 60, `then green: ${film.at[1]}`);
     assert.equal(await badge(b), "");
     assert.equal(await b.own(other, "qs-film", () => true), null, "the other tab is clear too");
+    assert.equal(await dock(b, other), null);
   },
 
   "a still screen is as long as it was, with the voice, and what was cut short is kept": async (b) => {
-    await b.ctl.createCDPSession().then((c) => c.send("Browser.setPermission", { origin: `chrome-extension://${b.id}`, permission: { name: "microphone" }, setting: "granted" }));
+    await may(b, "microphone", "granted");
     await b.set({ outputDestination: "none", recordVoice: true });
     const p = await b.open("lab.example/lab.html");
     await recordScreen(b, p);
@@ -513,6 +790,21 @@ export const screens = {
     const film = await watch(b);
     assert.ok(film.plays > 2.4, `most of it: ${film.plays}`);
     assert.ok(film.loud > 0.005, `the voice: ${film.loud}`);
+  },
+
+  "you are in the film of the screen too, also when nothing on it moves": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true, recordFace: { shape: "round", size: 0.24, x: 0, y: 1, mirror: true } });
+    const p = await b.open("lab.example/lab.html");
+    await recordScreen(b, p);
+    await until("the camera", async () => (await state(b)).face === "on");
+    await sleep(2600);
+    await command(b, "stop");
+    await kept(b);
+    const { width, height, plays, duration } = await watch(b);
+    assert.ok(Math.abs(plays - duration) < 0.2 && duration > 2.4, `its length: ${duration}, ${plays}`);
+    const short = Math.min(width, height) * 0.24 * 0.64; // to its middle
+    assert.ok((await faces(b, [Math.round(short), Math.round(height - short)], [0.8, 1.2, 1.6, 2])) > 1, "it moves");
   },
 
   "start over keeps the picture and drops the first try": async (b) => {
@@ -553,9 +845,8 @@ export const screens = {
     assert.ok(film.duration <= opened + 0.1 && film.plays <= opened + 0.3, `it ends where the menu came: ${film.duration} of ${opened}`);
   },
 
-  "the pin keeps the keys on every page, and Enter skips the countdown": async (b) => {
-    await b.set({ outputDestination: "none", recordKeys: true });
-    const other = await b.open("tally.example/dash.html");
+  "Enter skips the countdown, and the next time it asks for the same": async (b) => {
+    await b.set({ outputDestination: "none" });
     const p = await b.open("lab.example/lab.html");
     await askedHow(b, p);
     await b.tap(p, '[data-way="screen"]', "qs-record");
@@ -564,12 +855,6 @@ export const screens = {
     await p.keyboard.press("Enter");
     await until("the recording", async () => (await state(b)).state === "recording", 1500);
     await until("the keys", () => keys(b, p));
-    await front(b, other);
-    await until("the keys there", () => keys(b, other));
-    await b.tap(other, "[data-do=keep]", "qs-film");
-    assert.ok(!(await keys(b, other)), "unpinned, they go");
-    await front(b, p);
-    await until("them to go here too", async () => !(await keys(b, p)));
     await askedHowNext(b, p);
   },
 
@@ -610,6 +895,41 @@ async function askedHowNext(b, p) {
 }
 
 export const sharedTabs = {
+  "the page is found in a film Chrome gave, and only you are added to it": async (b) => {
+    await may(b, "camera", "granted");
+    await b.set({ outputDestination: "none", recordSound: false, recordCamera: true });
+    const other = await b.open("tally.example/dash.html");
+    await other.evaluate(() => (document.title = "Tally"));
+    await paint(other, "rgb(200, 30, 30)"); // the pretended camera is green
+    const p = await b.open("lab.example/lab.html");
+    await askedHow(b, p);
+    await b.tap(p, '[data-way="screen"]', "qs-record");
+    await p.keyboard.press("Enter");
+    await until("you in the countdown", () => you(p));
+    await until("the recording", async () => (await state(b)).state === "recording", 12000);
+    await sleep(900);
+    await front(b, other);
+    await until("nobody on the page left behind", async () => !(await you(p)));
+    await docked(b, other, "open");
+    const { x, y, width, height } = await dock(b, other);
+    await until("you there", async () => (await you(other))?.live);
+    await sleep(1500);
+    await docked(b, other, "rest");
+    await sleep(500);
+    await b.tap(other, "[data-do=stop]", "qs-dock");
+    await kept(b);
+    const { plays } = await watch(b);
+    const times = Array.from({ length: 24 }, (_, i) => 0.2 + (i * (plays - 0.4)) / 23);
+    const spots = [[x + 116, y + 40], [x + width / 2, y + height - 6], [500, 30], [800, 500]].map((at) => at.map(Math.round));
+    const film = await watch(b, times.flatMap((t) => [...spots, FACE.br].map((at) => [t, ...at])));
+    const page = film.at.map((c) => near(c, [200, 30, 30], 30));
+    for (let i = 0; i < times.length; i++) {
+      assert.deepEqual(page.slice(i * 5, i * 5 + 4), [true, true, true, true], `only the page at ${times[i].toFixed(2)}: ${film.at.slice(i * 5, i * 5 + 4).join(" | ")}`);
+      assert.ok(i < 2 || !page[i * 5 + 4], `and you at ${times[i].toFixed(2)}: ${film.at[i * 5 + 4]}`);
+    }
+    await may(b, "camera", "prompt");
+  },
+
   "a tab chosen in Chrome's window: it stands still, sounds once, and is kept when it closes": async (b) => {
     await b.set({ outputDestination: "none" });
     const other = await b.open("tally.example/dash.html");

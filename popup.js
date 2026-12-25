@@ -130,6 +130,17 @@ async function showRecording() {
   let since = performance.now();
   const button = $("recording-pause");
   const mute = $("recording-mute");
+  const hide = $("recording-hide");
+  /** A key that leaves the person's voice or face out for a while. */
+  const away = (key, how, sign, name, leave, comeBack) => {
+    key.hidden = !["on", "muted", "off", "coming"].includes(how);
+    if (key.hidden || key.dataset.how === how) return;
+    key.dataset.how = how;
+    key.innerHTML = bead(sign);
+    key.setAttribute("aria-pressed", String(how === "on"));
+    key.setAttribute("aria-label", name);
+    key.dataset.tip = how === "on" ? leave : comeBack;
+  };
   const show = () => {
     const paused = now.state === "paused";
     const running = now.state === "recording" ? (performance.now() - since) / 1000 : 0;
@@ -140,18 +151,12 @@ async function showRecording() {
       label(`${formatNumber(now.width)} × ${formatNumber(now.height)}`, "indigo"),
       label(now.sound ? "With sound" : "No sound", now.sound ? "teal" : "slate"),
       ...(now.voice === "lost" ? [label("Microphone gone", "amber")] : []),
+      ...(now.face === "lost" ? [label("Camera missing", "amber")] : []),
       ...(now.bytes ? [label(formatBytes(now.bytes), "slate")] : []),
     ];
     $("recording-facts").replaceChildren(...facts);
-    mute.hidden = !now.voice || now.voice === "lost";
-    if (!mute.hidden && mute.dataset.voice !== now.voice) {
-      mute.dataset.voice = now.voice;
-      const on = now.voice === "on";
-      mute.innerHTML = bead("mic");
-      mute.setAttribute("aria-pressed", String(on));
-      mute.setAttribute("aria-label", "Your voice");
-      mute.dataset.tip = on ? "Mute your voice" : "Let your voice in again";
-    }
+    away(mute, now.voice, "mic", "Your voice", "Mute your voice", "Let your voice in again");
+    away(hide, now.face, "webcam", "Your camera", "Hide yourself", "Show yourself again");
     button.disabled = $("recording-again").disabled = now.state === "ready";
     if (button.dataset.does === (paused ? "resume" : "pause")) return;
     button.dataset.does = paused ? "resume" : "pause";
@@ -160,15 +165,17 @@ async function showRecording() {
   const tab = await chrome.tabs.get(now.tabId).catch(() => null);
   $("recording-of").textContent = now.wide ? "Go anywhere: it films on" : tab?.title || "";
   button.onclick = async () => {
-    now = await send(button.dataset.does === "resume" ? { type: "record-resume" } : { type: "offscreen-record", does: "pause" });
+    now = await send({ type: "offscreen-record", does: button.dataset.does });
     since = performance.now();
     show();
   };
-  mute.onclick = async () => {
-    now = await send({ type: "offscreen-record", does: "mute" });
-    since = performance.now();
-    show();
-  };
+  for (const [key, does] of [[mute, "mute"], [hide, "camera"]]) {
+    key.onclick = async () => {
+      now = await send({ type: "offscreen-record", does });
+      since = performance.now();
+      show();
+    };
+  }
   $("recording-stop").onclick = async () => {
     // Somebody who left the menu open for long was filming with it.
     send({ type: "offscreen-record", does: "stop", ...(performance.now() - openedAt < 10000 && { at }) });

@@ -3,7 +3,8 @@
  * for a film.
  *
  *   askScreen({ sound })   opens the picker: { stream } or { reason }
- *   steady(track)          the same picture, in one size from start to end
+ *   steady(track, step)    the same picture, in one size from start to end;
+ *                          `step` works on it before it goes into the film
  *
  * A window can be resized while it is filmed, and in Chrome's own bar a
  * person can go over to another tab. A film cannot change its size, so what
@@ -21,10 +22,10 @@ const MOST = 2560;
 export const whyNoScreen = ({ name = "", message = "" } = {}) =>
   name === "NotAllowedError" ? (/system/i.test(message) ? "no-screen-system" : "called-off") : "no-screen";
 
-export async function askScreen({ sound }) {
+export async function askScreen({ sound, rate = 30 }) {
   try {
     const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { displaySurface: "monitor", frameRate: { ideal: 30, max: 30 }, width: { max: MOST }, height: { max: MOST } },
+      video: { displaySurface: "monitor", frameRate: { ideal: rate, max: rate }, width: { max: MOST }, height: { max: MOST } },
       // As it is played: these three are for voices, and spoil music.
       audio: sound && { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
       systemAudio: sound ? "include" : "exclude",
@@ -52,7 +53,7 @@ export function fitIn(width, height, film) {
  * more, and it does so by itself every second. The film then begins at once,
  * and what is on the disk is never far behind.
  */
-export function steady(source) {
+export function steady(source, step = null) {
   const track = new MediaStreamTrackGenerator({ kind: "video" });
   let film = null;
   let canvas = null;
@@ -143,6 +144,7 @@ export function steady(source) {
       }
     },
   });
-  new MediaStreamTrackProcessor({ track: source }).readable.pipeThrough(fit).pipeTo(track.writable).catch(() => {}).then(end);
+  const even = new MediaStreamTrackProcessor({ track: source }).readable.pipeThrough(fit);
+  (step ? even.pipeThrough(step) : even).pipeTo(track.writable).catch(() => {}).then(end);
   return { track, size, again };
 }

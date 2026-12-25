@@ -271,7 +271,7 @@
   .ssi[data-i="across"] .i-arrow { transform: translateX(1.6px); }
   .ssi:is([data-i="recent"], [data-i="timer"]) .i-hand { transform: rotate(360deg); }
   .ssi[data-i="timer"] .i-knob { transform: translateY(1.3px); }
-  .ssi:is([data-i="record"], [data-i="film"], [data-i="stop"], [data-i="screen"], [data-i="camera"]) .i-core { animation: i-pulse 760ms ease-in-out; }
+  .ssi:is([data-i="record"], [data-i="film"], [data-i="stop"], [data-i="screen"], [data-i="camera"], [data-i="webcam"]) .i-core { animation: i-pulse 760ms ease-in-out; }
   .ssi[data-i="film"] .i-lens { transform: scaleX(1.14) translateX(0.5px); }
   .ssi:is([data-i="annotate"], [data-i="edit"], [data-i="pen"], [data-i="highlighter"], [data-i="brush"]) .i-pen { animation: i-write 820ms ease-in-out; }
   .ssi:is([data-i="annotate"], [data-i="edit"], [data-i="pen"], [data-i="highlighter"]) .i-ink { transform-origin: 0% 50%; animation: i-ink 640ms var(--ss-spring) 120ms backwards; }

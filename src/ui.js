@@ -98,6 +98,7 @@ export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", 
   show();
   countdown = {
     stop,
+    say: (text) => (el.querySelector(".qs-countdown-subtitle").textContent = text),
     timer: setInterval(() => {
       left--;
       if (left > 0) return show();
@@ -106,6 +107,9 @@ export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", 
     }, 1000),
   };
 }
+
+/** Something to know before it begins. */
+export const sayInCountdown = (text) => countdown?.say(text);
 
 // ─── Out of the picture, and away ────────────────────────────────────
 

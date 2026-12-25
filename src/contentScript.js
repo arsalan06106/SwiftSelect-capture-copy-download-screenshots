@@ -27,7 +27,7 @@ const HANDLERS = {
 
 const FRESH = "swiftselect-fresh";
 /** What a version before that one can have left; pictures pinned to the page stay. */
-const LEFT = ["guide", "ovl", "status", "countdown-card", "record", "film"].map((role) => `[data-qs-role="qs-${role}"]`).join();
+const LEFT = ["guide", "ovl", "status", "countdown-card", "record", "film", "dock", "face", "ink", "veils"].map((role) => `[data-qs-role="qs-${role}"]`).join();
 
 if (window === window.top && !window.__swiftSelect) {
   window.__swiftSelect = true;

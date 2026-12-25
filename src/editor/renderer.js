@@ -464,7 +464,8 @@ function drawBeam(ctx, lines, f, b, color, fine) {
 }
 
 /** `scene` is what a layer may need besides itself: { doc, layout, assets, canvas }. */
-function drawSingleLayer(ctx, layer, scene) {
+/** One mark, as the Studio draws it; also live on a page (capture/ink.js). */
+export function drawSingleLayer(ctx, layer, scene) {
   const { assets, canvas } = scene;
   if (!layer.visible) return;
   ctx.save();
@@ -765,7 +766,7 @@ function drawSingleLayer(ctx, layer, scene) {
   ctx.restore();
 }
 
-function drawSpotlightOverlay(ctx, doc, w, h) {
+export function drawSpotlightOverlay(ctx, doc, w, h) {
   const spots = (doc.layers || []).filter((l) => l.type === "spotlight" && l.visible);
   if (!spots.length) return;
   ctx.save();

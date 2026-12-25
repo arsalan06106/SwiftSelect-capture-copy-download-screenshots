@@ -33,15 +33,16 @@ export function loadStyles() {
  * A layer over the page: a host that never takes the pointer, a shadow root
  * the page's styles cannot reach, and one element inside it. It lies over
  * everything the page has (top.js); with `over: false` only over the page
- * itself, under our own other layers.
+ * itself, under our own other layers. With `shut: true` the page cannot look
+ * inside either: for what shows the person.
  */
-export function makeShadowOverlay(className, { show = true, over = true } = {}) {
+export function makeShadowOverlay(className, { show = true, over = true, shut = false } = {}) {
   const host = document.createElement("div");
   host.dataset.qsRole = className;
   host.classList.add("qs-shadow-host", `${className}-host`);
   Object.assign(host.style, { position: "fixed", inset: "0", zIndex: "2147483647", pointerEvents: "none", display: show ? "block" : "none" });
   for (const [p, v] of [["background", "transparent"], ["border", "none"], ["box-shadow", "none"]]) host.style.setProperty(p, v, "important");
-  const shadow = host.attachShadow({ mode: "open" });
+  const shadow = host.attachShadow({ mode: shut ? "closed" : "open" });
   shadow.adoptedStyleSheets = [loadStyles()];
   softKeys(shadow);
   const el = document.createElement("div");

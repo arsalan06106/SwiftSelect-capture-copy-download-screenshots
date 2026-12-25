@@ -236,7 +236,7 @@ html[data-theme="dark"] .ab-face {
   .fb-stars { display: none; }
 }
 
-/* ── The question for the microphone (microphone.html) ────────────────── */
+/* ── The question for the microphone or the camera (microphone.html) ───── */
 body.mic {
   display: grid;
   place-items: center;
@@ -252,6 +252,16 @@ body.mic {
   text-align: center;
 }
 .mic-sign { --bead: 72px; }
+/* You, as you will be in the film. */
+.mic-sign video {
+  display: block;
+  width: 168px;
+  height: 168px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(16 20 40 / 0.25);
+  object-fit: cover;
+}
 .mic-card h1 {
   margin-top: 16px;
   font-size: 21px;

@@ -10,6 +10,7 @@
  *   begin    start writing. Every second goes to disk (parts.js).
  *   pause, resume, stop, cancel
  *   mute     leave the microphone out for a while, or let it in again
+ *   camera   let go of the camera, or open it again
  *   discard  stop, and keep nothing
  *   again    keep nothing so far, and begin anew with the same picture
  *   recover  finish what an interrupted recording left behind
@@ -21,7 +22,9 @@ import { sendMessage } from "../shared.js";
 import { addCapture, getCapture } from "../storage.js";
 import { finishMp4 } from "./mp4.js";
 import { addPart, beginParts, clearParts, readParts } from "./parts.js";
-import { askScreen, steady } from "./screen.js";
+import { createCamera } from "./camera.js";
+import { createPainter } from "./painter.js";
+import { askScreen, fitIn, steady } from "./screen.js";
 import { areaIn, recordingSize, bitRate, stillOf } from "./video.js";
 
 /** H.264 plays everywhere, so it comes first; sound in AAC where Chrome can make it. */
@@ -51,32 +54,40 @@ const voiceNow = () => (!now?.mic ? "" : now.mic.getAudioTracks()[0].readyState 
 const report = () => ({
   state: now?.state || (choosing ? "choosing" : "idle"),
   seconds: seconds(),
-  ...(now && { tabId: now.about.tabId, width: now.about.width, height: now.about.height, bytes: now.bytes, sound: now.sound, voice: voiceNow(), page: now.page, of: now.of, wide: !!now.steady, left: now.left }),
+  ...(now && { tabId: now.about.tabId, width: now.about.width, height: now.about.height, bytes: now.bytes, sound: now.sound, voice: voiceNow(), face: now.camera?.state() || "", page: now.page, of: now.of, wide: !!now.steady, left: now.left }),
+  looking: !!look,
 });
 const tell = (more = {}) => sendMessage({ type: "record-state", ...report(), ...more }, null);
+
+/** The picture of a tab with something done to it on its way into the film. */
+function through(track, steps) {
+  const made = new MediaStreamTrackGenerator({ kind: "video" });
+  const read = new MediaStreamTrackProcessor({ track }).readable;
+  steps.reduce((pictures, step) => pictures.pipeThrough(step), read).pipeTo(made.writable).catch((err) => err && console.debug("SwiftSelect: the picture ended:", err?.message || err));
+  return made;
+}
 
 /**
  * An area of the tab as a picture of its own. Every frame is handed on with
  * a smaller part of it in view: nothing is drawn or encoded for it.
  */
-function cutOut(track, rect) {
-  const part = new MediaStreamTrackGenerator({ kind: "video" });
-  const crop = new TransformStream({
+const cutOut = (rect) =>
+  new TransformStream({
     transform(frame, out) {
       out.enqueue(new VideoFrame(frame, { visibleRect: rect, displayWidth: rect.width, displayHeight: rect.height }));
       frame.close();
     },
   });
-  new MediaStreamTrackProcessor({ track }).readable.pipeThrough(crop).pipeTo(part.writable).catch(() => {});
-  return part;
-}
 
 function release() {
   if (!now) return;
   now.stream.getTracks().forEach((t) => t.stop());
   now.tab.getTracks().forEach((t) => t.stop());
   now.mic?.getTracks().forEach((t) => t.stop());
+  now.painter?.end();
+  now.camera?.end();
   now.speakers?.close().catch(() => {});
+  staged = {};
 }
 
 /** What the speakers play is taken out of it again: it is in the film already. */
@@ -100,8 +111,140 @@ function mix(source, mic, aloud) {
   return { heard: both ? both.stream.getAudioTracks() : heard, speakers };
 }
 
+// ─── What the page says of itself ────────────────────────────────────
+// The page being recorded, or getting ready for it, holds a line to here
+// (capture/line.js): how the person is shown, where its own keys are.
+
+/** Before a recording: the camera and the microphone, for the person to see and hear that they work. */
+let look = null; // { port, camera, mic, ear, asking }
+let staged = {}; // what the page said of itself, for a film that begins after it
+
+const canPaint = () => typeof MediaStreamTrackGenerator !== "undefined";
+
+/** Nothing waits for the camera. What was open to look at goes on in the film. */
+function takeCamera(wanted) {
+  const open = look?.camera;
+  if (look) look.camera = null;
+  if (!wanted || !canPaint()) return void open?.end();
+  if (open && open.state() !== "lost") return open;
+  open?.end();
+  return createCamera({ onChange: cameraChanged });
+}
+const say = (port, message) => {
+  try {
+    port?.postMessage(message);
+  } catch {} // the page is gone
+};
+const isStale = () => say(now?.port, { stale: true });
+function cameraChanged(state) {
+  say(now ? now.port : look?.port, { camera: state });
+  if (now) tell();
+}
+/** The page shows the person to themselves: small pictures for whoever holds the line. */
+function showOn(port) {
+  const camera = now ? now.camera : look?.camera;
+  if (camera) camera.show = port ? (picture) => say(port, { picture }) : null;
+}
+
+/** How loud it is, ten times a second, from 0 to 1. */
+function listen(mic, say) {
+  const ctx = new AudioContext();
+  const ear = ctx.createAnalyser();
+  ear.fftSize = 1024;
+  ctx.createMediaStreamSource(mic).connect(ear);
+  const wave = new Float32Array(ear.fftSize);
+  const timer = setInterval(() => {
+    ear.getFloatTimeDomainData(wave);
+    say(Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 6));
+  }, 100);
+  return () => {
+    clearInterval(timer);
+    ctx.close().catch(() => {});
+  };
+}
+
+function hush() {
+  look?.ear?.();
+  look?.mic?.getTracks().forEach((t) => t.stop());
+  if (look) look.ear = look.mic = null;
+}
+
+const allowed = (name) => navigator.permissions.query({ name }).then(({ state }) => state === "granted", () => true);
+
+async function getReady(port, { camera, voice }) {
+  if (now || choosing) return;
+  if (look && look.port !== port) stopLooking();
+  look ||= { port, camera: null, mic: null, ear: null, asking: false };
+  const mine = look;
+  mine.wants = camera;
+  if (!camera) {
+    mine.camera?.end();
+    mine.camera = null;
+  } else if (await allowed("camera")) {
+    if (look !== mine || !mine.wants || now) return;
+    if (!mine.camera) {
+      mine.camera = createCamera({ onChange: cameraChanged });
+      showOn(port);
+    }
+    say(port, { camera: mine.camera.state() });
+  }
+  if (!voice) return hush();
+  if (mine.mic || mine.asking) return;
+  mine.asking = true;
+  const mic = await openMic().catch(() => null);
+  mine.asking = false;
+  if (!mic) return say(port, { level: -1 });
+  if (look !== mine || now) return mic.getTracks().forEach((t) => t.stop());
+  mine.mic = mic;
+  mine.ear = listen(mic, (level) => say(port, { level }));
+}
+
+function stopLooking() {
+  hush();
+  look?.camera?.end();
+  look = null;
+}
+
+/** A page took the line: what goes on is told to it from now on, and the one before it clears its keys away. */
+function takeLine(port) {
+  if (!now || now.port === port) return;
+  say(now.port, { left: true });
+  now.port = port;
+  showOn(port);
+}
+
+export function handleStage(port) {
+  port.onDisconnect.addListener(() => {
+    if (look?.port === port) {
+      stopLooking();
+      sendMessage({ type: "record-looked" }, null); // nothing keeps this document open now
+    }
+    if (now?.port !== port) return;
+    now.port = null;
+    showOn(null);
+    now.painter?.stage({ gone: true, loose: false });
+  });
+  port.onMessage.addListener(async ({ look: wants, over, stage, probe, sizes, seen, id }) => {
+    if (seen) (now ? now.camera : look?.camera)?.seen();
+    if (wants) getReady(port, wants);
+    if (over && look?.port === port) stopLooking();
+    if (stage) {
+      staged = { ...staged, ...stage };
+      takeLine(port);
+      if (stage.cover) await now?.painter?.clear();
+      if (now?.port === port) now.painter?.stage(stage); // another page may have the line by now
+    }
+    let found = false;
+    if (probe) {
+      takeLine(port);
+      found = await now?.painter?.probe(probe, () => say(port, { show: id }), sizes);
+    }
+    if (id) say(port, { done: id, painted: !!now?.painter, knows: !!now?.painter?.knows(), found: !!found, free: !now?.port, voice: voiceNow(), camera: now?.camera?.state() || "" });
+  });
+}
+
 /** `area` is in the pixels of `width` and `height`; `page` is what the page itself has to know (film.js). */
-async function open({ streamId, tabId, width, height, area, page, sound, voice, title, url }) {
+async function open({ streamId, tabId, width, height, area, page, sound, voice, camera: wanted, face, smooth, title, url }) {
   if (now || choosing) return { success: false, reason: "busy" };
   const type = pickType(sound || voice);
   if (!type) return { success: false, reason: "no-type" };
@@ -109,7 +252,7 @@ async function open({ streamId, tabId, width, height, area, page, sound, voice, 
   const size = recordingSize(width, height);
   const from = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
   // One size from start to end: the window may change, a film may not.
-  const shape = { minWidth: size.width, maxWidth: size.width, minHeight: size.height, maxHeight: size.height, maxFrameRate: 30 };
+  const shape = { minWidth: size.width, maxWidth: size.width, minHeight: size.height, maxHeight: size.height, maxFrameRate: smooth ? 60 : 30 };
   let tab;
   try {
     tab = await navigator.mediaDevices.getUserMedia({
@@ -120,6 +263,7 @@ async function open({ streamId, tabId, width, height, area, page, sound, voice, 
     return { success: false, reason: "no-stream", error: err?.message };
   }
   let mic = null;
+  hush();
   try {
     if (voice) mic = await openMic();
   } catch (err) {
@@ -130,14 +274,24 @@ async function open({ streamId, tabId, width, height, area, page, sound, voice, 
   const [picture] = tab.getVideoTracks();
   if ("contentHint" in picture) picture.contentHint = "detail";
   const rect = area && areaIn(area, size.width / width, size);
-  const stream = rect || mic ? new MediaStream([rect ? cutOut(picture, rect) : picture, ...heard]) : tab;
+  const camera = takeCamera(wanted);
+  stopLooking();
+  // Chrome fits a window that changed its size into the film.
+  const mapOf = (view) => {
+    const fit = fitIn(view.width, view.height, size);
+    return { k: fit.width / view.width, x: fit.x - (rect?.x || 0), y: fit.y - (rect?.y || 0) };
+  };
+  const painter = canPaint() ? createPainter({ camera, mapOf, onStale: isStale }) : null;
+  painter?.stage({ ...staged, face, cover: null, seal: null, loose: false });
+  const steps = [rect && cutOut(rect), painter?.step].filter(Boolean);
+  const stream = steps.length || mic ? new MediaStream([steps.length ? through(picture, steps) : picture, ...heard]) : tab;
   const { width: w, height: h } = rect || size;
-  ready({ tab, mic, stream, speakers, type, page, of: rect ? "area" : "tab" }, { tabId, title, url, width: w, height: h });
+  ready({ tab, mic, camera, painter, stream, speakers, type, page, smooth, of: rect ? "area" : "tab" }, { tabId, title, url, width: w, height: h });
   const mine = now;
   // The page went away while it was counting down.
   setTimeout(() => now === mine && cancel(), 20000);
   await makeRoom();
-  return { success: true };
+  return { success: true, face: now === mine ? report().face : "" };
 }
 
 /** Everything is open: what is left is to begin. */
@@ -166,7 +320,7 @@ const COUNT = 3; // seconds, as the page counts them
  * counts down and says when to begin; where there is none, or it was left for
  * the window that is filmed, it begins from here a moment later.
  */
-async function screen({ tabId, page, sound, voice }) {
+async function screen({ tabId, page, sound, voice, camera: wanted, face, smooth, seconds: count = COUNT }) {
   if (now || choosing) return { success: false, reason: "busy" };
   if (!pickType(true)) return { success: false, reason: "no-type" };
   if (typeof MediaStreamTrackGenerator === "undefined") return { success: false, reason: "no-screen" };
@@ -175,11 +329,14 @@ async function screen({ tabId, page, sound, voice }) {
   const awake = setInterval(tell, 15000);
   let mic = null;
   let stream = null;
+  let camera = null;
+  let painter = null;
   try {
     // First of all: Chrome opens the picker only right after a click.
-    const got = await askScreen({ sound });
+    const got = await askScreen({ sound, rate: smooth ? 60 : 30 });
     if (!got.stream) return { success: false, ...got };
     stream = got.stream;
+    hush();
     try {
       if (voice) mic = await openMic();
     } catch (err) {
@@ -187,30 +344,38 @@ async function screen({ tabId, page, sound, voice }) {
     }
     const [picture] = stream.getVideoTracks();
     if ("contentHint" in picture) picture.contentHint = "detail";
-    const even = steady(picture);
+    camera = takeCamera(wanted);
+    const { port } = look || {};
+    stopLooking();
+    if (camera && port) camera.show = (picture) => say(port, { picture });
+    painter = createPainter({ camera, onLost: () => say(now?.port, { lost: true }), onStale: isStale });
+    painter.stage({ face, cover: null, seal: null, loose: false });
+    const even = steady(picture, painter.step);
     const none = new Promise((r) => setTimeout(r, 8000)); // a window folded away sends no picture
     const size = await Promise.race([even.size, none, new Promise((r) => picture.addEventListener("ended", r))]);
     if (!size || picture.readyState === "ended") return { success: false, reason: "no-picture" };
     const { heard, speakers } = mix(stream, mic, false);
     const of = picture.getSettings().displaySurface || "monitor";
     const film = new MediaStream([even.track, ...heard]);
-    ready({ tab: stream, mic, stream: film, speakers, type: pickType(heard.length > 0), page, of, steady: even }, { tabId, title: `${NAMES[of]} recording`, url: "", ...size });
+    ready({ tab: stream, mic, camera, painter, smooth, stream: film, speakers, type: pickType(heard.length > 0), page, of, steady: even }, { tabId, title: `${NAMES[of]} recording`, url: "", ...size });
     const mine = now;
-    stream = mic = null; // the recording's from now on
+    stream = mic = camera = painter = null; // the recording's from now on
     await makeRoom();
     if (now !== mine) return { success: false, reason: "called-off" }; // the sharing was stopped again
-    count(mine);
-    return { success: true, of, sound: mine.sound };
+    countDown(mine, count);
+    return { success: true, of, sound: mine.sound, face: report().face };
   } finally {
     choosing = false;
     clearInterval(awake);
+    painter?.end();
+    camera?.end();
     for (const left of [stream, mic]) left?.getTracks().forEach((t) => t.stop());
   }
 }
 
 /** 3, 2, 1 on the icon. */
-function count(mine) {
-  mine.left = COUNT;
+function countDown(mine, from) {
+  mine.left = from;
   tell();
   const timer = setInterval(() => {
     if (now !== mine || mine.state !== "ready") return clearInterval(timer);
@@ -228,7 +393,7 @@ async function begin() {
   const mine = now;
   mine.state = "starting";
   await beginParts(mine.about);
-  const recorder = new MediaRecorder(mine.stream, { mimeType: mine.type, videoBitsPerSecond: bitRate(mine.about), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 500 });
+  const recorder = new MediaRecorder(mine.stream, { mimeType: mine.type, videoBitsPerSecond: bitRate(mine.about, mine.smooth), audioBitsPerSecond: 128000, videoKeyFrameIntervalDuration: 500 });
   mine.recorder = recorder;
   recorder.ondataavailable = ({ data }) => {
     if (!data.size || mine.dropped) return;
@@ -241,8 +406,11 @@ async function begin() {
   };
   recorder.onerror = () => stop("failed");
   recorder.start(1000);
-  mine.steady?.again();
-  if (mine.steady) watch(mine, recorder);
+  if (mine.steady) {
+    mine.painter?.hold(); // the page is about to say where it is
+    mine.steady.again();
+    watch(mine, recorder);
+  }
   mine.about.startedAt = Date.now();
   mine.since = performance.now();
   mine.state = "recording";
@@ -288,6 +456,19 @@ function resume() {
 
 function mute() {
   for (const track of now?.mic?.getAudioTracks() || []) track.enabled = !track.enabled;
+  say(now?.port, { voice: voiceNow() });
+  return report();
+}
+
+/** The person leaves the picture, or comes into it; the camera is off meanwhile. */
+function camera() {
+  if (now?.camera) now.camera.toggle();
+  else if (now?.painter) {
+    now.camera = createCamera({ onChange: cameraChanged });
+    now.painter.see(now.camera);
+    showOn(now.port);
+    cameraChanged(now.camera.state());
+  }
   return report();
 }
 
@@ -310,6 +491,7 @@ async function stop(why = "", at = Infinity) {
   mine.since = 0;
   mine.about.seconds = mine.before / 1000;
   mine.state = "saving";
+  const faceless = mine.camera?.state() === "lost";
   tell();
   await new Promise((done) => {
     if (mine.recorder.state === "inactive") return done();
@@ -320,7 +502,7 @@ async function stop(why = "", at = Infinity) {
   await mine.writing;
   const saved = await finish(mine.about, at).catch((err) => ({ success: false, error: err?.message }));
   now = null;
-  tell({ saved, why, tabId: mine.about.tabId, wide: !!mine.steady });
+  tell({ saved, why, faceless, tabId: mine.about.tabId, wide: !!mine.steady });
   return report();
 }
 
@@ -408,6 +590,6 @@ function unlink() {
   return { success: true };
 }
 
-const DOES = { open, screen, begin, pause, resume, mute, cancel, discard, again, recover, link: linkTo, unlink, state: report, stop: ({ at }) => stop("", at) };
+const DOES = { open, screen, begin, pause, resume, mute, camera, cancel, discard, again, recover, link: linkTo, unlink, state: report, stop: ({ at }) => stop("", at) };
 
 export const handleRecorder = async (message) => DOES[message.does]?.(message);

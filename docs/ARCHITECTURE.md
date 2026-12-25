@@ -113,8 +113,12 @@ src/contentScript.js          message handlers, window.SwiftSelect
     ├── annotate.js           fetches and opens the Studio
     ├── textView.js           opens the text window on a page
     ├── record.js             the count of three, and what is said after
-    ├── recordBar.js          asks how to record: tab, area or screen, sound, voice, clicks
-    ├── film.js               frame and keys beside an area, keys while a screen is paused, rings
+    ├── recordBar.js          the card before a recording: tab, area or screen, you, voice, sound, and more
+    ├── film.js               what is on a page while it is recorded: decides where the dock may be, frame, rings
+    ├── dock.js               the time and the keys, seen by the person and not by the film
+    ├── bubble.js             the person, live, carried like a drop
+    ├── ink.js                drawing on the page, with the Studio's own layers
+    ├── line.js               the line from the page to the recorder
     └── utils.js              cached settings, clipboard, media bounds
 
 src/editor/unified.js         opens, builds and closes the Studio
@@ -140,8 +144,9 @@ offscreen.js          ── capture/stitch.js, shared.js, record/recorder.js
 gallery.js            ── gallery/cardWindow.js, collections.js, compare.js (changes.js), player.js,
                          feedback.js, noteCard.js ── links.js; textWindow.js
 welcome.html, .js     ── the practice page: both page bundles, run on a page of our own
-microphone.html, .js  ── asks for the microphone once: the offscreen document cannot
-src/record/           recorder.js (offscreen), screen.js (Chrome's picker, one size), parts.js (its own database),
+microphone.html, .js  ── asks for the microphone, or the camera, once: the offscreen document cannot
+src/record/           recorder.js (offscreen), screen.js (Chrome's picker, one size), painter.js (every picture anew: without the dock, with the person),
+                      camera.js, blob.js (shape and place of the person), seal.js (the strip the dock is known by), parts.js (its own database),
                       mp4.js (reads, finishes and cuts files), video.js (sizes, clock, stills),
                       gif.js (part of a film as a GIF)
 src/icons/            index.js (every icon goes through here), set.js (the drawings), logo.js
@@ -199,15 +204,25 @@ It can only use `chrome.runtime`, so the worker relays what it asks of the page.
 
 ### Recording
 
-`src/record/recorder.js` holds the stream and its state; the worker only shows it, and asks (`state`) after it was stopped. The steps are `record-open` (Chrome gives the stream, or refuses when nobody clicked), a count of three on the page, `record-begin`. With Voice on, `open` also takes the microphone and mixes it with the tab's sound into the one track that is recorded; `mute` leaves it out for a while. The offscreen document cannot ask for the microphone, so when `recordVoice` turns on without Chrome's yes, the worker (`allowVoice`) turns it off again and opens `microphone.html`, which asks and turns it on.
+`src/record/recorder.js` holds the stream and its state; the worker only shows it, and asks (`state`) after it was stopped. The steps are `record-open` (Chrome gives the stream, or refuses when nobody clicked), a countdown on the page (or none), `record-begin`. With Voice on, `open` also takes the microphone and mixes it with the tab's sound into the one track that is recorded; `mute` leaves it out for a while. The offscreen document cannot ask for the microphone, so when `recordVoice` turns on without Chrome's yes, the worker (`allow`) turns it off again and opens `microphone.html`, which asks and turns it on. `recordCamera` goes the same way, with `microphone.html?for=camera`.
 
 **The screen or a window** (`record-screen`) comes from `getDisplayMedia`, called in the offscreen document: Chrome opens its picker over the window, and no permission is needed. Such a film is `wide`: it belongs to no tab.
 
-- The page counts to three and says `record-begin`. The recorder counts too, on the icon, and begins by itself a moment later when no page did: it was started from the popup, or the page was left for the window that is filmed.
+- The page counts down and says `record-begin`. The recorder counts too, on the icon, and begins by itself a moment later when no page did: it was started from the popup, or the page was left for the window that is filmed.
 - `steady()` (`screen.js`) hands every picture on in the size of the first one, and shows the last one again every second when nothing moves. Chrome keeps the time a picture was taken inside of it, also in a copy with a new timestamp, and the encoder goes by it: the repeated one is made anew from its pixels. A tab that stands still sends no first picture until a second reader asks for one.
-- The worker tells the tab in front of each window how it goes (`filmOnTab`), and a tab that comes to the front. `contentScript.js` is put into a page only when there is something to show: rings, or the keys.
-- The keys leave the page before the film goes on (`record-resume`, state `resuming`).
+- The worker tells the tab in front of each window how it goes (`filmOnTab`), and a tab that comes to the front. `contentScript.js` is put into a page so that it can show the dock, the person and the rings.
 - Stop in the popup carries the second at which the popup opened; the film of a whole screen ends there.
+
+**What is on the page, and what of it is in the film.** The page holds a line to the recorder (`line.js`, a `chrome.runtime` port named `stage`). `painter.js` is a step between the picture and the film, after an area is cut out, or in `steady()`. It paints every picture anew.
+
+- **The dock is left out.** The page says where it lies (`cover`) before it shows it. The painter keeps the page as it was there, on a canvas of its own, and renews only what is around it. So the page must take the dock away whenever that would show: `film.js` ducks when it scrolls, when another element is under it, when something is drawn there, and when the painter finds the pixels around it changed (`stale`). Over a playing video, or where that never ends, it stays away until the pointer comes near.
+- **The seal.** Pictures arrive later than the page changes. The dock carries a strip of light and dark runs (`seal.js`), and by it the painter knows for every single picture whether the dock is in it.
+- **Where is the page?** For a tab that is arithmetic (`mapOf`). In a film of the screen nobody says so, on Wayland not even roughly. There the page shows the dock and the painter looks for the strip (`probe`), in every picture before it goes into the film. Its length and the known widths give the scale. Not found, the page is not in the film and the dock may stay where it is. Found and lost again (the window was moved or covered), the dock goes away, is looked for twice more, and then waits until somebody is back on the page.
+- **The person** is painted from the camera itself, at the place and in the shape the page says (`blob.js`, the same arithmetic on both sides). What is on the page under it is the same person from small pictures, in a closed shadow root: the page's scripts cannot look inside. While it is dragged (`loose`), that one is filmed. The picture is cut to its shape on a canvas of its own; with a clip some graphics chips left a line at its edge.
+- When what is filmed stands still, the camera's own pictures bring the last one again, at the time that has passed since. When it moves, the face comes along with it.
+- Nobody waits for the camera. When it cannot be had or goes away, `face` is `lost` and the film goes on. `off` lets go of it, light and all.
+- **Drawing** (`ink.js`) uses the Studio's `drawSingleLayer` on a canvas over the page. A mark holds on to the element beneath it. It is filmed like the page, so it needs nothing from the painter.
+- Of several windows, the page in the focused one has the line; the one before it is told `left`.
 
 **All of them:**
 
@@ -215,7 +230,7 @@ It can only use `chrome.runtime`, so the worker relays what it asks of the page.
 - **An ordinary MP4.** Chrome writes fragments without a length, and nothing while the page stands still. `finishMp4()` rewrites the tables as a normal file and holds the last picture as long as the clock ran. Pictures and sound are copied, never encoded again, and never all in memory.
 - **Cutting the ends** is the same function with `from` and `to`. The file keeps the whole picture it starts from and tells players to begin later, so a cut is exact without encoding.
 - **Sound** goes to the film, and through an `AudioContext` back to the speakers: Chrome silences a tab whose sound is taken.
-- **No controls in the film.** Anything drawn on the page is filmed with it. The controls are in the popup; for an area they also stand on the page, outside the area. The rings for clicks are meant to be in it.
+- **No controls in the film.** The dock is left out as said above, and for an area it stands outside of it. Rings, marks and the person are meant to be in it.
 - **An area** is cut out of the tab's stream picture by picture (`cutOut()` with `MediaStreamTrackProcessor`), so neither the frame nor the keys can be in it. Without that part of Chrome the bar says so.
 - **After a new page** in the filmed tab, the worker puts the script back and tells it (`ss-filming`), so the frame, the keys and the rings are there again.
 

@@ -70,27 +70,43 @@ What you pin, and what you copy if you like, in one small place at the edge of t
 
 ## Recording
 
-Choose **Record** in a menu or the toolbar's Capture tab. A small bar asks how:
+Choose **Record** in a menu or the toolbar's Capture tab. A card asks what to record. Press <kbd>Enter</kbd>, and it begins.
 
-- **Whole tab, An area,** or **Screen or window.** The last one goes with you: through other tabs, other windows and other programs, see [below](#the-screen-or-a-window). For an area you press Choose the area, drag over it and pull its edges right before it starts.
-- **Sound.** What the tab plays goes into the film, and you keep hearing it.
-- **Voice.** Your microphone goes into it as well. It is off until you turn it on. The first time, a small window opens in which Chrome asks for the microphone. While you record, the key with the microphone behind the SwiftSelect icon mutes you and lets you in again.
-- **Clicks.** A ring marks each click, for whoever watches it later.
+- **This tab, Part of it,** or **Whole screen.** The last one is also for a single window, and goes with you: through other tabs, other windows and other programs, see [below](#the-screen-or-a-window). For a part you drag over it and pull its edges right before it starts.
+- **You.** Turn it on and you are on the page at once, live, where you will be in the film. Drag yourself anywhere. Choose a shape (round, drop, soft square, wide) and a size. The first time, a small window opens in which Chrome asks for the camera.
+- **Your voice.** Say something: the bar under it moves when the microphone hears you. The first time, Chrome asks for the microphone.
+- **Tab sound.** What the tab plays goes into the film, and you keep hearing it.
+- **More** has the rings that mark your clicks, an extra smooth film with 60 pictures a second, and the countdown: none, 3 or 5 seconds.
 
-Then press <kbd>Enter</kbd>. After a count of three it films until you stop it. The bar remembers your last answers. <kbd>Esc</kbd> calls it off.
+The card remembers your last answers. <kbd>Esc</kbd> calls it off.
 
-- **Pause and stop.** Click the SwiftSelect icon: it shows the time, the size so far, Pause, and Stop and save. For an area the same keys also stand beside its frame, outside the film. The time is on the icon as well. A shortcut you give to "Record, or stop recording" starts and stops it, and one for "Pause a recording, or go on" does that.
-- **It went wrong?** The round arrow in the same place starts over with the same picture, without asking anything again. The bin throws the recording away. Both ask once more before they do it.
-- **Whole tab stays with its tab,** also when you open another page in it or look at another tab. If the tab closes, what you have is saved.
-- **MP4,** as large as the window or the area, up to 4K, 30 pictures a second. It plays everywhere. It needs Chrome 126 or newer.
+### While it records
+
+A small bar with the time lies at the top of the page. **You see it, your film does not.** It makes itself small after a moment; point at it and its keys are there. Drag it anywhere.
+
+- **Stop** saves the film. **Pause** waits until you press Go on.
+- **Draw** marks the page while you talk: pen, highlighter, arrow, box, circle, numbers, text, a spotlight, and one that hides what is under it. Marks go into the film and stay on the thing you marked when you scroll. They fade by themselves after a few seconds; the key with the half circle makes them stay. What you hid stays hidden, also when you scroll the page. In a list that scrolls inside a page the cover follows a moment later, so do not scroll there over something private. The brushes have their letters: <kbd>P</kbd> <kbd>H</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>S</kbd> <kbd>T</kbd> <kbd>L</kbd> <kbd>B</kbd>. <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes the last one back. <kbd>Esc</kbd>, or Done, gives you the page back.
+- **Camera** lets you leave the film and come back. While you are out, the camera is off. Point at yourself for more: another shape, another size, mirrored or not.
+- **Voice** mutes you, and lets you in again.
+- **More** starts over with the same picture, throws the recording away (both ask once more first), or hides the keys. Hidden, they come back when the pointer is where they were.
+- **The icon works too.** It shows the time, and a click on it has the same keys. A shortcut you give to "Record, or stop recording" starts and stops it, and one for "Pause a recording, or go on" does that.
+
+Good to know:
+
+- **Under the bar** the film keeps the page as it was. When the page scrolls or changes there, the bar steps aside for a moment so that the film gets it. Over a video that plays, it stays away until you point at its place.
+- **Nothing waits for the camera.** If it cannot be used, or is unplugged, the film goes on without you, and SwiftSelect says so.
+- **This tab stays with its tab,** also when you open another page in it or look at another tab. If the tab closes, what you have is saved.
+- **MP4,** as large as the window or the area, up to 4K, 30 pictures a second, or 60 if you turn on Extra smooth. It plays everywhere. It needs Chrome 126 or newer.
 - **Nothing lost.** The video is written to disk every second. If Chrome closes in the middle, it is in the Gallery the next time.
 - **Where it goes.** To the Gallery, and to Downloads as well when After Capture saves files.
 
 ### The screen or a window
 
-Choose **Screen or window** and press <kbd>Enter</kbd>. Chrome shows its own window: pick the whole screen, one window, or a tab, and press Share. After the count of three it films, wherever you go. <kbd>Enter</kbd> skips the count.
+Choose **Whole screen** and press <kbd>Enter</kbd>. Chrome shows its own window: pick the whole screen, one window, or a tab, and press Share. After the countdown it films, wherever you go. <kbd>Enter</kbd> skips the countdown.
 
-- **Nothing of SwiftSelect is in your film.** The time is on the icon. Only while it is paused, small keys to go on or stop stand at the lower edge of the page you are looking at. The pin on them keeps them there while it films too; then they are in the film.
+- **The bar comes along** to every web page you look at, with the same keys, and is left out of the film there as well. In other programs there is no bar: the time is on the icon.
+- **You** are over everything in the film, also over other programs. There you do not see yourself; you stay where you were last.
+- **Draw** works on web pages in Chrome.
 - **Stop** with the icon, your shortcut, or Stop sharing in Chrome's own bar. The menu behind the icon would be the end of a film of the whole screen, so that end is cut off. A shortcut can also work while you are in another program: set it to Global at `chrome://extensions/shortcuts`.
 - **Chrome's bar.** Chrome says at the edge of the screen that it is being shared. Press Hide in it, or it is in the film.
 - **Sound.** Turn it on in Chrome's window too. On Linux Chrome only has the sound of a tab. On Windows, and on newer versions of macOS, it can have that of the whole computer. Your voice always works.

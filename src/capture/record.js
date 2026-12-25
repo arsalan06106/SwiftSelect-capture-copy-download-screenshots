@@ -1,7 +1,7 @@
 /**
  * Recording this tab, or the screen, seen from the page: a question before it (recordBar.js),
- * a short countdown, and a message after it. In between, nothing of
- * SwiftSelect is in the picture but the rings that show clicks (film.js).
+ * a short countdown, and a message after it. What is on the page in between,
+ * and what of it goes into the film, is film.js.
  */
 import { sendMessage } from "../shared.js";
 import { getSettings, setSettings } from "../settings.js";
@@ -9,7 +9,9 @@ import { clock } from "../record/video.js";
 import { filmWithoutShelf, hideShelf } from "../clips/stage.js";
 import { bead } from "../icons/index.js";
 import { askHow } from "./recordBar.js";
-import { clearStage, showFilming } from "./film.js";
+import { clearStage, filmRoom, showFilming } from "./film.js";
+import { dropBubble, showBubble } from "./bubble.js";
+import { hangUp } from "./line.js";
 
 const ui = () => window.SwiftSelect.ui;
 
@@ -28,34 +30,72 @@ function refuse({ reason }) {
   ui().setStatus(says, 5000, "error", false, { detail });
 }
 
+const FACELESS = "Without you: the camera cannot be used";
+
 const canceled = () => ui().setStatus("Recording Canceled", 1200, "info", false, { icon: "close" });
+
+/** What the recorder has to know, from what was chosen. */
+const askedOf = (how) => ({ sound: how.recordSound, voice: how.recordVoice, camera: how.recordCamera, smooth: how.recordSmooth });
+
+/** A film of the screen goes on with whichever page is in front: the one left behind shows nobody. */
+let counting = false;
+document.addEventListener("visibilitychange", () => {
+  if (!counting || document.visibilityState !== "hidden") return;
+  counting = false;
+  dropBubble();
+  hangUp();
+});
+
+/** Called off before it began: you are off the page as well. */
+function letGo() {
+  counting = false;
+  clearStage();
+  dropBubble();
+  hangUp();
+  filmWithoutShelf(false);
+}
+
+/** The countdown somebody chose, then the film. */
+function countDown(seconds, { says, failed, now = false }) {
+  const begin = async () => {
+    filmWithoutShelf(true);
+    await ui().hideUiForCapture();
+    const begun = await sendMessage({ type: "record-begin" });
+    if (begun.success) return;
+    letGo();
+    failed();
+  };
+  if (!seconds) return begin();
+  ui().startTimedCountdown(seconds, begin, {
+    title: "Recording Starts",
+    says,
+    canceled: "Recording Canceled",
+    now,
+    onCancel: () => {
+      letGo();
+      sendMessage({ type: "record-cancel" });
+    },
+  });
+}
 
 /**
  * Chrome's own picker says what is filmed. The countdown here is for whoever
  * stays on this page; the recorder begins by itself if it was left.
  */
-async function beginScreen({ recordSound, recordVoice, recordClicks }) {
-  const ready = await sendMessage({ type: "record-screen", sound: recordSound, voice: recordVoice, clicks: recordClicks });
-  if (!ready.success) return ready.reason === "called-off" ? canceled() : refuse(ready);
-  const mute = recordSound && !ready.sound;
-  ui().startTimedCountdown(
-    3,
-    async () => {
-      filmWithoutShelf(true);
-      await ui().hideUiForCapture();
-      const begun = await sendMessage({ type: "record-begin" });
-      if (begun.success) return;
-      filmWithoutShelf(false);
-      canceled(); // the sharing was stopped meanwhile
-    },
-    {
-      title: "Recording Starts",
-      says: mute ? "Without sound: Chrome gave none" : "Go anywhere: it films on. Enter begins now",
-      canceled: "Recording Canceled",
-      now: true,
-      onCancel: () => sendMessage({ type: "record-cancel" }),
-    },
-  );
+async function beginScreen(how) {
+  const ready = await sendMessage({ type: "record-screen", ...askedOf(how), clicks: how.recordClicks, seconds: how.recordCount });
+  if (!ready.success) {
+    letGo();
+    return ready.reason === "called-off" ? canceled() : refuse(ready);
+  }
+  counting = true;
+  if (how.recordCamera && ready.face !== "lost") showBubble({ room: filmRoom });
+  const mute = how.recordSound && !ready.sound;
+  countDown(how.recordCount, {
+    says: ready.face === "lost" ? FACELESS : mute ? "Without sound: Chrome gave none" : "Go anywhere: it films on. Enter begins now",
+    failed: canceled, // the sharing was stopped meanwhile
+    now: true,
+  });
 }
 
 export async function recordTab() {
@@ -63,13 +103,13 @@ export async function recordTab() {
   ui().cleanup();
   const may = await sendMessage({ type: "record-may" });
   if (!may.success) return refuse(may);
-  const { recordSound, recordVoice, recordClicks, recordWay } = await getSettings();
-  const how = await askHow({ recordSound, recordVoice, recordClicks, recordWay });
+  const how = await askHow(await getSettings());
   if (how === undefined) return;
   if (!how) return canceled();
-  setSettings({ recordSound: how.recordSound, recordClicks: how.recordClicks, recordWay: how.way });
-  if (how.way === "screen") return beginScreen(how);
-  if (how.way === "tab") return begin(how);
+  const { way, recordSound, recordClicks, recordCount, recordSmooth } = how;
+  setSettings({ recordSound, recordClicks, recordCount, recordSmooth, recordWay: way });
+  if (way === "screen") return beginScreen(how);
+  if (way === "tab") return begin(how);
   // Chosen like any other area; what comes of it is recordArea().
   chosen = how;
   await hideShelf();
@@ -80,54 +120,40 @@ export async function recordTab() {
 let chosen = null; // how it was asked for, while the area is being chosen
 export const recordArea = (area) => begin(chosen, area);
 
-async function begin({ recordSound, recordVoice, recordClicks }, area = null) {
+async function begin(how, area = null) {
   const px = devicePixelRatio;
-  const page = { area, clicks: recordClicks };
+  const page = { area, clicks: how.recordClicks };
   const ready = await sendMessage({
     type: "record-open",
     width: innerWidth * px,
     height: innerHeight * px,
     area: area && { left: area.left * px, top: area.top * px, width: area.width * px, height: area.height * px },
-    sound: recordSound,
-    voice: recordVoice,
+    ...askedOf(how),
     title: document.title,
     page,
   });
-  if (!ready.success) return refuse(ready);
+  if (!ready.success) {
+    letGo();
+    return refuse(ready);
+  }
   showFilming({ state: "ready", ...page });
-  ui().startTimedCountdown(
-    3,
-    async () => {
-      filmWithoutShelf(true);
-      await ui().hideUiForCapture();
-      const begun = await sendMessage({ type: "record-begin" });
-      if (begun.success) return;
-      clearStage();
-      filmWithoutShelf(false);
-      ui().setStatus("This tab could not be recorded", 5000, "error");
-    },
-    {
-      title: "Recording Starts",
-      says: "Click the SwiftSelect icon to pause or stop",
-      canceled: "Recording Canceled",
-      onCancel: () => {
-        clearStage();
-        sendMessage({ type: "record-cancel" });
-      },
-    },
-  );
+  if (how.recordCamera && ready.face !== "lost") showBubble({ room: filmRoom });
+  countDown(how.recordCount, {
+    says: ready.face === "lost" ? FACELESS : "Stop and draw from the bar that comes. It is not in the film",
+    failed: () => ui().setStatus("This tab could not be recorded", 5000, "error"),
+  });
 }
 
 /** How the recording of this page goes, as the service worker tells it. */
 export async function filming(how) {
-  await showFilming(how);
+  if (how.faceless) ui().sayInCountdown(FACELESS);
+  else await showFilming(how);
   return { success: true };
 }
 
-/** The recorder is done: { id, seconds, size, file, kept, why } or { failed }. */
-export function sayRecorded({ failed, id, seconds, size, file, kept, why }) {
-  clearStage();
-  filmWithoutShelf(false);
+/** The recorder is done: { id, seconds, size, file, kept, why, faceless } or { failed }. */
+export function sayRecorded({ failed, id, seconds, size, file, kept, why, faceless }) {
+  letGo();
   if (failed) {
     ui().setStatus("The recording could not be saved", 5000, "error");
     return { success: true };
@@ -136,7 +162,7 @@ export function sayRecorded({ failed, id, seconds, size, file, kept, why }) {
   const save = { label: "Download", icon: bead("download"), onClick: () => sendMessage({ type: "save-recording", id }) };
   ui().setStatus(file ? "Recording Saved" : "Saved to Gallery", 7000, "saved", false, {
     icon: file ? "" : "film",
-    detail: { length: clock(seconds), format: "mp4", bytes: size, warn: why === "disk" && "Disk full" },
+    detail: { length: clock(seconds), format: "mp4", bytes: size, warn: why === "disk" ? "Disk full" : faceless && "Camera missing" },
     keys: [...(file ? [] : [save]), ...(kept ? [open] : [])],
   });
   return { success: true };
