@@ -281,7 +281,7 @@ export const clipboard = {
     await inState(p, "bye");
     assert.equal(await b.ctl.evaluate(async () => (await chrome.storage.local.get("clipClosed")).clipClosed), true);
     const kept = await b.ctl.evaluate(async () => (await chrome.storage.local.get("clipPlace")).clipPlace);
-    assert.deepEqual(kept, { side: "", x: 0.5, y: 0.3 }, "its place is not lost");
+    assert.deepEqual([kept.side, kept.x, kept.y], ["", 0.5, 0.3], "its place is not lost");
     await sleep(700);
     await click(b, p, ".clip-bye button");
     await inState(p, "open");
@@ -424,6 +424,49 @@ export const clipboard = {
       await p.mouse.move(img[0] + 90, img[1] + 60);
       await until("the picture", async () => (await entries(b)).join() === "picture");
     });
+  },
+
+  "left in the middle and not used, it goes to the nearest corner": async (b) => {
+    await bare(b);
+    await add(b, "something");
+    await b.set({ clipShelf: true });
+    const lie = (ago) => b.ctl.evaluate((ago) => chrome.storage.local.set({ clipPlace: { side: "", x: 0.7, y: 0.6, at: Date.now() - ago } }), ago);
+    await lie(0);
+    const p = await b.open(LAB);
+    await inState(p, "drop");
+    await sleep(2500);
+    assert.equal((await glass(p)).state, "drop", "not while it was used a moment ago");
+    // Under the pointer it is wanted, however long it lies there.
+    const { cx, cy } = await glass(p);
+    await p.mouse.move(cx, cy);
+    await lie(180000);
+    await sleep(2500);
+    assert.equal((await glass(p)).state, "drop", "nor under the pointer");
+    await p.mouse.move(20, 20);
+    await sleep(500);
+    await lie(180000);
+    await inState(p, "ear");
+    await sleep(900);
+    const g = await glass(p);
+    assert.equal(g.side, "right");
+    assert.ok(g.cy > (await p.evaluate(() => innerHeight)) * 0.8, "in the corner below");
+  },
+
+  "a text of several lines is written into an editor with its lines": async (b) => {
+    await bare(b);
+    await add(b, "one\n\n  two\nthree");
+    await b.set({ clipShelf: true });
+    const p = await b.open(LAB);
+    await p.evaluate(() => {
+      document.body.insertAdjacentHTML("afterbegin", '<div id="own" contenteditable style="min-height:40px;white-space:pre-wrap"></div>');
+      const own = document.querySelector("#own");
+      own.addEventListener("paste", (e) => { e.preventDefault(); window.got = e.clipboardData.getData("text/plain"); });
+      own.focus();
+    });
+    await openIt(b, p);
+    await click(b, p, ".clip-take");
+    await until("the paste", () => p.evaluate(() => window.got));
+    assert.equal(await p.evaluate(() => window.got), "one\n\n  two\nthree");
   },
 };
 

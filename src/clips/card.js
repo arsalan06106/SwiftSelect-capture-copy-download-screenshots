@@ -41,6 +41,13 @@ function writeInto(spot, text) {
     getSelection().removeAllRanges();
     getSelection().addRange(spot.range);
   }
+  // Editors that keep a text of their own lose the lines of what is typed into
+  // them all at once. They take a paste, as they do from the keys.
+  if (text.includes("\n") && spot.el.isContentEditable) {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    if (!spot.el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true }))) return true;
+  }
   // The old command, because it goes on the page's undo and tells the page.
   return document.execCommand("insertText", false, text);
 }

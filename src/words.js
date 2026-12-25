@@ -3,11 +3,14 @@
  * what can be done with them. Arithmetic only; src/capture/pageText.js does
  * the reading. Used by the page, the worker, the Gallery and the Studio.
  *
- * A word:  { text, x, y, width, height, block, href?, br?, aside? }
+ * A word:  { text, x, y, width, height, block, href?, br?, space?, table?, aside? }
  *   block  the paragraph, cell or button it belongs to (a number). Words
  *          come in reading order, so a line is a run of neighbours.
- *   br     the page asked for a new line here; other lines only end where
- *          there was no more room
+ *   br     how many new lines the page asked for here (2: a blank line
+ *          between); other lines only end where there was no more room
+ *   space  the spaces before it, where the page shows them as written: the
+ *          indent of a line of code
+ *   table  the table it is in (a number)
  *   aside  it is in a menu, a header, a footer, a side column or a button
  *
  * Kept text (what a capture carries) is { width, height, words, partial? }:
@@ -31,7 +34,7 @@ export function isGlued(a, b) {
 }
 
 /** The words of a line with the spaces they had. */
-const joinLine = (words) => words.reduce((out, w, i) => out + (i && !isGlued(words[i - 1], w) ? " " : "") + w.text, "");
+const joinLine = (words) => words.reduce((out, w, i) => out + (i ? w.space || (isGlued(words[i - 1], w) ? "" : " ") : "") + w.text, "");
 
 /**
  * Words into lines, in reading order.
@@ -75,17 +78,25 @@ export function toPlainText(words, { lines = false } = {}) {
   let before = null;
   for (const line of toLines(words)) {
     const text = joinLine(line.words);
+    const { br, space = "", table } = line.words[0];
+    let indent = space;
     if (before) {
       const gapAcross = Math.max(line.x - (before.x + before.width), before.x - (line.x + line.width));
       const gapDown = line.y - (before.y + before.height);
       const size = Math.min(before.height, line.height);
-      if (!lines && line.block === before.block && !line.words[0].br) out += DENSE.test(out.at(-1)) && DENSE.test(text[0]) ? "" : " ";
+      if (!lines && line.block === before.block && !br) {
+        indent = "";
+        out += DENSE.test(out.at(-1)) && DENSE.test(text[0]) ? "" : " ";
+      }
       // Cells of a row, or a label beside its value: the same line.
       else if (sameRow(before, line) && gapAcross > -2) out += gapAcross > size * 0.9 ? "\t" : " ";
+      else if (line.block === before.block) out += "\n".repeat(br || 1);
+      // Rows of a table, however far apart: a sheet would get empty rows.
+      else if (table && table === before.words[0].table && gapDown > -size) out += "\n";
       // A clear gap, or a new column: a blank line.
-      else out += line.block !== before.block && (gapDown > size * 0.75 || gapDown < -size * 2) ? "\n\n" : "\n";
+      else out += gapDown > size * 0.75 || gapDown < -size * 2 ? "\n\n" : "\n";
     }
-    out += text;
+    out += indent + text;
     before = line;
   }
   return out;
@@ -189,12 +200,16 @@ export function countWords(words) {
 export function packText({ width, height, words, partial = words.partial }) {
   const links = [];
   const blocks = new Map();
-  const br = [];
+  const br = []; // the word's number, once for each new line
+  const spaces = [];
+  const tables = new Map();
   const aside = new Set();
   const rows = words.map((w, n) => {
     if (!blocks.has(w.block)) blocks.set(w.block, blocks.size);
     const row = [w.text, Math.round(w.x), Math.round(w.y), Math.round(w.width), Math.round(w.height), blocks.get(w.block)];
-    if (w.br) br.push(n);
+    for (let i = 0; i < (w.br || 0); i++) br.push(n);
+    if (w.space) spaces.push([n, w.space]);
+    if (w.table) tables.set(blocks.get(w.block), w.table);
     if (w.aside) aside.add(blocks.get(w.block));
     if (w.href) {
       let i = links.indexOf(w.href);
@@ -203,7 +218,7 @@ export function packText({ width, height, words, partial = words.partial }) {
     }
     return row;
   });
-  return JSON.stringify({ v: 1, width: Math.round(width), height: Math.round(height), ...(partial && { partial: true }), links, br, aside: [...aside], words: rows });
+  return JSON.stringify({ v: 1, width: Math.round(width), height: Math.round(height), ...(partial && { partial: true }), links, br, ...(spaces.length && { spaces }), ...(tables.size && { tables: [...tables] }), aside: [...aside], words: rows });
 }
 
 /** Back from packText(), or null when it is not one of ours. */
@@ -211,7 +226,10 @@ export function unpackText(data) {
   try {
     const t = JSON.parse(data);
     if (t?.v !== 1 || !(t.width > 0) || !(t.height > 0)) return null;
-    const br = new Set(t.br);
+    const br = new Map();
+    for (const n of t.br || []) br.set(n, (br.get(n) || 0) + 1);
+    const spaces = new Map(t.spaces);
+    const tables = new Map(t.tables);
     const aside = new Set(t.aside);
     return {
       width: t.width,
@@ -225,7 +243,9 @@ export function unpackText(data) {
         height,
         block,
         ...(link === undefined ? {} : { href: t.links[link] }),
-        ...(br.has(n) && { br: true }),
+        ...(br.has(n) && { br: br.get(n) }),
+        ...(spaces.has(n) && { space: spaces.get(n) }),
+        ...(tables.has(block) && { table: tables.get(block) }),
         ...(aside.has(block) && { aside: true }),
       })),
     };

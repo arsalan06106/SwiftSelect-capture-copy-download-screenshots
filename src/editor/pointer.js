@@ -418,17 +418,18 @@ export function onCanvasPointerMove(e) {
       let r = o.x + o.width;
       let b = o.y + o.height;
       const m = studio.pointerState.mode;
-      if (m.includes("l")) l = clamp(o.x + dx, 0, r - minSize);
-      if (m.includes("r")) r = clamp(o.x + o.width + dx, l + minSize, cw);
-      if (m.includes("t")) t = clamp(o.y + dy, 0, b - minSize);
-      if (m.includes("b")) b = clamp(o.y + o.height + dy, t + minSize, ch);
+      const sides = m.slice("crop-".length); // "crop" has an r of its own
+      if (sides.includes("l")) l = clamp(o.x + dx, 0, r - minSize);
+      if (sides.includes("r")) r = clamp(o.x + o.width + dx, l + minSize, cw);
+      if (sides.includes("t")) t = clamp(o.y + dy, 0, b - minSize);
+      if (sides.includes("b")) b = clamp(o.y + o.height + dy, t + minSize, ch);
       if (m === "crop-t" || m === "crop-b" || m === "crop-l" || m === "crop-r") {
         studio.cropAspectKey = "free";
         studio.cropAspectRatio = null;
       } else if (studio.cropAspectRatio) {
         const nw = r - l;
         const nh = Math.max(minSize, Math.round(nw / studio.cropAspectRatio));
-        if (m.includes("t")) t = clamp(b - nh, 0, b - minSize);
+        if (sides.includes("t")) t = clamp(b - nh, 0, b - minSize);
         else b = clamp(t + nh, t + minSize, ch);
       }
       studio.cropRect = { x: l, y: t, width: r - l, height: b - t };

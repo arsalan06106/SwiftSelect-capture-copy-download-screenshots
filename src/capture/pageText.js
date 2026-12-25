@@ -92,7 +92,9 @@ export function createReader({ rect, covered = true }) {
   const frames = new Map([[document, { x: 0, y: 0 }]]); // where each document starts
   const asides = new Map();
   let nextBlock = 0;
-  let broken = false; // a new line was asked for since the last word
+  let gap = ""; // new lines, and spaces shown as written, since the last word
+  let gapIn = 0; // and the block they are in
+  const tables = new Map();
   let pen = null; // measures the text of form fields
 
   const styleOf = (el) => {
@@ -109,6 +111,28 @@ export function createReader({ rect, covered = true }) {
     const id = parent ? blockOf(parent) : ++nextBlock;
     blocks.set(el, id);
     return id;
+  };
+
+  const leave = (el, space) => {
+    const block = blockOf(el);
+    if (block !== gapIn) gap = "";
+    gapIn = block;
+    gap += space;
+  };
+  /** Are new lines and spaces shown here as they were written? */
+  const isAsWritten = (el) => {
+    const { whiteSpace, whiteSpaceCollapse } = styleOf(el);
+    return /^(pre|break-spaces)/.test(whiteSpace) || /^preserve/.test(whiteSpaceCollapse || "");
+  };
+
+  /** A number for the table this is in; 0 when that only lays out the page. */
+  const tableOf = (el) => {
+    const row = el.closest("tr, [role=row]");
+    if (!row || row.children.length < 2) return 0;
+    const table = row.closest("table, [role=table], [role=grid], [role=treegrid]");
+    if (!table || /^(presentation|none)$/.test(table.getAttribute("role") || "")) return 0;
+    if (!tables.has(table)) tables.set(table, tables.size + 1);
+    return tables.get(table);
   };
 
   /** Is this element part of a menu, a header, a side column? */
@@ -176,8 +200,13 @@ export function createReader({ rect, covered = true }) {
 
   const add = (el, text, box, extra) => {
     if (!text || box.width < 1 || box.height < 1) return;
-    words.push({ text, x: box.x, y: box.y, width: box.width, height: box.height, block: blockOf(el), ...extra, ...(broken && { br: true }), ...(isAside(el) && { aside: true }) });
-    broken = false;
+    const block = blockOf(el);
+    const lines = gap && gapIn === block ? gap.split("\n") : [""];
+    const br = Math.min(lines.length - 1, 3);
+    const space = lines.at(-1);
+    const table = tableOf(el);
+    words.push({ text, x: box.x, y: box.y, width: box.width, height: box.height, block, ...extra, ...(br && { br }), ...((br ? space : space.length > 1 || space === "\t" || (space && words.at(-1)?.block !== block)) && { space }), ...(table && { table }), ...(isAside(el) && { aside: true }) });
+    gap = "";
   };
 
   /** One word, or the part of it that can be seen. */
@@ -238,15 +267,17 @@ export function createReader({ rect, covered = true }) {
     const show = change[style.textTransform];
     const href = el.closest("a[href]")?.href;
     const extra = href && /^(https?|mailto|tel):/i.test(href) ? { href } : null;
-    const asWritten = /^(pre|break-spaces)/.test(style.whiteSpace) || /^preserve/.test(style.whiteSpaceCollapse || "");
+    const asWritten = isAsWritten(el);
     let read = 0;
     for (const m of node.data.matchAll(/\S+/g)) {
       const before = words.length;
-      if (asWritten && node.data.slice(read, m.index).includes("\n")) broken = true;
+      if (asWritten) leave(el, node.data.slice(read, m.index));
       read = m.index + m[0].length;
       readWord(node, el, range, m.index, m[0], clip, at, extra);
       if (show) for (let i = before; i < words.length; i++) words[i].text = show(words[i].text);
+      if (words.length === before) gap = gap.replace(/[^\n]/g, ""); // it is not seen: nor are the spaces beside it
     }
+    if (asWritten) leave(el, node.data.slice(read));
   };
 
   /**
@@ -290,13 +321,16 @@ export function createReader({ rect, covered = true }) {
     const first = tall ? r.y + at.y + n("borderTopWidth") + n("paddingTop") : r.y + at.y + (r.height - step) / 2;
     const show = change[style.textTransform];
     rows.forEach((row, i) => {
-      if (ends.has(i)) broken = true;
+      if (ends.has(i)) leave(el, "\n");
+      let read = 0;
       const width = pen.measureText(row.trimEnd()).width;
       const rtl = style.direction === "rtl";
       const align = { center: 0.5, right: 1, end: rtl ? 0 : 1, start: rtl ? 1 : 0 }[style.textAlign] ?? 0;
       const start = left + Math.max(0, room - width) * align - el.scrollLeft;
       const y = first + i * step - (tall ? el.scrollTop : 0);
       for (const m of row.matchAll(/\S+/g)) {
+        if (tall) leave(el, row.slice(read, m.index));
+        read = m.index + m[0].length;
         const box = { x: start + pen.measureText(row.slice(0, m.index)).width, y, width: pen.measureText(m[0]).width, height: step };
         if (rtl) box.x = start + width - (box.x - start) - box.width;
         let text = m[0];
@@ -323,13 +357,19 @@ export function createReader({ rect, covered = true }) {
   const todo = [{ node: document.body, at: { x: 0, y: 0 } }];
   const step = () => {
     const { node, at } = todo.pop();
-    if (node.nodeType === 3) return node.data.trim() ? readText(node, at) : undefined;
+    if (node.nodeType === 3) {
+      if (node.data.trim()) return readText(node, at);
+      // Nothing but a new line, between two coloured words of code.
+      const el = node.assignedSlot || parentOf(node);
+      if (el && isAsWritten(el)) leave(el, node.data);
+      return;
+    }
     if (node.nodeType !== 1 || SKIP.test(node.tagName) || isOwn(node)) return;
     // Not visibility: a visible child may sit in a hidden parent.
     if (node.localName !== "slot" && node !== document.body && !node.checkVisibility({ checkOpacity: true, opacityProperty: true })) {
       if (styleOf(node).display !== "contents") return;
     }
-    if (node.tagName === "BR") broken = true;
+    if (node.tagName === "BR") leave(node, "\n");
     if (FIELD.test(node.tagName)) return readField(node, at);
     if (node.tagName === "IFRAME") {
       let inner = null;

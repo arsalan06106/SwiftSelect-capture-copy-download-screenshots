@@ -8,6 +8,7 @@ test("the message says what happened, not what was asked for", () => {
   assert.equal(say({ copy: true, save: true, copied: true, saved: true }).text, "Copied & Saved");
   assert.equal(say({ copy: true, save: true, copied: true }).text, "Copied (Save Blocked)");
   assert.equal(say({ copy: true, saved: true }).text, "Saved (Clipboard Blocked)");
+  assert.equal(say({ copy: true, saved: true, large: true }).text, "Saved (Too Large to Copy)");
   assert.equal(say({ save: true, saved: true, long: true }).text, "Page Saved");
   assert.equal(say({}).text, "Saved to Gallery");
 });

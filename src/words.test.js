@@ -33,7 +33,7 @@ test("text comes out as it was laid out", () => {
   ];
   assert.equal(toPlainText(words, { lines: true }), "Title\n\nFirst paragraph\ngoes on\nClose");
   assert.equal(toPlainText(words), "Title\n\nFirst paragraph goes on\nClose");
-  words[3].br = true; // the page asked for this one
+  words[3].br = 1; // the page asked for this one
   assert.equal(toPlainText(words), "Title\n\nFirst paragraph\ngoes on\nClose");
 });
 
@@ -83,13 +83,13 @@ test("a word half outside loses the letters that are outside", () => {
 });
 
 test("packing and unpacking lose nothing but fractions", () => {
-  const words = [word("Pay", 10.4, 5, 7, { href: "https://a.example/pay" }), word("“now”", 40, 5, 7, { href: "https://a.example/pay" }), word("ok", 0, 40, 9, { br: true, aside: true })];
+  const words = [word("Pay", 10.4, 5, 7, { href: "https://a.example/pay" }), word("“now”", 40, 5, 7, { href: "https://a.example/pay" }), word("ok", 0, 40, 9, { br: 1, aside: true })];
   const back = unpackText(packText({ width: 800, height: 600, words }));
   assert.deepEqual([back.width, back.height], [800, 600]);
   assert.deepEqual(back.words[0], { text: "Pay", x: 10, y: 5, width: 24, height: 18, block: 0, href: "https://a.example/pay" });
   assert.deepEqual(back.words.map((w) => w.block), [0, 0, 1]);
   assert.equal(back.words[2].href, undefined);
-  assert.deepEqual([back.words[2].br, back.words[2].aside, back.words[0].br], [true, true, undefined]);
+  assert.deepEqual([back.words[2].br, back.words[2].aside, back.words[0].br], [1, true, undefined]);
 });
 
 test("damaged or foreign data is not text", () => {
@@ -111,4 +111,19 @@ test("a link goes to the place the words stand on their page", () => {
   assert.ok(placeOf("https://a.example/x#part", words).startsWith("https://a.example/x#part:~:text=A%20well"));
   assert.equal(placeOf("https://a.example/x", row("Menu", 0, 1)), "https://a.example/x");
   assert.equal(placeOf("file:///a.html", words), "file:///a.html");
+});
+
+test("blank lines and the indents of code are kept", () => {
+  const words = [word("if", 0, 0, 1), word("(x)", 24, 0, 1), word("go;", 16, 24, 1, { br: 1, space: "  " }), word("end", 0, 72, 1, { br: 2 }), word("wrapped", 0, 96, 1)];
+  assert.equal(toPlainText(words), "if (x)\n  go;\n\nend wrapped");
+  const back = unpackText(packText({ width: 500, height: 200, words })).words;
+  assert.equal(toPlainText(back), toPlainText(words));
+});
+
+test("rows of a table far apart are not given empty rows between", () => {
+  const cells = [word("Rent", 0, 0, 1), word("1,200", 200, 0, 2), word("Power", 0, 60, 3), word("84", 200, 60, 4)];
+  assert.equal(toPlainText(cells), "Rent\t1,200\n\nPower\t84");
+  const rows = cells.map((w) => ({ ...w, table: 1 }));
+  assert.equal(toPlainText(rows), "Rent\t1,200\nPower\t84");
+  assert.equal(toPlainText(unpackText(packText({ width: 500, height: 200, words: rows })).words), "Rent\t1,200\nPower\t84");
 });

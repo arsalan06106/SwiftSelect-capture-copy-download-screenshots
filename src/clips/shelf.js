@@ -5,13 +5,14 @@
  * closed.
  *
  * It is dragged by its drop or its head and stays where it is put; near a
- * side it tucks in, and shows beforehand where. The key on the side it goes
- * to does the same. Pinned, the card stays open, on every page, until it is
- * let go. Dropped on the trash blob, or thrown at it, it is gone from every
+ * side it tucks in, and shows beforehand where. The key on the side it goes to
+ * does the same. Left lying in the middle and not used for a while, it goes to
+ * the nearest corner by itself. Pinned, the card stays open, on every page,
+ * until it is let go. Dropped on the trash blob, or thrown at it, it is gone from every
  * page until it is asked for again.
  */
 import { bead, icon, ink } from "../icons/index.js";
-import { DROP, GAP, boxOf, nearSide, restPlace } from "./rules.js";
+import { DROP, GAP, IDLE, boxOf, cornerOf, nearSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
@@ -158,6 +159,7 @@ export function createShelf({ settings, onGone, into = null }) {
     settling = true; // the focus comes along; it does not call it out again
     drop.focus({ preventScroll: true });
     settling = false;
+    used();
   }
   /** To the side it lies nearest, whether or not it was there before. */
   function tuck() {
@@ -165,8 +167,32 @@ export function createShelf({ settings, onGone, into = null }) {
     rest();
   }
   function keepPlace(next) {
-    place = next;
+    const { at, ...where } = next;
+    place = where.side || where.pinned ? where : { ...where, at: Date.now() };
     remember({ clipPlace: place });
+    watch();
+  }
+
+  // ── Out of the way, when it lies in the middle and nobody needs it ──
+  // Its clock (`place.at`) is the same on every page, so going from one page
+  // to the next does not start it again. Only the page that is seen acts on it.
+  const came = Date.now();
+  let idle = 0;
+  function watch() {
+    clearTimeout(idle);
+    if (gone || place.side || place.pinned || document.visibilityState !== "visible") return;
+    idle = setTimeout(tidy, Math.max(1500, (place.at || came) + IDLE - Date.now()));
+  }
+  function tidy() {
+    if (gone || place.side || place.pinned || document.visibilityState !== "visible") return;
+    const busy = state !== "drop" || falling || glass.matches(".is-held, .is-news, :hover");
+    if (busy) return void (idle = setTimeout(tidy, 20000));
+    keepPlace({ ...place, ...cornerOf(place) });
+    be("ear");
+  }
+  /** It was just used: the clock starts again. */
+  function used() {
+    if (!place.side && !place.pinned && Date.now() - (place.at || 0) > 5000) keepPlace(place);
   }
 
   // ── Pinned: open, here and on every page ──
@@ -241,7 +267,7 @@ export function createShelf({ settings, onGone, into = null }) {
     clearTimeout(resting);
     resting = setTimeout(() => state === "drop" && !drop.matches(":focus-visible, :hover") && !bridge.matches(":hover") && !falling && be(atRest()), after);
   };
-  for (const part of [glass, bridge]) part.addEventListener("pointerleave", () => restSoon());
+  for (const part of [glass, bridge]) part.addEventListener("pointerleave", () => (restSoon(), used()));
   bridge.addEventListener("click", () => open());
   drop.addEventListener("focus", () => state === "ear" && !settling && be("drop"));
   drop.addEventListener("blur", () => restSoon());
@@ -470,6 +496,7 @@ export function createShelf({ settings, onGone, into = null }) {
   const ready = chrome.storage.local.get(["clipPlace", "clipAsked", "clipReadAsked"]).then(async (kept) => {
     if (gone) return;
     if (kept.clipPlace) place = kept.clipPlace;
+    watch();
     card.asking({ asked: !!kept.clipAsked, askedRead: !!kept.clipReadAsked });
     if (place.pinned) await refresh(); // it comes with its contents
     if (gone) return;
@@ -491,18 +518,23 @@ export function createShelf({ settings, onGone, into = null }) {
     if (!next || moved || JSON.stringify(next) === JSON.stringify(place) || !["ear", "drop", "open"].includes(state)) return;
     if (state === "open" && !place.pinned) return; // being read
     place = next;
+    watch();
     const still = document.visibilityState !== "visible";
     if (place.pinned && state !== "open") open({ still });
     else be(atRest(), { still });
   };
   chrome.storage.onChanged.addListener(onStore);
-  const onSeen = () => document.visibilityState === "visible" && refresh();
+  const onSeen = () => {
+    watch();
+    if (document.visibilityState === "visible") refresh();
+  };
   document.addEventListener("visibilitychange", onSeen);
 
   function go() {
     if (gone) return;
     gone = true;
     clearTimeout(leaving);
+    clearTimeout(idle);
     menu.close();
     removeEventListener("pointerdown", onPage, true);
     removeEventListener("resize", onResize);

@@ -4143,7 +4143,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(760px, calc(100vw - 112px));
+  /* Centred, so what the zoom keys take in their corner is kept free on both sides. */
+  max-width: min(760px, calc(100vw - 420px));
   min-width: 0;
   padding: 7px 16px;
 
@@ -4493,6 +4494,9 @@
 
 /* Status Toast inside standalone Gallery overlay */
 
+@media (max-width: 900px) {
+  #swiftselect-annotate-root .qs-stage-host { display: none; }
+}
 @media (max-width: 720px) {
   #swiftselect-annotate-root #qs-annotate-viewport {
     padding: 128px 14px 72px;
@@ -4509,7 +4513,6 @@
   #swiftselect-annotate-root .qs-stage-info {
     max-width: calc(100vw - 28px);
   }
-  #swiftselect-annotate-root .qs-stage-host { display: none; }
 }
 
 /* Editor-specific accessibility and empty states. */

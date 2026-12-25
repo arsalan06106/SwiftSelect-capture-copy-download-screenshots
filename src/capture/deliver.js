@@ -12,6 +12,9 @@ import { bead } from "../icons/index.js";
 import { shelvePicture } from "../clips/send.js";
 
 const CHUNK_CHARS = 8 * 1024 * 1024;
+// A copy refused beyond this was too large; nobody blocked it.
+const MOST_PIXELS = 60e6;
+const MOST_BYTES = 45 * 1024 * 1024;
 
 /**
  * Send a picture to the service worker as message `type`, with `meta`.
@@ -77,11 +80,12 @@ export async function saveToGallery(blob, meta = {}, { force = false, refused = 
  *   copied, saved    what worked
  *   kept             it goes to the Gallery
  *   long             a full page or full width
+ *   large            too much for a clipboard, if it was not copied
  */
-export function describeOutcome({ copy, save, copied, saved, kept, long = false }) {
+export function describeOutcome({ copy, save, copied, saved, kept, long = false, large = false }) {
   if (copied && saved) return { text: "Copied & Saved", type: "saved" };
   if (copied) return { text: save ? "Copied (Save Blocked)" : "Copied to Clipboard", type: "success" };
-  if (saved) return { text: copy ? "Saved (Clipboard Blocked)" : long ? "Page Saved" : "Image Saved", type: "saved" };
+  if (saved) return { text: copy ? (large ? "Saved (Too Large to Copy)" : "Saved (Clipboard Blocked)") : long ? "Page Saved" : "Image Saved", type: "saved" };
   if (copy || save) return { text: kept ? "Kept in Gallery Only" : "Could not copy or save", type: kept ? "success" : "error" };
   return { text: kept ? "Saved to Gallery" : "Captured", type: "success" };
 }
@@ -135,9 +139,12 @@ export async function deliver({ canvas = null, blob = null, width = 0, height = 
   }
 
   let copied = false;
+  let large = w * h > MOST_PIXELS;
   if (pngP) {
     try {
-      copied = await writeImageBlobToClipboard(await pngP);
+      const png = await pngP;
+      large ||= png.size > MOST_BYTES;
+      copied = await writeImageBlobToClipboard(png);
     } catch {}
   }
   const file = await fileP;
@@ -145,7 +152,7 @@ export async function deliver({ canvas = null, blob = null, width = 0, height = 
 
   // Nothing may be lost: a copy that was refused becomes a file.
   const saved = save || (copy && !copied) ? await saveLastBlob() : false;
-  const { text: message, type: tone } = describeOutcome({ copy, save, copied, saved, kept: settings.saveToGallery, long });
+  const { text: message, type: tone } = describeOutcome({ copy, save, copied, saved, kept: settings.saveToGallery, long, large });
 
   let became;
   const made = new Promise((resolve) => (became = resolve));

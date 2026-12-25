@@ -55,4 +55,35 @@ export const studio = {
     const { bytes } = await b.saved(/\.pdf$/);
     assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
   },
+
+  "in a small window the picture's name stays clear of the zoom keys": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await b.run("lab", "annotate");
+    await stage(p);
+    await p.evaluate((r) => {
+      const name = document.querySelector(`${r} .qs-stage-title-input`);
+      name.value = "Seven valleys, one slow train north, and back again";
+      name.dispatchEvent(new Event("input"));
+    }, ROOT);
+    for (const [width, height] of [[1280, 640], [1000, 560], [800, 500], [730, 500], [640, 500], [420, 700]]) {
+      await p.setViewport({ width, height });
+      await sleep(500);
+      const [name, zoom, room] = await p.evaluate((r) => [...[".qs-stage-info", ".qs-zoom"].map((s) => { const b = document.querySelector(`${r} ${s}`).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }), document.querySelector(`${r} .qs-stage-title-input`).clientWidth], ROOT);
+      assert.ok(name.r + 6 <= zoom.l || name.b <= zoom.t || name.t >= zoom.b, `${width} wide: ${JSON.stringify({ name, zoom })}`);
+      assert.ok(name.l >= 0 && name.r <= width && room >= 48, `${width} wide: it is all there, ${room} px for the name`);
+    }
+  },
+
+  "pulling one side of the crop leaves the other sides where they were": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await b.run("lab", "annotate");
+    const s = await stage(p);
+    await tool(p, "crop");
+    await sleep(500);
+    await drag(p, s.at(40, 350), s.at(340, 350)); // it begins with a frame 40 px in
+    await sleep(200);
+    await p.keyboard.press("Enter");
+    const cut = await until("the crop", () => p.evaluate((r) => { const c = document.querySelector(`${r} canvas.qs-annotate-canvas`); return c.width < 1000 && [c.width, c.height]; }, ROOT));
+    assert.ok(near(cut, [620, 620], 6), `the left side alone was moved: ${cut}`);
+  },
 };

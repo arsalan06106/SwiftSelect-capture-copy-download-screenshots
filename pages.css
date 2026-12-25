@@ -1527,6 +1527,21 @@ body.has-selection .canvas {
   text-underline-offset: 2px;
 }
 
+/* Ten keys leave a small window no room for the name: it gets its own row. */
+@media (max-width: 1140px) {
+  #lightbox .lightbox-bar:not(#_):not(#__) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 11px;
+    border-radius: 30px !important;
+  }
+  #lightbox .lightbox-title {
+    flex: 1 0 100%;
+    padding: 2px 11px 0;
+    box-sizing: border-box;
+  }
+}
+
 .lightbox-stage {
   position: relative;
   flex: 1;

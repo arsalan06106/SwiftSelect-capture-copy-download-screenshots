@@ -250,4 +250,29 @@ export const gallery = {
     await p.mouse.up();
     assert.equal(await p.$eval("#bulk-count", (e) => e.textContent), "90");
   },
+
+  "in a small window the preview's name and facts stay clear of its keys": async (b) => {
+    await fill(b, 1);
+    const p = await b.page("gallery.html");
+    await until("the card", async () => (await titles(p)).length === 1);
+    await p.click(".card [data-action=preview]");
+    await p.waitForSelector("#lightbox.is-open");
+    for (const width of [1500, 1141, 1140, 1000, 800, 640, 420]) {
+      await p.setViewport({ width, height: 700 });
+      await sleep(700);
+      const { hits, out } = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const seen = (e) => box(e).width > 0;
+        const keys = [...document.querySelectorAll("#lightbox .lightbox-bar > button")].filter(seen);
+        const said = [...document.querySelectorAll("#lb-title, #lb-facts > *, #lb-facts")].filter(seen);
+        const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const all = [...keys, ...said];
+        return {
+          hits: said.flatMap((s) => keys.filter((k) => over(box(s), box(k))).map((k) => `${s.id || s.textContent} on ${k.id}`)),
+          out: all.filter((e) => box(e).left < 0 || box(e).right > innerWidth).map((e) => e.id || e.textContent),
+        };
+      });
+      assert.deepEqual({ hits, out }, { hits: [], out: [] }, `${width} wide`);
+    }
+  },
 };

@@ -254,4 +254,24 @@ export const text = {
     const href = await until("the way back", () => g.$eval("#lb-url", (a) => a.href.includes(":~:text=") && a.href));
     assert.match(href, /words\.html#:~:text=The%20far%2Doff%20paragraph%2C%20that%20nobody%20finds/);
   },
+
+  "copied text keeps its blank lines, its indents and the rows of a table": async (b) => {
+    const p = await b.open(PAGE);
+    await p.setViewport({ width: 1000, height: 900 });
+    await p.evaluate(() => {
+      document.body.innerHTML = `<div style="width:420px">
+        <p>A paragraph so long that it does not fit on one line of this narrow column at all.</p>
+        <div>Dear Robin,<br><br>thank you.<br>See you soon.</div>
+        <div style="white-space:pre-wrap">message one\n\nmessage two\nlast line</div>
+        <pre><i>if (x) {</i>\n  <b>run();</b>\n\n  <b>stop();</b>\n}</pre>
+        <textarea rows="4" cols="30">typed one\n\n  typed two</textarea>
+        <table style="border-spacing:0 18px"><tr><td>Rent</td><td style="padding-left:80px">1,200</td></tr><tr><td>Power</td><td style="padding-left:80px">84</td></tr></table></div>`;
+    });
+    await b.run("words", "text");
+    await b.toolbar(p);
+    await drag(p, [4, 4], [600, 890]);
+    await b.status(p, /Copied/);
+    const copied = await b.clipboardText(p);
+    for (const part of ["one line of this narrow column", "Dear Robin,\n\nthank you.\nSee you soon.", "message one\n\nmessage two\nlast line", "if (x) {\n  run();\n\n  stop();\n}", "typed one\n\n  typed two", "Rent\t1,200\nPower\t84"]) assert.ok(copied.includes(part), `${JSON.stringify(part)} in ${JSON.stringify(copied)}`);
+  },
 };
