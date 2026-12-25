@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
   "version": "4.0.0",
-  "description": "Capture any area, a full page or a video of the tab. Copy it instantly, mark it up, hide private details, find it again by any word.",
+  "description": "Screenshot any area or full page, copy text, record the tab. Mark it up and keep it all in a private gallery and clipboard.",
   "permissions": [
     "scripting",
     "activeTab",

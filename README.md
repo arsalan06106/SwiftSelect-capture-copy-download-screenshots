@@ -6,7 +6,7 @@
 
 **Screenshots for Chrome, copied the moment you let go.**
 
-Capture any area, a full scrolling page or a video of the tab. Mark it up, hide what is private, and find it again by any word in it. Everything stays on your own device.
+Screenshot any area or a full page, copy the text, or record the tab. Mark it up in the Studio, and keep it all in a private gallery and a clipboard on every page. Everything stays on your own device.
 
 [![Add to Chrome](https://img.shields.io/badge/Add_to_Chrome-Chrome_Web_Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/swiftselect-capture-copy/aboceojignbeaclebdpjjgkocmdldoec)
 

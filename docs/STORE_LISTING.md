@@ -32,27 +32,33 @@ SwiftSelect - Capture, Copy & Download Screenshots
 ## Summary (from the manifest `description`, at most 132 characters)
 
 ```text
-Capture any area, a full page or a video of the tab. Copy it instantly, mark it up, hide private details, find it again by any word.
+Screenshot any area or full page, copy text, record the tab. Mark it up and keep it all in a private gallery and clipboard.
 ```
 
 ## Description
 
 ```text
-SwiftSelect is a fast, private screenshot tool for Chrome. Drag across any area and let go: it is on your clipboard. Take a whole page from top to bottom, copy the words instead of the picture, or record the tab. Mark it up, hide what is private, and find it again by any word in it. Everything stays on your device.
+SwiftSelect is a fast, private way to capture the web. Drag across any area and let go: it is on your clipboard. Take a whole page, copy just the text, or record the tab as a video. Mark it up in the Studio, keep everything in your own gallery, and have what you copied at hand on a clipboard at the edge of the page.
 
 No account. No uploads. No watermark.
 
+What you can do
+• Capture an area, the window, a full page, or several areas as one picture
+• Copy the text of any part of a page
+• Record the tab with sound and voice, as MP4 or GIF
+• Mark it up in the Studio: arrows, steps, text, blur, backdrops
+• Keep every capture in a private gallery, with collections and search
+• Use a clipboard that keeps your pictures and text at hand while you browse
+• Convert batches of images to JPG, PNG, WebP or ICO
+
 New in 4.0
-• Copy text: drag over any words, even where the page does not let you select them.
-• Hide private details: emails, phone numbers, cards and keys are found and covered in one click.
-• Record the tab with its sound, and cut the ends off.
-• Search your captures by any word in them.
+• Record the tab, and cut the ends off.
+• A clipboard on the page, for what you pinned and copied.
+• Copy text, even where the page does not let you select it.
 • Several areas in one picture, and whole chats, tables and code boxes that scroll inside a page.
-• Compare two captures and see what changed.
-• Pin a capture on the page, or keep it above all windows.
-• A small clipboard at the edge of the page, for what you pinned and copied.
-• Marks stay changeable when you open a capture again.
-• Collections, backup and restore, and PDFs with text you can select.
+• A toolbar of your own: drag its keys into the order you like, and pin it to take one capture after another.
+• Collections, compare, search by word, backup and restore in the gallery.
+• Hide private details in one click, and marks that stay changeable.
 
 ──────────────── CAPTURE ────────────────
 
@@ -87,10 +93,10 @@ An MP4 of the whole tab or one area of it, with its sound and your voice if you 
 
 Mark up a capture before you share it, on the page you are on or inside the gallery.
 
-• Hide private details: emails, phone numbers, card and account numbers, IP addresses, keys and passwords are listed for you. One click covers them with plain color.
 • Pen, highlighter, shapes, callouts, numbered steps, and arrows you can bend.
 • Magnifier for small things, and a measure in pixels that catches on edges.
 • Spotlight, blur and black-out.
+• Hide private details: emails, phone numbers, card and account numbers, IP addresses, keys and passwords are listed for you. One click covers them with plain color.
 • Text in four typefaces, with bold, italic and a colored background.
 • Marks line up with each other as you move them, and stay changeable when you open the capture again.
 • Crop freely or to 16:9, 4:3, 1:1, 3:2 or 9:16.
@@ -98,24 +104,31 @@ Mark up a capture before you share it, on the page you are on or inside the gall
 • Design: a backdrop, padding and a window frame. Save your own look and use it again with one click.
 • Copy, save to the gallery, or download as PNG, JPG, WebP, ICO or a paged PDF.
 
-──────────────── KEEP AND FIND ────────────────
+──────────────── GALLERY ────────────────
 
-▸ Private gallery
+Every capture, recording and copied text in one private place, on your device.
 
-• Search by any word in the capture, or by title, address, type, format or size.
 • Collections, favourites, date groups, and a view for each website.
+• Search by title, address, type or size, or by any word in the capture.
+• Play a recording, keep the good part, or save it as a GIF.
 • Compare two captures: drag the line between before and after, with every change marked.
-• Save as PDF with text you can select and links that work.
 • Select many to copy, download, convert or delete together.
 • Drag a capture straight out into another app, or drop your own images in.
-• Trash keeps deleted captures recoverable.
-• Backup and restore everything as one ZIP.
+• Save as PDF with text you can select and links that work.
+• Trash keeps deleted captures recoverable. Backup and restore everything as one ZIP.
 
-▸ At hand on every page
+──────────────── CLIPBOARD ────────────────
 
-Open the capture toolbar's panel for your latest captures. Click one to copy it, drag it into the page, or pin it so it floats there while you work.
+A small clipboard at the edge of the page, with the last things you pinned and copied, pictures and text.
 
-▸ Batch converter
+• Click an entry to copy it. If you are typing in a field, text goes straight in.
+• Drag a picture from it into a page, pin it so it floats there, or mark it up.
+• Keep what you need often, and find the rest by typing.
+• Tuck it to a side, drag it anywhere, or pin it open on every page.
+• One press opens the gallery.
+• If you like, it remembers what you copy on web pages. Passwords, keys and card numbers are left out. This is off until you say yes.
+
+──────────────── CONVERTER ────────────────
 
 Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resize, set the quality or a target size, and download them one by one or as a ZIP. Hidden metadata is removed.
 
@@ -124,6 +137,9 @@ Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resiz
 • Copy, download or both, with a small notice that shows size and format.
 • PNG, JPG or WebP, and file names from the date, title or address.
 • A liquid glass toolbar that stays readable on any page and moves where you drag it. System, Light or Dark.
+• Arrange the toolbar: choose its keys and drag them into your order. Reset brings the first one back.
+• Pin the toolbar and it comes back after every capture.
+• What you did three times lately is offered as one key.
 • The toolbar icon starts a capture at once, or opens a menu if you prefer.
 • Full keyboard control.
 
@@ -140,11 +156,11 @@ On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Copy 
 
 ──────────────── PRIVACY ────────────────
 
-Your captures stay on your device. The gallery lives in the extension's own local storage, SwiftSelect makes no network requests, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
+Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, SwiftSelect makes no network requests, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
 
 ──────────────── PERMISSIONS ────────────────
 
-• "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page only when you start a capture.
+• "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page only when you start a capture, or if you turn on the clipboard for every page.
 • Downloads and clipboard: to save and copy your captures.
 • Reading the clipboard is optional. Chrome asks only if you want pictures and Copy buttons remembered on SwiftSelect's own clipboard.
 
@@ -204,7 +220,7 @@ Remove the 3.0 screenshots first.
 ## Single purpose
 
 ```text
-Takes screenshots of web pages, and lets the user mark them up, save them and find them again on their own device.
+Captures web pages as pictures, text or video, and lets the user copy, mark up and keep those captures in a gallery and clipboard on their own device.
 ```
 
 ## Permission justifications
@@ -254,7 +270,7 @@ Saves screenshots to the Downloads folder under the file name the user chose in 
 
 **storage**
 ```text
-Keeps the user's settings, such as image format, theme and file name pattern, in this browser.
+Keeps the user's settings, such as image format, theme, file name pattern and toolbar order, in this browser. Also the kind and place in the window of the last six captures, as numbers, to offer a repeated one as a button.
 ```
 
 **unlimitedStorage**
@@ -301,7 +317,7 @@ No account is needed. Everything works offline.
 
 1. Open any normal web page (not the Chrome Web Store or a chrome:// page).
 2. Click the SwiftSelect icon and drag across the page. The picture is copied and saved, and a message shows its size.
-3. Click the icon again, then the second button in the toolbar, for a full-page capture.
+3. Click the icon again, then the third button in the toolbar, for a full-page capture.
 4. Click the icon again, then Annotate, to open the Studio.
 5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "See all" opens the gallery.
 6. To record: right-click the toolbar icon and choose Record This Tab. After the countdown, click the icon and choose Stop. The video is in the gallery.
@@ -319,16 +335,17 @@ For the GitHub release and anywhere else.
 SwiftSelect 4.0.0
 
 New
-• Copy text: drag over any words and paste them, with tables as tables
-• Hide private details: emails, phone numbers, cards, keys and passwords, covered in one click
 • Record the tab as MP4, with its sound and your voice, and cut the ends off
-• Search captures by any word in them; the words are marked in the preview
+• A clipboard at the edge of the page, for what you pinned and, if you like, what you copy
+• Copy text: drag over any words and paste them, with tables as tables
+• Arrange the toolbar, pin it, and get what you repeat as one key
+• Collections, a view for each website, backup and restore
 • Several areas in one picture; whole chats, tables and code boxes that scroll
 • Magnifier with position and color; fixed shapes and exact sizes; hold Alt to adjust first
 • Pin a capture on the page, or above all windows
-• A clipboard at the edge of the page, for what you pinned and, if you like, what you copy
 • Compare two captures, with what changed marked
-• Collections, a view for each website, backup and restore
+• Search captures by any word in them; the words are marked in the preview
+• Hide private details: emails, phone numbers, cards, keys and passwords, covered in one click
 • PDFs with text you can select and links that work
 • Studio: magnifier, measure, arrows that bend, marks that line up, your own looks, and marks that stay changeable
 
@@ -343,6 +360,6 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
-| 4.0.0 | not yet published | Copy text, hide private details, recording, search by word, compare, pins |
+| 4.0.0 | not yet published | Recording, the clipboard, copy text, a toolbar to arrange and pin, collections, compare |
 | 3.0.0 | December 2026 | Repeat Last Area, exact colors, rebuilt capture engine |
 | 2.6.0 | 10 December 2026 | Liquid glass controls |
