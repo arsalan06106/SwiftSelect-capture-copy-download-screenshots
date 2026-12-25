@@ -22,6 +22,32 @@ export const capture = {
     await until("the capture in the Gallery", async () => (await b.captures()).length === 1);
   },
 
+  "a page that takes every link for itself does not get the file": async (b) => {
+    // Gmail does this: whatever link is clicked, it opens in a new tab.
+    const p = await b.open(LAB);
+    await p.evaluate(() => {
+      window.caught = 0;
+      const take = (e) => {
+        const link = e.composedPath().find((n) => n.tagName === "A");
+        if (!link) return;
+        window.caught++;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        open(link.href, "_blank");
+      };
+      for (const at of [window, document]) at.addEventListener("click", take, true);
+    });
+    const before = (await b.browser.pages()).length;
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    await drag(p, [90, 440], [350, 580]);
+    const { name } = await b.saved();
+    assert.match(name, /\.png$/);
+    await b.status(p, /Image Saved/);
+    assert.equal(await p.evaluate(() => window.caught), 0, "the page heard of no link");
+    assert.equal((await b.browser.pages()).length, before, "and no tab opened");
+  },
+
   "drag, let go, copied": async (b) => {
     await b.set({ outputDestination: "clipboard" });
     const p = await b.open(LAB);

@@ -85,7 +85,7 @@ export const drags = {
     await sleep(600);
     await b.icon(p);
     await b.toolbar(p);
-    await b.own(p, "qs-guide", (root) => root.querySelector(".qs-tile-gallery").click());
+    await b.peek(p);
     const card = await until("the capture", () => b.own(p, "qs-guide", (root) => { const r = root.querySelector(".qs-peek-card:not(.is-loading) .qs-peek-thumb")?.getBoundingClientRect(); return r?.width && [r.x + r.width / 2, r.y + 20]; }));
     await sleep(900);
     await carry(p, await b.own(p, "qs-guide", (root) => { const r = root.querySelector(".qs-peek-card .qs-peek-thumb").getBoundingClientRect(); return [r.x + r.width / 2, r.y + 24]; }) || card, [200, 420]);

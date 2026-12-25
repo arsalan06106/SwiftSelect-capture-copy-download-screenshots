@@ -123,6 +123,28 @@ async function film(b, p, seconds = 2) {
   await until("the recording in the Gallery", async () => (await b.captures()).some((r) => r.type === "recording"));
 }
 
+/** The question, with the camera on: a made up one (see the arguments of Chrome). */
+async function withYou(b, size) {
+  const allow = await b.ctl.createCDPSession();
+  for (const name of ["camera", "microphone"]) await allow.send("Browser.setPermission", { origin: `chrome-extension://${b.id}`, permission: { name }, setting: "granted" });
+  await b.set({ recordCamera: true, recordVoice: true, recordFace: { x: 1, y: 1, size: 0.24, shape: "round", mirror: true } });
+  const p = await b.open(J);
+  if (size) await p.setViewport(size);
+  await askedHow(b, p);
+  await until("you", () => p.evaluate(() => document.querySelector('[data-qs-role="qs-face"]')?.dataset.live === "true"), 9000);
+  return p;
+}
+async function openDock(b, p) {
+  const mode = () => b.own(p, "qs-dock", (root) => root.host.dataset.mode);
+  await until("the keys", async () => ["rest", "open"].includes(await mode()), 12000);
+  const [x, y] = await b.own(p, "qs-dock", (root) => {
+    const r = root.querySelector(".qs-dock").getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + 12];
+  });
+  await p.mouse.move(x, y, { steps: 3 });
+  await until("the open keys", async () => (await mode()) === "open");
+}
+
 /** Each leaves a page looking as it should be photographed. */
 const SURFACES = {
   async toolbar(b) {
@@ -569,11 +591,50 @@ const SURFACES = {
     await p.keyboard.press("Enter");
     await drag(p, [540, 110], [1070, 512]);
     await p.keyboard.press("Enter");
-    await until("the keys", () => b.own(p, "qs-film", (root) => !!root.querySelector(".qs-film-keys b")?.textContent));
-    await p.mouse.move(800, 300);
-    await p.mouse.down();
-    await sleep(400);
-    await b.own(p, "qs-film", (root) => (root.querySelector("b").outerHTML = "<b>0:07</b>"));
+    await openDock(b, p);
+    await b.tap(p, "[data-tray=more]", "qs-dock");
+    return p;
+  },
+  async "record-you"(b) {
+    const p = await withYou(b);
+    await p.mouse.move(1020, 570);
+    return p;
+  },
+  async "record-you-narrow"(b) {
+    const p = await withYou(b, { width: 390, height: 660 });
+    await b.tap(p, "[data-shape=soft]", "qs-record");
+    await b.tap(p, ".qs-record-more", "qs-record");
+    return p;
+  },
+  async "record-low"(b) {
+    return withYou(b, { width: 900, height: 360 });
+  },
+  async "record-draw"(b) {
+    const p = await withYou(b);
+    await p.keyboard.press("Enter");
+    await openDock(b, p);
+    await b.tap(p, "[data-do=draw]", "qs-dock");
+    await drag(p, [240, 200], [520, 330]);
+    await openDock(b, p);
+    return p;
+  },
+  async "record-paint"(b) {
+    const p = await SURFACES["record-draw"](b);
+    await b.tap(p, "[data-tray=paint]", "qs-dock");
+    return p;
+  },
+  async "record-dock"(b) {
+    const p = await withYou(b);
+    await p.keyboard.press("Enter");
+    await openDock(b, p);
+    return p;
+  },
+  async "record-rest"(b) {
+    const p = await withYou(b);
+    await p.keyboard.press("Enter");
+    await openDock(b, p);
+    await p.mouse.move(300, 560);
+    await until("the drop", async () => (await b.own(p, "qs-dock", (root) => root.host.dataset.mode)) === "rest");
     return p;
   },
   async "record-countdown"(b) {
@@ -624,11 +685,32 @@ const SURFACES = {
     const p = await extensionPage(b, "gallery.html");
     return p;
   },
+  async "clipboard-gallery"(b) {
+    const p = await SURFACES.clipboard(b);
+    await b.own(p, "qs-clips", (root) => root.querySelector('[data-tab="gallery"]').click());
+    await until("the captures", () => b.own(p, "qs-clips", (root) => !!root.querySelector(".clip-all")));
+    return p;
+  },
   async "gallery-player"(b) {
-    await film(b, await b.open(D));
+    const page = await b.open(D);
+    await page.mouse.click(4, 300); // Chrome plays sound after a click only
+    // Somebody talks, with a pause in the middle.
+    await page.evaluate(() => {
+      const ctx = new AudioContext();
+      const [tone, loud] = [ctx.createOscillator(), ctx.createGain()];
+      tone.frequency.value = 220;
+      tone.connect(loud).connect(ctx.destination);
+      loud.gain.value = 0;
+      for (let t = 0; t < 40; t += 0.13) loud.gain.setTargetAtTime(t % 5 > 2.6 && t % 5 < 4.4 ? 0 : 0.006 + 0.024 * Math.abs(Math.sin(t * 7) * Math.cos(t * 3)), ctx.currentTime + t, 0.02);
+      tone.start();
+    });
+    await film(b, page, 7);
     const p = await extensionPage(b, "gallery.html");
     await p.click(".card.is-film .card-thumb");
     await until("the strip", () => p.$$eval(".film-stills canvas", (all) => all.length === 12));
+    await until("the sound", () => p.$eval(".film-quiet", (el) => !el.hidden));
+    await sleep(300);
+    await p.click(".film-quiet");
     await p.focus('.film-end[data-side="to"]');
     for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowLeft");
     return p;
@@ -691,7 +773,7 @@ const began = Date.now();
 
 await Promise.all(
   Array.from({ length: 5 }, async () => {
-    const b = await start({ w: 1120, h: 660, dpr: 1, args: ["--force-prefers-reduced-motion"] });
+    const b = await start({ w: 1120, h: 660, dpr: 1, sound: true, args: ["--force-prefers-reduced-motion", "--use-fake-device-for-media-stream"] });
     await b.fresh();
     // Fixed dates, so "5 min ago" and the calendar read the same every day.
     await b.browser.on("targetcreated", async (t) => {
@@ -738,6 +820,8 @@ await Promise.all(
       }
       await b.closePages();
       if (/^record|film|player/.test(job.name)) {
+        await b.set({ recordCamera: false, recordVoice: false });
+        await b.ctl.evaluate(() => chrome.runtime.sendMessage({ type: "offscreen-record", does: "stop" }).catch(() => null));
         await until("the recorder to stop", async () => (await b.ctl.evaluate(() => chrome.runtime.sendMessage({ type: "recording-now" }))).state === "idle");
         await b.ctl.evaluate(async () => {
           const st = await import("/src/storage.js");

@@ -12,7 +12,7 @@
 import { makeShadowOverlay } from "../overlay.js";
 import { applyElementTheme, currentUserTheme } from "../theme.js";
 import { bead, white } from "../icons/index.js";
-import { jellyIn } from "../jelly.js";
+import { glide, jellyIn } from "../jelly.js";
 import { liquidLeave } from "../motion.js";
 import { sendMessage } from "../shared.js";
 import { COUNT_CHOICES, setSettings } from "../settings.js";
@@ -28,9 +28,16 @@ const WAYS = [
   { id: "area", icon: "region", label: "Part of it", says: "You draw a box", go: "Draw the box" },
   { id: "screen", icon: "screen", label: "Whole screen", says: "Or a window. Goes where you go", go: "Choose the screen" },
 ];
-/** Chrome on Linux has no sound of a screen or a window to give. */
+/** You in small: a drop of glass in that very shape. */
+const blobOf = (s) => {
+  const [w, h] = s === "wide" ? [25, 15.5] : [21, 21];
+  const d = `d="${pathOf(s, w, h)}" transform="translate(${(28 - w) / 2} ${(28 - h) / 2})"`;
+  const light = (id, from, to) => `<linearGradient id="${id}-${s}" x1=".2" y1="0" x2=".8" y2="1"><stop class="${from}"/><stop class="${to}" offset="1"/></linearGradient>`;
+  return `<svg class="qs-record-blob" viewBox="0 0 28 28" aria-hidden="true">${light("qs-blob", "ga", "gb")}${light("qs-blob-lit", "gl", "gm")}<path ${d} fill="url(#qs-blob-${s})"/><path ${d} fill="none" stroke="url(#qs-blob-lit-${s})" stroke-width="1.5"/></svg>`;
+};
+/** Chrome on Linux has no sound of a screen or a window to give: it is taken from this tab then (record/recorder.js). */
 const SILENT = /linux/i.test(navigator.userAgentData?.platform || navigator.platform) && !/android/i.test(navigator.userAgent);
-const SCREEN_SOUND = SILENT ? "Linux gives only a tab's sound" : "Turn it on in Chrome's window too";
+const SCREEN_SOUND = SILENT ? "What this tab plays" : "Turn it on in Chrome's window too";
 /** Voice and Camera are the settings themselves: they only stay on when Chrome allows it. */
 const ASKED = ["recordVoice", "recordCamera"];
 const PARTS = [
@@ -38,7 +45,7 @@ const PARTS = [
   { id: "recordVoice", icon: "mic", label: "Your voice", on: "Say something", off: "Microphone off" },
   { id: "recordSound", icon: "sound", label: "Tab sound", on: "What it plays", off: "Without sound" },
 ];
-const SHAPE_NAMES = { round: "Round", drop: "Drop", soft: "Soft square", wide: "Wide" };
+const SHAPE_NAMES = { round: "Round", drop: "Drop", petal: "Petal", soft: "Soft square", wide: "Wide" };
 const SIZE_NAMES = ["Small", "Medium", "Large", "Very large"];
 
 const pick = (name, label, all) => `<div class="qs-record-pick" role="radiogroup" aria-label="${label}">${all.map(([value, says, inner]) => `<button type="button" role="radio" data-${name}="${value}" aria-label="${says}">${inner}</button>`).join("")}</div>`;
@@ -56,16 +63,16 @@ export function askHow(settings) {
         ${WAYS.map(({ id, icon, label, says }) => `<button type="button" role="radio" data-way="${id}">${bead(icon)}<b>${label}</b><small>${says}</small></button>`).join("")}
       </div>
       <div class="qs-record-with">
-        ${PARTS.map(({ id, icon, label }) => `<button type="button" role="switch" data-with="${id}" aria-label="${label}">${bead(icon)}<b>${label}</b><small></small>${id === "recordVoice" ? '<i class="qs-record-level"></i>' : ""}<i class="qs-record-switch"></i></button>`).join("")}
+        ${PARTS.map(({ id, icon, label }) => `<button type="button" role="switch" data-with="${id}" aria-label="${label}">${bead(icon)}<b>${label}</b><small></small>${id === "recordVoice" ? '<i class="qs-record-level"></i>' : ""}<i class="ss-switch"></i></button>`).join("")}
       </div>
       <div class="qs-record-you">
-        ${pick("shape", "Your shape", FACE_SHAPES.map((s) => [s, SHAPE_NAMES[s], `<svg viewBox="-2 -2 28 28"><path d="${pathOf(s, ...(s === "wide" ? [24, 15] : [21, 21]))}" transform="translate(${s === "wide" ? "0 4.5" : "1.5 1.5"})"/></svg>`]))}
-        ${pick("size", "Your size", FACE_SIZES.map((s, i) => [s, SIZE_NAMES[i], ["S", "M", "L", "XL"][i]]))}
+        ${pick("shape", "Your shape", FACE_SHAPES.map((s) => [s, SHAPE_NAMES[s], blobOf(s)]))}
+        ${pick("size", "Your size", FACE_SIZES.map((s, i) => [s, SIZE_NAMES[i], `<i class="qs-record-dot" style="--d:${[8, 12, 17, 23][i]}px"></i>`]))}
         <span>Drag yourself anywhere</span>
       </div>
       <div class="qs-record-fine" hidden>
-        <button type="button" role="switch" data-with="recordClicks">Show my clicks<i class="qs-record-switch"></i></button>
-        <button type="button" role="switch" data-with="recordSmooth">Extra smooth, 60 a second<i class="qs-record-switch"></i></button>
+        <button type="button" role="switch" data-with="recordClicks">Show my clicks<i class="ss-switch"></i></button>
+        <button type="button" role="switch" data-with="recordSmooth">Extra smooth, 60 a second<i class="ss-switch"></i></button>
         <div>Countdown${pick("count", "Countdown", COUNT_CHOICES.map((n) => [n, n ? `${n} seconds` : "None", n ? `${n} s` : "Off"]))}</div>
       </div>
       <div class="qs-record-foot">
@@ -80,7 +87,9 @@ export function askHow(settings) {
     let camera = "";
     const ways = [...el.querySelectorAll("[data-way]")];
     const chosen = (name, value) => {
-      for (const b of el.querySelectorAll(`[data-${name}]`)) b.setAttribute("aria-checked", String(b.dataset[name] === String(value)));
+      const all = [...el.querySelectorAll(`[data-${name}]`)];
+      for (const b of all) b.setAttribute("aria-checked", String(b.dataset[name] === String(value)));
+      glide(all[0].parentElement, all.find((b) => b.ariaChecked === "true"));
     };
     const saysOf = ({ id, on, off }) => {
       if (id === "recordSound" && how.way === "screen" && how[id]) return SCREEN_SOUND;
@@ -96,12 +105,17 @@ export function askHow(settings) {
         way.setAttribute("aria-checked", String(on));
         way.tabIndex = on ? 0 : -1;
       }
+      glide($(".qs-record-ways"), ways.find((w) => w.tabIndex === 0));
       for (const b of el.querySelectorAll("[data-with]")) b.setAttribute("aria-checked", String(how[b.dataset.with]));
       for (const part of PARTS) {
         const small = $(`[data-with="${part.id}"] > small`);
         if (small.textContent !== saysOf(part)) small.textContent = saysOf(part);
       }
-      $(".qs-record-you").hidden = !how.recordCamera;
+      const you = $(".qs-record-you");
+      if (you.hidden === how.recordCamera) {
+        you.hidden = !how.recordCamera;
+        if (open === end && !you.hidden) jellyIn(you, { from: "0.9 0.4" });
+      }
       chosen("shape", face.shape);
       chosen("size", face.size);
       chosen("count", how.recordCount);
@@ -203,6 +217,7 @@ export function askHow(settings) {
       const fine = $(".qs-record-fine");
       fine.hidden = !fine.hidden;
       $(".qs-record-more").setAttribute("aria-expanded", String(!fine.hidden));
+      if (!fine.hidden) jellyIn(fine);
       $(".qs-record-foot").scrollIntoView({ block: "nearest" }); // in a low window
     };
     $(".qs-record-go").onclick = () => end(how);

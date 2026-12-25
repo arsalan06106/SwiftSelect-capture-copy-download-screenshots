@@ -17,10 +17,19 @@
    Beads and icons are solid. Read as
      background: var(--tint-fill); box-shadow: var(--tint-edge);
      backdrop-filter: var(--tint-frost); color: var(--tint-ink) */
-:is([data-hue], .btn-primary, .btn-danger-solid) {
+:is([data-hue], .btn-primary, .btn-danger-solid, .ss-switch, .ss-tick, .qs-wing-badge, .bulk-badge, .qs-pn-sizes button, #swiftselect-annotate-root :is(.sp-key, .sp-size)) {
   --tint-ink: #fff;
   --tint-solid: linear-gradient(153deg, var(--ia), var(--ib) 92%);
   --tint-shade: 0 2px 5px -1px color-mix(in oklab, var(--ib) 42%, transparent);
+  --tint-bead:
+    radial-gradient(78% 52% at 50% 106%, color-mix(in oklab, var(--ia) 78%, #fff), transparent),
+    radial-gradient(60% 40% at 32% 4%, color-mix(in oklab, var(--ia) 70%, #fff), transparent),
+    linear-gradient(153deg, var(--ia), var(--ib) 74%);
+  --tint-bead-edge:
+    inset 0 0 0 0.75px color-mix(in oklab, var(--ia) 62%, transparent),
+    inset 1px 1.6px 0.8px -0.8px var(--tint-lit),
+    inset -0.8px -1.4px 0.8px -0.8px var(--tint-lit),
+    inset 0 -4px 4px -3px color-mix(in oklab, var(--ib) 60%, transparent);
   --tint-near: color-mix(in oklab, color-mix(in oklab, var(--ia) 74%, var(--ib)) 86%, transparent);
   --tint-core: color-mix(in oklab, var(--ib) 84%, transparent);
   --tint-body: linear-gradient(112deg, var(--tint-near), var(--tint-core) 21%, var(--tint-core) 31%, var(--tint-near) 50%, var(--tint-core) 71%, var(--tint-core) 81%, var(--tint-near));
@@ -37,9 +46,26 @@
   --tint-edge: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 28%, transparent), 0 6px 13px -6px color-mix(in oklab, var(--ib) 58%, transparent);
   --tint-edge-hot: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 34%, transparent), 0 9px 18px -7px color-mix(in oklab, var(--ib) 78%, transparent);
   --tint-frost: blur(9px) saturate(210%);
+  /* Lit from within: clear glass that is chosen or in use. Its colour gathers
+     at its foot and falls on the ground. No line round it, and no box. */
+  --lit-fill:
+    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ib) 58%, transparent), transparent),
+    radial-gradient(80% 60% at 50% -8%, rgb(255 255 255 / 0.62), transparent),
+    linear-gradient(color-mix(in oklab, var(--ia) 34%, transparent), color-mix(in oklab, var(--ia) 34%, transparent));
+  --lit-edge:
+    inset 1.4px 2px 1.4px -1.2px rgb(255 255 255 / 0.92),
+    inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 42%, #fff),
+    0 8px 16px -8px color-mix(in oklab, var(--ib) 78%, transparent);
 }
 :is(html[data-theme="dark"], .qs-theme-glass-dark) :is([data-hue], .btn-primary, .btn-danger-solid) {
   --tint-lit: color-mix(in oklab, var(--ia) 78%, #fff);
+  --lit-fill:
+    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ia) 62%, transparent), transparent),
+    linear-gradient(color-mix(in oklab, var(--ib) 40%, transparent), color-mix(in oklab, var(--ib) 40%, transparent));
+  --lit-edge:
+    inset 1.2px 1.8px 1.2px -1.2px rgb(255 255 255 / 0.6),
+    inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 70%, #fff),
+    0 8px 18px -8px var(--ib);
 }
 
 /* A key made of it. data-hue on the key says which. */

@@ -324,7 +324,7 @@ export const recording = {
     await drag(p, [90, 550], [560, 620], { steps: 6 });
     const drawn = (await state(b)).seconds;
     await sleep(900);
-    assert.ok((await dock(b, p)).height > 140, "the brushes stay open");
+    assert.equal((await dock(b, p)).mode, "open", "the brushes stay open");
     await p.keyboard.press("Escape");
     await until("the brushes to go", () => b.own(p, "qs-dock", (root) => root.querySelector(".qs-dock-ink").hidden));
     // Scrolled, what is hidden is hidden in the very same picture.
@@ -503,6 +503,42 @@ export const recording = {
     assert.ok(near(film.at[0], [200, 30, 30], 26));
   },
 
+  "where the screen has no sound to give, that of the tab goes in": async (b) => {
+    await b.set({ outputDestination: "none" });
+    const p = await b.open("lab.example/lab.html");
+    await p.mouse.click(5, 690); // Chrome plays sound after a click only
+    await p.evaluate(() => {
+      const ctx = new AudioContext();
+      const [tone, quiet] = [ctx.createOscillator(), ctx.createGain()];
+      quiet.gain.value = 0.02;
+      tone.connect(quiet).connect(ctx.destination);
+      tone.start();
+    });
+    // A test has no screen, and the pretended one beeps. One as Linux gives it: a picture alone.
+    await b.ctl.evaluate(() => chrome.offscreen.closeDocument().catch(() => {}));
+    await b.ctl.evaluate(() => chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["USER_MEDIA"], justification: "a test" }));
+    const page = await (await b.browser.waitForTarget((t) => t.url().endsWith("/offscreen.html"))).asPage();
+    await page.evaluate(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        const canvas = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 });
+        const ctx = canvas.getContext("2d");
+        setInterval(() => ((ctx.fillStyle = `hsl(${(performance.now() / 20) % 360} 80% 50%)`), ctx.fillRect(0, 0, 1280, 720)), 50);
+        const stream = canvas.captureStream(30);
+        const [picture] = stream.getVideoTracks();
+        const settings = picture.getSettings.bind(picture);
+        picture.getSettings = () => ({ ...settings(), displaySurface: "monitor" });
+        return stream;
+      };
+    });
+    await recordScreen(b, p);
+    assert.deepEqual([(await state(b)).of, (await state(b)).sound], ["monitor", true]);
+    await sleep(2200);
+    recorder(b, "stop");
+    await kept(b);
+    const { loud } = await watch(b);
+    assert.ok(loud > 0.01 && loud < 0.04, `what the tab plays: ${loud}`);
+  },
+
   "the Gallery plays it, and saves the part between the handles": async (b) => {
     await b.set({ outputDestination: "none" });
     const p = await b.open("lab.example/lab.html");
@@ -544,6 +580,105 @@ export const recording = {
     // A busy computer paints late: the first film says what belongs there.
     const first = await watch(b, [0.05, 0.9].map((t) => [whole * 0.4 + t, 500, 300]), 1);
     assert.ok(film.at.every((colour, i) => near(colour, first.at[i], 12)), `the same pictures: ${film.at} | ${first.at}`);
+  },
+
+  "silences and gaps are cut out, come back, and what is left is saved": async (b) => {
+    await b.set({ outputDestination: "none" });
+    const p = await b.open("lab.example/lab.html");
+    await p.mouse.click(5, 690); // Chrome plays sound after a click only
+    await p.evaluate(() => {
+      const ctx = new AudioContext();
+      const [tone, loud] = [ctx.createOscillator(), ctx.createGain()];
+      loud.gain.value = 0.02; // it comes out of the speakers too
+      tone.connect(loud).connect(ctx.destination);
+      tone.start();
+      window.speak = (on) => (loud.gain.value = on ? 0.02 : 0);
+    });
+    await paint(p, "rgb(200, 30, 30)");
+    await record(b, p);
+    await sleep(1500);
+    await p.evaluate(() => speak(false));
+    await paint(p, "rgb(30, 160, 30)"); // green while nobody speaks
+    await sleep(2400);
+    await p.evaluate(() => speak(true));
+    await paint(p, "rgb(30, 30, 200)");
+    await sleep(1800);
+    recorder(b, "stop");
+    await kept(b);
+    const g = await b.page("gallery.html");
+    await (await g.waitForSelector(".card.is-film .card-thumb")).evaluate((el) => el.click());
+    await until("the line of its sound", () => g.$eval(".film", (el) => el.classList.contains("has-sound")));
+    await sleep(200);
+    const gaps = () => g.$$eval(".film-gap", (all) => all.map((el) => [...el.querySelectorAll(".film-edge")].map((e) => Number(e.getAttribute("aria-valuenow")))));
+    const press = (sel) => g.$eval(sel, (el) => el.click());
+    await press(".film-quiet");
+    const [gap, more] = await gaps();
+    assert.ok(gap && !more && gap[1] - gap[0] > 1.4 && gap[1] - gap[0] < 2.6, `the pause in the middle: ${gap}`);
+
+    // Playing jumps over it.
+    const seen = await g.evaluate(async ([a, b]) => {
+      const v = document.querySelector(".film video");
+      document.querySelector(".film-play").click();
+      let inside = 0;
+      for (let i = 0; i < 400 && !(v.paused && i > 20); i++) {
+        await new Promise((r) => setTimeout(r, 15));
+        if (!v.seeking && v.currentTime > a + 0.12 && v.currentTime < b - 0.1) inside++;
+      }
+      return { inside, at: v.currentTime, length: v.duration };
+    }, gap);
+    assert.ok(seen.inside === 0 && seen.at > seen.length - 0.3, `it plays over the gap to the end: ${JSON.stringify(seen)}`);
+
+    // Back, away again, and back by its own key.
+    await g.keyboard.down("Control");
+    await g.keyboard.press("z");
+    await g.keyboard.up("Control");
+    assert.equal((await gaps()).length, 0, "undone");
+    await press(".film-redo");
+    assert.equal((await gaps()).length, 1);
+    await press(".film-heal");
+    assert.equal((await gaps()).length, 0, "brought back");
+    await press(".film-undo");
+
+    // One more by hand, near the start, its edge pulled with a key.
+    await g.focus(".film-play");
+    const strip = await g.$eval(".film-strip", (el) => el.getBoundingClientRect().toJSON());
+    await g.mouse.click(strip.x + (strip.width * 0.5) / seen.length, strip.y + 20);
+    await press(".film-cut");
+    const [mine] = await gaps();
+    assert.ok(Math.abs(mine[0] - 0.5) < 0.12 && mine[1] > mine[0] + 0.3, `a gap where the film stands: ${mine}`);
+    await g.keyboard.press("ArrowRight");
+    assert.ok((await gaps())[0][1] > mine[1], "its end goes on");
+
+    // Looking at something else loses none of it.
+    await g.keyboard.press("Escape");
+    await (await g.waitForSelector(".card.is-film .card-thumb")).evaluate((el) => el.click());
+    await until("the cuts again", async () => (await gaps()).length === 2);
+    const left = (await gaps()).reduce((sum, [a, b]) => sum - (b - a), seen.length);
+    await press(".film-save");
+    await kept(b, 2);
+    const film = await watch(b, [[0.2, 500, 300], [left - 0.3, 500, 300]]);
+    assert.ok(Math.abs(film.duration - left) < 0.25 && Math.abs(film.plays - film.duration) < 0.1, `as long as what is left: ${film.duration}, ${film.plays} of ${left}`);
+    assert.ok(near(film.at[0], [200, 30, 30], 30) && near(film.at[1], [30, 30, 200], 30), `red, then blue: ${film.at}`);
+    assert.ok(film.loud > 0.01, `with its sound: ${film.loud}`);
+    // Nothing green is left in it but a moment at the joint.
+    const green = await b.ctl.evaluate(async () => {
+      const { listCaptures } = await import("/src/storage.js");
+      const { openFilm, pictureAt } = await import("/src/record/video.js");
+      const { video, done } = await openFilm((await listCaptures())[0].blob);
+      let count = 0;
+      for (let t = 0.05; t < video.duration - 0.05; t += 0.1) {
+        const [r, g, b] = (await pictureAt(video, t, 400)).getContext("2d").getImageData(200, 120, 1, 1).data;
+        if (g > r + 40 && g > b + 40) count++;
+      }
+      done();
+      return count;
+    });
+    assert.ok(green <= 6, `the breath on each side, no more: ${green}`);
+
+    await press(".film-sound");
+    await press(".film-save");
+    await kept(b, 3);
+    assert.ok(!(await watch(b)).loud, "and once without its sound");
   },
 
   "a part of it leaves as a GIF, and one picture of it as a capture": async (b) => {

@@ -92,24 +92,24 @@ export async function pictureAt(video, seconds, width) {
 export const GIF_MOST = 30; // seconds
 const GIF_WIDE = 720;
 
-/** Part of a film as a GIF. `onStep` hears how far it is, from 0 to 1. */
-export async function gifOf(blob, { from = 0, to, onStep = () => {}, stopped = () => false }) {
+/** `length` seconds of a film as a GIF; `at` says which moment is shown when. `onStep` hears how far it is, from 0 to 1. */
+export async function gifOf(blob, { length: wanted, at = (t) => t, onStep = () => {}, stopped = () => false }) {
   const { video, done } = await openFilm(blob);
   try {
-    const length = Math.min(GIF_MOST, to - from);
+    const length = Math.min(GIF_MOST, wanted);
     const rate = length <= 8 ? 12 : 10;
-    const read = async (at) => {
-      const canvas = await pictureAt(video, at, GIF_WIDE);
+    const read = async (when) => {
+      const canvas = await pictureAt(video, at(when), GIF_WIDE);
       return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
     };
     const total = Math.max(1, Math.round(length * rate));
     const samples = [];
     const few = Math.min(8, total);
-    for (let i = 0; i < few; i++) samples.push(await read(from + ((i + 0.5) / few) * length));
+    for (let i = 0; i < few; i++) samples.push(await read(((i + 0.5) / few) * length));
     const gif = createGif(samples[0].width, samples[0].height, makePalette(samples.map((s) => s.data)));
     for (let i = 0; i < total; i++) {
       if (stopped()) return null;
-      gif.add((await read(from + (i / total) * length)).data, length / total);
+      gif.add((await read((i / total) * length)).data, length / total);
       onStep((i + 1) / total);
     }
     return { blob: gif.finish(), width: samples[0].width, height: samples[0].height };

@@ -27,7 +27,7 @@
  * Individual `translate` / `scale` properties are used so callers keep
  * their own `transform` (the status pill centres itself with it).
  */
-import { JELLY, JELLY_BIG, SPRING, jellyIn, jellyOut, reducedMotion, swings } from "./jelly.js";
+import { FLOW, JELLY, JELLY_BIG, SPRING, jellyIn, jellyOut, reducedMotion, swings } from "./jelly.js";
 
 export { reducedMotion };
 
@@ -292,7 +292,7 @@ export function liquidReset(el) {
  * of jumping. Safe to call again mid-way (the fold reverses from where it
  * is). `instant` skips the motion (first render, reduced motion).
  */
-export function reveal(el, show, { instant = false, duration = 460 } = {}) {
+export function reveal(el, show, { instant = false, duration = 380 } = {}) {
   if (!el) return;
   const want = !!show;
   const running = el._revealAnim;
@@ -327,7 +327,7 @@ export function reveal(el, show, { instant = false, duration = 460 } = {}) {
   const start = want ? { ...shut, ...(from != null ? { height: `${from}px`, opacity: 0.5 } : {}) } : { ...full, ...(from != null ? { height: `${from}px` } : {}) };
   const anim = el.animate([{ ...start, overflow: "clip" }, { ...(want ? full : shut), overflow: "clip" }], {
     duration,
-    easing: SPRING,
+    easing: FLOW,
   });
   el._revealAnim = anim;
   const done = () => {

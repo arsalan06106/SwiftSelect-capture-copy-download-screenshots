@@ -9,8 +9,7 @@
  * It wears the text window's looks (design/text.css) and design/about.css.
  */
 import { bead, white } from "../icons/index.js";
-import { jellyIn, jellyOut, softKeys } from "../jelly.js";
-import { slidePill } from "../shared.js";
+import { glide, jellyIn, jellyOut, softKeys } from "../jelly.js";
 import { icon } from "../pageKit.js";
 import { LINKS, issueLink, mailLink } from "../links.js";
 import { factsHtml, factsLine } from "./facts.js";
@@ -44,7 +43,7 @@ export function openFeedback({ dark = false, look = "", kind = "" } = {}) {
     <textarea class="ss-read-area" dir="auto" maxlength="5000" aria-label="Your feedback"></textarea>
     <div class="fb-facts">
       <span><b id="fb-facts-name">Add what it runs on</b><span class="ss-facts">${factsHtml()}</span></span>
-      <button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="fb-facts-name"></button>
+      <button type="button" class="ss-switch" role="switch" aria-checked="true" aria-labelledby="fb-facts-name"></button>
     </div>
     <footer class="ss-read-foot">
       <p class="ss-read-note is-on">Anyone can read GitHub. An email is private.</p>
@@ -58,7 +57,7 @@ export function openFeedback({ dark = false, look = "", kind = "" } = {}) {
     </div>`;
   const $ = (sel) => win.querySelector(sel);
   const area = $("textarea");
-  const share = $(".switch");
+  const share = $(".ss-switch");
   area.value = draft.text || "";
 
   function show({ move = true } = {}) {
@@ -66,7 +65,7 @@ export function openFeedback({ dark = false, look = "", kind = "" } = {}) {
       b.setAttribute("aria-checked", String(b.dataset.kind === now));
       b.tabIndex = b.dataset.kind === now ? 0 : -1;
     }
-    if (move) slidePill($(".ss-read-ways"), $(`[data-kind="${now}"]`));
+    if (move) glide($(".ss-read-ways"), $(`[data-kind="${now}"]`));
     area.placeholder = KINDS[now].ask;
     tell();
   }
@@ -130,6 +129,6 @@ export function openFeedback({ dark = false, look = "", kind = "" } = {}) {
   show({ move: false });
   win.showModal();
   area.focus();
-  requestAnimationFrame(() => slidePill($(".ss-read-ways"), $(`[data-kind="${now}"]`)));
+  requestAnimationFrame(() => glide($(".ss-read-ways"), $(`[data-kind="${now}"]`)));
   jellyIn(win, { from: "0.94 0.92", shift: "0 14px" });
 }

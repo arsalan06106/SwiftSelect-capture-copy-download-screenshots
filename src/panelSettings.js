@@ -19,7 +19,7 @@ export function mountSettingsTab(root) {
       ${row("Theme", "", choices("userTheme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "System"]]))}
       ${row("Color", "", choices("uiColour", "Color", [["dynamic", "Dynamic"], ["calm", "Calm"], ["plain", "Plain"]]))}
       ${row("Format", "", choices("outputFormat", "Format", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]]))}
-      ${row("Quality", "", '<div class="qs-pn-range"><input type="range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div>', { cls: "qs-pn-quality" })}
+      ${row("Quality", "", '<div class="qs-pn-range"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div>', { cls: "qs-pn-quality" })}
       ${row("Delay", "", choices("captureDelay", "Delay", [["0", "Off"], ["3", "3 s"], ["5", "5 s"]]))}
       ${row("Full page", "", choices("captureSpeed", "Full page", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]]))}
       ${row("Clipboard", "What you copied and pinned, at the edge of every page", toggle("clipShelf", "Clipboard at the edge of every page"))}

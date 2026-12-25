@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { RUNS, SEAL, findSeal, hasSeal, mapFrom } from "./seal.js";
 
 /** A picture of a page with stripes and noise, and the strip at a place and scale in it. */
-function picture(width, height, at, inks = [98, 164]) {
+function picture(width, height, at, inks = [46, 167]) {
   const data = new Uint8ClampedArray(width * height * 4);
   const put = (x, y, v) => data.set([v, v, v, 255], (y * width + x) * 4);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) put(x, y, (x * 7 + y * 13) % 31 < 9 ? 40 : 235);
@@ -27,9 +27,9 @@ function picture(width, height, at, inks = [98, 164]) {
 }
 
 test("the strip is found at every scale a screen has", () => {
-  for (const k of [0.667, 0.8, 1, 1.25, 1.333, 1.5, 2, 3]) {
+  for (const inks of [[46, 167], [236, 108]]) for (const k of [0.667, 0.8, 1, 1.25, 1.333, 1.5, 2, 3]) {
     const at = { x: 120.3, y: 60, k };
-    const found = findSeal(picture(520, 160, at), 520, 160);
+    const found = findSeal(picture(520, 160, at, inks), 520, 160);
     assert.ok(found, `at ${k}`);
     assert.ok(Math.abs(found.k - k) < 0.03 * Math.max(1, k), `its scale at ${k}: ${found.k}`);
     assert.ok(Math.abs(found.x - at.x) < 1.6 && Math.abs(found.y - at.y) < 1.6, `its place at ${k}: ${found.x} ${found.y}`);

@@ -1,22 +1,24 @@
 /**
- * What is done again and again. The last few steps are remembered as what was
- * done and where in the window, as numbers, in this browser only: never what
- * was in the picture or which page it was. Done three times lately, a step is
- * offered on the toolbar as one key; it goes again when other things are done.
+ * The same spot again. When the last two things done were the same one, made
+ * of the same area, the toolbar offers it as one key: "Same Spot". It goes as
+ * soon as anything else is done, or after half an hour. A whole way to capture
+ * is never offered: that would only be a second key for what has one.
  *
- * A step is { do, rect }: `do` is a capture mode, or what an area became
- * ("picture", "words", "annotate", "pin"), and only an area has a rect.
+ * Remembered are the last two steps as numbers, in this browser only: never
+ * what was in the picture or which page it was. A step is { do, rect, at }:
+ * `do` is a capture mode, or what an area became ("picture", "words",
+ * "annotate", "pin"), and only an area has a rect.
  */
-const KEPT = 6;
-const OFTEN = 3;
+const KEPT = 2;
+const FRESH = 30 * 60 * 1000;
 /** A hand does not find the very same pixel twice. */
 const NEAR = 14;
 
-const same = (a, b) => a.do === b.do && !a.rect === !b.rect && (!a.rect || ["x", "y", "width", "height"].every((k) => Math.abs(a.rect[k] - b.rect[k]) <= NEAR));
+const same = (a, b) => a.do === b.do && ["x", "y", "width", "height"].every((k) => Math.abs(a.rect[k] - b.rect[k]) <= NEAR);
 
-/** The step that is done again and again, or null. `steps` begin with the newest. */
-export function habitOf(steps = []) {
-  return steps.find((step) => steps.filter((other) => same(step, other)).length >= OFTEN) || null;
+/** The step to offer once more, or null. `steps` begin with the newest. */
+export function habitOf([last, before] = [], now = Date.now()) {
+  return last?.rect && before?.rect && same(last, before) && now - last.at < FRESH ? last : null;
 }
 
 export const addStep = (steps, step) => [step, ...steps].slice(0, KEPT);
@@ -32,7 +34,7 @@ async function load() {
 }
 
 export async function noteStep(what, rect = null) {
-  const steps = addStep(await load(), rect ? { do: what, rect } : { do: what });
+  const steps = addStep(await load(), { do: what, ...(rect && { rect }), at: Date.now() });
   known = steps;
   try {
     await chrome.storage.local.set({ steps });

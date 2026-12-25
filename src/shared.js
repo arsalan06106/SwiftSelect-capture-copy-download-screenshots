@@ -6,7 +6,6 @@
  * safe to import anywhere. Each helper used to exist as two or three
  * slightly different copies; this is the one copy.
  */
-import { pullPill } from "./jelly.js";
 import { tipGlass } from "./tipGlass.js";
 
 /** What each kind of capture is called. */
@@ -638,43 +637,4 @@ export function wireRangeFill(root = document) {
     root.addEventListener("input", (e) => rangeFill(e.target), true);
   }
   return fillAll;
-}
-
-/**
- * A raised key that glides between the options of a segmented control
- * instead of the highlight jumping. Call after the active option changes;
- * the group gets one `.qs-seg-pill` and the class `has-pill`. A
- * ResizeObserver re-places it when the group is shown or resized.
- */
-const _pillSeen = new WeakMap();
-export function slidePill(group, active) {
-  if (!group) return;
-  let pill = group.querySelector(":scope > .qs-seg-pill");
-  if (!pill) {
-    pill = document.createElement("i");
-    pill.className = "qs-seg-pill";
-    pill.setAttribute("aria-hidden", "true");
-    group.prepend(pill);
-    group.classList.add("has-pill");
-    if (typeof ResizeObserver === "function") {
-      new ResizeObserver(() => place(false)).observe(group);
-    }
-  }
-  const place = (animate) => {
-    const on = group.__pillActive;
-    if (!on || !on.isConnected || !on.offsetWidth) {
-      pill.style.opacity = on ? pill.style.opacity : "0";
-      return;
-    }
-    const x = on.offsetLeft;
-    const w = on.offsetWidth;
-    const prev = _pillSeen.get(group);
-    pill.style.opacity = "1";
-    pill.style.width = `${w}px`;
-    pill.style.transform = `translateX(${x}px)`;
-    if (animate && prev !== undefined) pullPill(pill, x - prev);
-    _pillSeen.set(group, x);
-  };
-  group.__pillActive = active || null;
-  place(true);
 }

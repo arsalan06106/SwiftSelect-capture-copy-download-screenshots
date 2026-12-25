@@ -83,11 +83,27 @@ function release() {
   if (!now) return;
   now.stream.getTracks().forEach((t) => t.stop());
   now.tab.getTracks().forEach((t) => t.stop());
+  now.played?.getTracks().forEach((t) => t.stop());
   now.mic?.getTracks().forEach((t) => t.stop());
   now.painter?.end();
   now.camera?.end();
   now.speakers?.close().catch(() => {});
   staged = {};
+}
+
+/**
+ * Chrome on Linux has no sound of a screen or a window, and elsewhere a person
+ * may not have ticked it. Then it is that of the tab it was started from.
+ */
+async function soundOfTab(tabId) {
+  if (!tabId) return null;
+  try {
+    const { streamId } = await sendMessage({ type: "record-tab-sound", tabId });
+    return streamId ? await navigator.mediaDevices.getUserMedia({ audio: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId } } }) : null;
+  } catch (err) {
+    console.debug("SwiftSelect: the tab's sound could not be taken", err);
+    return null;
+  }
 }
 
 /** What the speakers play is taken out of it again: it is in the film already. */
@@ -297,7 +313,7 @@ async function open({ streamId, tabId, width, height, area, page, sound, voice, 
 /** Everything is open: what is left is to begin. */
 function ready(parts, about) {
   now = {
-    ...{ state: "ready", bytes: 0, sound: parts.tab.getAudioTracks().length > 0, before: 0, since: 0, writing: Promise.resolve() },
+    ...{ state: "ready", bytes: 0, sound: (parts.played || parts.tab).getAudioTracks().length > 0, tabSound: !!parts.played, before: 0, since: 0, writing: Promise.resolve() },
     ...parts,
     about: { ...about, startedAt: Date.now(), seconds: 0 },
   };
@@ -331,6 +347,7 @@ async function screen({ tabId, page, sound, voice, camera: wanted, face, smooth,
   let stream = null;
   let camera = null;
   let painter = null;
+  let played = null; // the sound of a tab, for a screen that has none
   try {
     // First of all: Chrome opens the picker only right after a click.
     const got = await askScreen({ sound, rate: smooth ? 60 : 30 });
@@ -354,22 +371,23 @@ async function screen({ tabId, page, sound, voice, camera: wanted, face, smooth,
     const none = new Promise((r) => setTimeout(r, 8000)); // a window folded away sends no picture
     const size = await Promise.race([even.size, none, new Promise((r) => picture.addEventListener("ended", r))]);
     if (!size || picture.readyState === "ended") return { success: false, reason: "no-picture" };
-    const { heard, speakers } = mix(stream, mic, false);
     const of = picture.getSettings().displaySurface || "monitor";
+    if (sound && of !== "browser" && !stream.getAudioTracks().length) played = await soundOfTab(tabId);
+    const { heard, speakers } = mix(played || stream, mic, !!played);
     const film = new MediaStream([even.track, ...heard]);
-    ready({ tab: stream, mic, camera, painter, smooth, stream: film, speakers, type: pickType(heard.length > 0), page, of, steady: even }, { tabId, title: `${NAMES[of]} recording`, url: "", ...size });
+    ready({ tab: stream, played, mic, camera, painter, smooth, stream: film, speakers, type: pickType(heard.length > 0), page, of, steady: even }, { tabId, title: `${NAMES[of]} recording`, url: "", ...size });
     const mine = now;
-    stream = mic = camera = painter = null; // the recording's from now on
+    stream = mic = camera = painter = played = null; // the recording's from now on
     await makeRoom();
     if (now !== mine) return { success: false, reason: "called-off" }; // the sharing was stopped again
     countDown(mine, count);
-    return { success: true, of, sound: mine.sound, face: report().face };
+    return { success: true, of, sound: mine.sound, tabSound: mine.tabSound, face: report().face };
   } finally {
     choosing = false;
     clearInterval(awake);
     painter?.end();
     camera?.end();
-    for (const left of [stream, mic]) left?.getTracks().forEach((t) => t.stop());
+    for (const left of [stream, mic, played]) left?.getTracks().forEach((t) => t.stop());
   }
 }
 

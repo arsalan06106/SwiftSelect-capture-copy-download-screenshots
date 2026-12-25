@@ -106,7 +106,7 @@
         <div class="sidebar-foot">
           <div class="sidebar-room">
             <p class="telemetry" id="telemetry" aria-live="polite"></p>
-            <div class="meter" id="meter" role="presentation"><i></i></div>
+            <div class="ss-meter" id="meter" role="presentation"><i></i></div>
           </div>
           <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled>
             <i data-icon="trash"></i>Clear All
@@ -258,13 +258,13 @@
               </div>
               <div class="seg seg-full" role="radiogroup" aria-labelledby="l-theme" data-key="userTheme">
                 <button type="button" role="radio" data-value="light">
-                  <span class="seg-check"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span><i data-icon="sun"></i>Light
+                  <i data-icon="sun"></i>Light
                 </button>
                 <button type="button" role="radio" data-value="dark">
-                  <span class="seg-check"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span><i data-icon="moon"></i>Dark
+                  <i data-icon="moon"></i>Dark
                 </button>
                 <button type="button" role="radio" data-value="system">
-                  <span class="seg-check"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span><i data-icon="system"></i>System
+                  <i data-icon="system"></i>System
                 </button>
               </div>
             </div>
@@ -315,7 +315,7 @@
                 <span id="quality-note">Higher is sharper and larger.</span>
               </div>
               <div class="quality" id="quality-wrap">
-                <input class="range" id="quality" type="range" min="0.5" max="1" step="0.01" aria-labelledby="l-quality" />
+                <input class="ss-range" id="quality" type="range" min="0.5" max="1" step="0.01" aria-labelledby="l-quality" />
                 <output id="quality-value" for="quality">92%</output>
               </div>
             </div>
@@ -325,7 +325,7 @@
                 <b id="l-copy">Auto-copy screenshot to clipboard immediately after capture</b>
                 <span>Paste straight into chat, docs or an issue tracker.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="auto-copy" aria-labelledby="l-copy"></button>
+              <button type="button" class="ss-switch" role="switch" id="auto-copy" aria-labelledby="l-copy"></button>
             </div>
 
             <div class="row">
@@ -333,7 +333,7 @@
                 <b id="l-download">Auto-download screenshot file to disk</b>
                 <span>Saved to your Downloads folder. Full page and full width captures are always saved as files.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="auto-download" aria-labelledby="l-download"></button>
+              <button type="button" class="ss-switch" role="switch" id="auto-download" aria-labelledby="l-download"></button>
             </div>
 
             <div class="row">
@@ -388,7 +388,7 @@
                 <b id="l-keep">Keep captures in the Gallery</b>
                 <span>Stored only on this device, in the extension's own database.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="save-gallery" aria-labelledby="l-keep"></button>
+              <button type="button" class="ss-switch" role="switch" id="save-gallery" aria-labelledby="l-keep"></button>
             </div>
 
             <div class="row">
@@ -396,7 +396,7 @@
                 <b id="l-auto-save-converted">Auto-save converted files to Gallery</b>
                 <span>Automatically add finished Batch Converter results to the Converted tab.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="auto-save-converted" data-bool="autoSaveConvertedToGallery" aria-labelledby="l-auto-save-converted"></button>
+              <button type="button" class="ss-switch" role="switch" id="auto-save-converted" data-bool="autoSaveConvertedToGallery" aria-labelledby="l-auto-save-converted"></button>
             </div>
 
             <div class="row">
@@ -405,7 +405,7 @@
                 <span id="keep-text-note">Find a capture by any word in it, and copy or select its text later.</span>
               </div>
               <button type="button" class="btn btn-quiet" id="delete-texts" hidden>Delete kept text</button>
-              <button type="button" class="switch" role="switch" id="keep-text" data-bool="keepText" aria-labelledby="l-keep-text"></button>
+              <button type="button" class="ss-switch" role="switch" id="keep-text" data-bool="keepText" aria-labelledby="l-keep-text"></button>
             </div>
 
             <div class="row">
@@ -413,7 +413,7 @@
                 <b id="l-record-sound">Record the tab's sound</b>
                 <span>What a tab plays goes into its recording. You keep hearing it.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="record-sound" data-bool="recordSound" aria-labelledby="l-record-sound"></button>
+              <button type="button" class="ss-switch" role="switch" id="record-sound" data-bool="recordSound" aria-labelledby="l-record-sound"></button>
             </div>
 
             <div class="row">
@@ -421,7 +421,7 @@
                 <b id="l-record-voice">Record your voice</b>
                 <span>The microphone goes into recordings and nowhere else. Chrome asks you once.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="record-voice" data-bool="recordVoice" aria-labelledby="l-record-voice"></button>
+              <button type="button" class="ss-switch" role="switch" id="record-voice" data-bool="recordVoice" aria-labelledby="l-record-voice"></button>
             </div>
 
             <div class="row">
@@ -429,7 +429,7 @@
                 <b id="l-record-camera">Show yourself in recordings</b>
                 <span>A small live picture from your camera. Drag it anywhere, also while you record. Chrome asks you once.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="record-camera" data-bool="recordCamera" aria-labelledby="l-record-camera"></button>
+              <button type="button" class="ss-switch" role="switch" id="record-camera" data-bool="recordCamera" aria-labelledby="l-record-camera"></button>
             </div>
 
             <div class="row">
@@ -437,7 +437,7 @@
                 <b id="l-record-clicks">Show clicks in recordings</b>
                 <span>A ring marks where you click, for whoever watches it.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="record-clicks" data-bool="recordClicks" aria-labelledby="l-record-clicks"></button>
+              <button type="button" class="ss-switch" role="switch" id="record-clicks" data-bool="recordClicks" aria-labelledby="l-record-clicks"></button>
             </div>
 
             <div class="row">
@@ -446,7 +446,7 @@
                 <span>A small drop at the edge of the window with what you pinned and copied. Click it to open, drag it anywhere.</span>
                 <span class="row-note" id="clip-closed" hidden>You closed it. Switch it on to bring it back.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="clip-shelf" data-bool="clipShelf" aria-labelledby="l-clip-shelf"></button>
+              <button type="button" class="ss-switch" role="switch" id="clip-shelf" data-bool="clipShelf" aria-labelledby="l-clip-shelf"></button>
             </div>
 
             <div class="row">
@@ -454,7 +454,7 @@
                 <b id="l-clip-all">Remember what you copy</b>
                 <span>Text and pictures copied on web pages go on the clipboard too, for a week, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
+              <button type="button" class="ss-switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
             </div>
 
             <div class="row row-stack">
@@ -520,7 +520,7 @@
                 <b id="l-tkeys">Capture toolbar shortcuts</b>
                 <span>Single keys while the capture toolbar is open. <em>Off by default</em>, so typing never triggers a capture.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="toolbar-keys" data-bool="toolbarShortcuts" aria-labelledby="l-tkeys"></button>
+              <button type="button" class="ss-switch" role="switch" id="toolbar-keys" data-bool="toolbarShortcuts" aria-labelledby="l-tkeys"></button>
             </div>
             <div class="shortcut-block" data-block="toolbarShortcuts">
               <table class="shortcuts">
@@ -544,7 +544,7 @@
                 <b id="l-ekeys">Editor shortcuts</b>
                 <span>Tool keys, copy and save in the annotation editor. Undo, redo, <kbd class="kbd">Esc</kbd> <kbd class="kbd">Enter</kbd> and <kbd class="kbd">Delete</kbd> always work.</span>
               </div>
-              <button type="button" class="switch" role="switch" id="editor-keys" data-bool="editorShortcuts" aria-labelledby="l-ekeys"></button>
+              <button type="button" class="ss-switch" role="switch" id="editor-keys" data-bool="editorShortcuts" aria-labelledby="l-ekeys"></button>
             </div>
             <div class="shortcut-block" data-block="editorShortcuts">
               <table class="shortcuts">
@@ -645,7 +645,7 @@
                     <b>Quality</b>
                     <output class="cv-value" id="cv-quality-out">85</output>
                   </div>
-                  <input class="range" id="cv-quality" type="range" min="10" max="100" step="1" value="85" aria-label="Quality" />
+                  <input class="ss-range" id="cv-quality" type="range" min="10" max="100" step="1" value="85" aria-label="Quality" />
                   <div class="cv-presets" data-key="quality">
                     <button type="button" class="chip" data-value="60">Smallest</button>
                     <button type="button" class="chip" data-value="80">Balanced</button>
@@ -703,7 +703,7 @@
                     <b>Scale</b>
                     <output class="cv-value" id="cv-scale-out">50%</output>
                   </div>
-                  <input class="range" id="cv-scale" type="range" min="10" max="100" step="5" value="50" aria-label="Scale" />
+                  <input class="ss-range" id="cv-scale" type="range" min="10" max="100" step="5" value="50" aria-label="Scale" />
                 </div>
               
 
@@ -729,7 +729,7 @@
                   </div>
                   <div class="cv-opt" id="cv-bg-row">
                     <span class="cv-opt-label" title="JPG has no alpha channel. Off fills transparent areas with black.">White behind transparency</span>
-                    <button type="button" class="switch" id="cv-bg-white" role="switch" aria-checked="true" aria-label="Fill transparency with white"></button>
+                    <button type="button" class="ss-switch" id="cv-bg-white" role="switch" aria-checked="true" aria-label="Fill transparency with white"></button>
                   </div>
                   <div class="cv-opt-foot">
                     <button type="button" class="cv-template-link" id="cv-edit-template">Edit naming template</button>

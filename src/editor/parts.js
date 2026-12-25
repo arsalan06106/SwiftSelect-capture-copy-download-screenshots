@@ -38,7 +38,7 @@ export const line = (name, body) => `<div class="sp-line"><span class="sp-word">
 export const slide = ({ id, name, sign, min, max, step = 1, home, unit = "", mid = false, data = "" }) => `
   <div class="sp-slide" data-home="${home}" data-unit="${unit}"${mid ? " data-mid" : ""}>
     <span class="sp-word">${icon(sign)}${name}</span>
-    <input type="range" class="qs-range" id="${id}" aria-label="${name}" min="${min}" max="${max}" step="${step}" value="${home}"${mid ? ` data-from="${home}"` : ""}${data} />
+    <input type="range" class="ss-range" id="${id}" aria-label="${name}" min="${min}" max="${max}" step="${step}" value="${home}"${mid ? ` data-from="${home}"` : ""}${data} />
     <button type="button" class="sp-val" tabindex="-1" data-say="${name}|Click to set it back">${home}</button>
   </div>`;
 

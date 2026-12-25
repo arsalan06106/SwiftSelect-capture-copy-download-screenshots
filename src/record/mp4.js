@@ -6,9 +6,9 @@
  * to write while recording, but such a file does not know how long it is and
  * some players cannot jump in it. finishMp4() turns the chain into an
  * ordinary MP4, with one table of contents at the front, and can leave out
- * what is before `from` and after `to`. The pictures and the sound are never
- * encoded again: they are slices of the same file, so nothing is lost and
- * nothing large is held in memory.
+ * what is before `from` and after `to`, keep only some `parts` of it, or only
+ * its pictures or its sound. Neither is ever encoded again: they are slices of
+ * the same file, so nothing is lost and nothing large is held in memory.
  */
 
 const text = (view, at) => String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
@@ -231,9 +231,9 @@ function withDuration(bytes, duration, [v0, v1]) {
  * A page that stands still gives one picture a second or fewer, so the one
  * on screen at `from` began before it. Players leave out what begins before
  * the film does, and would show the next picture instead, or black: that one
- * begins at `from`.
+ * begins at `from`. `whole` leaves the last sample its full length.
  */
-function cut(track, from, to) {
+function cut(track, from, to, whole = false) {
   const a = Math.round(from * track.timescale);
   const b = to * track.timescale;
   let first = 0;
@@ -254,20 +254,67 @@ function cut(track, from, to) {
   const samples = all.filter((s) => s.time < b);
   const last = samples.at(-1);
   if (!last) return null;
+  if (whole) return { ...track, samples };
   const start = samples[0].time;
   const end = Math.min(b, last.time + last.duration);
   return { ...track, start, end, samples: [...samples.slice(0, -1), { ...last, duration: Math.max(1, Math.round(end - last.time)) }] };
 }
 
 /**
- * An ordinary MP4 of a recording, or of the part from `from` to `to`
- * (seconds). Resolves to { blob, duration }.
+ * Several parts of a track, one after another, on the clock of the first.
+ *
+ * A part begins with a whole picture, which may be older than what it shows
+ * first. Those in between have to be read but not seen: each gets the
+ * shortest moment there is, all of them together about a thousandth of a
+ * second. An edit list would say it more politely, but not every player
+ * follows one with more than one entry.
+ *
+ * Sound comes in bits of about 20 ms that stay whole: a part takes the bits
+ * that lie nearest to its place, so it never runs away from the picture.
  */
-export function writeMp4(recording, source, { from = 0, to = Infinity } = {}) {
-  from = Math.max(0, from);
-  to = Math.min(recording.duration, to);
-  const tracks = recording.tracks.map((t) => cut(t, from, to)).filter(Boolean);
-  if (!tracks.length || to <= from) throw new Error("Nothing left of the recording");
+function join(track, parts) {
+  const samples = [];
+  let at = parts[0][0];
+  parts.forEach(([a, b], part) => {
+    const shift = Math.round((at - a) * track.timescale);
+    const began = Math.round(at * track.timescale);
+    for (const s of cut(track, a, b, track.kind === "soun")?.samples || []) {
+      let time = s.time + shift;
+      const last = samples.at(-1);
+      if (part && track.kind === "vide") time = Math.max(time, began, last ? last.time + 1 : 0);
+      else if (part && last) {
+        const end = last.time + last.duration;
+        if (time < end - s.duration / 2) continue;
+        if (time < end + s.duration) time = end;
+      }
+      samples.push({ ...s, time, part });
+    }
+    at += b - a;
+  });
+  if (!samples.length) return null;
+  samples.forEach((s, i) => {
+    if (samples[i + 1]) s.duration = Math.max(1, samples[i + 1].time - s.time);
+  });
+  const last = samples.at(-1);
+  return { ...track, samples, start: samples[0].time, end: last.time + last.duration };
+}
+
+/**
+ * An ordinary MP4 of a recording, of what lies between `from` and `to`
+ * (seconds), or of several `parts` [[from, to], …] in their order.
+ * `without` leaves a track out: "soun" or "vide".
+ * Gives { blob, duration }.
+ */
+export function writeMp4(recording, source, { from = 0, to = Infinity, parts = [[from, to]], without = "" } = {}) {
+  parts = parts.map(([a, b]) => [Math.max(0, a), Math.min(recording.duration, b)]).filter(([a, b]) => b > a);
+  if (!parts.length) throw new Error("Nothing left of the recording");
+  from = parts[0][0];
+  to = from + parts.reduce((sum, [a, b]) => sum + b - a, 0);
+  const tracks = recording.tracks
+    .filter((t) => t.kind !== without)
+    .map((t) => (parts.length > 1 ? join(t, parts) : cut(t, ...parts[0])))
+    .filter(Boolean);
+  if (!tracks.length) throw new Error("Nothing left of the recording");
 
   // Neighbouring samples of a track are one chunk; chunks follow in the
   // order they were recorded, so picture and sound stay close together.
@@ -275,12 +322,13 @@ export function writeMp4(recording, source, { from = 0, to = Infinity } = {}) {
   tracks.forEach((track, t) => {
     let chunk = null;
     for (const s of track.samples) {
-      if (!chunk || s.offset !== chunk.offset + chunk.size) chunks.push((chunk = { t, offset: s.offset, size: 0, count: 0 }));
+      const part = s.part || 0;
+      if (!chunk || part !== chunk.part || s.offset !== chunk.offset + chunk.size) chunks.push((chunk = { t, part, offset: s.offset, size: 0, count: 0 }));
       chunk.size += s.size;
       chunk.count++;
     }
   });
-  chunks.sort((a, b) => a.offset - b.offset);
+  chunks.sort((a, b) => a.part - b.part || a.offset - b.offset);
 
   const mvhd = new DataView(recording.mvhd.buffer);
   const movieScale = mvhd.getUint32(recording.mvhd[8] === 1 ? 28 : 20);

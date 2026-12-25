@@ -234,36 +234,27 @@ function fitBar() {
   copy.remove();
 }
 
-/** What is done again and again (habit.js), as a key of its own at the front. */
+/** The same spot once more (habit.js), as a key of its own at the front. */
+const AGAIN = {
+  picture: ["Same Spot", "Same Spot Again", "The area you just took twice. One press takes it again."],
+  words: ["Same Text", "Same Text Again", "You just copied from here twice. One press copies it again."],
+  annotate: ["Same Spot", "Same Spot, to Annotate", "The area you just marked up twice. One press opens it again."],
+  pin: ["Same Spot", "Same Spot, Pinned", "The area you just pinned twice. One press pins it again."],
+};
 function offerHabit() {
   const step = habitNow();
   const bar = guideEl?.querySelector(".qs-guide-buttons");
-  if (!step || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding")) return;
-  const about = {
-    picture: ["repeat", "Same Spot", "Same Spot Again", "You took this spot three times lately. One press takes it again."],
-    words: ["repeat", "Same Text", "Same Text Again", "You copied from this spot three times lately. One press copies it again."],
-    annotate: ["repeat", "Same Spot", "Same Spot, to Annotate", "You marked up this spot three times lately. One press opens it again."],
-    pin: ["repeat", "Same Spot", "Same Spot, Pinned", "You pinned this spot three times lately. One press pins it again."],
-  }[step.rect ? step.do : ""];
-  let key;
-  if (about) {
-    const [icon, text, name, hint] = about;
-    key = { icon, text, name, hint, press: () => takeAgain(step) };
-  } else {
-    // A mode is only worth a key when it has none on the bar.
-    const of = BAR_KEYS.find((k) => k.id === (BAR_FOR[step.do] || step.do));
-    if (!of || onBar().includes(of.id)) return;
-    key = { icon: of.icon, text: of.text, name: of.text, hint: "You used it three times lately. Arrange the toolbar to keep it here.", mode: of.mode, press: (btn) => pressKey(of.id, btn) };
-  }
-  const again = makeKey({ ...key, id: "again", cls: "qs-wide qs-again", soon: true });
-  if (key.mode) again.setAttribute("aria-pressed", String(guideEl.dataset.mode === key.mode));
+  if (!AGAIN[step?.do] || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding")) return;
+  // With Repeat Last on the bar there is a key for it already.
+  if (step.do === "picture" && onBar().includes("last")) return;
+  const [text, name, hint] = AGAIN[step.do];
+  const again = makeKey({ id: "again", icon: "repeat", text, name, hint, cls: "qs-wide qs-again", soon: true, press: () => takeAgain(step) });
   const outline = document.createElement("i");
   outline.className = "qs-again-mark";
   again.append(outline);
   bar.prepend(again);
   fitBar();
 }
-const BAR_FOR = { visible: "capture-visible", full: "capture-full" };
 
 function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near }) {
   const btn = document.createElement("button");

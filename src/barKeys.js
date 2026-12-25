@@ -22,7 +22,10 @@ export const BAR_KEYS = Object.freeze([
   { id: "record", icon: "record", text: "Record", says: "The tab or an area", hint: "A video of this tab, or of an area in it." },
 ]);
 
-export const DEFAULT_BAR = Object.freeze(["capture-visible", "capture-text", "capture-full", "annotate", "convert", "gallery"]);
+/** What is done to the page in front of you. The Converter and the Gallery are a press away in the panel. */
+export const DEFAULT_BAR = Object.freeze(["capture-visible", "capture-text", "capture-full", "annotate", "record"]);
+/** How it stood before that. Whoever has one of these never arranged it. */
+const OLD_BARS = ["capture-visible,capture-text,capture-full,annotate,convert,gallery", "capture-visible,capture-text,capture-full,convert,gallery"];
 /** Always first on the bar. */
 export const LOCKED = "capture-visible";
 /** More would not be a bar any more. */
@@ -30,7 +33,7 @@ export const MOST_KEYS = 8;
 
 /** A bar that can be shown, whatever was stored. */
 export function normalizeBar(raw) {
-  if (!Array.isArray(raw)) return [...DEFAULT_BAR];
+  if (!Array.isArray(raw) || OLD_BARS.includes(String(raw))) return [...DEFAULT_BAR];
   const known = raw.filter((id, i) => id !== LOCKED && raw.indexOf(id) === i && BAR_KEYS.some((k) => k.id === id));
   return [LOCKED, ...known].slice(0, MOST_KEYS);
 }

@@ -4,6 +4,7 @@
  */
 import { bead, hueOf } from "./icons/index.js";
 import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
+import { getOutputSettingsSync } from "./capture/utils.js";
 import { onBar, pressKey } from "./toolbar.js";
 import { startArranging } from "./arrange.js";
 import { SHAPES, parseSize } from "./area.js";
@@ -24,7 +25,10 @@ const ORDER = [...BAR_KEYS.filter((k) => !DEFAULT_BAR.includes(k.id)), ...BAR_KE
  */
 export function layTools(tools, { also = "" } = {}) {
   const bar = onBar();
-  const wanted = ORDER.filter((k) => k.id === also || !bar.includes(k.id));
+  // The panel's own Converter key and Gallery tab are right above: here those
+  // two only lie to be put on the bar, or when a small bar has no room.
+  const shown = ({ id }) => !["convert", "gallery"].includes(id) || !!tools.closest(".qs-arrange") || getOutputSettingsSync().barKeys.includes(id);
+  const wanted = ORDER.filter((k) => k.id === also || (!bar.includes(k.id) && shown(k)));
   const there = new Map([...tools.children].map((t) => [t.dataset.key, t]));
   if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return;
   for (const { id, mode, icon, text, says, now } of wanted) {

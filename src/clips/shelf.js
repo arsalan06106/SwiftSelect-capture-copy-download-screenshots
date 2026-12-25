@@ -11,9 +11,9 @@
  * until it is let go. Dropped on the trash blob, or thrown at it, it is gone from every
  * page until it is asked for again.
  */
-import { bead, icon, ink } from "../icons/index.js";
+import { bead, icon } from "../icons/index.js";
 import { DROP, GAP, IDLE, boxOf, nearSide, restPlace } from "./rules.js";
-import { button, galleryKey, make, paint } from "./parts.js";
+import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
 import { createBin } from "./bin.js";
@@ -55,11 +55,9 @@ export function createShelf({ settings, onGone, into = null }) {
     },
   });
   const { head, tools, list } = card;
-  const pin = button("clip-round clip-pin", "Keep it open", ink("pin"));
-  const more = button("clip-round clip-more", "More", ink("more"));
-  const dock = button("clip-round clip-dock", "Tuck it away at the side", ink("dock"));
-  // In the Gallery itself it would lead nowhere.
-  if (!into) tools.append(galleryKey());
+  const pin = button("clip-round clip-pin", "Keep it open", bead("pin"));
+  const more = button("clip-round clip-more", "More", bead("more"));
+  const dock = button("clip-round clip-dock", "Tuck it away at the side", bead("dock"));
   tools.append(pin, more);
   head.append(dock);
   const bye = make("div", "clip-bye", `${bead("trash", "", "red")}<span><b>Clipboard closed</b><small></small></span><button type="button">Undo</button>`);
@@ -201,7 +199,6 @@ export function createShelf({ settings, onGone, into = null }) {
   pin.addEventListener("click", () => {
     keepPlace({ ...place, pinned: !place.pinned });
     be("open");
-    wobble(glass, place.pinned ? { x: -0.012, y: -0.02 } : { x: 0.012, y: 0.016 });
   });
 
   // ── Closed, on every page, until it is asked for ──

@@ -110,6 +110,12 @@ export async function start(options = {}) {
         const text = await own(p, "qs-status", (root) => (root.host.style.display === "none" ? "" : root.querySelector(".qs-status-text")?.textContent || ""));
         return text && match.test(text) ? text : null;
       }, ms),
+    /** The newest captures, in the panel of the toolbar. */
+    async peek(p) {
+      await own(p, "qs-guide", (root) => root.querySelector('[data-action="expand"]').click());
+      await until("the panel", () => own(p, "qs-guide", (root) => !!root.querySelector('[data-tab="gallery"]')));
+      await own(p, "qs-guide", (root) => root.querySelector('[data-tab="gallery"]').click());
+    },
     toolbar: (p) => until("the toolbar", () => own(p, "qs-guide", (root) => !!root.querySelector(".qs-guide-btn"))),
     /** The picture on the clipboard, as PNG bytes. */
     clipboard: async (p) => {

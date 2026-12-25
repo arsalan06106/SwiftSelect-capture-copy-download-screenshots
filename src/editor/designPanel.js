@@ -24,14 +24,14 @@ const looks = TEMPLATES.map(
   (t) => `
     <button type="button" class="sp-card" data-template-id="${t.id}" aria-pressed="false" data-say="${escapeHtml(`${t.name}|${t.subtitle}${t.minImages ? ` · needs ${t.minImages} pictures` : ""}`)}">
       <span class="sp-pic" style="background:${cssOf(t.previewBg)}">${t.minImages ? miniWindow("none") + miniWindow("none") : miniWindow(t.chrome)}</span>
-      <b>${t.short || t.name}</b>
+      <b>${t.short || t.name}</b><i class="ss-tick"></i>
     </button>`,
 ).join("");
 
-const windows = WINDOW_FRAMES.map((w) => `<button type="button" class="sp-card" data-win-style="${w.id}" aria-pressed="false"><span class="sp-pic is-quiet">${miniWindow(w.id)}</span><b>${w.label}</b></button>`).join("");
+const windows = WINDOW_FRAMES.map((w) => `<button type="button" class="sp-card" data-win-style="${w.id}" aria-pressed="false"><span class="sp-pic is-quiet">${miniWindow(w.id)}</span><b>${w.label}</b><i class="ss-tick"></i></button>`).join("");
 
 const backdrops = BACKGROUNDS.map(
-  (b) => `<button type="button" class="sp-swatch" data-bg-id="${b.id}" aria-pressed="false" data-say="${b.name}" aria-label="${b.name}" style="background:${cssOf(b.preview)}"></button>`,
+  (b) => `<button type="button" class="sp-swatch ss-gem" data-bg-id="${b.id}" aria-pressed="false" data-say="${b.name}" aria-label="${b.name}" style="--gem-paint:${cssOf(b.preview)}"><i class="ss-tick"></i></button>`,
 ).join("");
 
 const sizes = ASPECT_RATIOS.map(
@@ -51,7 +51,7 @@ const designHtml = () => `
       <div class="sp-list" id="qs-base-list"></div>
       <div class="qs-seg" role="group" aria-label="How they lie">${STITCH_LAYOUTS.map((l) => `<button type="button" data-stitch-layout="${l.id}">${l.label}</button>`).join("")}</div>
       ${slide({ id: "qs-stitch-gap", name: "Gap", sign: "gap", min: 0, max: 6, step: 0.2, home: 0.4, unit: "%" })}
-      <div class="sp-line"><span class="sp-word">Line between them</span><button type="button" class="qs-switch-pill" role="switch" id="qs-stitch-divider" aria-label="Line between them" aria-checked="true"><i></i></button></div>`, { cls: "is-pictures" })}
+      <div class="sp-line"><span class="sp-word">Line between them</span><button type="button" class="ss-switch" role="switch" id="qs-stitch-divider" aria-label="Line between them" aria-checked="true"></button></div>`, { cls: "is-pictures" })}
     ${pane("Window", `
       <div class="sp-cards is-five" role="group" aria-label="Window">${windows}</div>
       <input type="text" class="sp-field" id="qs-win-title" aria-label="Window title" placeholder="Title, or the page's address" spellcheck="false" hidden />`)}

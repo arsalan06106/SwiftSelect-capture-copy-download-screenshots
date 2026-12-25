@@ -17,7 +17,11 @@ import { pictureGhost, textGhost } from "../dragGhost.js";
 /** What stands before a text says what kind it is. */
 const SIGN = { link: "link", code: "code", words: "words" };
 
-/** `on` is what its keys do: { take, into, can, keep, remove, file, want, words }. */
+/**
+ * `on` is what its keys do: { take, into, can, keep, remove, file, want, words }.
+ * A capture of the Gallery (`clip.shot`) is a tile, and is kept there already;
+ * a film among them is watched there, and `on.watch` leads to it.
+ */
 export function makeRow(clip, on) {
   const row = make("article", `clip-row is-${clip.kind}`);
   row.draggable = true;
@@ -27,27 +31,29 @@ export function makeRow(clip, on) {
   const body = make("div", "clip-body");
 
   if (clip.kind === "picture") {
-    const shape = shapeOfPicture(clip);
+    const shape = clip.shot ? "shot" : shapeOfPicture(clip);
     row.classList.add(`is-${shape}`);
+    if (clip.film) row.classList.add("is-film");
     const canvas = make("canvas");
     if (shape === "wide") canvas.style.aspectRatio = `${clip.width} / ${Math.min(clip.height, clip.width * 0.5)}`;
     body.append(canvas);
-    if (shape !== "wide") {
+    if (shape === "shot") body.append(make("span", "clip-film", clip.film ? `${ink("play")}<b>${clip.film}</b>` : ""));
+    else if (shape !== "wide") {
       const names = make("p", "", "<b></b><span></span>");
       names.firstChild.textContent = clip.name || "Picture";
       names.lastChild.textContent = `${clip.width.toLocaleString()} × ${clip.height.toLocaleString()}`;
       body.append(names);
     }
     paint(canvas, clip.thumb);
-    act.setAttribute("aria-label", `Copy the picture, ${clip.width} by ${clip.height}${clip.name ? `, ${clip.name}` : ""}`);
+    act.setAttribute("aria-label", clip.film ? `Watch the recording, ${clip.film}, ${clip.name}` : `Copy the picture, ${clip.width} by ${clip.height}${clip.name ? `, ${clip.name}` : ""}`);
   } else {
     const text = clip.text.trim();
     const kind = kindOfText(text);
     row.dataset.kind = kind;
     const words = make("p");
     if (kind === "colour") {
-      const swatch = make("i", "clip-swatch");
-      swatch.style.background = text;
+      const swatch = make("i", "clip-swatch ss-gem");
+      swatch.style.setProperty("--gem", text);
       body.append(swatch);
     } else body.insertAdjacentHTML("beforeend", bead(SIGN[kind], "clip-sign"));
     if (kind === "link") {
@@ -67,18 +73,22 @@ export function makeRow(clip, on) {
     keys.append(b);
     return b;
   };
-  if (clip.kind === "picture") {
+  if (clip.film) key("Watch and cut it", "play", () => on.watch(clip));
+  else if (clip.kind === "picture") {
     if (on.can.includes("pin")) key("Pin it on the page", "pin", () => on.into(row, "pin"));
     if (on.can.includes("annotate")) key("Annotate it", "annotate", () => on.into(row, "annotate"));
   } else if (on.can.includes("text") && !["link", "colour"].includes(row.dataset.kind)) key("Read and edit it", "edit", () => on.into(row, "text"));
-  key("Keep it", "star", on.keep).classList.add("clip-keep");
-  key("Remove it", "trash", on.remove);
+  if (!clip.shot) {
+    key("Keep it", "star", on.keep).classList.add("clip-keep");
+    key("Remove it", "trash", on.remove);
+  }
   body.append(make("small", "clip-info"));
   row.style.setProperty("--keys", `${keys.children.length * 29 + 12}px`);
   row.append(body, act, keys, make("span", "clip-note"));
-  act.addEventListener("click", () => on.take(row));
+  act.addEventListener("click", () => (clip.film ? on.watch(clip) : on.take(row)));
 
-  if (clip.kind === "picture" && clip.size < 20e6) row.addEventListener("pointerenter", () => on.want(clip), { once: true });
+  if (clip.film) row.draggable = false;
+  else if (clip.kind === "picture" && clip.size < 20e6) row.addEventListener("pointerenter", () => on.want(clip), { once: true });
   // Only its beginning is here; all of it is there when it is dragged.
   if (clip.length > clip.text?.length) row.addEventListener("pointerenter", () => on.words(clip).then((all) => (row.words = all), () => {}), { once: true });
   row.addEventListener("dragstart", (e) => {
@@ -123,6 +133,7 @@ export function tellRow(row, clip) {
   const info = row.querySelector(".clip-info");
   info.innerHTML = clip.kept ? ink("star") : "";
   info.append(facts.filter(Boolean).join(" · "));
+  if (clip.shot) return;
   const keep = row.querySelector(".clip-keep");
   const label = clip.kept ? "Kept: let it go with time" : "Keep it";
   keep.setAttribute("aria-pressed", String(clip.kept));

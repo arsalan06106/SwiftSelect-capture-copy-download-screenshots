@@ -158,17 +158,6 @@
 .ss-read-ways > button:is([aria-checked="true"], :hover) {
   color: var(--read-ink);
 }
-.ss-read-ways > .qs-seg-pill {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  height: auto;
-  border-radius: 99px;
-  background: var(--read-pane);
-  box-shadow: var(--read-pane-edge);
-  transition: transform var(--ss-dur-jelly) var(--ss-jelly), width var(--ss-dur-jelly) var(--ss-spring);
-}
 
 .ss-read-area {
   box-sizing: border-box;

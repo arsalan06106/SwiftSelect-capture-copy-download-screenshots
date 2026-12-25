@@ -2,6 +2,8 @@
  * The Style key of the bar and what it opens.
  */
 import { ink } from "../icons/index.js";
+import { glide } from "../jelly.js";
+import { rangeFill } from "../shared.js";
 import { clamp, TEXT_FONTS, TOOL_PALETTE } from "./model.js";
 import { luminance } from "./renderer.js";
 import { studio } from "./state.js";
@@ -29,7 +31,7 @@ export function buildStylePopover(toolbar) {
     strokePop.addEventListener(ev, (e) => e.stopPropagation()),
   );
   const swatchesHtml = TOOL_PALETTE.map(
-    (c) => `<button type="button" class="qs-pop-swatch" data-color="${c}" style="--sw:${c}" aria-label="${COLOR_NAMES[c] || c}" title="${COLOR_NAMES[c] || c}"></button>`,
+    (c) => `<button type="button" class="qs-pop-swatch ss-gem" data-color="${c}" style="--gem:${c}" aria-label="${COLOR_NAMES[c] || c}" title="${COLOR_NAMES[c] || c}"></button>`,
   ).join("");
   strokePop.innerHTML = `
     <div class="qs-pop-head">
@@ -45,7 +47,7 @@ export function buildStylePopover(toolbar) {
     <div class="qs-pop-sec" data-sec="color">
       <div class="qs-pop-swatches">
         ${swatchesHtml}
-        <label class="qs-pop-swatch qs-pop-custom" title="Custom color" aria-label="Custom color"><input type="color" value="${studio.currentColor}"></label>
+        <label class="qs-pop-swatch ss-gem qs-pop-custom" title="Custom color" aria-label="Custom color"><input type="color" value="${studio.currentColor}"></label>
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="fill">
@@ -85,15 +87,14 @@ export function buildStylePopover(toolbar) {
       <div class="qs-pop-label"><span class="qs-pop-size-label">Thickness</span><span class="qs-pop-chip qs-popover-width-val"></span></div>
       <div class="qs-pop-presets"></div>
       <div class="qs-pop-slider">
-        <div class="qs-pop-track qs-pop-track-width"></div>
-        <input type="range" class="qs-popover-slider-width" step="1" aria-label="Thickness">
+        <input type="range" class="ss-range qs-popover-slider-width" step="1" aria-label="Thickness">
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="opacity">
       <div class="qs-pop-label"><span>Opacity</span><span class="qs-pop-chip qs-popover-opacity-val"></span></div>
       <div class="qs-pop-slider">
         <div class="qs-pop-track qs-pop-track-opacity"><i></i></div>
-        <input type="range" class="qs-popover-slider-opacity" min="10" max="100" step="5" aria-label="Opacity">
+        <input type="range" class="ss-range qs-popover-slider-opacity" min="10" max="100" step="5" aria-label="Opacity">
       </div>
     </div>`;
   studio.root.appendChild(strokePop);
@@ -103,7 +104,6 @@ export function buildStylePopover(toolbar) {
   const widthValEl = $p(".qs-popover-width-val");
   const widthSlider = $p(".qs-popover-slider-width");
   const previewArt = $p(".qs-pop-preview-art");
-  const widthTrack = $p(".qs-pop-track-width");
   const opacityTrack = $p(".qs-pop-track-opacity");
   const opacityValEl = $p(".qs-popover-opacity-val");
   const opacitySlider = $p(".qs-popover-slider-opacity");
@@ -225,15 +225,15 @@ export function buildStylePopover(toolbar) {
     segBtns[1].querySelector("b").textContent = onLabel;
     segBtns[0].setAttribute("aria-checked", String(!studio.fillEnabled));
     segBtns[1].setAttribute("aria-checked", String(studio.fillEnabled));
-    $p(".qs-pop-seg").classList.toggle("is-on", studio.fillEnabled);
+    glide($p(".qs-pop-seg"), segBtns[Number(!!studio.fillEnabled)]);
     $p(".qs-pop-warn").hidden = scope.tool !== "blur" || studio.fillEnabled;
 
     const optValues = { dash: studio.currentDash, head: studio.currentHead, font: studio.textFont };
     strokePop.querySelectorAll(".qs-pop-opts").forEach((group) => {
       const btns = [...group.querySelectorAll("button")];
       const idx = Math.max(0, btns.findIndex((b) => b.dataset.v === optValues[group.dataset.opt]));
-      group.style.setProperty("--i", String(idx));
       btns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === idx)));
+      glide(group, btns[idx]);
     });
     strokePop.querySelector('[data-toggle="bold"]').setAttribute("aria-pressed", String(studio.textBold));
     strokePop.querySelector('[data-toggle="italic"]').setAttribute("aria-pressed", String(studio.textItalic));
@@ -250,9 +250,10 @@ export function buildStylePopover(toolbar) {
     presetsEl.querySelectorAll("button").forEach((b) => {
       b.setAttribute("aria-pressed", String(Number(b.dataset.w) === Math.round(w)));
     });
+    glide(presetsEl, presetsEl.querySelector('[aria-pressed="true"]'));
     widthValEl.textContent = scope.tool === "text" || scope.tool === "callout" ? `${Math.round(14 + w * 3.5)} px` : `${Math.round(w)} px`;
     widthSlider.value = String(w);
-    widthTrack.style.setProperty("--pct", `${((clamp(w, r.min, r.max) - r.min) / (r.max - r.min)) * 100}%`);
+    rangeFill(widthSlider);
 
     const op = Math.round(studio.currentOpacity * 100);
     opacityTrack.style.setProperty("--swatch", col);

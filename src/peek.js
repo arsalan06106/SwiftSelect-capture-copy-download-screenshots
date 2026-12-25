@@ -35,7 +35,7 @@ import { staying, setStaying } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
 import { bead, hueOf, kindMark } from "./icons/index.js";
-import { JELLY, SPRING, reducedMotion, pullPill, wobbleSkin } from "./jelly.js";
+import { FLOW, reducedMotion, glide } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
 import { TYPE_LABEL, sendMessage as send, toPng } from "./shared.js";
@@ -187,7 +187,7 @@ export function leaveFor(type) {
 }
 
 const TABS = {
-  capture: { label: "Capture", open: "Studio", name: "Open the Studio, empty and ready for any picture", message: "open-annotate", icon: "annotate" },
+  capture: { label: "Capture", open: "Converter", name: "Open the Batch Converter in a new tab", message: "open-convert", icon: "convert" },
   gallery: { label: "Gallery", open: "See all", name: "Open the Gallery", message: "open-gallery", icon: "external" },
   settings: { label: "Settings", open: "See all", name: "All settings", message: "open-settings", icon: "external" },
 };
@@ -255,7 +255,6 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   const head = el("div", "qs-peek-head");
   const tabs = el("div", "qs-panel-tabs");
   tabs.setAttribute("role", "tablist");
-  tabs.appendChild(el("i", "qs-panel-tab-pill"));
   for (const [key, cfg] of Object.entries(TABS)) {
     const b = el("button", "qs-panel-tab");
     b.type = "button";
@@ -318,7 +317,6 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     requestAnimationFrame(() => {
       if (s.tray !== tray) return;
       guide.classList.add("qs-grow-in");
-      wobbleSkin(guide.querySelector(".qs-glass-surface"), { w: 90, h: 220, up: s.up });
     }),
   );
 
@@ -357,37 +355,27 @@ function showTab(tab, { instant = false } = {}) {
   }
 
   if (instant || reducedMotion()) return;
-  // The glass takes the new pane's height and swings to rest, the pane
+  // The glass takes the new pane's height, the pane
   // glides in from the side of the tab it came from.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
-    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 560, easing: SPRING });
-    wobbleSkin(s.guide?.querySelector(".qs-glass-surface"), { h: after - before, up: s.up });
+    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 380, easing: FLOW });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
   s.prevTab = tab;
   p[tab].animate(
     [
-      { opacity: 0, transform: `translateX(${dir * 22}px) scale(0.97, 1)` },
-      { opacity: 1, transform: "none" },
+      { opacity: 0, translate: `${dir * 14}px 0` },
+      { opacity: 1, translate: "0 0" },
     ],
-    { duration: 620, easing: JELLY },
+    { duration: 380, easing: FLOW },
   );
 }
 
-function placeTabPill({ still = false } = {}) {
+function placeTabPill(how) {
   const p = s.panes;
-  if (!p) return;
-  const active = p.tabs.querySelector(`[data-tab="${s.tab}"]`);
-  const pill = p.tabs.querySelector(".qs-panel-tab-pill");
-  if (!active || !pill) return;
-  const far = active.offsetLeft - (parseFloat(pill.style.getPropertyValue("--x")) || 0);
-  pill.style.setProperty("--x", `${active.offsetLeft}px`);
-  pill.style.setProperty("--w", `${active.offsetWidth}px`);
-  // The row itself is changing size: the pill goes along, it does not follow.
-  pill.style.setProperty("transition-duration", still ? "0s" : "", "important");
-  if (!still) pullPill(pill, far);
+  if (p) glide(p.tabs, p.tabs.querySelector(`[data-tab="${s.tab}"]`), how);
 }
 
 function renderItems(resp) {
@@ -767,7 +755,6 @@ export function closePeek({ immediate = false, finish = false } = {}) {
   // left to snap shut at the end.
   guide.classList.add("qs-grow-out");
   guide.classList.remove("qs-grow-in");
-  wobbleSkin(guide.querySelector(".qs-glass-surface"), { w: -70, h: -70, up: s.up, duration: 560 });
   const drawer = s.tray;
   let settled = false;
   const finishFold = () => {

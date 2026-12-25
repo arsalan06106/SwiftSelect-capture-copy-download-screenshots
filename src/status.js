@@ -136,7 +136,7 @@ export function showProgressStatus({ title = "Capturing page", total = 0 } = {})
   // The line lives in the text column, under the words, so it lines up
   // with them and never runs into the subtitle.
   const line = document.createElement("span");
-  line.className = "qs-pline";
+  line.className = "qs-pline ss-meter";
   line.innerHTML = "<i></i>";
   text.append(b, small, line);
   statusEl.style.setProperty("--pp", "0%");

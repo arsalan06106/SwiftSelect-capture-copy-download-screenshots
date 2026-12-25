@@ -3,8 +3,8 @@
  * layersPanel.js, designPanel.js and adjustPanel.js.
  */
 import { bead } from "../icons/index.js";
-import { slidePill, wireRangeFill } from "../shared.js";
-import { reducedMotion, SPRING } from "../jelly.js";
+import { wireRangeFill } from "../shared.js";
+import { glide, reducedMotion, SPRING } from "../jelly.js";
 import { studio } from "./state.js";
 import { syncFiltersPane } from "./adjustPanel.js";
 import { updateHistoryUI } from "./content.js";
@@ -92,7 +92,7 @@ function syncOpenPane() {
   // glide each segmented control's key to its current option.
   if (!studio.root) return;
   wireRangeFill(studio.root);
-  studio.root.querySelectorAll(".qs-seg").forEach((g) => slidePill(g, g.querySelector(":scope > button.is-active")));
+  studio.root.querySelectorAll(".qs-seg").forEach((g) => glide(g, g.querySelector(":scope > button.is-active")));
 }
 
 export function toggleLeftDrawer(name) {

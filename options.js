@@ -77,7 +77,7 @@ function renderToggles() {
   $("auto-copy").setAttribute("aria-checked", String(wantsCopy(settings.outputDestination)));
   $("auto-download").setAttribute("aria-checked", String(wantsDownload(settings.outputDestination)));
   $("save-gallery").setAttribute("aria-checked", String(settings.saveToGallery));
-  document.querySelectorAll(".switch[data-bool]").forEach((sw) => {
+  document.querySelectorAll(".ss-switch[data-bool]").forEach((sw) => {
     sw.setAttribute("aria-checked", String(!!settings[sw.dataset.bool]));
   });
   // Closed, it is on no page, whatever it was switched to before.
@@ -231,7 +231,7 @@ function wireToggles() {
     e.currentTarget.setAttribute("aria-checked", String(flip(e.currentTarget)));
     saveDestination();
   });
-  document.querySelectorAll(".switch[data-bool]").forEach((sw) => {
+  document.querySelectorAll(".ss-switch[data-bool]").forEach((sw) => {
     sw.addEventListener("click", () => {
       const key = sw.dataset.bool;
       const on = sw.getAttribute("aria-checked") !== "true";

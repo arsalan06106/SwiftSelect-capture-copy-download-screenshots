@@ -92,7 +92,7 @@ export const pinning = {
     p = await b.open("northbound.example/journal.html");
     await b.run("journal", "region");
     await b.toolbar(p);
-    await b.own(p, "qs-guide", (root) => root.querySelector(".qs-tile-gallery").click());
+    await b.peek(p);
     await until("the card", () => b.own(p, "qs-guide", (root) => !!root.querySelector(".qs-peek-card:not(.is-loading)")));
     await b.own(p, "qs-guide", (root) => root.querySelector('.qs-peek-act[data-act="pin"]').click());
     const box = await until("the pin", () => at(b, p));

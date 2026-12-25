@@ -11,8 +11,8 @@
  *                          for what travels far or must stay in its bounds
  *   jellyIn, jellyOut      a surface appears and goes
  *   wobble(el, by)         something bumped into it
- *   pullPill(el, dx, dy)   the raised key of some tabs goes to the next one
- *   wobbleSkin(el, by)     the same for a pane that lies behind its contents
+ *   glide(row, chosen)     the drop under what is chosen runs to the next one
+ *   pullPill(el, dx, dy)   …and is pulled along like this
  *   softBody(el)           it is being carried by the pointer
  *   softKeys(root)         every key in there gives under a press
  *
@@ -43,6 +43,8 @@ export const DAMPING = { jelly: 0.6, big: 0.7, spring: 0.8 };
 export const JELLY = springCurve(DAMPING.jelly);
 export const JELLY_BIG = springCurve(DAMPING.big);
 export const SPRING = springCurve(DAMPING.spring);
+/** For a surface that grows or folds: it never runs past its new size. --ss-flow in the stylesheets. */
+export const FLOW = "cubic-bezier(0.26, 0.82, 0.14, 1)";
 
 const ID = "jelly";
 
@@ -171,30 +173,45 @@ export function pullPill(pill, dx, dy = 0) {
 }
 
 /**
- * A pane that lies behind what it holds (inset: 0) runs past its new size and
- * swings back, while its contents stay where they are. `w` and `h` are how
- * much larger the pane has just become, in pixels.
+ * What is chosen in a row of options is a drop of glass (.ss-pill in
+ * design/parts.css) that runs from one to the next. Call it whenever another
+ * one is chosen; it follows by itself when the row changes its size.
+ * `still`: it goes along with the row at once and does not run.
  */
-export function wobbleSkin(el, { w = 0, h = 0, up = false, duration = 720 } = {}) {
-  if (!el?.isConnected || reducedMotion()) return null;
-  const part = (d) => Math.sign(d) * Math.min(16, Math.abs(d) * 0.07);
-  const [dx, dy] = [part(w) - part(h) * 0.3, part(h) - part(w) * 0.3];
-  const at = (k) => {
-    const [x, y] = [(-dx * k) / 2, -dy * k];
-    return `${up ? y : 0}px ${x.toFixed(2)}px ${up ? 0 : y.toFixed(2)}px ${x.toFixed(2)}px`;
-  };
-  return play(
-    el,
-    [
-      { inset: "0px", easing: "ease-in-out" },
-      { inset: at(1), offset: 0.38, easing: "ease-in-out" },
-      { inset: at(-0.4), offset: 0.6, easing: "ease-in-out" },
-      { inset: at(0.13), offset: 0.8, easing: "ease-in-out" },
-      { inset: "0px" },
-    ],
-    { duration },
-    "skin",
-  );
+const rows = new WeakMap(); // row → { pill, active, x, y }
+export function glide(row, active, { still = false } = {}) {
+  if (!row) return;
+  let it = rows.get(row);
+  if (!it) {
+    const pill = document.createElement("i");
+    pill.className = "ss-pill";
+    pill.setAttribute("aria-hidden", "true");
+    row.prepend(pill);
+    row.classList.add("has-pill");
+    rows.set(row, (it = { pill }));
+    if (typeof ResizeObserver === "function") new ResizeObserver(() => place(row, it, true)).observe(row);
+  }
+  // A row that was filled anew has lost it.
+  if (it.pill.parentNode !== row) row.prepend(it.pill);
+  it.active = active || null;
+  place(row, it, still);
+}
+function place(row, it, still) {
+  const { pill, active } = it;
+  if (!active?.isConnected || !active.offsetWidth) {
+    if (!active) pill.classList.remove("is-ready");
+    return;
+  }
+  // As it is laid out: a key that is squashed under the finger is no measure.
+  let [x, y, node] = [0, 0, active];
+  for (; node && node !== row; node = node.offsetParent) [x, y] = [x + node.offsetLeft, y + node.offsetTop];
+  const ready = pill.classList.contains("is-ready");
+  pill.classList.toggle("is-still", still || !ready);
+  for (const [name, v] of Object.entries({ x, y, w: active.offsetWidth, h: active.offsetHeight })) pill.style.setProperty(`--pill-${name}`, `${v}px`);
+  if (ready && !still) pullPill(pill, x - it.x, y - it.y);
+  Object.assign(it, { x, y });
+  // It is there at once the first time, and does not come from the corner.
+  pill.classList.add("is-ready");
 }
 
 // ─── Carried ─────────────────────────────────────────────────────────

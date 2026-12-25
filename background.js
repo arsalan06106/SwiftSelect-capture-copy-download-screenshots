@@ -307,7 +307,8 @@ async function filmOn(tabId) {
 
 /** Show on the icon, and on its page, what the recorder is doing. */
 async function showRecording({ state, tabId, seconds, page, wide, left, anew, face }) {
-  if (state === "choosing") return;
+  // "starting" is over in a moment. A page that heard of it would clear itself, and you with it.
+  if (state === "choosing" || state === "starting") return;
   // Only while it counts down: later it would be in the film.
   if (state === "ready" && face === "lost" && tabId) tellPage(tabId, { faceless: true }).catch(quiet);
   const { recording } = await chrome.storage.session.get("recording");
@@ -567,6 +568,14 @@ const HANDLERS = {
     const { recordFace: face } = await getSettings();
     return withOffscreen(() => askRecorder("open", { ...how, face, streamId, tabId: tab.id, title: title || tab.title, url: tab.url }));
   },
+  /** For a film of the screen that has no sound of its own. */
+  "record-tab-sound": async ({ tabId }) => {
+    try {
+      return { success: true, streamId: await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }) };
+    } catch (err) {
+      return { success: false, error: err?.message };
+    }
+  },
   /** The screen, a window or a tab. Without a page: from the popup, with what was chosen last. */
   "record-screen": async (m, { tab }) => {
     const { recordFace: face, recordSound, recordVoice, recordCamera, recordClicks, recordCount, recordSmooth } = await getSettings();
@@ -652,7 +661,7 @@ const HANDLERS = {
   "clips-into": (message, sender) =>
     CLIP_HANDLERS["clips-into"](message, sender, {
       // A draft: the Studio lets go of it once it has it.
-      openStudio: async ({ blob, title, scale }) => openGallery(withIds("annotate", await addCapture({ blob, title, scale, type: "annotate-draft" }))),
+      openStudio: async ({ capture, blob, title, scale }) => openGallery(withIds("annotate", capture || (await addCapture({ blob, title, scale, type: "annotate-draft" })))),
     }),
   "clips-add-picture": (message, sender) => storeSlice(takePicture, message, sender),
   "clips-copied": (message, sender) => takeCopied(message, sender, () => withOffscreen(() => chrome.runtime.sendMessage({ type: "offscreen-paste" }))),

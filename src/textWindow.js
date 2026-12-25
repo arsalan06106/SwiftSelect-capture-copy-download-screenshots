@@ -11,8 +11,7 @@
  */
 import { keyDone, undone } from "./doneKey.js";
 import { bead, white } from "./icons/index.js";
-import { jellyIn, jellyOut, softKeys, wobble } from "./jelly.js";
-import { slidePill } from "./shared.js";
+import { glide, jellyIn, jellyOut, softKeys, wobble } from "./jelly.js";
 import { privateIn } from "./private.js";
 
 const wordsIn = (text) => text.match(/\S+/g)?.length || 0;
@@ -180,7 +179,7 @@ export function openTextWindow(root, { text = "", ways = [], title = "", about =
         b.setAttribute("aria-checked", String(b === button));
         b.tabIndex = b === button ? 0 : -1;
       }
-      slidePill(row, button);
+      glide(row, button);
     };
     ways.forEach(([label, words]) => {
       const button = document.createElement("button");

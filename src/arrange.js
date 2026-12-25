@@ -15,7 +15,7 @@ import { bead, ink } from "./icons/index.js";
 import { layBar, onBar } from "./toolbar.js";
 import { layTools } from "./panelCapture.js";
 import { hideCustomTooltip } from "./tooltip.js";
-import { JELLY, SPRING, reducedMotion } from "./jelly.js";
+import { FLOW, JELLY, reducedMotion } from "./jelly.js";
 
 const HOW = "Drag a key up to the bar, or back down here. A press moves it too.";
 const nameOf = (id) => BAR_KEYS.find((k) => k.id === id).text;
@@ -82,7 +82,7 @@ function easing(change, root = s.root) {
   change();
   const after = root.offsetHeight;
   if (before === after || reducedMotion()) return;
-  root.animate([{ height: `${before}px`, overflow: "clip" }, { height: `${after}px`, overflow: "clip" }], { duration: 420, easing: SPRING });
+  root.animate([{ height: `${before}px`, overflow: "clip" }, { height: `${after}px`, overflow: "clip" }], { duration: 380, easing: FLOW });
 }
 
 /** Show this order. `held` is the key in the hand: its place is kept open. */
@@ -200,10 +200,19 @@ function orderAt(x, y) {
       say(`The bar is full with ${MOST_KEYS} keys. Take one off first.`);
       return s.order;
     }
-    // Where they lie, not where they still glide to it from.
+    // The place that would lie under the hand, with the others moved up as if
+    // the key were not there: so it is the same one before and after they make
+    // room. Where they lie, not where they still glide to it from.
     const base = r.left - bar.offsetLeft;
-    const others = [...bar.querySelectorAll(".qs-bar-key")].filter((k) => k.dataset.action !== id);
-    return moveKey(s.order, id, others.filter((k) => base + k.offsetLeft + k.offsetWidth / 2 < x).length);
+    const all = [...bar.querySelectorAll(".qs-bar-key")];
+    const mine = all.findIndex((k) => k.dataset.action === id);
+    const others = all.filter((_, i) => i !== mine);
+    const wide = (all[mine] || all.at(-1)).offsetWidth;
+    const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+    const lefts = others.map((k, i) => base + k.offsetLeft - (mine >= 0 && i >= mine ? wide + gap : 0));
+    lefts.push(lefts.at(-1) + others.at(-1).offsetWidth + gap);
+    const off = lefts.map((left) => Math.abs(left + wide / 2 - x));
+    return moveKey(s.order, id, off.indexOf(Math.min(...off)));
   }
   const p = s.guide.querySelector(".qs-peek-drawer").getBoundingClientRect();
   if (x > p.left && x < p.right && y > p.top && y < p.bottom) return moveKey(s.order, id, -1);

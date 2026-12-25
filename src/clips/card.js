@@ -14,15 +14,18 @@ import { makeRow, noteOn, tellRow } from "./row.js";
 import { markOurs } from "./ours.js";
 import { blobToDataUrl } from "../capture/utils.js";
 import { setSettings } from "../settings.js";
-import { remember, sendMessage, slidePill, toPng } from "../shared.js";
+import { remember, sendMessage, toPng } from "../shared.js";
 import { flip } from "../motion.js";
-import { jellyIn, jellyOut } from "../jelly.js";
+import { clock } from "../record/video.js";
+import { glide, jellyIn, jellyOut } from "../jelly.js";
 
-const TABS = [["all", "All"], ["picture", "Pictures"], ["text", "Text"]];
+const TABS = [["all", "All"], ["picture", "Pictures"], ["text", "Text"], ["gallery", "Gallery"]];
 const ASKS = {
   all: ["Make it your clipboard?", "It can remember what you copy on web pages, on this computer only. Passwords, keys and card numbers are left out. Chrome asks once if it may read the clipboard.", "Yes, remember"],
   read: ["Copied pictures too?", "Chrome asks once if SwiftSelect may read the clipboard. Then pictures and what Copy buttons put there show up here as well.", "Allow"],
 };
+
+const hostOf = (url) => URL.parse(url)?.hostname.replace(/^www\./, "") || "";
 
 /** The field being typed in, and where in it, before a press here takes the focus away. */
 function writingSpot() {
@@ -55,9 +58,10 @@ function writeInto(spot, text) {
 /**
  * `root` is what holds the focus (a shadow root), `changed` is told when the
  * card has got another length, `into(clip, how)` opens an entry elsewhere,
- * `can` says which of "pin", "annotate" and "text" are possible there.
+ * `can` says which of "pin", "annotate" and "text" are possible there, and
+ * `left` is told when it led away, to the Gallery.
  */
-export function createCard({ settings, root, changed = () => {}, into, can }) {
+export function createCard({ settings, root, changed = () => {}, into, can, left = () => {} }) {
   const el = make("section", "clip-card");
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", "Clipboard");
@@ -68,20 +72,22 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
   const ways = make("div", "clip-ways");
   const tabs = make("div", "clip-tabs", TABS.map(([id, name]) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`).join(""));
   tabs.setAttribute("role", "tablist");
-  const seek = button("clip-round clip-seek", "Find something", ink("search"));
+  const seek = button("clip-round clip-seek", "Find something", bead("search"));
   const field = make("label", "clip-field", ink("search"));
   const words = make("input");
   Object.assign(words, { type: "text", placeholder: "Find in the clipboard", spellcheck: false, autocomplete: "off" });
   words.setAttribute("aria-label", "Find in the clipboard");
-  const stop = button("clip-round clip-stop", "Stop looking", ink("close"));
+  const stop = button("clip-round clip-stop", "Stop looking", bead("close"));
   field.append(words, stop);
   field.hidden = true;
   ways.append(tabs, seek, field);
 
   const list = make("div", "clip-list");
+  const shots = make("div", "clip-list clip-shots"); // the newest of the Gallery
+  shots.hidden = true;
   const ask = make("div", "clip-ask");
   ask.hidden = true;
-  el.append(head, ways, list, ask);
+  el.append(head, ways, list, shots, ask);
 
   let clips = [];
   let tab = "all";
@@ -90,12 +96,18 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
   let may = {}; // { reads, asked, askedRead }: what was allowed, and asked
   const files = new Map(); // id → Promise<File>
   const rows = new Map(); // id → its row
-  const shown = () => [...list.querySelectorAll(".clip-row:not([hidden])")];
+  const shown = () => [...(tab === "gallery" ? shots : list).querySelectorAll(".clip-row:not([hidden])")];
 
   // ── Which of them ──
-  const fits = (clip) => (tab === "all" || clip.kind === tab) && (!wanted || `${clip.text || ""} ${clip.name || ""} ${clip.host || ""}`.toLowerCase().includes(wanted));
+  const matches = (clip) => !wanted || `${clip.text || ""} ${clip.name || ""} ${clip.host || ""}`.toLowerCase().includes(wanted);
+  const fits = (clip) => (tab === "all" || clip.kind === tab) && matches(clip);
 
   function choose() {
+    if (tab === "gallery") {
+      for (const row of shots.querySelectorAll(".clip-row")) row.hidden = !matches(row.clip);
+      sayNoShots();
+      return changed();
+    }
     for (const clip of clips) if (rows.has(clip.id)) rows.get(clip.id).hidden = !fits(clip);
     // Those kept on purpose first; said so only where there are others, too.
     for (const title of list.querySelectorAll(".clip-part")) title.hidden = !clips.some((c) => fits(c) && c.kept === (title.dataset.part === "kept")) || !clips.some((c) => fits(c) && c.kept);
@@ -105,8 +117,44 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
   function showTab(id) {
     tab = id;
     for (const b of tabs.children) if (b.dataset.tab) b.setAttribute("aria-selected", String(b.dataset.tab === id));
-    slidePill(tabs, tabs.querySelector('[aria-selected="true"]'));
+    glide(tabs, tabs.querySelector('[aria-selected="true"]'));
+    list.hidden = id === "gallery";
+    shots.hidden = id !== "gallery";
+    words.placeholder = id === "gallery" ? "Find in the newest captures" : "Find in the clipboard";
+    if (id === "gallery") drawShots();
     choose();
+  }
+
+  // ── The Gallery's newest, to copy, drag or go on with ──
+  let gallery = null; // the answer it was drawn from
+  async function drawShots() {
+    const got = await sendMessage({ type: "gallery-peek", limit: 30 });
+    const known = String(gallery?.items?.map((i) => i.id));
+    const first = !gallery;
+    gallery = got;
+    if (String(got?.items?.map((i) => i.id)) === known) return;
+    const rows = (got?.items || []).map(({ id, title, url, type, duration, ...item }) => {
+      const clip = { ...item, id: `g${id}`, capture: id, shot: true, kind: "picture", name: title, at: item.createdAt, kept: item.favorite, host: hostOf(url), film: type === "recording" ? clock(duration) : "" };
+      const row = makeRow(clip, { ...doing, watch: ({ capture }) => leave(capture) });
+      tellRow(row, clip);
+      return row;
+    });
+    const all = button("clip-all", "Open the Gallery", `${bead("gallery")}<b>Open the Gallery</b>`);
+    all.addEventListener("click", () => leave());
+    shots.replaceChildren(...rows, all);
+    if (tab !== "gallery") return;
+    choose();
+    if (first) rows.slice(0, 8).forEach((row, i) => jellyIn(row, { from: "0.9 0.9", duration: 420, delay: i * 22 }));
+  }
+  async function leave(id) {
+    await sendMessage({ type: "open-gallery", ...(id && { id }) });
+    left();
+  }
+  function sayNoShots() {
+    shots.querySelector(".clip-empty")?.remove();
+    if (!gallery || shown().length) return;
+    const [sign, what, how] = wanted ? ["search", "Nothing like that", "Try another word, or look in all of the Gallery."] : ["gallery", "No captures yet", "Whatever you capture or record waits here."];
+    shots.prepend(make("div", "clip-empty", `${bead(sign)}<b>${what}</b><span>${how}</span>`));
   }
   tabs.addEventListener("click", (e) => {
     const next = e.target.closest("[data-tab]")?.dataset.tab;
@@ -152,7 +200,7 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
       look(false);
       return true;
     }
-    if (e.key === "/" && field.hidden && !ways.hidden) {
+    if (e.key === "/" && field.hidden) {
       e.preventDefault();
       look(true);
       return true;
@@ -248,7 +296,6 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
       name.dataset.part = id;
       list.append(name, ...some.map((c) => rows.get(c.id)));
     }
-    ways.hidden = !clips.length;
     head.querySelector("small").textContent = clips.length || "";
     choose();
     return fresh;
@@ -337,10 +384,12 @@ export function createCard({ settings, root, changed = () => {}, into, can }) {
     /** As tall as it would like to be. */
     natural() {
       const at = list.scrollTop;
+      const shotsAt = shots.scrollTop;
       el.style.height = "auto";
       const tall = el.offsetHeight;
       el.style.height = "";
       list.scrollTop = at;
+      shots.scrollTop = shotsAt;
       return tall;
     },
   };

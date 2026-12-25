@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawArea, gripAt, moveArea, parseSize, placeArea, pullArea, besideArea } from "./area.js";
+import { keysBeside, drawArea, gripAt, moveArea, parseSize, placeArea, pullArea, besideArea } from "./area.js";
 
 const win = { width: 1000, height: 700 };
 const area = (left, top, width, height) => ({ left, top, width, height });
@@ -75,4 +75,18 @@ test("the keys never lie on what is filmed, while there is room", () => {
 
 test("an area as large as the window leaves them out", () => {
   assert.equal(besideArea({ left: 0, top: 0, width: 1200, height: 800 }, box, room), null);
+});
+
+test("small keys never lie on the edge of the area they belong to", () => {
+  const box = { width: 84, height: 40 };
+  const free = { left: 10, top: 76, right: 1190, bottom: 700 };
+  const at = (area) => keysBeside(area, box, free);
+  assert.deepEqual(at({ left: 200, top: 200, width: 400, height: 300 }), { left: 516, top: 514 }, "under it");
+  assert.deepEqual(at({ left: 200, top: 200, width: 400, height: 490 }), { left: 614, top: 650 }, "beside it");
+  assert.deepEqual(at({ left: 200, top: 200, width: 985, height: 490 }), { left: 1101, top: 146 }, "over it");
+  for (const area of [{ left: 0, top: 0, width: 1200, height: 800 }, { left: 20, top: 90, width: 1160, height: 600 }]) {
+    const { left, top } = at(area);
+    const [r, b] = [area.left + area.width - left - box.width, area.top + area.height - top - box.height];
+    assert.ok(r >= 14 && b >= 14, `inside, clear of the corner: ${r} ${b}`);
+  }
 });

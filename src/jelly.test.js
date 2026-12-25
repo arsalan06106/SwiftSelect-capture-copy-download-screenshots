@@ -1,15 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { DAMPING, JELLY, JELLY_BIG, SPRING, giveOf, springAt, springStep } from "./jelly.js";
+import { DAMPING, FLOW, JELLY, JELLY_BIG, SPRING, giveOf, springAt, springStep } from "./jelly.js";
 
 const tokens = fs.readFileSync(new URL("../design/tokens.css", import.meta.url), "utf8");
-const token = (name) => new RegExp(`${name}: (linear\\([^;]+\\));`).exec(tokens)?.[1];
+const token = (name) => new RegExp(`${name}: ((?:linear|cubic-bezier)\\([^;]+\\));`).exec(tokens)?.[1];
 
 test("the stylesheets move on the same curves as the scripts", () => {
   assert.equal(token("--ss-jelly"), JELLY);
   assert.equal(token("--ss-jelly-big"), JELLY_BIG);
   assert.equal(token("--ss-spring"), SPRING);
+  assert.equal(token("--ss-flow"), FLOW);
 });
 
 test("a spring starts still, runs past, and ends where it should", () => {

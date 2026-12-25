@@ -1,6 +1,7 @@
 /**
- * The strip of small holes on the dock (capture/dock.js), like the edge of a
- * film. The recorder knows it when it sees it, and that is how it tells
+ * The handle on the dock (capture/dock.js): dot, dot, a longer one, dot, dot.
+ * People take hold of it; the recorder knows it when it sees it, and that is
+ * how it tells
  *
  *   - which picture still has the dock in it and which has not any more: a
  *     message comes sooner or later than the picture it is about;
@@ -8,43 +9,52 @@
  *     itself, and on some systems not even Chrome does.
  */
 
-/** Dark and light in turn, in pixels of the page. The first and the last may run into what is beside them. */
-export const RUNS = [4, 4, 12, 4, 4, 8, 8, 4, 8];
+/** Ground and dot in turn, in pixels of the page. The first and the last may run into what is beside them. */
+export const RUNS = [6, 4, 4, 4, 4, 16, 4, 4, 4, 4, 6];
 export const SEAL = { width: RUNS.reduce((a, b) => a + b), height: 5 };
-/** Both quiet, and as far from the middle as is needed. */
-export const INKS = ["#60626d", "#a2a4ae"];
-const DARK = 118;
-const LIGHT = 140;
+/** [ground, dot]: quiet, and on either side of the middle. */
+export const INKS = { light: ["#e9ecf6", "#666c86"], dark: ["#2b2d3d", "#a4a7ba"] };
+const APART = 24; // between the darkest light one and the lightest dark one
 
 const INNER = RUNS.slice(1, -1);
 const LENGTH = INNER.reduce((a, b) => a + b);
 /** The middle of each run. */
 const MIDDLES = RUNS.map((run, i) => RUNS.slice(0, i).reduce((a, b) => a + b, 0) + run / 2);
 
-/** How it is drawn, for CSS. */
-export const sealPaint = () => {
-  let at = 0;
-  return `linear-gradient(90deg, ${RUNS.map((run, i) => `${INKS[i % 2]} ${at}px ${(at += run)}px`).join(", ")})`;
-};
+/** Its dots, for the page. */
+export const sealDots = () => RUNS.map((run, i) => (i % 2 ? `<b style="left:${MIDDLES[i] - run / 2}px;width:${run}px"></b>` : "")).join("");
 
 const bright = (data, i) => data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
 
 /** Is it in a row of pixels that begins at `from`, `k` of them to a pixel of the page? */
 function isAt(data, from, k, end) {
+  const least = [255, 255]; // of the ground, of the dots
+  const most = [0, 0];
   for (let i = 0; i < MIDDLES.length; i++) {
     const at = from + Math.floor(MIDDLES[i] * k) * 4;
     if (at < 0 || at + 2 >= end) return false;
-    const light = bright(data, at);
-    if (i % 2 ? light < LIGHT : light > DARK) return false;
+    const now = bright(data, at);
+    least[i % 2] = Math.min(least[i % 2], now);
+    most[i % 2] = Math.max(most[i % 2], now);
   }
-  return true;
+  return least[1] - most[0] > APART || least[0] - most[1] > APART;
 }
 
 /** Is it in this picture of its own place, SEAL.width × SEAL.height? */
 export const hasSeal = (data) => isAt(data, Math.floor(SEAL.height / 2) * SEAL.width * 4, 1, data.length);
 
+/** Halfway between ground and dot, so that a blurred edge falls to either side alike. */
+const HALVES = Object.values(INKS).map((pair) => pair.reduce((sum, ink) => sum + bright([1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)), 0) / 2, 0));
+
 /** Looks for it in a whole picture: { x, y, k } of its corner, `k` pixels to one of the page. */
 export function findSeal(data, width, height) {
+  for (const half of HALVES) {
+    const hit = findAt(data, width, height, half);
+    if (hit) return hit;
+  }
+  return null;
+}
+function findAt(data, width, height, half) {
   const runs = new Int32Array(RUNS.length);
   for (let y = 1; y < height; y += 2) {
     const row = y * width * 4;
@@ -52,13 +62,12 @@ export function findSeal(data, width, height) {
     let since = 0;
     let count = 0;
     for (let x = 0; x <= width; x++) {
-      const now = x < width && bright(data, row + x * 4) < 128;
+      const now = x < width && bright(data, row + x * 4) < half;
       if (now === dark && x < width) continue;
       runs.copyWithin(0, 1);
       runs[runs.length - 1] = x - since;
       count++;
-      // The last run was dark, and there are enough of them.
-      if (dark && count >= RUNS.length && fits(runs)) {
+      if (count >= RUNS.length && fits(runs)) {
         const hit = place(data, width, height, x - runs[runs.length - 1], y, runs);
         if (hit) return hit;
       }

@@ -8,7 +8,7 @@
  *   data-toggle              on or off
  */
 import { getSettings, setSettings } from "./settings.js";
-import { slidePill } from "./shared.js";
+import { glide } from "./jelly.js";
 
 export const row = (name, says, control, { cls = "", attrs = "" } = {}) =>
   `<div class="qs-pn-row${cls ? ` ${cls}` : ""}"${attrs}><div class="qs-pn-label"><b>${name}</b>${says ? `<span>${says}</span>` : ""}</div>${control}</div>`;
@@ -18,7 +18,7 @@ export const choices = (key, name, options) =>
     .map(([value, text]) => `<button type="button" role="radio" data-value="${value}">${text}</button>`)
     .join("")}</div>`;
 
-export const toggle = (key, name) => `<button type="button" class="qs-pn-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button>`;
+export const toggle = (key, name) => `<button type="button" class="ss-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button>`;
 
 /**
  * Keep the controls in `root` and the settings the same, both ways, for as
@@ -39,7 +39,7 @@ export function bindSettings(root, { read = {}, write = {}, render, saved } = {}
         b.setAttribute("aria-checked", String(on));
         b.tabIndex = on ? 0 : -1;
       }
-      slidePill(group, group.querySelector('[aria-checked="true"]'));
+      glide(group, group.querySelector('[aria-checked="true"]'));
     }
     for (const b of root.querySelectorAll("[data-toggle]")) {
       const key = b.dataset.toggle;

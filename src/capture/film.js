@@ -191,7 +191,7 @@ function wake() {
 /** Beside a recorded area nothing is in the film. */
 function besidePlace({ area }) {
   if (!area) return null;
-  return besideArea(area, { width: 372, height: 70 }, view());
+  return besideArea(area, { width: 430, height: 66 }, view());
 }
 const apart = ({ area }, box) => !!area && (box.x + box.width <= area.left || box.x >= area.left + area.width || box.y + box.height <= area.top || box.y >= area.top + area.height);
 

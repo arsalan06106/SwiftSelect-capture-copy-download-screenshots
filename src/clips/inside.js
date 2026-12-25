@@ -4,10 +4,10 @@
  * Chrome keeps every extension out of, where the glass at the edge
  * (shelf.js) cannot be. The same card, the same entries, the same looks.
  */
-import { ink } from "../icons/index.js";
+import { bead } from "../icons/index.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
-import { button, galleryKey, make } from "./parts.js";
+import { button, make } from "./parts.js";
 import { getSettings, setSettings } from "../settings.js";
 import { sendMessage } from "../shared.js";
 import { jellyIn, softKeys } from "../jelly.js";
@@ -34,23 +34,23 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
     settings: () => settings,
     root,
     can: ["annotate"],
+    left,
     async into(clip, how) {
       await sendMessage({ type: "clips-into", id: clip.id, into: how });
       left();
     },
   });
   if (back) {
-    const key = button("clip-round clip-back", "Back", ink("prev"));
+    const key = button("clip-round clip-back", "Back", bead("prev"));
     key.addEventListener("click", back);
     card.head.prepend(key);
   }
-  card.tools.append(galleryKey(left));
   for (const { label, icon, onClick } of tools) {
-    const key = button("clip-round", label, ink(icon));
+    const key = button("clip-round", label, bead(icon));
     key.addEventListener("click", onClick);
     card.tools.append(key);
   }
-  const more = button("clip-round clip-more", "More", ink("more"));
+  const more = button("clip-round clip-more", "More", bead("more"));
   card.tools.append(more);
   const menu = createMenu(more, {
     settings: () => settings,

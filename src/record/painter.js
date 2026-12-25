@@ -22,7 +22,7 @@
  * there. The page takes the dock away whenever that would show; and when what
  * is right around it becomes another picture, it is told so (`onStale`).
  */
-import { fillOf, pathOf, placeIn, rimOf } from "./blob.js";
+import { fillOf, paintRim, pathOf, placeIn, rimOf } from "./blob.js";
 import { SEAL, findSeal, hasSeal, mapFrom } from "./seal.js";
 
 /** While the picture itself moves, the face comes along with it. */
@@ -43,6 +43,7 @@ export function createPainter({ camera = null, mapOf = null, onLost = () => {}, 
   let film = null; // the canvas everything is painted on
   let clean = null; // the page as it was before the dock covered some of it
   let round = null; // the person, cut out
+  let glass = null; // the rim round them, and what it is for
   let strip = null; // to look at the seal
   let out = null;
   let stamp = -1;
@@ -197,18 +198,20 @@ export function createPainter({ camera = null, mapOf = null, onLost = () => {}, 
     let box = placeIn(how.face, at ? room : film);
     if (at) box = inFilm({ ...box, x: box.x + room.x, y: box.y + room.y }, at);
     const [x, y, w, h] = [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)];
-    const outline = new Path2D(pathOf(how.face.shape, w, h));
     const rim = rimOf({ width: w, height: h });
+    const kind = `${how.face.shape} ${w} ${h}`;
+    if (glass?.kind !== kind) {
+      glass = { kind, picture: canvas(w, h, true) };
+      paintRim(pen(glass.picture), (...size) => pathOf(how.face.shape, ...size), w, h);
+    }
     ctx.save();
-    ctx.translate(x, y);
     if (!m) {
       // On the page there is one already, shadow and all.
       ctx.shadowColor = "rgb(16 20 40 / 0.3)";
       ctx.shadowBlur = h * 0.05;
       ctx.shadowOffsetY = h * 0.015;
     }
-    ctx.fillStyle = "#fff";
-    ctx.fill(outline);
+    ctx.drawImage(glass.picture, x, y);
     ctx.restore();
     // Cut out on a canvas of its own: some graphics chips leave a line at the
     // edge of a picture that is clipped.

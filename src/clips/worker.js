@@ -10,6 +10,8 @@
 import { addPicture, addText, clearClips, getClip, keepClip, listClips, removeClip, touchClip } from "./store.js";
 import { isSecret, looksLikePassword } from "./rules.js";
 import { bytesToBase64, blobToDataUrl, PEEK_CHUNK_BYTES } from "../peekData.js";
+import { captureOf } from "./read.js";
+import { getCapture } from "../storage.js";
 import { getSettings } from "../settings.js";
 import { isOwnPage, isRestrictedUrl } from "../shared.js";
 
@@ -105,6 +107,12 @@ async function makeRoom(old, id) {
   if (clip && !clip.kept) await removeClip(old);
 }
 
+/** An entry, or a capture of the Gallery that is listed beside them. */
+async function find(id) {
+  const capture = captureOf(id) && (await getCapture(captureOf(id)));
+  return capture ? { blob: capture.blob, name: capture.title, scale: capture.scale } : getClip(id);
+}
+
 export const CLIP_HANDLERS = {
   "clips-show": async ({ open = true }, { tab }) => ({ success: await show(tab, { open }) }),
   "clips-list": async (m, { tab }) => ({
@@ -136,6 +144,7 @@ export const CLIP_HANDLERS = {
    */
   "clips-into": async ({ id, into }, { tab, url }, { openStudio } = {}) => {
     if (!tab?.id || isRestrictedUrl(tab.url || url)) {
+      if (captureOf(id)) return openStudio({ capture: captureOf(id) });
       const { blob, name, scale } = (await getClip(id)) || {};
       if (!blob) return { success: false };
       await touchClip(id);
@@ -143,10 +152,10 @@ export const CLIP_HANDLERS = {
     }
     const here = await chrome.tabs.sendMessage(tab.id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
     if (!here?.pong) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["contentScript.js"] });
-    const { name, scale, text } = await getClip(id);
+    const { name, scale, text } = await find(id);
     await chrome.tabs.sendMessage(tab.id, { type: "ss-clip", id, into, name, scale, text }, { frameId: 0 });
   },
-  "clips-used": ({ id }) => touchClip(id),
+  "clips-used": ({ id }) => (captureOf(id) ? null : touchClip(id)),
   "clips-keep": ({ id, kept }) => keepClip(id, kept),
   "clips-remove": ({ id }) => removeClip(id),
   "clips-clear": () => clearClips(),

@@ -167,7 +167,7 @@ export const welcome = {
     await p.waitForSelector(".ss-feedback[open]");
     // Without the facts, when the person does not want them there.
     await p.keyboard.type("Hello");
-    await p.click(".ss-feedback .switch");
+    await p.click(".ss-feedback .ss-switch");
     await p.click(".ss-feedback [data-do=go]");
     await until("the second one", () => p.evaluate(() => new URL(window.went).searchParams.get("title") === "Hello"));
     assert.equal(await p.evaluate(() => new URL(window.went).searchParams.get("body")), "Hello");

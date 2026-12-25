@@ -2,6 +2,8 @@
  * Cropping, and the keys that float beside the crop box or a mark.
  */
 import { bead, ink, white } from "../icons/index.js";
+import { keysBeside } from "../area.js";
+import { glide } from "../jelly.js";
 import {
   clampCropRect,
   computeCanvasLayout,
@@ -114,7 +116,7 @@ export function positionSelectionFloat() {
   studio.selFloatEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }
 
-/** Apply and Cancel ride on the crop box's corner, where the eye already is. */
+/** Apply and Cancel ride beside the crop box's corner, where the eye already is. */
 export function positionCropFloat() {
   if (studio.currentTool !== "crop" || !studio.cropRect || !studio.canvasEl) {
     studio.cropFloatEl?.remove();
@@ -147,17 +149,11 @@ export function positionCropFloat() {
   }
   const box = studio.canvasEl.getBoundingClientRect();
   const k = box.width / Math.max(1, studio.canvasEl.width);
-  const right = box.left + (studio.cropRect.x + studio.cropRect.width) * k;
-  const bottom = box.top + (studio.cropRect.y + studio.cropRect.height) * k;
-  const w = studio.cropFloatEl.offsetWidth || 84;
-  const h = studio.cropFloatEl.offsetHeight || 40;
-  // Under the box's bottom-right corner; inside it when there is no room.
-  let x = right - w;
-  let y = bottom + 10;
-  if (y + h > window.innerHeight - 96) y = bottom - h - 10;
-  x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
-  y = Math.max(8, Math.min(window.innerHeight - h - 8, y));
-  studio.cropFloatEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  const crop = { left: box.left + studio.cropRect.x * k, top: box.top + studio.cropRect.y * k, width: studio.cropRect.width * k, height: studio.cropRect.height * k };
+  const size = { width: studio.cropFloatEl.offsetWidth || 84, height: studio.cropFloatEl.offsetHeight || 40 };
+  // Between the bar at the top and the crop's own at the foot.
+  const { left, top } = keysBeside(crop, size, { left: 10, top: 76, right: window.innerWidth - 10, bottom: window.innerHeight - 96 });
+  studio.cropFloatEl.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
 }
 
 function setCropRatio(ratioKey) {
@@ -259,6 +255,7 @@ export function syncCropBar() {
   studio.cropControlsEl.querySelectorAll(".qs-crop-ratio-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.ratio === studio.cropAspectKey);
   });
+  glide(studio.cropControlsEl.querySelector(".qs-crop-ratios"), studio.cropControlsEl.querySelector(".qs-crop-ratio-btn.active"));
 }
 
 export async function applyCrop() {

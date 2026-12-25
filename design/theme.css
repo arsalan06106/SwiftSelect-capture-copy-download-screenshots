@@ -124,7 +124,6 @@
   --key-edge: var(--ss-key-light-edge);
   --key-edge-hot: var(--ss-key-light-edge-hot);
   --key-pressed: var(--ss-key-light-pressed);
-  --slider-groove: var(--ss-slider-groove-light);
 
   /* Shape and type (aliases of the shared tokens) */
   --font: var(--ss-font);
@@ -228,7 +227,6 @@ html[data-theme="dark"] {
   --key-edge: var(--ss-key-dark-edge);
   --key-edge-hot: var(--ss-key-dark-edge-hot);
   --key-pressed: var(--ss-key-dark-pressed);
-  --slider-groove: var(--ss-slider-groove-dark);
 }
 
 /* ── Palettes ───────────────────────────────────────────────────────────

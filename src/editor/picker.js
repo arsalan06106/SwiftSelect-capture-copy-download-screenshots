@@ -89,7 +89,7 @@ function renderPickerGrid() {
     card.setAttribute("aria-pressed", String(sel));
     card.innerHTML = `
       <span class="qs-gp-thumb has-kind">${url ? `<img src="${url}" alt="" loading="lazy" />` : ""}${kindMark(r.type, TYPE_LABEL[r.type] || "Capture")}</span>
-      <span class="qs-gp-check ss-tray ss-tray-key" aria-hidden="true">${white("check")}</span>
+      <span class="qs-gp-check ss-tray ss-tray-key" aria-hidden="true"><i class="ss-tick"></i></span>
       <span class="qs-gp-name"></span>
       <span class="ss-label is-small" data-hue="indigo"></span>`;
     card.querySelector(".qs-gp-name").textContent = r.title || "Capture";

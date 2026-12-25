@@ -232,7 +232,7 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |
 | `lastArea` | `{ x, y, width, height }` | none | The last area captured, in CSS pixels, for Repeat Last Area |
-| `steps` | `[{ do, rect }]` | none | The last six steps, newest first; one that is there three times is offered on the toolbar (`src/habit.js`) |
+| `steps` | `[{ do, rect, at }]` | none | The last two steps, newest first; the same area twice in a row is offered on the toolbar for half an hour, or until anything else is done (`src/habit.js`) |
 | `since` | number | none | When it was installed (new installs only) |
 | `tourSeen` | boolean | none | The practice page was open, or opened by itself |
 | `said` | `{ tour, review }` | none | When the Gallery's two cards were shown; each is shown once |
@@ -350,7 +350,8 @@ Retention (`applyRetention`) runs in the worker at start-up, a few seconds after
 | `cardWindow.js` | Builds only the cards near the screen. `createCardWindow({ grid, scroller, isHead, build, hold })` |
 | `collections.js` | Collections and sites in the sidebar, and the menu of the selection bar. Views are `collection:<id>` and `site:<host>` |
 | `compare.js`, `changes.js` | Two captures over each other; `changedAreas(a, b, width)` finds what differs |
-| `player.js` | Plays a recording, cuts its ends, makes a GIF or a still of it. `openPlayer`, `closePlayer`, `isPlayerOpen`, `playerKey` |
+| `player.js` | Plays a recording, cuts it (ends, gaps, silences, sound), makes a GIF or a still of it. `openPlayer`, `closePlayer`, `isPlayerOpen`, `playerKey` |
+| `cuts.js` | The arithmetic of that: `partsOf(cuts)`, `tidy`, `cutAt`, `toKept`, `toWhole`, `jumpFrom`, `quietIn(levels, rate)` |
 | `backup.js`, `backupKeys.js` | `makeBackup(onStep)`, `restoreBackup(file, onStep)`, and what the person sees of them |
 | `feedback.js` | `openFeedback({ dark, look, kind })`: a dialog that ends in a tab on GitHub or the Web Store |
 | `noteCard.js` | `whichNote()` decides, `showNote()` shows: the tour for older installs, one request for a review |
@@ -403,7 +404,9 @@ A word is `{ text, x, y, width, height, block, href? }`; a text is `{ width, hei
 | `createPainter({ camera, mapOf, onLost, onStale })` in `painter.js` | Paints every picture anew: without the dock, with the person |
 | `createCamera({ onChange })` in `camera.js` | The camera, once for the film and for the page |
 | `placeIn(face, room)`, `sharesAt()`, `pathOf(shape, w, h)`, `fillOf()` in `blob.js` | Place, shape and cut of the person |
-| `findSeal(pixels, w, h)`, `hasSeal(pixels)`, `mapFrom(found, seal, scales)` in `seal.js` | The dock's strip in a picture, and where the page lies then |
+| `findSeal(pixels, w, h)`, `hasSeal(pixels)`, `mapFrom(found, seal, scales)` in `seal.js` | The dock's row of dots in a picture, and where the page lies then |
+| `waveOf(blob, { onMore, stopped })` in `wave.js` | How loud a recording is, 50 levels a second, a minute at a time |
+| `finishMp4(blob, { from, to, parts, without })` in `mp4.js` | An ordinary MP4 of it: an end cut off, several parts joined, or without its sound (`"soun"`). Nothing is encoded again |
 | `askScreen({ sound, rate })` in `screen.js` | Chrome's picker: `{ stream }` or `{ reason }` |
 | `steady(track)` | The same picture in one size: `{ track, size, again }` |
 | `areaIn(area, scale, whole)` | An area of the page in the pixels of its stream |

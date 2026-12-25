@@ -4,6 +4,7 @@
 @import "../../design/tokens.css";
 @import "../../design/glass.css";
 @import "../../design/icons.css";
+@import "../../design/parts.css";
 
 :host {
   all: initial;
@@ -36,7 +37,7 @@ svg {
   --ink: #141522;
   --soft: rgb(20 21 34 / 0.68);
   --hair: rgb(20 24 50 / 0.1);
-  --well: rgb(20 24 44 / 0.08);
+  --well: var(--part-well);
   /* Clear, but with enough body for words over any picture */
   --body: rgb(247 249 255 / 0.5);
   --frost: blur(24px) saturate(210%) brightness(1.1);
@@ -62,11 +63,11 @@ svg {
      is the other way round (open, below). A side and the size along it always
      go together, so the edge it hangs on does not move. */
   transition:
-    top 460ms var(--ss-spring),
-    height 460ms var(--ss-spring),
-    left 520ms var(--ss-jelly-big) 30ms,
-    width 520ms var(--ss-jelly-big) 30ms,
-    border-radius 420ms var(--ss-spring),
+    top var(--ss-dur-4) var(--ss-flow),
+    height var(--ss-dur-4) var(--ss-flow),
+    left var(--ss-dur-4) var(--ss-flow) 30ms,
+    width var(--ss-dur-4) var(--ss-flow) 30ms,
+    border-radius var(--ss-dur-4) var(--ss-flow),
     translate var(--ss-dur-jelly) var(--ss-jelly),
     background-color 220ms;
 }
@@ -79,7 +80,7 @@ svg {
   --ink: #f3f4f9;
   --soft: rgb(243 244 249 / 0.68);
   --hair: rgb(255 255 255 / 0.1);
-  --well: rgb(0 0 0 / 0.24);
+  --well: var(--part-well);
   --body: rgb(24 26 38 / 0.56);
   --frost: blur(24px) saturate(200%) brightness(0.8);
   --edge: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift), 0 26px 60px -22px rgb(0 0 0 / 0.7);
@@ -91,11 +92,11 @@ svg {
 .clip[data-state="open"] {
   border-radius: 28px;
   transition:
-    left var(--ss-dur-jelly) var(--ss-jelly-big),
-    width var(--ss-dur-jelly) var(--ss-jelly-big),
-    top 680ms var(--ss-jelly-big) 30ms,
-    height 680ms var(--ss-jelly-big) 30ms,
-    border-radius 420ms var(--ss-spring),
+    left var(--ss-dur-4) var(--ss-flow),
+    width var(--ss-dur-4) var(--ss-flow),
+    top var(--ss-dur-4) var(--ss-flow) 30ms,
+    height var(--ss-dur-4) var(--ss-flow) 30ms,
+    border-radius var(--ss-dur-4) var(--ss-flow),
     translate var(--ss-dur-jelly) var(--ss-jelly),
     background-color 220ms;
 }
@@ -149,14 +150,13 @@ svg {
 .clip[data-state="ear"] {
   border-radius: 0 9px 9px 0;
   background-color: color-mix(in srgb, var(--clip-a) 66%, transparent);
-  /* A firm spring: on something this thin a loose one would swing past
-     nothing. It keeps its round corners until it is nearly there. */
+  /* It keeps its round corners until it is nearly there. */
   transition:
-    top 460ms var(--ss-spring),
-    height 460ms var(--ss-spring),
-    left 480ms var(--ss-spring) 30ms,
-    width 480ms var(--ss-spring) 30ms,
-    border-radius 260ms var(--ss-spring) 170ms,
+    top var(--ss-dur-4) var(--ss-flow),
+    height var(--ss-dur-4) var(--ss-flow),
+    left var(--ss-dur-4) var(--ss-flow) 30ms,
+    width var(--ss-dur-4) var(--ss-flow) 30ms,
+    border-radius var(--ss-dur-4) var(--ss-flow) 170ms,
     background-color 220ms 120ms;
 }
 .clip[data-state="ear"][data-side="right"] {
@@ -354,6 +354,7 @@ svg {
   font-variant-numeric: tabular-nums;
   color: var(--soft);
   background: var(--well);
+  box-shadow: var(--part-well-edge);
 }
 .clip-head small:empty {
   display: none;
@@ -383,9 +384,8 @@ svg {
   box-shadow: var(--pane-edge);
   transition: background-color 140ms, color 140ms;
 }
-.clip-round > svg {
-  width: 18px;
-  height: 18px;
+.clip-round {
+  --bead: 25px;
 }
 .clip-round:hover,
 .clip-more[aria-expanded="true"] {
@@ -393,26 +393,22 @@ svg {
   box-shadow: var(--pane-edge-hot);
 }
 /* Pinned: the pin goes in, and the key carries its colour */
-.clip-pin > svg {
+.clip-pin > .ssi-bead > svg {
   rotate: 24deg;
   transition: rotate var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
 }
+/* Held open, it lies pressed into the glass and its pin stands upright. */
 .clip-pin[aria-pressed="true"] {
-  color: #fff;
-  background: linear-gradient(153deg, #ff97c6, #ea3a88 92%);
-  box-shadow: 0 3px 9px -2px rgb(234 58 136 / 0.5);
+  background: var(--part-well);
+  box-shadow: var(--part-well-edge);
 }
-.clip-pin[aria-pressed="true"] > svg {
+.clip-pin[aria-pressed="true"] > .ssi-bead > svg {
   rotate: 0deg;
   translate: 0 1px;
 }
 /* It points to the side it goes to. */
 .clip[data-dock="left"] .clip-dock svg {
   scale: -1 1;
-}
-.clip-dock > svg {
-  width: 20px;
-  height: 20px;
 }
 .is-leaning .clip-dock .i-go {
   transform: translateX(2px);
@@ -434,7 +430,7 @@ svg {
   padding: 3px;
   border-radius: 99px;
   background: var(--well);
-  box-shadow: inset 0 1px 3px rgb(20 24 50 / 0.12), inset 0 0 0 0.5px var(--hair);
+  box-shadow: var(--part-well-edge);
 }
 .clip-tabs > button {
   position: relative;
@@ -450,16 +446,6 @@ svg {
 }
 .clip-tabs > button:is([aria-selected="true"], :hover) {
   color: var(--ink);
-}
-.clip-tabs > .qs-seg-pill {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 0;
-  border-radius: 99px;
-  background: var(--pane-hot);
-  box-shadow: var(--pane-edge);
-  transition: transform var(--ss-dur-jelly) var(--ss-jelly), width var(--ss-dur-jelly) var(--ss-spring);
 }
 .clip-seek {
   width: 36px;
@@ -635,11 +621,9 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 .clip-swatch {
+  --gem-w: 25px;
   flex: none;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12), 0 2px 5px -2px rgb(0 0 0 / 0.4);
+  pointer-events: none;
 }
 .clip-body canvas {
   display: block;
@@ -688,6 +672,76 @@ svg {
   color: var(--soft);
 }
 
+/* The Gallery's newest: tiles, two beside each other */
+.clip-list[hidden] {
+  display: none;
+}
+.clip-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 9px;
+}
+.is-shot {
+  border-radius: 18px;
+}
+.is-shot .clip-body {
+  gap: 0;
+  padding: 5px;
+}
+.is-shot canvas {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 14px;
+}
+.is-shot .clip-info {
+  margin: 0;
+  padding: 4px 6px 1px;
+}
+.clip-film {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 5px;
+  border-radius: 99px;
+  font-size: 11px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: linear-gradient(rgb(40 43 62 / 0.62), rgb(20 22 34 / 0.72));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 2px 6px rgb(10 12 24 / 0.3);
+}
+.clip-film:empty {
+  display: none;
+}
+.clip-film svg {
+  width: 12px;
+  height: 12px;
+}
+.clip-all {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  border-radius: 99px;
+  font-size: 13px;
+  background: var(--pane);
+  box-shadow: var(--pane-edge);
+  --bead: 25px;
+}
+.clip-all:hover {
+  background: var(--pane-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+.clip-shots .clip-empty {
+  grid-column: 1 / -1;
+}
+
 /* Its keys, on a small piece of glass over whatever is under them */
 .clip-keys {
   position: absolute;
@@ -702,7 +756,7 @@ svg {
   pointer-events: none;
   transition: opacity 120ms, scale 220ms var(--ss-spring);
 }
-:is(.is-wide, .is-tall) .clip-keys {
+:is(.is-wide, .is-tall, .is-shot) .clip-keys {
   top: 11px;
   right: 11px;
 }
@@ -721,7 +775,7 @@ svg {
     scale: 1 1;
     pointer-events: auto;
   }
-  .clip-row:not(.is-wide) .clip-info {
+  .clip-row:not(.is-wide, .is-shot) .clip-info {
     display: none;
   }
   .is-picture:is(.is-small, .is-tall):not(.is-noted) p {
@@ -765,7 +819,7 @@ svg {
   transition: none;
 }
 /* Where they would lie on its age, that makes way. */
-.clip-row:is(:hover, :has(:focus-visible), .is-noted):not(.is-wide, .is-long) .clip-info {
+.clip-row:is(:hover, :has(:focus-visible), .is-noted):not(.is-wide, .is-shot, .is-long) .clip-info {
   opacity: 0;
 }
 .is-busy .clip-body {
@@ -1077,37 +1131,6 @@ svg {
 .clip-menu .is-sure {
   color: #fff;
   background: linear-gradient(153deg, #ff928f, #e63844 92%) !important;
-}
-.clip-switch {
-  position: relative;
-  flex: none;
-  width: 38px;
-  height: 23px;
-  border-radius: 99px;
-  background: rgb(20 24 50 / 0.16);
-  box-shadow: inset 0 1px 2px rgb(20 24 50 / 0.18), inset 0 0 0 0.5px rgb(20 24 50 / 0.08);
-  transition: background-color 160ms;
-}
-.qs-theme-glass-dark .clip-switch {
-  background: rgb(255 255 255 / 0.14);
-}
-.clip-switch::after {
-  content: "";
-  position: absolute;
-  top: 2.5px;
-  left: 2.5px;
-  width: 18px;
-  height: 18px;
-  border-radius: 99px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.24);
-  transition: translate var(--ss-dur-jelly) var(--ss-jelly), width var(--ss-dur-jelly) var(--ss-spring);
-}
-[aria-checked="true"] > .clip-switch {
-  background: linear-gradient(153deg, var(--clip-a), var(--clip-b) 92%);
-}
-[aria-checked="true"] > .clip-switch::after {
-  translate: 15px 0;
 }
 
 :focus-visible {

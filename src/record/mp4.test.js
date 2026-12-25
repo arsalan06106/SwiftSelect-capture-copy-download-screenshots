@@ -89,6 +89,33 @@ test("cut while the page stands still, it begins with the picture that was on sc
   assert.equal(await firstByte(two.blob, chain.samples[2]), 2);
 });
 
+test("parts are put together without encoding, and the sound stays with the picture", async () => {
+  const blob = recording(20); // ten seconds
+  const film = await finishMp4(blob, { parts: [[0.7, 2.2], [4.3, 5.1], [8.25, 9.5]] });
+  assert.ok(Math.abs(film.duration - 3.55) < 1e-9);
+  const read = await readMp4(film.blob);
+  assert.ok(Math.abs(read.duration - 3.55) < 0.03, `${read.duration}`);
+  const [picture, sound] = read.tracks;
+  const at = (track, t) => track.samples.findLast((s) => s.time / track.timescale <= t + 1e-6);
+  // Every byte says which half second it is from.
+  for (const [t, was] of [[0.05, 0.75], [1.45, 2.15], [1.56, 4.36], [2.25, 5.05], [2.36, 8.31], [3.5, 9.45]]) {
+    for (const track of read.tracks) assert.equal(await firstByte(film.blob, at(track, t)), Math.floor(was * 2), `${track.kind} at ${t}`);
+  }
+  // What is only needed to read the next picture is over in a moment.
+  for (const joint of [1.5, 2.3]) {
+    const shown = picture.samples.filter((s) => s.time / picture.timescale >= joint - 1e-6 && s.time / picture.timescale < joint + 0.002);
+    assert.ok(shown.length > 1 && shown[0].key, `a whole picture first at ${joint}`);
+  }
+  assert.ok(picture.samples.every((s, i, all) => !i || s.time > all[i - 1].time), "pictures follow each other");
+  assert.ok(sound.samples.slice(0, -1).every((s) => Math.abs(s.duration - 960) <= 1), "and no bit of sound is stretched");
+});
+
+test("the sound can be left out, or taken by itself", async () => {
+  const kinds = async (without) => (await readMp4((await finishMp4(recording(4), { without })).blob)).tracks.map((t) => t.kind);
+  assert.deepEqual(await kinds("soun"), ["vide"]);
+  assert.deepEqual(await kinds("vide"), ["soun"]);
+});
+
 test("what a crash left half written is left out", async () => {
   const all = recording(8);
   const film = await finishMp4(all.slice(0, all.size - 300));

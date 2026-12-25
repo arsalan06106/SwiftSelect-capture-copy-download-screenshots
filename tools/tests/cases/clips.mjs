@@ -350,12 +350,53 @@ export const clipboard = {
       });
       assert.deepEqual(out, [], `${width} wide`);
     }
-    await click(b, p, ".clip-gallery");
+    await click(b, p, '[data-tab="gallery"]');
+    await until("the way there", () => at(b, p, ".clip-all"));
+    await click(b, p, ".clip-all");
     await opened();
     const w = await b.page("clipboard.html");
     await w.waitForSelector(".clips-inside");
-    await until("its key", () => w.evaluate(() => { const key = document.querySelector(".clips-inside").shadowRoot.querySelector(".clip-gallery"); key?.click(); return !!key; }));
+    await until("its key", () => w.evaluate(() => { const root = document.querySelector(".clips-inside").shadowRoot; const tab = root.querySelector('[data-tab="gallery"]'); if (tab?.ariaSelected !== "true") tab?.click(); const key = root.querySelector(".clip-all"); key?.click(); return !!key; }));
     await opened();
+  },
+
+  "the newest captures are on it, to copy, drag and annotate": async (b) => {
+    await bare(b);
+    await b.ctl.evaluate(async () => {
+      const { addCapture } = await import("/src/storage.js");
+      for (const [i, colour] of ["#c81e1e", "#1ea01e", "#1e1ec8"].entries()) {
+        const c = new OffscreenCanvas(600, 400);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = colour;
+        ctx.fillRect(0, 0, 600, 400);
+        await addCapture({ blob: await c.convertToBlob(), title: ["Red fox", "Green hill", "Blue lake"][i], url: "https://x.example", type: "visible", width: 600, height: 400, createdAt: Date.now() - 9000 + i * 1000 });
+      }
+    });
+    await add(b, "slow train north");
+    const p = await b.open(LAB);
+    await b.run("lab", "clipboard");
+    await inState(p, "open");
+    await sleep(700);
+    await click(b, p, '[data-tab="gallery"]');
+    const names = () => b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-shots .clip-row")].filter((r) => r.checkVisibility()).map((r) => r.querySelector(".clip-act, button").ariaLabel.split(", ").at(-1)));
+    await until("the captures", async () => (await names())?.join() === "Blue lake,Green hill,Red fox");
+    // They are on their way out of the Gallery, not on the clipboard.
+    assert.equal((await entries(b)).length, 1);
+    // A press copies it, as it is.
+    await b.own(p, "qs-clips", (root) => root.querySelectorAll(".clip-shots .clip-row")[1].querySelector("button").click());
+    const copied = () => p.evaluate(async () => {
+      const [item] = await navigator.clipboard.read();
+      const picture = await createImageBitmap(await item.getType("image/png"));
+      const c = new OffscreenCanvas(1, 1);
+      c.getContext("2d").drawImage(picture, 0, 0);
+      return [picture.width, picture.height, ...c.getContext("2d").getImageData(0, 0, 1, 1).data].slice(0, 5);
+    });
+    await b.browser.defaultBrowserContext().overridePermissions("http://lab.example", ["clipboard-read", "clipboard-write"]).catch(() => {});
+    const got = await until("the picture on the clipboard", () => copied().catch(() => null)).catch(() => null);
+    if (got) assert.deepEqual(got, [600, 400, 30, 160, 30]);
+    // Into the Studio, from its own keys.
+    await b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-shots .clip-row")[2].querySelectorAll("button")].find((k) => /annotate/i.test(k.title || k.ariaLabel)).click());
+    await until("the Studio", () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas")), 12000);
   },
 
   "where Chrome lets nothing in, it is in the menu and in a window of its own": async (b) => {

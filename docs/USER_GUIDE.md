@@ -28,7 +28,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 | Full page | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | The whole page, top to bottom, in one image |
 | Full width | <kbd>Alt</kbd>+<kbd>H</kbd> | Wide boards and tables that scroll sideways |
 | Delayed | Quick menu, right-click menu | The visible area after a countdown, for menus and hover states |
-| Record | Quick menu, right-click menu, the Capture tab, or <kbd>O</kbd> | A video of the tab, an area of it, a window or the whole screen, see [below](#recording) |
+| Record | The toolbar, quick menu, right-click menu, or <kbd>O</kbd> | A video of the tab, an area of it, a window or the whole screen, see [below](#recording) |
 
 - **Where captures go.** To the clipboard, your Downloads folder, the gallery, or any mix of them: choose in Settings. Full page and full width captures are always saved as files.
 - **Magnifier.** Turn it on in the toolbar's Capture tab, and beside the pointer you see the pixels enlarged, the exact position and the color. It is off to begin with, and stays away after the page has scrolled.
@@ -45,7 +45,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 - **Several areas and Whole panel stay lit** in the Capture tab while they are on. Press again to go back to a single area.
 - **Full pages take a moment.** The SwiftSelect icon shows how far it is.
 - **The toolbar is yours to arrange.** Open its panel and press **Arrange**. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. Visible Area and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
-- **What you do again and again is offered.** Take the same spot three times, or use one way to capture three times that has no key on the bar, and the toolbar opens with a key for it in front. One press does it again. It goes by itself when you do other things.
+- **The same spot again.** Take the same spot twice in a row, and the toolbar opens with a key for it in front: one press takes it again. It goes as soon as you do anything else, or after half an hour.
 - **The toolbar can be pinned.** For one capture after another, open its panel and press the pin. The toolbar still makes way for each capture and then comes back, ready for the next. A lit pin on the bar shows it: press that, or <kbd>Esc</kbd>, to let it go. It is for the page you are on, and ends when you leave it.
 - **The toolbar opens.** The arrow at its end unfolds more ways to capture, recent captures (click to copy, or drag one into the page) and quick settings.
 - **Images opened in their own tab** are captured without Chrome's gray margins.
@@ -56,7 +56,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 What you pin, and what you copy if you like, in one small place at the edge of the window.
 
 - **Open it.** Point at the sliver at the edge and it becomes a drop; click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away. Left in the middle of the page and not used for three minutes, it slides to the nearest side.
-- **Everything else you captured.** The picture key at its top opens the [Gallery](#gallery).
+- **Everything else you captured** is under **Gallery**, beside All, Text and Pictures: your newest captures and recordings. Click one to copy it, drag it into the page, pin it or annotate it. **Open the Gallery** at the end shows [all of it](#gallery).
 - **Put it to the side.** The key in its corner sends it to the edge. Point at the key, or drag the card towards a side, and a glow at the edge shows where it will stick.
 - **Close it.** Pick it up and a small bin rises at the bottom of the window. Drop it in and it is off every page; what is on it stays. **Close the clipboard** in its menu (the three dots) does the same. **Undo** brings it straight back; later, **Clipboard** in the quick menu or right-click menu does.
 - **Move it.** Drag it anywhere. Near a side it tucks in; elsewhere it stays a small drop.
@@ -70,7 +70,7 @@ What you pin, and what you copy if you like, in one small place at the edge of t
 
 ## Recording
 
-Choose **Record** in a menu or the toolbar's Capture tab. A card asks what to record. Press <kbd>Enter</kbd>, and it begins.
+Press **Record** on the toolbar or in a menu. A card asks what to record. Press <kbd>Enter</kbd>, and it begins.
 
 - **This tab, Part of it,** or **Whole screen.** The last one is also for a single window, and goes with you: through other tabs, other windows and other programs, see [below](#the-screen-or-a-window). For a part you drag over it and pull its edges right before it starts.
 - **You.** Turn it on and you are on the page at once, live, where you will be in the film. Drag yourself anywhere. Choose a shape (round, drop, soft square, wide) and a size. The first time, a small window opens in which Chrome asks for the camera.
@@ -82,13 +82,13 @@ The card remembers your last answers. <kbd>Esc</kbd> calls it off.
 
 ### While it records
 
-A small bar with the time lies at the top of the page. **You see it, your film does not.** It makes itself small after a moment; point at it and its keys are there. Drag it anywhere.
+A small bar with the time lies at the top of the page. **You see it, your film does not.** It makes itself small after a moment; point at it and its keys are there. Under the time it says what the key you point at does. Take it by the dots at its foot and drag it anywhere.
 
 - **Stop** saves the film. **Pause** waits until you press Go on.
-- **Draw** marks the page while you talk: pen, highlighter, arrow, box, circle, numbers, text, a spotlight, and one that hides what is under it. Marks go into the film and stay on the thing you marked when you scroll. They fade by themselves after a few seconds; the key with the half circle makes them stay. What you hid stays hidden, also when you scroll the page. In a list that scrolls inside a page the cover follows a moment later, so do not scroll there over something private. The brushes have their letters: <kbd>P</kbd> <kbd>H</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>S</kbd> <kbd>T</kbd> <kbd>L</kbd> <kbd>B</kbd>. <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes the last one back. <kbd>Esc</kbd>, or Done, gives you the page back.
-- **Camera** lets you leave the film and come back. While you are out, the camera is off. Point at yourself for more: another shape, another size, mirrored or not.
-- **Voice** mutes you, and lets you in again.
-- **More** starts over with the same picture, throws the recording away (both ask once more first), or hides the keys. Hidden, they come back when the pointer is where they were.
+- **The brush** marks the page while you talk. The brushes take the place of the other keys, and Stop stays where it is: pen, highlighter, arrow, box, circle, numbers, text, a spotlight, and one that hides what is under it. Marks go into the film and stay on the thing you marked when you scroll. The coloured drop beside them opens the colours, three thicknesses, and **Fades**: marks go by themselves after a few seconds, or stay when you turn it off. What you hid stays hidden, also when you scroll the page. In a list that scrolls inside a page the cover follows a moment later, so do not scroll there over something private. The brushes have their letters: <kbd>P</kbd> <kbd>H</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd> <kbd>S</kbd> <kbd>T</kbd> <kbd>L</kbd> <kbd>B</kbd>. <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes the last one back. <kbd>Esc</kbd>, or the green tick, gives you the page back.
+- **The camera** lets you leave the film and come back. While you are out, the camera is off. Point at yourself for more: another shape, another size, mirrored or not.
+- **The microphone** mutes you, and lets you in again. In colour it is on.
+- **The three dots** start over with the same picture, throw the recording away (both ask once more first), or hide the bar. Hidden, they come back when the pointer is where they were.
 - **The icon works too.** It shows the time, and a click on it has the same keys. A shortcut you give to "Record, or stop recording" starts and stops it, and one for "Pause a recording, or go on" does that.
 
 Good to know:
@@ -109,7 +109,7 @@ Choose **Whole screen** and press <kbd>Enter</kbd>. Chrome shows its own window:
 - **Draw** works on web pages in Chrome.
 - **Stop** with the icon, your shortcut, or Stop sharing in Chrome's own bar. The menu behind the icon would be the end of a film of the whole screen, so that end is cut off. A shortcut can also work while you are in another program: set it to Global at `chrome://extensions/shortcuts`.
 - **Chrome's bar.** Chrome says at the edge of the screen that it is being shared. Press Hide in it, or it is in the film.
-- **Sound.** Turn it on in Chrome's window too. On Linux Chrome only has the sound of a tab. On Windows, and on newer versions of macOS, it can have that of the whole computer. Your voice always works.
+- **Sound.** Turn it on in Chrome's window too. On Linux Chrome has no sound of a screen or a window to give; SwiftSelect then takes the sound of the tab you started from. For another tab's sound, start there, or pick that tab in Chrome's window. On Windows, and on newer versions of macOS, it can have that of the whole computer. Your voice always works.
 - **Clicks** get their ring on web pages in Chrome. Chrome cannot see clicks in other programs.
 - **A window that changes its size** is fitted into the film, which keeps the size it began with. Screens larger than 2560 pixels are scaled down to that.
 - **From any page.** On pages Chrome protects, the menu behind the icon has **Record the screen**.
@@ -119,10 +119,14 @@ Choose **Whole screen** and press <kbd>Enter</kbd>. Chrome shows its own window:
 
 Open a recording in the Gallery to work on it:
 
-- **Cut the ends.** Pull the ends of the strip, and press Save this part. That makes a new video and keeps the first.
-- **GIF.** Turns the part between the ends, up to 30 seconds, into a moving picture without sound.
-- **One picture.** The camera key saves what is on screen as a capture.
-- **Speed.** Play it at half, one and a half or twice the speed.
+- **Cut the ends.** Pull the blue ends of the strip.
+- **Cut out** something in the middle: go there and press it, or <kbd>X</kbd>. A gap opens; pull its orange edges until it covers what should go. The round key in it brings that part back.
+- **Skip silences** finds every pause in the talking and leaves it out, with a breath at each side.
+- **Sound** leaves the sound out.
+- **What you see is what you get.** Playing jumps over what is cut, and the time is that of what is left. <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes back any step. Look at something else meanwhile, and your cuts are still there until you close the Gallery.
+- **Save as new** makes a new video and keeps the first. Nothing is encoded again, so it is quick and as sharp as before. **GIF** makes a moving picture of what is left, up to 30 seconds. **Picture** saves what is on screen as a capture.
+- **To the point.** Hold <kbd>Shift</kbd> while you pull, and an edge moves ten times finer. With an edge chosen, <kbd>←</kbd> <kbd>→</kbd> move it a tenth of a second.
+- **Keys.** <kbd>Space</kbd> plays, <kbd>←</kbd> <kbd>→</kbd> jump five seconds, <kbd>,</kbd> <kbd>.</kbd> go one picture, <kbd>I</kbd> and <kbd>O</kbd> set the ends, <kbd>M</kbd> is for the sound. Double-click the film to fill the screen.
 
 Chrome allows filming only after you click the icon, use its right-click menu or press a shortcut on that tab. Films with copy protection stay black. If your voice echoes, wear headphones: what the speakers play can reach the microphone.
 

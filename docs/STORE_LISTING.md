@@ -110,7 +110,7 @@ Every capture, recording and copied text in one private place, on your device.
 
 • Collections, favourites, date groups, and a view for each website.
 • Search by title, address, type or size, or by any word in the capture.
-• Play a recording, keep the good part, or save it as a GIF.
+• Cut a recording: pull the ends, take a bit out of the middle, skip every silence, and save it as a video or a GIF.
 • Compare two captures: drag the line between before and after, with every change marked.
 • Select many to copy, download, convert or delete together.
 • Drag a capture straight out into another app, or drop your own images in.
@@ -139,7 +139,7 @@ Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resiz
 • A liquid glass toolbar that stays readable on any page and moves where you drag it. System, Light or Dark.
 • Arrange the toolbar: choose its keys and drag them into your order. Reset brings the first one back.
 • Pin the toolbar and it comes back after every capture.
-• What you did three times lately is offered as one key.
+• Take the same spot twice, and one key takes it again.
 • The toolbar icon starts a capture at once, or opens a menu if you prefer.
 • Full keyboard control.
 

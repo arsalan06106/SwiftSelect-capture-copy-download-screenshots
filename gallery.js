@@ -338,7 +338,7 @@ function buildCard(r, index) {
   select.dataset.action = "select";
   select.setAttribute("aria-label", "Select");
   select.setAttribute("aria-pressed", String(state.selected.has(r.id)));
-  select.innerHTML = icon("check");
+  select.innerHTML = '<i class="ss-tick"></i>';
 
   // The kind of capture as its own icon, the same one the sidebar uses.
   card.dataset.tone = "hue";

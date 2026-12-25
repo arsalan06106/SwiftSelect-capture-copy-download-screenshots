@@ -123,3 +123,22 @@ export function besideArea(area, box, room) {
   }
   return null;
 }
+
+/**
+ * Where a few small keys lie that belong to an area's lower right corner:
+ * under it, beside it or over it, and inside it only when all of that is
+ * taken. Never on its edge: there are the handles. `free` is where they may
+ * be: { left, top, right, bottom }.
+ */
+export function keysBeside(area, box, free, gap = 14) {
+  const right = area.left + area.width;
+  const bottom = area.top + area.height;
+  const x = clamp(right - box.width, free.left, free.right - box.width);
+  const y = clamp(bottom - box.height, free.top, free.bottom - box.height);
+  if (bottom + gap + box.height <= free.bottom) return { left: x, top: Math.max(free.top, bottom + gap) };
+  if (right + gap + box.width <= free.right) return { left: Math.max(free.left, right + gap), top: y };
+  if (area.top - gap - box.height >= free.top) return { left: x, top: Math.min(area.top - gap, free.bottom) - box.height };
+  if (area.left - gap - box.width >= free.left) return { left: Math.min(area.left - gap, free.right) - box.width, top: y };
+  const inset = gap + 8;
+  return { left: clamp(Math.min(right, free.right) - inset - box.width, free.left, free.right - box.width), top: clamp(Math.min(bottom, free.bottom) - inset - box.height, free.top, free.bottom - box.height) };
+}

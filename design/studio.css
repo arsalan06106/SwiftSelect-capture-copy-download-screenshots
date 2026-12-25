@@ -11,7 +11,6 @@
   --sp-ink: #141522;
   --sp-soft: rgb(20 21 34 / 0.66);
   --sp-hair: rgb(20 24 50 / 0.1);
-  --sp-well: rgb(20 24 44 / 0.07);
   --sp-on: #3a6cf4;
   --sp-body: rgb(247 249 255 / 0.56);
   --sp-frost: blur(26px) saturate(200%) brightness(1.1);
@@ -27,7 +26,6 @@
   --sp-ink: #f2f3f8;
   --sp-soft: rgb(242 243 248 / 0.66);
   --sp-hair: rgb(255 255 255 / 0.1);
-  --sp-well: rgb(0 0 0 / 0.24);
   --sp-on: #7aa5ff;
   --sp-body: rgb(24 26 38 / 0.62);
   --sp-frost: blur(26px) saturate(190%) brightness(0.78);
@@ -150,6 +148,8 @@
   box-shadow: none;
 }
 #swiftselect-annotate-root .qs-wing-badge {
+  --ia: #8f9aff;
+  --ib: #4a4fe4;
   display: grid;
   place-items: center;
   min-width: 20px;
@@ -160,9 +160,8 @@
   font: 650 11.5px/1 var(--ss-font);
   font-variant-numeric: tabular-nums;
   color: #fff;
-  background: linear-gradient(153deg, #8f9aff, #4a4fe4);
 }
-#swiftselect-annotate-root .qs-wing-btn[aria-expanded="true"] .qs-wing-badge {
+#swiftselect-annotate-root .qs-wing-btn[aria-expanded="true"] .qs-wing-badge:not(#_):not(#__):not(#___) {
   color: #4a4fe4;
   background: #fff;
 }
@@ -242,7 +241,6 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--sp-soft);
-  background: var(--sp-well);
 }
 #swiftselect-annotate-root :is(.sp-close, .sp-mini) {
   position: relative;
@@ -354,7 +352,7 @@
 #swiftselect-annotate-root .sp-key > span:only-child { padding-left: 3px; }
 #swiftselect-annotate-root .sp-key .ssi { width: 16px; height: 16px; }
 #swiftselect-annotate-root .sp-key:hover { background: var(--sp-key-hot); }
-#swiftselect-annotate-root .sp-key.is-active { box-shadow: 0 0 0 2px var(--sp-on), var(--sp-key-edge); }
+#swiftselect-annotate-root .sp-key.is-active { --ia: #74a5ff; --ib: #2a5cf0; background: var(--lit-fill); box-shadow: var(--lit-edge); }
 #swiftselect-annotate-root .sp-key:disabled { opacity: 0.4; pointer-events: none; }
 #swiftselect-annotate-root .sp-key.is-hued {
   --i-paper: var(--ib);
@@ -388,18 +386,12 @@
 }
 #swiftselect-annotate-root .sp-line .sp-word { min-width: 0; }
 #swiftselect-annotate-root .sp-word .ssi { width: 18px; height: 18px; }
-#swiftselect-annotate-root .sp-slide .qs-range {
+#swiftselect-annotate-root .sp-slide .ss-range {
   flex: 1;
   min-width: 0;
   width: 0;
 }
 /* One that goes both ways is filled from its middle, with a notch there. */
-#swiftselect-annotate-root .sp-slide .qs-range[data-from]:not(#_):not(#__):not(#___)::-webkit-slider-runnable-track {
-  background:
-    linear-gradient(var(--sp-soft), var(--sp-soft)) 50% 50% / 2px 100% no-repeat,
-    linear-gradient(90deg, transparent var(--fill-a, 50%), #4f83fb var(--fill-a, 50%) var(--fill-b, 50%), transparent var(--fill-b, 50%)),
-    var(--slider-groove) !important;
-}
 #swiftselect-annotate-root .sp-val {
   flex: none;
   width: 48px;
@@ -409,11 +401,9 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--sp-ink);
-  background: var(--sp-well);
   cursor: pointer;
   transition: background-color 160ms, color 160ms;
 }
-#swiftselect-annotate-root .sp-val:hover { background: var(--sp-key-hot); }
 #swiftselect-annotate-root .is-home .sp-val { color: var(--sp-soft); }
 
 /* A well of keys that only carry a sign */
@@ -422,7 +412,6 @@
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
-  background: var(--sp-well);
 }
 #swiftselect-annotate-root .sp-well button {
   all: unset;
@@ -450,7 +439,6 @@
   border-radius: 999px;
   font: 500 13px/36px var(--ss-font);
   color: var(--sp-ink);
-  background: var(--sp-well);
   cursor: text;
   user-select: text;
   transition: box-shadow 160ms;
@@ -461,7 +449,7 @@
 #swiftselect-annotate-root .sp-form .sp-key { height: 34px; padding: 0 14px; }
 
 #swiftselect-annotate-root .qs-wing-drawer .qs-seg:not(#_):not(#__):not(#___):not(#____) {
-  background: var(--sp-well) !important;
+  background: var(--part-well) !important;
   box-shadow: none !important;
 }
 #swiftselect-annotate-root .qs-wing-drawer .qs-seg > button:not(#_):not(#__):not(#___):not(#____):not(#_____) {
@@ -511,44 +499,17 @@
 }
 #swiftselect-annotate-root .sp-card:hover .sp-pic { transform: translateY(-2px) scale(1.04, 1.02); }
 #swiftselect-annotate-root .sp-card:active .sp-pic { transform: scale(0.96, 0.92); transition-duration: 90ms; }
-#swiftselect-annotate-root .sp-card.is-active .sp-pic { box-shadow: 0 0 0 2px var(--sp-body), 0 0 0 4.5px var(--sp-on); }
+#swiftselect-annotate-root .sp-card.is-active .sp-pic { box-shadow: var(--part-chosen); }
 #swiftselect-annotate-root .sp-card.is-active > b { font-weight: 660; color: var(--sp-on); }
-/* What is chosen carries a check, a bead of the same blue. */
-#swiftselect-annotate-root :is(.sp-card, .sp-swatch)::after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: linear-gradient(153deg, #74a5ff, #2a5cf0);
-  box-shadow: 0 2px 5px -1px rgb(42 92 240 / 0.5);
-  opacity: 0;
-  scale: 0.2;
-  pointer-events: none;
-  transition: scale 160ms ease-in, opacity 120ms;
-}
-#swiftselect-annotate-root :is(.sp-card, .sp-swatch)::before {
-  content: "";
+/* What is chosen carries a tick on its corner; the others show none. */
+#swiftselect-annotate-root :is(.sp-card, .sp-swatch) > .ss-tick:not(#_):not(#__):not(#___) {
+  --tick: 18px;
   position: absolute;
   z-index: 1;
-  top: -2px;
-  right: 1px;
-  width: 5px;
-  height: 9px;
-  border: solid #fff;
-  border-width: 0 2.2px 2.2px 0;
-  border-radius: 1px;
-  rotate: 42deg;
-  opacity: 0;
-  transition: opacity 120ms;
-}
-#swiftselect-annotate-root :is(.sp-card, .sp-swatch).is-active::before { opacity: 1; transition-delay: 90ms; }
-#swiftselect-annotate-root :is(.sp-card, .sp-swatch).is-active::after {
-  opacity: 1;
-  scale: 1;
-  transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 100ms;
+  top: -5px;
+  right: -5px;
+  background: none;
+  box-shadow: none;
 }
 #swiftselect-annotate-root .sp-pic.is-quiet { height: 46px; padding: 6px; background: linear-gradient(153deg, #cfd8ea, #b4c0d9); }
 #swiftselect-annotate-root[data-tone="dark"] .sp-pic.is-quiet { background: linear-gradient(153deg, #565f78, #3d455b); }
@@ -637,21 +598,16 @@
 #swiftselect-annotate-root .qs-own-drop .ssi { width: 12px; height: 12px; }
 #swiftselect-annotate-root .qs-own-look:is(:hover, :focus-within) .qs-own-drop { opacity: 1; scale: 1; }
 
+#swiftselect-annotate-root .sp-swatch {
+  --gem: #8fa0cf;
+  --gem-r: 14px;
+  --gem-gap: var(--sp-body);
+}
 #swiftselect-annotate-root .sp-swatches {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 9px;
 }
-#swiftselect-annotate-root .sp-swatch {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px rgb(20 24 50 / 0.12), 0 3px 8px -5px rgb(16 20 40 / 0.5);
-  cursor: pointer;
-  transition: transform var(--ss-dur-jelly) var(--ss-jelly), box-shadow 180ms;
-}
-#swiftselect-annotate-root .sp-swatch:hover { transform: scale(1.08); }
-#swiftselect-annotate-root .sp-swatch.is-active { box-shadow: 0 0 0 2px var(--sp-body), 0 0 0 4.5px var(--sp-on); }
 #swiftselect-annotate-root .sp-colours { display: flex; align-items: center; gap: 6px; }
 #swiftselect-annotate-root .sp-colour {
   position: relative;
@@ -720,8 +676,10 @@
 #swiftselect-annotate-root .sp-size > b { all: unset; font: 580 11px/1.2 var(--ss-font); }
 #swiftselect-annotate-root .sp-size.is-active {
   color: #fff;
-  background: linear-gradient(153deg, #568bfb, #2a5cf0);
-  box-shadow: 0 3px 8px -2px rgb(42 92 240 / 0.5);
+  --ia: #74a5ff;
+  --ib: #2a5cf0;
+  background: var(--tint-fill);
+  box-shadow: var(--tint-edge);
 }
 
 #swiftselect-annotate-root .sp-turns {
@@ -869,7 +827,7 @@
 #swiftselect-annotate-root .sp-none-signs > :nth-child(2) { z-index: 1; scale: 1.16; }
 #swiftselect-annotate-root .sp-none-signs > :last-child { rotate: 9deg; translate: -7px 4px; }
 
-#swiftselect-annotate-root :is(.qs-wing-btn, .sp-close, .sp-mini, .sp-key, .sp-card, .sp-swatch, .sp-size, .sp-tile, .sp-row, .sp-val, .sp-well button, .qs-own-drop):focus-visible {
+#swiftselect-annotate-root :is(.qs-wing-btn, .sp-close, .sp-mini, .sp-key, .sp-card, .sp-size, .sp-tile, .sp-row, .sp-val, .sp-well button, .qs-own-drop):focus-visible {
   outline: 2px solid var(--sp-on);
   outline-offset: 2px;
 }
@@ -929,7 +887,6 @@
   height: 38px;
   padding: 0 14px 0 12px;
   border-radius: 999px;
-  background: var(--sp-well);
   cursor: text;
   transition: box-shadow 160ms;
 }
@@ -948,7 +905,7 @@
   --bead: 24px;
   flex: none;
   width: auto;
-  background: var(--sp-well) !important;
+  background: var(--part-well) !important;
   box-shadow: none !important;
 }
 #swiftselect-annotate-root .qs-gp-modal .qs-seg button:not(#_):not(#__):not(#___):not(#____) {
@@ -989,7 +946,7 @@
   transition: box-shadow 180ms, background-color 180ms, translate var(--ss-dur-jelly) var(--ss-jelly);
 }
 #swiftselect-annotate-root .qs-gp-card:hover { background: var(--sp-pane-hot); translate: 0 -2px; }
-#swiftselect-annotate-root .qs-gp-card.is-selected { box-shadow: 0 0 0 2.5px var(--sp-on), var(--sp-pane-edge); }
+#swiftselect-annotate-root .qs-gp-card.is-selected { box-shadow: var(--part-chosen), var(--sp-pane-edge); }
 #swiftselect-annotate-root .qs-gp-card:focus-visible { outline: 2px solid var(--sp-on); outline-offset: 4px; }
 #swiftselect-annotate-root .qs-gp-thumb {
   position: relative;
@@ -997,7 +954,6 @@
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--sp-well);
 }
 #swiftselect-annotate-root .qs-gp-thumb > img {
   display: block;
@@ -1025,22 +981,7 @@
   opacity: 0;
   scale: 0.7;
 }
-#swiftselect-annotate-root .qs-gp-check::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  opacity: 0.55;
-}
-#swiftselect-annotate-root .qs-gp-check > .ssi { opacity: 0; scale: 0.3; transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 100ms; }
 #swiftselect-annotate-root :is(.qs-gp-card:is(:hover, :focus-visible, .is-selected), .qs-gp-grid:has(.is-selected) .qs-gp-card) .qs-gp-check { opacity: 1; scale: 1; }
-#swiftselect-annotate-root .qs-gp-card.is-selected .qs-gp-check {
-  color: #fff;
-  background: linear-gradient(153deg, #74a5ff, #2a5cf0 92%);
-}
-#swiftselect-annotate-root .qs-gp-card.is-selected .qs-gp-check::before { opacity: 0; }
-#swiftselect-annotate-root .qs-gp-card.is-selected .qs-gp-check > .ssi { opacity: 1; scale: 1; }
 #swiftselect-annotate-root .qs-gp-foot { border-top: 1px solid var(--sp-hair); }
 #swiftselect-annotate-root .qs-gp-count {
   flex: 1;
@@ -1102,7 +1043,7 @@
 }
 @media (forced-colors: active) {
   #swiftselect-annotate-root :is(.qs-wing, .qs-wing-drawer, .sp-pane) { border: 1px solid CanvasText; background: Canvas; }
-  #swiftselect-annotate-root :is(.sp-card, .sp-swatch, .sp-size, .sp-row).is-active { outline: 3px solid Highlight; }
+  #swiftselect-annotate-root :is(.sp-card, .sp-size, .sp-row).is-active { outline: 3px solid Highlight; }
 }
 
 /* The check is as large as the sign it stands over. */

@@ -12,6 +12,7 @@
 import { hideShelf } from "./clips/stage.js";
 import { applyElementTheme, currentUserTheme } from "./theme.js";
 import { sendMessage } from "./shared.js";
+import { wobble } from "./jelly.js";
 import { bead } from "./icons/index.js";
 import { studioOpen } from "./run.js";
 import { closeHow } from "./capture/recordBar.js";
@@ -56,7 +57,7 @@ export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", 
   const { host, el } = makeShadowOverlay("qs-countdown-card");
   host.style.display = "flex";
   el.innerHTML = `
-    <div class="qs-countdown-ring-box">
+    <div class="qs-countdown-ring-box" data-hue="red">
       <svg class="qs-countdown-svg" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="qs-ring-bg"/><circle cx="36" cy="36" r="30" class="qs-ring-prog"/></svg>
       <span class="qs-countdown-num"></span>
     </div>
@@ -71,6 +72,7 @@ export function startTimedCountdown(seconds, onDone, { title = "Timed Capture", 
 
   let left = seconds;
   const show = () => {
+    if (number.textContent) wobble(number, { x: 0.16, y: -0.12 });
     number.textContent = left;
     ring.style.strokeDashoffset = (1 - left / seconds) * 188.5;
   };

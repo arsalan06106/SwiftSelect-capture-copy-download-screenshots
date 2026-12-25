@@ -14,7 +14,6 @@ import { KINDS, commonColour, coverBoxes, findPrivate, plainAddress, withoutPriv
 
 export const HIDE_ICON = icon("shield");
 
-const CHECK = white("check");
 
 const inside = (w, box) => {
   const x = w.x + w.width / 2;
@@ -174,12 +173,10 @@ export function createHideTool(host) {
         row.dataset.row = String(i);
         row.setAttribute("role", "switch");
         row.setAttribute("aria-checked", String(on > 0));
-        const tick = el("i", "qs-hide-tick");
-        tick.innerHTML = CHECK;
         const words = el("span", "qs-hide-words");
         const many = same.length < 2 ? "" : on === same.length || !on ? ` × ${same.length}` : `, ${on} of ${same.length}`;
         words.append(el("b", "", same[0].text), el("small", "", KINDS[same[0].kind] + many));
-        row.append(tick, words);
+        row.append(el("i", "ss-tick"), words);
         row.addEventListener("click", () => {
           for (const f of same) f.on = !on;
           changed();

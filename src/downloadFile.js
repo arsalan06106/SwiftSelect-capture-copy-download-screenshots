@@ -78,15 +78,14 @@ export function sanitizeDownloadFilename(filename, fallbackExt = "png", fallback
 
 export function triggerAnchorDownload(url, safeFilename) {
   try {
+    // It never enters the page: Gmail takes every link that is clicked in it,
+    // and opens it in a new tab instead.
     const a = document.createElement("a");
-    a.style.display = "none";
     a.href = url;
     a.download = safeFilename;
     a.setAttribute("download", safeFilename);
     a.rel = "noopener";
-    (document.body || document.documentElement).appendChild(a);
     a.click();
-    setTimeout(() => a.remove(), 2000);
     return true;
   } catch {
     return false;

@@ -5,7 +5,7 @@
    .ssi.is-ink      a deep shade of its colour, as dark or as light as the
                     words round it: on white paper a deep blue, on a coloured
                     key plain white
-   .ssi-bead        solid white on a bead of two tones
+   .ssi-bead        solid white on a drop of coloured glass (--tint-bead)
    [data-hue]       a light and a deep stop, --ia and --ib; also what the
                     coloured glass keys are made of (design/glass.css)
 
@@ -117,8 +117,8 @@
   height: var(--bead, 28px);
   border-radius: 50%;
   color: #fff;
-  background: var(--tint-solid);
-  box-shadow: var(--tint-shade);
+  background: var(--tint-bead);
+  box-shadow: var(--tint-bead-edge), var(--tint-shade);
 }
 .ssi-bead > .ssi:not(#_):not(#__):not(#___):not(#____) {
   width: 62% !important;
@@ -388,6 +388,7 @@
   .ssi[data-i="dice"] .i-turn { transform: rotate(180deg) scale(1.06); }
   .ssi:is([data-i="contrast"], [data-i="fade"]) .i-half { transform-box: view-box; transform-origin: 12px 12px; transform: rotate(180deg); }
   .ssi[data-i="drop"] .i-fall { animation: i-drop 760ms ease-in-out; }
+  .ssi[data-i="size"] .i-big { transform: scale(1.18); }
   .ssi[data-i="mono"] .i-a { transform: translateX(2px); }
   .ssi[data-i="mono"] .i-b { transform: translateX(-2px); }
   .ssi[data-i="corner"] .i-arc { transform: translate(-1.2px, -1.2px); }

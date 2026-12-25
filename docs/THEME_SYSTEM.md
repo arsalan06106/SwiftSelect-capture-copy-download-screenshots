@@ -7,6 +7,7 @@ Everything about how SwiftSelect looks and moves is defined in a few small files
 | `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (built into the content script and `studio.css`) |
 | `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
 | `design/glass.css` | The coloured liquid glass (`.ss-tinted`) and the green "it worked" fill | Pages, web pages, the Studio |
+| `design/parts.css` | Every small control, once: switch, gliding pill, slider, colour gem, tick, meter, grooves and grips | Pages, web pages, the Studio, the clipboard |
 | `design/icons.css` | How icons and the logo look and move, and the icon colours | Pages, web pages, the Studio |
 
 `tokens.css` only contains custom properties and `@keyframes`, so it is safe inside a website's page. Its selector list is `:root, :host, #swiftselect-annotate-root`: the page root, every shadow root the content script creates, and the annotate editor that lives in the page's light DOM.
@@ -31,7 +32,29 @@ On web pages, **System follows the page**, as it did in 2.2: the toolbar and the
 
 ## 2. Liquid glass
 
-> **Hard rule.** Whatever is new is liquid glass first: every key, label, list, field and window. A flat fill, a plain outlined pill or bare text where its neighbours are glass is a mistake, not a choice. When one thing is improved, its siblings everywhere get the same.
+> **Hard rule: liquid glass and jelly motion, first and everywhere.** Every key, label, list, field, option, corner and window is glass, and whatever is pressed, chosen, opened or dragged moves like jelly. A flat fill, a plain outlined pill, bare text where its neighbours are glass, or a state that simply jumps is a mistake, not a choice. When one thing is improved, its siblings everywhere get the same.
+>
+> **It comes from one place.** Look in the table below first. What is missing is added to `design/parts.css` or `src/jelly.js`, never beside them. `npm run lint` refuses a slider, a check box or a spring of its own.
+>
+> **It never gets in the way.** Motion answers what the person does and then rests; nothing wobbles by itself. Text stays readable, and `prefers-reduced-motion` is kept.
+
+### Shared parts
+
+| You need | Take | From |
+| :--- | :--- | :--- |
+| On or off | `.ss-switch` (size `--sw`), state in `aria-checked` | `design/parts.css` |
+| One of a few | a row of buttons and `glide(row, chosen)` | `src/jelly.js`, `.ss-pill` |
+| A number by dragging | `.ss-range`, `data-from` when it goes both ways | `design/parts.css`, `rangeFill()` |
+| A colour | `.ss-gem` with `--gem` | `design/parts.css` |
+| A row of tools | `.ss-tool` with `data-hue`, in `.ss-tools`: the one in use becomes a drop of its own colour. Never a tile or a ring behind an icon | `design/parts.css` |
+| Clear glass that is on or in use | `--lit-fill`, `--lit-edge` with `data-hue`: lit from within, no line round it | `design/glass.css` |
+| Some of many | `.ss-tick`; the chosen card wears `--part-chosen` | `design/parts.css` |
+| How far, how much | `.ss-meter` with `--pct` | `design/parts.css` |
+| A field, a groove, a grip, a count | its class in the lists of section 8 | `design/parts.css` |
+| An icon | `bead(name)`; `ink(name)` only on a busy strip of tools | `src/icons/index.js` |
+| A key with colour | `.ss-tinted` and `data-hue` | `design/glass.css` |
+| Keys on a picture | `.ss-tray`, `.ss-tray-key` | `design/glass.css` |
+| The camera bubble's rim | `paintRim()`, the same on the page and in the film | `src/record/blob.js` |
 
 The material the product is built on, as it was in 2.1. CSS only, all tokens in `design/tokens.css` (`--ss-lg-*`):
 
@@ -101,8 +124,8 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 * **Chosen states** (the selected segment, chip, tab and sidebar place) are one pure liquid glass, `--ss-chosen-*` in `design/tokens.css`: a clear body, a lens of light, the menu's reflex rim and a soft lift, with no tint and the page's own ink. The sidebar place keeps its coloured tile. Switches that are on keep the accent so "on" reads at a glance.
 * **Gallery card controls** (the select ring, the star, the hover tray and its keys) share one glass with white glyphs; the tick and a gold star mark the chosen states. Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
 * **Panes** are what lies on a panel: the capture tiles, the sheets of settings, the entries of the clipboard. `--ss-pane-light-*` and `--ss-pane-dark-*` (`fill`, `fill-hot`, `sheet`, `edge`, `edge-hot`) let the frosted panel through and carry the menu's rim. Never a flat grey fill.
-* **Segmented controls** get one raised key that glides to the chosen option (`slidePill()` in `src/shared.js`, `mountPill()` on pages).
-* **Sliders** are a 6 px groove filled to the value in the accent, with a glass knob. The fill is `--fill`, kept current by `rangeFill()` / `wireRangeFill()`.
+* **Segmented controls** get one raised key that glides to the chosen option (`glide()` in `src/jelly.js`; `mountPill()` keeps it in step on pages).
+* **Sliders** are a 6 px groove filled to the value in the accent, with a glass knob (`.ss-range`). The fill is `--fill`, kept current by `rangeFill()` / `wireRangeFill()`.
 * **Floating glass** (toolbars, editor bar, wings, drawers, popovers, the gallery picker, caption and zoom pills) is one material per tone: `--ss-glass-light-*` keeps the palette's faint wash, `--ss-glass-dark-*` is neutral graphite for all of them.
 
 ### Where dark rules live
@@ -129,7 +152,9 @@ Everything that travels, grows or gives moves like jelly: it goes a little too f
 | In scripts | |
 | :--- | :--- |
 | `jellyIn(el)`, `jellyOut(el)` | something comes or goes |
-| `wobble(el)`, `wobbleSkin(el)` | it was touched, or its size changed |
+| `wobble(el)` | it was touched |
+| `FLOW`, `--ss-flow` | a surface opens, folds or changes its size: it goes there and stops. A panel that swings at the end looks cheap; springs are for keys, drops and what is dragged |
+| `glide(row, chosen)` | another option is chosen: the drop runs there. It follows when the row changes its size |
 | `pullPill(pill, dx)` | the raised key of a segmented control stretches on its way |
 | `softBody(el)` | it is dragged: it leans, stretches with the speed and swings out |
 | `softKeys(root)` | every key under `root` gives where it is pressed. `data-soft` adds other elements, `data-gives` lets the parent give instead |

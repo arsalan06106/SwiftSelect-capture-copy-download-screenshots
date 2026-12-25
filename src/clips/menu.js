@@ -14,7 +14,7 @@ export function createMenu(opener, { settings, flip, clear, open, close }) {
   const menu = make(
     "div",
     "clip-menu",
-    item("clipShelf", "On every page", '<i class="clip-switch"></i>') + item("clipAll", "Remember copies", '<i class="clip-switch"></i>') + "<hr>" + item("settings", "Settings") + item("clear", "Clear") + "<hr>" + item("close", "Close the clipboard"),
+    item("clipShelf", "On every page", '<i class="ss-switch"></i>') + item("clipAll", "Remember copies", '<i class="ss-switch"></i>') + "<hr>" + item("settings", "Settings") + item("clear", "Clear") + "<hr>" + item("close", "Close the clipboard"),
   );
   if (!close) for (const el of [menu.lastElementChild, menu.lastElementChild.previousElementSibling]) el.remove(); // it is not on a page
   menu.popover = "auto";

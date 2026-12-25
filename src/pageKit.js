@@ -5,7 +5,7 @@
  */
 
 import { morph, flip, reducedMotion, motionToken, reveal } from "./motion.js";
-import { pullPill, softKeys } from "./jelly.js";
+import { glide, softKeys } from "./jelly.js";
 import { showToast } from "./toastKit.js";
 import { keyDone } from "./doneKey.js";
 import { bead, ink, white } from "./icons/index.js";
@@ -61,65 +61,12 @@ export function logoWaits(on) {
 }
 
 /**
- * Give a container a pill that glides to its active child.
- * Returns a function to call after the active child changes.
+ * The drop under what is chosen in `row` (glide() in src/jelly.js). Returns a
+ * function to call after another one is.
  */
-export function mountPill(container, activeSelector) {
-  const pill = document.createElement("span");
-  pill.className = "liquid-pill";
-  pill.setAttribute("aria-hidden", "true");
-  container.prepend(pill);
-
-  let prevX = null;
-  let prevY = null;
-
-  const sync = () => {
-    const active = container.querySelector(activeSelector);
-    if (!active || !active.offsetWidth) {
-      pill.style.opacity = "0";
-      return;
-    }
-    pill.style.opacity = "";
-    // Measure untransformed layout geometry relative to the container so
-    // :active press scaling on the clicked button can NEVER lock the pill
-    // to shrunk dimensions or offset its edges from the item.
-    let x = 0;
-    let y = 0;
-    let node = active;
-    while (node && node !== container) {
-      x += node.offsetLeft;
-      y += node.offsetTop;
-      node = node.offsetParent;
-    }
-    // Fallback if container is not an offsetParent chain ancestor.
-    if (node !== container) {
-      const c = container.getBoundingClientRect();
-      const r = active.getBoundingClientRect();
-      const k = container.offsetWidth ? c.width / container.offsetWidth : 1;
-      x = (r.left - c.left) / k - container.clientLeft;
-      y = (r.top - c.top) / k - container.clientTop;
-    }
-    const w = active.offsetWidth;
-    const h = active.offsetHeight;
-
-    const ready = pill.classList.contains("is-ready");
-    // Like a drop, pulled along to the next one.
-    if (ready && prevX !== null) pullPill(pill, x - prevX, y - prevY);
-    prevX = x;
-    prevY = y;
-
-    pill.style.setProperty("--pill-x", `${x.toFixed(2)}px`);
-    pill.style.setProperty("--pill-y", `${y.toFixed(2)}px`);
-    pill.style.setProperty("--pill-w", `${w.toFixed(2)}px`);
-    pill.style.setProperty("--pill-h", `${h.toFixed(2)}px`);
-    // First placement must not animate from the corner.
-    if (!ready) {
-      requestAnimationFrame(() => requestAnimationFrame(() => pill.classList.add("is-ready")));
-    }
-  };
-
+export function mountPill(row, chosen) {
+  const sync = () => glide(row, row.querySelector(chosen));
   sync();
-  new ResizeObserver(sync).observe(container);
   document.fonts?.ready?.then(sync);
   return sync;
 }

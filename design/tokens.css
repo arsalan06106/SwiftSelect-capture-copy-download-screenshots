@@ -377,18 +377,6 @@
     inset 0 2px 5px rgb(0 0 0 / 0.26),
     0 1px 2px rgb(0 0 0 / 0.2);
 
-  /* ── Slider ───────────────────────────────────────────────────────────
-     A 6 px groove, filled to the value in the accent (--fill, set by
-     rangeFill() in src/shared.js), with a glass knob. */
-  --ss-slider-fill: linear-gradient(90deg, #6aa0ff, #2c63f6);
-  --ss-slider-groove-light: rgb(22 26 52 / 0.12);
-  --ss-slider-groove-dark: rgb(255 255 255 / 0.14);
-  --ss-slider-knob:
-    inset 0 -1px 0 rgb(22 26 52 / 0.08),
-    0 0 0 0.5px rgb(22 26 52 / 0.18),
-    0 1px 3px rgb(22 26 52 / 0.3),
-    0 4px 10px -2px rgb(22 26 52 / 0.25);
-
   /* ── Type ──────────────────────────────────────────────────────────── */
   --ss-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
   --ss-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -436,6 +424,8 @@
   --ss-jelly: linear(0, 0.04, 0.139, 0.273, 0.42, 0.567, 0.701, 0.817, 0.912, 0.985, 1.037, 1.071, 1.089, 1.095, 1.092, 1.083, 1.071, 1.057, 1.043, 1.03, 1.019, 1.009, 1.002, 0.997, 0.994, 0.992, 0.991, 0.991, 0.992, 0.993, 0.994, 0.996, 1);
   --ss-jelly-big: linear(0, 0.03, 0.106, 0.21, 0.327, 0.446, 0.561, 0.665, 0.756, 0.834, 0.897, 0.946, 0.984, 1.011, 1.029, 1.04, 1.045, 1.046, 1.044, 1.04, 1.035, 1.03, 1.024, 1.019, 1.015, 1.011, 1.007, 1.004, 1.002, 1, 0.999, 0.999, 1);
   --ss-spring: linear(0, 0.024, 0.086, 0.171, 0.267, 0.366, 0.464, 0.555, 0.639, 0.713, 0.776, 0.83, 0.875, 0.912, 0.941, 0.964, 0.981, 0.994, 1.003, 1.009, 1.012, 1.014, 1.015, 1.015, 1.014, 1.013, 1.011, 1.01, 1.008, 1.007, 1.006, 1.005, 1);
+  /* For a surface that grows or folds: quick, soft at its end, and never past it. */
+  --ss-flow: cubic-bezier(0.26, 0.82, 0.14, 1);
 }
 
 /* ── Coloured glass: "chosen" and "main action" ────────────────────────

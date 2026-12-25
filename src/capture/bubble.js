@@ -12,15 +12,15 @@
  * camera itself, at this very place, so none of the keys is ever in it.
  */
 import { makeShadowOverlay } from "../overlay.js";
-import { FACE_SHAPES, FACE_SIZES, fillOf, normalizeFace, pathOf, placeIn, rimOf, sharesAt } from "../record/blob.js";
+import { FACE_SHAPES, FACE_SIZES, fillOf, mixRays, normalizeFace, outlineOf, paintRim, pathOf, placeIn, raysOf, rimOf, sharesAt } from "../record/blob.js";
 import { getSettings, setSettings } from "../settings.js";
-import { jellyIn, jellyOut, softBody, wobble } from "../jelly.js";
-import { bead, white } from "../icons/index.js";
+import { DAMPING, jellyIn, jellyOut, reducedMotion, softBody, springAt, wobble } from "../jelly.js";
+import { bead } from "../icons/index.js";
 import { hears, tell } from "./line.js";
 
 const KEYS = [
   { does: "shape", icon: "drop", label: "Another shape" },
-  { does: "size", icon: "", label: "Another size" },
+  { does: "size", icon: "size", label: "Another size" },
   { does: "mirror", icon: "flipH", label: "Mirrored or not" },
   { does: "away", icon: "eyeOff", label: "Hide yourself" },
 ];
@@ -39,9 +39,9 @@ export async function showBubble({ room, onAway = null }) {
   }
   const { host, el } = makeShadowOverlay("qs-face", { shut: true });
   el.innerHTML = `
-    <div class="qs-face-body"><i class="qs-face-rim"></i><canvas></canvas><span class="qs-face-wait">${bead("webcam")}</span></div>
-    <div class="qs-face-keys">${KEYS.map(({ does, icon, label }) => `<button type="button" data-do="${does}" aria-label="${label}">${icon ? white(icon) : "<b></b>"}</button>`).join("")}</div>`;
-  const mine = { host, el, room, onAway, body: el.querySelector(".qs-face-body"), rim: el.querySelector(".qs-face-rim"), canvas: el.querySelector("canvas"), face: normalizeFace(null), box: null, seen: false };
+    <div class="qs-face-body"><canvas class="qs-face-rim"></canvas><canvas class="qs-face-picture"></canvas><span class="qs-face-wait">${bead("webcam")}</span></div>
+    <div class="qs-face-keys ss-tray">${KEYS.map(({ does, icon, label }) => `<button type="button" class="ss-tray-key" data-do="${does}" aria-label="${label}">${bead(icon)}</button>`).join("")}</div>`;
+  const mine = { host, el, room, onAway, body: el.querySelector(".qs-face-body"), rim: el.querySelector(".qs-face-rim"), canvas: el.querySelector(".qs-face-picture"), face: normalizeFace(null), box: null, seen: false };
   it = mine;
   el.style.visibility = "hidden";
   hears.picture = showPicture;
@@ -62,37 +62,82 @@ export async function showBubble({ room, onAway = null }) {
   jellyIn(el, { from: "0.7 0.7" });
 }
 
-/** The settings of the start card come here as well. */
+/**
+ * The settings of the start card come here as well. It melts into its new
+ * shape and size; until it lies still the film has this one, not its own.
+ */
 export function changeFace(part) {
   if (!it) return;
-  it.face = normalizeFace({ ...it.face, ...part });
-  setSettings({ recordFace: it.face });
-  placeBubble();
-  wobble(it.body, { x: 0.07 });
+  const mine = it;
+  const old = mine.look;
+  mine.face = normalizeFace({ ...mine.face, ...part });
+  setSettings({ recordFace: mine.face });
+  cancelAnimationFrame(mine.melts);
+  if (!old || !("shape" in part || "size" in part) || reducedMotion() || document.hidden) {
+    placeBubble();
+    return void wobble(mine.body, { x: 0.05 });
+  }
+  const next = lookNow();
+  const from = performance.now();
+  tell({ stage: { loose: true } });
+  const step = (now) => {
+    if (it !== mine) return;
+    const t = (now - from) / 560;
+    if (t >= 1) return placeBubble();
+    const k = springAt(DAMPING.jelly, t);
+    const mix = (name) => old[name] + (next[name] - old[name]) * k;
+    dress({ x: mix("x"), y: mix("y"), w: mix("w"), h: mix("h"), rays: mixRays(old.rays, next.rays, k) });
+    mine.melts = requestAnimationFrame(step);
+  };
+  mine.melts = requestAnimationFrame(step);
 }
 
-export function placeBubble() {
-  if (!it) return;
-  const { el, rim, canvas, face } = it;
+/** Its place in the window, its size and its outline, as they are to be. */
+function lookNow() {
+  const { face } = it;
   const room = it.room();
   const box = placeIn(face, room);
   it.box = { ...box, x: box.x + room.x, y: box.y + room.y };
   const { width: w, height: h } = box;
-  put(it.box);
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", pathOf(face.shape, w, h));
+  const all = path.getTotalLength();
+  const points = Array.from({ length: 240 }, (_, i) => path.getPointAtLength((i / 240) * all)).map(({ x, y }) => [x, y]);
+  return { x: it.box.x, y: it.box.y, w, h, rays: raysOf(points, w, h) };
+}
+
+/** Puts it on: `outline` gives its path at a size, else it is made of the rays. */
+function dress(look, outline = outlineOf(look.rays, look.w, look.h)) {
+  const { el, rim, canvas } = it;
+  it.look = look;
+  const { w, h } = look;
+  put(look);
   Object.assign(el.style, { width: `${w}px`, height: `${h}px` });
-  el.querySelector("[data-do=size] > b").textContent = ["S", "M", "L", "XL"][FACE_SIZES.indexOf(face.size)] || "M";
-  el.dataset.small = String(Math.min(w, h) < 118);
-  const edge = rimOf(box);
-  const [iw, ih] = [w - 2 * edge, h - 2 * edge];
-  rim.style.clipPath = `path("${pathOf(face.shape, w, h)}")`;
-  Object.assign(canvas.style, { inset: `${edge}px`, width: `${iw}px`, height: `${ih}px`, clipPath: `path("${pathOf(face.shape, iw, ih)}")` });
   const px = Math.min(2, devicePixelRatio);
-  if (canvas.width !== Math.round(iw * px) || canvas.height !== Math.round(ih * px)) {
-    Object.assign(canvas, { width: Math.round(iw * px), height: Math.round(ih * px) });
-    draw();
-  }
-  it.host.dataset.at = [it.box.x, it.box.y, w, h, face.shape].join(" ");
-  tell({ stage: { face, room, loose: false } });
+  const sized = (c, cw, ch) => {
+    const [bw, bh] = [Math.round(cw * px), Math.round(ch * px)];
+    if (c.width === bw && c.height === bh) return false;
+    return Object.assign(c, { width: bw, height: bh });
+  };
+  if (!sized(rim, w, h)) rim.width = rim.width; // wiped
+  const ctx = rim.getContext("2d");
+  ctx.setTransform(rim.width / w, 0, 0, rim.height / h, 0, 0);
+  paintRim(ctx, outline, w, h);
+  const edge = rimOf({ width: w, height: h });
+  const [iw, ih] = [w - 2 * edge, h - 2 * edge];
+  Object.assign(canvas.style, { inset: `${edge}px`, width: `${iw}px`, height: `${ih}px`, clipPath: `path("${outline(iw, ih)}")` });
+  if (sized(canvas, iw, ih)) draw();
+}
+
+export function placeBubble() {
+  if (!it) return;
+  const { el, face } = it;
+  cancelAnimationFrame(it.melts);
+  const look = lookNow();
+  dress(look, (...size) => pathOf(face.shape, ...size));
+  el.dataset.small = String(Math.min(look.w, look.h) < 118);
+  it.host.dataset.at = [look.x, look.y, look.w, look.h, face.shape].join(" ");
+  tell({ stage: { face, room: it.room(), loose: false } });
 }
 const put = ({ x, y }) => Object.assign(it.el.style, { left: `${x}px`, top: `${y}px` });
 
