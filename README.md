@@ -12,7 +12,7 @@ Capture any area, a full scrolling page or a video of the tab. Mark it up, hide 
 
 No account · No uploads · No watermark
 
-<img src="Chrome%20Web%20Store%20assets/v4/screenshot-1-area-1280x800.png" alt="Dragging a selection over a photo, with the SwiftSelect toolbar above it" width="100%">
+<img src="Chrome%20Web%20Store%20assets/v4/screenshot-1-copied-1280x800.png" alt="Let go, it is copied: the SwiftSelect toolbar, and the message after a capture" width="100%">
 
 </div>
 
@@ -31,8 +31,8 @@ No account · No uploads · No watermark
 
 | | |
 | :---: | :---: |
-| <img src="Chrome%20Web%20Store%20assets/v4/screenshot-2-full-page-1280x800.png" alt="A full page being captured, with its progress shown"> | <img src="Chrome%20Web%20Store%20assets/v4/screenshot-3-hide-private-1280x800.png" alt="An email, a phone number and a card number found in a capture, ready to be covered"> |
-| <img src="Chrome%20Web%20Store%20assets/v4/screenshot-4-find-1280x800.png" alt="A capture found by the word train, which is marked in it"> | <img src="Chrome%20Web%20Store%20assets/v4/screenshot-5-record-1280x800.png" alt="A recording in the gallery with the ends of its strip pulled in"> |
+| <img src="Chrome%20Web%20Store%20assets/v4/screenshot-2-full-page-1280x800.png" alt="A full page being captured, and three areas for one picture"> | <img src="Chrome%20Web%20Store%20assets/v4/screenshot-3-studio-1280x800.png" alt="An email, a phone number and a card number found in a capture, ready to be covered"> |
+| <img src="Chrome%20Web%20Store%20assets/v4/screenshot-4-record-1280x800.png" alt="The recording bar, and a recording with its ends pulled in"> | <img src="Chrome%20Web%20Store%20assets/v4/screenshot-5-clipboard-1280x800.png" alt="The clipboard at the edge of the page, and the gallery"> |
 
 ## Shortcuts
 

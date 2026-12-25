@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "capture": "node raw.mjs",
-    "render": "node render.mjs",
-    "build": "node raw.mjs && node render.mjs",
+    "photos": "node photos.mjs",
+    "sheet": "node build.mjs --sheet",
+    "build": "node build.mjs",
     "video": "node record.mjs && node audio.mjs && node film.mjs && node thumb.mjs"
   },
   "dependencies": {

@@ -20,18 +20,19 @@ const PHOTOS = {
   'ceramics.jpg': 'editorial_ceramic_studio_1795345827182.jpg',
 };
 // Made-up addresses on the reserved .example domain, answered locally.
-export const SITES = ['lab.example', 'strict.example', 'northbound.example', 'atelierform.example', 'tally.example', 'saltmarsh.example'];
+export const SITES = ['lab.example', 'strict.example', 'northbound.example', 'atelierform.example', 'tally.example', 'saltmarsh.example', 'papertrail.example'];
 // strict.example forbids what a careful site forbids: pictures, connections
 // and frames from anywhere, being framed, and the clipboard.
 const STRICT = {
   'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'",
   'permissions-policy': 'clipboard-read=(), clipboard-write=(), picture-in-picture=()',
 };
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 
 function resolve(url) {
   const u = decodeURIComponent(url.split('?')[0]);
-  if (u.startsWith('/fonts/')) return path.join(EXT, u);
+  if (/^\/(fonts|icons|design)\//.test(u)) return path.join(EXT, u);
+  if (/^\/(out|world|templates)\//.test(u)) return path.join(HERE, u); // what the store pictures are made of
   if (u.startsWith('/img/')) return path.join(HERE, '../store-assets-v2/images', PHOTOS[u.slice(5)] || '-');
   const own = path.join(HERE, 'site', u);
   return fs.existsSync(own) ? own : path.join(HERE, '../tests/site', u); // the test pages
@@ -49,6 +50,8 @@ export async function serve() {
 }
 
 /** Chrome with the extension, plus the helpers every capture script needs. */
+/** For `args`: the camera has a mouse, so what shows only under a pointer does. */
+export const MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
 export async function start({ w = 1120, h = 660, dpr = 2, args = [], packed = PACKED, profile, sound = false } = {}) {
   const srv = await serve();
   const at = '127.0.0.1:' + new URL(srv.url).port;
@@ -109,4 +112,33 @@ export async function start({ w = 1120, h = 660, dpr = 2, args = [], packed = PA
     }, shots),
     close: async () => { await browser.close(); srv.close(); fs.rmSync(downloads, { recursive: true, force: true }); },
   };
+}
+
+/** Free graphics memory of an AMD chip that shares it with the desktop; others are not asked. */
+async function room() {
+  for (const card of fs.existsSync('/sys/class/drm') ? fs.readdirSync('/sys/class/drm').filter((n) => /^card\d+$/.test(n)) : []) {
+    const read = (n) => { try { return +fs.readFileSync(`/sys/class/drm/${card}/device/mem_info_gtt_${n}`, 'utf8'); } catch { return NaN; } };
+    const free = read('total') - read('used'); if (free >= 0) return free;
+  }
+  return Infinity;
+}
+let held = false;
+process.once('exit', () => gpuDone());
+/** Gives the graphics chip back to whoever waits for it. */
+export function gpuDone() { if (held) fs.rmSync(process.env.GPU_LOCK, { recursive: true, force: true }); held = false; }
+/** A Chrome that draws with the graphics chip, for the glass and the landscapes.
+ *  One heavy job at a time: GPU_LOCK names a folder that says the chip is taken.
+ *  GPU_ARGS with swiftshader draws on the processor instead and waits for nobody. */
+export async function gpuChrome() {
+  const args = (process.env.GPU_ARGS || '--use-angle=vulkan --enable-features=Vulkan --ignore-gpu-blocklist').split(' '), chip = !/swiftshader/.test(process.env.GPU_ARGS || '');
+  const lock = chip && process.env.GPU_LOCK, alive = (pid) => { try { return process.kill(pid, 0); } catch { return false; } };
+  const free = () => fs.rmSync(lock, { recursive: true, force: true });
+  for (let said = false; lock; await sleep(2000)) {
+    try { fs.mkdirSync(lock); fs.writeFileSync(path.join(lock, 'pid'), `${process.pid} store pictures`); held = true; break; } catch {
+      const by = parseInt(fs.existsSync(path.join(lock, 'pid')) ? fs.readFileSync(path.join(lock, 'pid'), 'utf8') : '');
+      if (by && !alive(by)) free(); else if (!said) { said = true; console.log('the graphics chip is taken, waiting'); }
+    }
+  }
+  for (let said = false; chip && (await room()) < 5e8; await sleep(5000)) if (!said) { said = true; console.log('the graphics memory is full, waiting for half a gigabyte'); }
+  return puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 3.6e6, args });
 }
