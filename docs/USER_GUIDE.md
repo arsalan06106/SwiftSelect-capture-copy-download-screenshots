@@ -52,7 +52,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 
 What you pin, and what you copy if you like, in one small place at the edge of the window.
 
-- **Open it.** Point at the sliver at the edge and it becomes a drop; click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away. Left in the middle of the page and not used for three minutes, it moves to the nearest corner.
+- **Open it.** Point at the sliver at the edge and it becomes a drop; click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away. Left in the middle of the page and not used for three minutes, it slides to the nearest side.
 - **Put it to the side.** The key in its corner sends it to the edge. Point at the key, or drag the card towards a side, and a glow at the edge shows where it will stick.
 - **Close it.** Pick it up and a small bin rises at the bottom of the window. Drop it in and it is off every page; what is on it stays. **Close the clipboard** in its menu (the three dots) does the same. **Undo** brings it straight back; later, **Clipboard** in the quick menu or right-click menu does.
 - **Move it.** Drag it anywhere. Near a side it tucks in; elsewhere it stays a small drop.

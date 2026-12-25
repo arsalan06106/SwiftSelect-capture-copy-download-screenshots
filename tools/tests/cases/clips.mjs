@@ -426,7 +426,7 @@ export const clipboard = {
     });
   },
 
-  "left in the middle and not used, it goes to the nearest corner": async (b) => {
+  "left in the middle and not used, it goes to the nearest side": async (b) => {
     await bare(b);
     await add(b, "something");
     await b.set({ clipShelf: true });
@@ -449,7 +449,7 @@ export const clipboard = {
     await sleep(900);
     const g = await glass(p);
     assert.equal(g.side, "right");
-    assert.ok(g.cy > (await p.evaluate(() => innerHeight)) * 0.8, "in the corner below");
+    assert.ok(Math.abs(g.cy - cy) < 3, "as high as it lay");
   },
 
   "a text of several lines is written into an editor with its lines": async (b) => {

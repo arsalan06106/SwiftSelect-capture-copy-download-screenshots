@@ -7,12 +7,12 @@
  * It is dragged by its drop or its head and stays where it is put; near a
  * side it tucks in, and shows beforehand where. The key on the side it goes to
  * does the same. Left lying in the middle and not used for a while, it goes to
- * the nearest corner by itself. Pinned, the card stays open, on every page,
+ * the nearest side by itself. Pinned, the card stays open, on every page,
  * until it is let go. Dropped on the trash blob, or thrown at it, it is gone from every
  * page until it is asked for again.
  */
 import { bead, icon, ink } from "../icons/index.js";
-import { DROP, GAP, IDLE, boxOf, cornerOf, nearSide, restPlace } from "./rules.js";
+import { DROP, GAP, IDLE, boxOf, nearSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
@@ -187,7 +187,7 @@ export function createShelf({ settings, onGone, into = null }) {
     if (gone || place.side || place.pinned || document.visibilityState !== "visible") return;
     const busy = state !== "drop" || falling || glass.matches(".is-held, .is-news, :hover");
     if (busy) return void (idle = setTimeout(tidy, 20000));
-    keepPlace({ ...place, ...cornerOf(place) });
+    keepPlace({ ...place, side: nearSide(place) });
     be("ear");
   }
   /** It was just used: the clock starts again. */

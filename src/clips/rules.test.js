@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boxOf, cornerOf, isSecret, kindOfText, looksLikePassword, nearSide, outdated, restPlace, shapeOfPicture, CARD, DAYS, DROP, EAR, GAP, MOST } from "./rules.js";
+import { boxOf, isSecret, kindOfText, looksLikePassword, nearSide, outdated, restPlace, shapeOfPicture, CARD, DAYS, DROP, EAR, GAP, MOST } from "./rules.js";
 
 const room = { width: 1200, height: 800 };
 
@@ -76,9 +76,4 @@ test("a picture gets the room its shape needs", () => {
   assert.equal(shapeOfPicture({ width: 600, height: 1800, scale: 1 }), "tall");
   assert.equal(shapeOfPicture({ width: 64, height: 64 }), "small");
   assert.equal(shapeOfPicture({ width: 300, height: 200, scale: 2 }), "small");
-});
-
-test("left lying in the middle it goes to the nearest corner", () => {
-  assert.deepEqual(cornerOf({ side: "", x: 0.3, y: 0.7 }), { side: "left", x: 0, y: 0.88 });
-  assert.deepEqual(cornerOf({ side: "", x: 0.8, y: 0.2 }), { side: "right", x: 1, y: 0.12 });
 });

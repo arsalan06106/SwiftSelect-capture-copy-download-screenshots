@@ -102,9 +102,8 @@ export function boxOf(state, { side = "right", x = 1, y = 0.5 } = {}, room, { ta
 /** The side it goes to: its own, or the nearer one if it lies free. */
 export const nearSide = ({ side, x = 1 }) => side || (x < 0.5 ? "left" : "right");
 
-/** Lying free and not used for this long, it goes to the nearest corner. */
+/** Lying free and not used for this long, it goes to the nearest side. */
 export const IDLE = 3 * 60 * 1000;
-export const cornerOf = ({ x = 1, y = 0.5 }) => ({ side: x < 0.5 ? "left" : "right", x: x < 0.5 ? 0 : 1, y: y < 0.5 ? 0.12 : 0.88 });
 
 /**
  * How a picture is shown on its entry: "wide" across the whole of it; "tall"
