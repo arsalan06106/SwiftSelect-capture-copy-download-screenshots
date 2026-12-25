@@ -38,6 +38,8 @@ export const ink = (name, cls = "") => draw(name, "ink", cls);
 /** The white one by itself, for a body that is coloured already. */
 export const white = (name, cls = "") => draw(name, "white", cls);
 export const bead = (name, cls = "", hue = hueOf(name)) => `<i class="ssi-bead${cls ? ` ${cls}` : ""}" data-hue="${hue}" aria-hidden="true">${draw(name, "white", "")}</i>`;
+/** The sign of a tab: bare where you are not; where you are, its bead swells over it. */
+export const tabSign = (name) => `<i class="ss-tab-sign" aria-hidden="true">${icon(name)}${bead(name)}</i>`;
 
 /** What stands for each kind of capture, on every surface. */
 const KINDS = { visible: "visible", fullpage: "full", horizontal: "across", panel: "panel", recording: "record", text: "words", annotated: "annotate", converted: "convert", imported: "upload" };

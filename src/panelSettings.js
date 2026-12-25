@@ -6,23 +6,23 @@
 import { wantsCopy, wantsDownload, destinationFromToggles } from "./settings.js";
 import { pickToolbarLook } from "./capture/utils.js";
 import { rangeFill } from "./shared.js";
-import { bindSettings, choices, row, toggle } from "./panelKit.js";
-
-const cell = (name, key) => `<label class="qs-pn-cell"><b>${name}</b>${toggle(key, name)}</label>`;
+import { bindSettings, choices, flip, flips, row } from "./panelKit.js";
 
 export function mountSettingsTab(root) {
   root.innerHTML = `
-    <div class="qs-pn-sheet qs-pn-cells" role="group" aria-label="After a capture">
-      ${cell("Copy", "copy")}${cell("Save file", "download")}${cell("Gallery", "saveToGallery")}
-    </div>
-    <div class="qs-pn-sheet">
+    <div class="qs-pn-sheet qs-pn-pairs">
+      ${flips("After a capture", [
+        ["copy", "copy", "Copy", "Copy", "It is on the clipboard at once."],
+        ["download", "download", "Save file", "Save file", "It goes to your Downloads."],
+        ["saveToGallery", "gallery", "Gallery", "Gallery", "It is kept in the Gallery."],
+      ])}
       ${row("Theme", "", choices("userTheme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "System"]]))}
       ${row("Color", "", choices("uiColour", "Color", [["dynamic", "Dynamic"], ["calm", "Calm"], ["plain", "Plain"]]))}
       ${row("Format", "", choices("outputFormat", "Format", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]]))}
-      ${row("Quality", "", '<div class="qs-pn-range"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div>', { cls: "qs-pn-quality" })}
       ${row("Delay", "", choices("captureDelay", "Delay", [["0", "Off"], ["3", "3 s"], ["5", "5 s"]]))}
       ${row("Full page", "", choices("captureSpeed", "Full page", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]]))}
-      ${row("Clipboard", "What you copied and pinned, at the edge of every page", toggle("clipShelf", "Clipboard at the edge of every page"))}
+      ${row("Clipboard", "", flip("clipShelf", "clipboard", "On every page", "Clipboard on every page", "What you copied and pinned, at the edge of every page."))}
+      ${row("Quality", "", '<div class="qs-pn-range"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div>', { cls: "qs-pn-quality" })}
     </div>`;
 
   const range = root.querySelector("[data-range]");
@@ -34,7 +34,7 @@ export function mountSettingsTab(root) {
       copy: (s) => wantsCopy(s.outputDestination), download: (s) => wantsDownload(s.outputDestination),
     },
     write: {
-      clipShelf: (s) => (s.clipShelf && !s.clipClosed ? { clipShelf: false, clipAll: false } : { clipShelf: true, clipClosed: false }),
+      clipShelf: (s) => (s.clipShelf && !s.clipClosed ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true, clipClosed: false }),
       copy: (s) => deliver(!wantsCopy(s.outputDestination), wantsDownload(s.outputDestination)),
       download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
     },

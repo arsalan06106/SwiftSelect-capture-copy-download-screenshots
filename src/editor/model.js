@@ -71,7 +71,7 @@ export const FILTER_PRESETS = [
 /** The frame a screenshot gets the moment it is designed: 5 % padding,
  * 10 % corners, full shadow. Used for the default frame and whenever a
  * raw capture first gets a backdrop or a window. */
-export const DESIGN_DEFAULTS = Object.freeze({ padding: 5, radius: 6, shadow: 100 });
+export const DESIGN_DEFAULTS = Object.freeze({ padding: 5, radius: 4, shadow: 100 });
 
 export const DEFAULT_FRAME = Object.freeze({
   bgId: "solid-white",

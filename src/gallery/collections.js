@@ -52,7 +52,7 @@ export function createCollections({ records, all, filter, reload, open }) {
   function item(view, label, glyph, count, drop = "") {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "nav-item nav-types nav-wide";
+    b.className = "nav-item";
     b.dataset.filter = view;
     if (drop) b.dataset.drop = drop;
     b.innerHTML = `${bead(glyph)}<span></span><b class="nav-count"></b>`;

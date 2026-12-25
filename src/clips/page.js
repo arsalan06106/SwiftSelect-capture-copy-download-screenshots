@@ -37,7 +37,7 @@ function begin() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !alive()) return;
     if (changes.clipShelf?.newValue === false) here = false; // put away
-    if (changes.clipShelf || changes.clipAll || changes.clipClosed || changes.userTheme || changes.uiColour) read();
+    if (changes.clipShelf || changes.clipAll || changes.clipFly || changes.clipClosed || changes.userTheme || changes.uiColour) read();
     if (changes.clipsAt) shelf?.refresh({ news: true });
   });
   if (top) {

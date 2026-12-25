@@ -32,7 +32,7 @@ export function startArranging(root) {
 
   const foot = document.createElement("div");
   foot.className = "qs-pn-sheet qs-pn-arrange";
-  foot.innerHTML = `<p role="status"></p><button type="button" class="qs-pn-do" data-do="reset">Reset</button><button type="button" class="qs-pn-do is-main" data-do="done">Done</button>`;
+  foot.innerHTML = `<p role="status"></p><button type="button" class="qs-pn-do" data-do="reset">Reset</button><button type="button" class="qs-pn-do is-main ss-tinted" data-hue="iris" data-do="done">Done</button>`;
   easing(() => {
     guide.classList.add("qs-arrange");
     guide.querySelector(".qs-peek-head").inert = true;
@@ -90,7 +90,7 @@ function draw(order, held = "", fromPanel = false) {
   easing(() => {
     layBar(order);
     layTools(s.tools, { also: fromPanel ? held : "" });
-    for (const key of [...s.guide.querySelectorAll(".qs-bar-key, .qs-expand-btn"), ...s.tools.children]) {
+    for (const key of [...s.guide.querySelectorAll(".qs-bar-key, .qs-expand-btn"), ...s.tools.querySelectorAll("[data-key]")]) {
       const id = key.dataset.key || key.dataset.action;
       key.classList.toggle("is-held", id === held);
       if (key.querySelector(".qs-move-mark")) continue;

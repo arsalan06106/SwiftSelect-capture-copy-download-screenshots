@@ -25,6 +25,8 @@ test("the oldest go first, those kept on purpose stay", () => {
   assert.deepEqual(outdated(clips, now), [MOST, MOST + 1]);
   assert.deepEqual(outdated([{ id: 1, at: now - (DAYS + 1) * 864e5 }, { id: 2, at: now - (DAYS + 1) * 864e5, kept: true }], now), [1]);
   assert.deepEqual(outdated([{ id: 1, at: now, bytes: 1e12 }], now), [], "one large one is still kept");
+  assert.deepEqual(outdated(clips, now, { most: 2 }).length, MOST, "as many as the settings say");
+  assert.deepEqual(outdated([{ id: 1, at: now - 400 * 864e5 }], now, { days: 0 }), [], "for good");
 });
 
 test("its glass stays in the window in every state", () => {

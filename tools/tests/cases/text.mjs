@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { drag, sleep, until } from "../kit.mjs";
+import { askedHow } from "./record.mjs";
 
 const PAGE = "lab.example/words.html";
 const SEEN = ["Café", "twelve", "visiblestart", "shownchild", "veiledword", "SHOUTED", "escapedbox", "openshadow", "closedshadow", "slottedword", "typedvalue", "chosenoption", "areaword", "framedword", "SwiftSelect", "Rent"];
@@ -26,6 +27,18 @@ const keyOn = (p, b, label) =>
   }, label);
 
 const pdfText = (file) => execFileSync("pdftotext", [file, "-"]).toString();
+
+/** All a key shows of itself, and of what could lie on it. The hue is made the same: only what it is made of counts. */
+const madeOf = (key) => {
+  key.dataset.hue = "iris";
+  key.style.setProperty("--ia", "#97a6ff");
+  key.style.setProperty("--ib", "#5a59f0");
+  const now = getComputedStyle(key);
+  const seen = {};
+  for (const what of ["color", "backgroundColor", "backgroundImage", "backgroundSize", "backgroundPosition", "boxShadow", "backdropFilter", "filter", "transform", "translate", "scale", "opacity", "fontWeight", "textShadow", "borderTopWidth"]) seen[what] = now[what];
+  for (const over of ["::before", "::after"]) seen[over] = getComputedStyle(key, over).content;
+  return seen;
+};
 
 export const text = {
   "Copy Text copies the words of an area, laid out, and no hidden ones": async (b) => {
@@ -273,5 +286,76 @@ export const text = {
     await b.status(p, /Copied/);
     const copied = await b.clipboardText(p);
     for (const part of ["one line of this narrow column", "Dear Robin,\n\nthank you.\nSee you soon.", "message one\n\nmessage two\nlast line", "if (x) {\n  run();\n\n  stop();\n}", "typed one\n\n  typed two", "Rent\t1,200\nPower\t84"]) assert.ok(copied.includes(part), `${JSON.stringify(part)} in ${JSON.stringify(copied)}`);
+  },
+
+  "main keys: each is made of what Copy is made of, also under the pointer": async (b) => {
+    await b.ctl.evaluate(async () => (await import("/src/storage.js")).addText({ text: "The heron waits.", title: "Birds", url: "http://lab.example/a" }));
+    const g = await b.page("gallery.html");
+    await g.setViewport({ width: 1440, height: 900 });
+    /** At rest, and with the pointer on it. */
+    const both = async (p, el) => {
+      await p.mouse.move(2, 2);
+      await sleep(900);
+      const rest = await el.evaluate(madeOf);
+      const at = await el.boundingBox();
+      // And on the way there: whatever moves in it would be seen as a flash.
+      const way = await el.evaluateHandle((el) => {
+        const seen = new Set();
+        const look = () => { const s = getComputedStyle(el); seen.add(`${s.backgroundPosition} ${s.filter} ${s.backgroundImage.length} ${getComputedStyle(el, "::before").content} ${getComputedStyle(el, "::after").content}`); if (seen.on !== false) requestAnimationFrame(look); };
+        look();
+        return seen;
+      });
+      await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await sleep(900);
+      assert.equal(await way.evaluate((seen) => { seen.on = false; return seen.size; }), 1, "nothing in it moves under the pointer");
+      return { rest, hot: await el.evaluate(madeOf) };
+    };
+    const like = {};
+    for (const theme of ["light", "dark"]) {
+      await b.set({ userTheme: theme });
+      await until("the theme", () => g.evaluate((theme) => (document.documentElement.dataset.theme === "dark") === (theme === "dark"), theme));
+      await g.evaluate(() => document.querySelector('.nav-item[data-filter="all"]').click());
+      await until("the text", () => g.$(".card.is-text"));
+      await g.evaluate(() => document.querySelector(".card.is-text .card-thumb").click());
+      like[theme] = await both(g, await until("Copy", () => g.$(".ss-read .is-main")));
+      assert.equal(like[theme].rest.backgroundPosition, like[theme].hot.backgroundPosition, "its light lies still");
+      assert.notEqual(like[theme].rest.boxShadow, like[theme].hot.boxShadow, "and its shadow deepens");
+      assert.ok(/(oklab|color)\([^)]*\/ 0\.58\)/.test(like[theme].rest.boxShadow), `in its own colour, not grey: ${like[theme].rest.boxShadow.slice(-160)}`);
+      await g.keyboard.press("Escape");
+      await until("it to be gone", () => g.evaluate(() => !document.querySelector(".ss-read")));
+      assert.deepEqual(await both(g, await g.$('[data-capture="region"]')), like[theme], `Region, ${theme}`);
+      await g.evaluate(() => (location.hash = "convert"));
+      const add = await until("the Converter", async () => { const el = await g.$("span.btn-primary"); return (await el?.boundingBox()) && el; });
+      assert.deepEqual(await both(g, add), like[theme], `Add images, ${theme}`);
+      // And as large, with its sign in the same place.
+      const size = (el) => { const [k, i] = [getComputedStyle(el), getComputedStyle(el.querySelector("svg"))]; return [k.height, k.paddingLeft, k.paddingRight, k.columnGap, k.fontSize, k.letterSpacing, i.width, i.marginLeft].join(" "); };
+      assert.equal(await add.evaluate(size), "40px 13px 18px 8px 13.5px normal 18px 0px");
+    }
+    // On a page, in the light: the toolbar's Done, and the recorder's red one.
+    await b.set({ userTheme: "light" });
+    const p = await b.open(PAGE);
+    const onPage = async (role, sel) => {
+      const read = () => b.own(p, role, (root, sel, madeOf) => new Function(`return ${madeOf}`)()(root.querySelector(sel)), sel, madeOf.toString());
+      await p.mouse.move(2, 2);
+      await b.own(p, role, (root) => root.activeElement?.blur()); // the keyboard lights it as the pointer does
+      await read(); // in that hue from now on: it fades over
+      await sleep(900);
+      const rest = await read();
+      const [x, y] = await b.own(p, role, (root, sel) => { const r = root.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+      await p.mouse.move(x, y);
+      await sleep(900);
+      return { rest, hot: await read() };
+    };
+    await b.run("words", "region");
+    await b.toolbar(p);
+    await b.own(p, "qs-guide", (root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(900);
+    await b.own(p, "qs-guide", (root) => root.querySelector('[data-do="arrange"]').click());
+    await sleep(700);
+    assert.deepEqual(await onPage("qs-guide", ".qs-pn-do.is-main"), like.light, "Done");
+    await p.keyboard.press("Escape");
+    await p.keyboard.press("Escape");
+    await askedHow(b, p);
+    assert.deepEqual(await onPage("qs-record", ".qs-record-go"), like.light, "the recorder's");
   },
 };

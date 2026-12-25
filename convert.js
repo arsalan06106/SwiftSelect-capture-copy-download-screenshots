@@ -660,7 +660,7 @@ function renderSummary() {
   const stats = computeSavings(beforeDone, after);
   saving.hidden = busy || !done.length || stats.direction === "same";
   saving.textContent = stats.direction === "smaller" ? `${stats.pct}% smaller` : `${stats.pct}% larger`;
-  saving.classList.toggle("is-larger", stats.direction === "larger");
+  saving.dataset.hue = stats.direction === "larger" ? "amber" : "green";
 
   $("summary").classList.toggle("is-busy", busy);
   $("progress").style.setProperty("--pct", `${overallPct}%`);

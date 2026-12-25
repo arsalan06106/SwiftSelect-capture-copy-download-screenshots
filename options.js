@@ -244,6 +244,7 @@ function wireToggles() {
         chrome.storage.local.set({ clipAsked: true, clipReadAsked: true });
       }
       if (key === "clipShelf") Object.assign(change, on ? { clipClosed: false } : { clipAll: false });
+      if (!on && ["clipShelf", "clipAll"].includes(key)) change.clipAsked = true;
       settings = { ...settings, ...change };
       renderToggles();
       save(change);

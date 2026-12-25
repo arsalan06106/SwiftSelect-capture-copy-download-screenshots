@@ -5,6 +5,8 @@
 //   node tools/tests/surfaces.mjs compare toolbar   only surfaces so named
 //   node tools/tests/surfaces.mjs flat [names]      what is flat and should be liquid glass
 //   node tools/tests/surfaces.mjs keys [names]      keys whose content runs over or lies lost
+//   node tools/tests/surfaces.mjs filled [names]    filled keys that are not made and do not answer as Copy does
+//   node tools/tests/surfaces.mjs drops [names]     chosen drops that are not taller than their bar, or cut off
 //   node tools/tests/surfaces.mjs styles <dir>      every style of every element, against another build
 //
 // Pictures stay on this computer (reference/, not in git): another Chrome or
@@ -18,7 +20,7 @@ import { drag, settled, sleep, start, until } from "./kit.mjs";
 import { pinArea } from "./cases/pin.mjs";
 import { askedHow } from "./cases/record.mjs";
 import { ROOT, stage, tool } from "./cases/studio.mjs";
-import { flatSurfaces, looseKeys } from "./flat.mjs";
+import { flatSurfaces, looseKeys, lowDrops, oddKeys } from "./flat.mjs";
 import { compareStyles, sheetsOf } from "./styles.mjs";
 import { PACKED } from "../store-assets/lib.mjs";
 import { seedGallery } from "../store-assets/raw.mjs";
@@ -56,14 +58,14 @@ async function extensionPage(b, url) {
 }
 
 /** The clipboard on a page, with a text, a colour, an address and code. */
-async function clipboardAt(b, clipPlace) {
+async function clipboardAt(b, clipPlace, url = J) {
   await b.ctl.evaluate(async (clipPlace) => {
     const st = await import("/src/clips/store.js");
     for (const c of await st.listClips()) await st.removeClip(c.id);
     for (const text of ["Seven valleys, one slow train north. The line climbs out of the fog a little after six.", "https://northbound.example/journal/seven-valleys", "#5b6cf0", "export const near = (a, b, by = 6) => {\n  return Math.abs(a - b) <= by;\n};"]) await st.addText(text, { host: "northbound.example" });
     await chrome.storage.local.set({ clipPlace, clipShelf: true, clipAsked: true, clipReadAsked: true, clipClosed: false });
   }, clipPlace);
-  const p = await b.open(J);
+  const p = await b.open(url);
   await until("the clipboard", () => p.evaluate(() => !!document.querySelector("[data-qs-role=qs-clips]")?.shadowRoot.querySelector(".clip")));
   await sleep(800);
   return p;
@@ -228,7 +230,9 @@ const SURFACES = {
     const p = await b.open(D);
     await b.run("dash", "region");
     await b.toolbar(p);
-    await b.tap(p, "[data-action=gallery]");
+    await b.tap(p, "[data-action=expand]");
+    await sleep(300);
+    await b.tap(p, "[data-tab=gallery]");
     return p;
   },
   async "panel-card"(b) {
@@ -288,6 +292,33 @@ const SURFACES = {
     await p.keyboard.press("ArrowDown");
     for (let i = 0; i < 6; i++) { await p.keyboard.down("Shift"); await p.keyboard.press("ArrowDown"); await p.keyboard.up("Shift"); }
     return p;
+  },
+  async "clipboard-edge"(b) {
+    return clipboardAt(b, { side: "right", x: 1, y: 0.5 });
+  },
+  async "clipboard-link"(b) {
+    const p = await clipboardAt(b, { side: "", x: 0.8, y: 0.5 });
+    await b.ctl.evaluate(async () => (await import("/src/clips/store.js")).addText("https://northbound.example/journal"));
+    // What it says for a moment, held for the picture.
+    await b.own(p, "qs-clips", (root) => void setInterval(() => root.querySelector(".clip").classList.add("is-news"), 40));
+    await sleep(900);
+    return p;
+  },
+  // On a plain white page, where glass has nothing behind it to show.
+  async "clipboard-edge-white"(b) {
+    return clipboardAt(b, { side: "right", x: 1, y: 0.5 }, D);
+  },
+  async "clipboard-drop-white"(b) {
+    const p = await clipboardAt(b, { side: "", x: 0.62, y: 0.8 }, D);
+    await b.ctl.evaluate(async () => { const st = await import("/src/clips/store.js"); for (let i = 1; i < 23; i++) await st.addText(`line ${i}`); });
+    await sleep(3000);
+    return p;
+  },
+  async "clipboard-pinned-white"(b) {
+    return clipboardAt(b, { side: "right", x: 1, y: 0.5, pinned: true }, D);
+  },
+  async "clipboard-pinned"(b) {
+    return clipboardAt(b, { side: "right", x: 1, y: 0.5, pinned: true });
   },
   async "clipboard-drop"(b) {
     return clipboardAt(b, { side: "", x: 0.8, y: 0.5 });
@@ -424,6 +455,12 @@ const SURFACES = {
   async "gallery-narrow"(b) {
     const p = await extensionPage(b, "gallery.html");
     await p.setViewport({ width: 760, height: 700, deviceScaleFactor: 1 });
+    return p;
+  },
+  async "gallery-tall"(b) {
+    const p = await extensionPage(b, "gallery.html");
+    await p.setViewport({ width: 1300, height: 960, deviceScaleFactor: 1 });
+    await sleep(500);
     return p;
   },
   async "gallery-trash"(b) {
@@ -671,7 +708,9 @@ const SURFACES = {
     await film(b, p);
     await b.run("dash", "region");
     await b.toolbar(p);
-    await b.tap(p, "[data-action=gallery]");
+    await b.tap(p, "[data-action=expand]");
+    await sleep(300);
+    await b.tap(p, "[data-tab=gallery]");
     await sleep(700);
     const at = await b.own(p, "qs-guide", (root) => {
       const r = root.querySelector(".qs-peek-card").getBoundingClientRect();
@@ -767,7 +806,7 @@ fs.mkdirSync(REFERENCE, { recursive: true });
 fs.mkdirSync(OUT, { recursive: true });
 const moved = [];
 const missing = [];
-const HUNTS = { flat: flatSurfaces, keys: looseKeys };
+const HUNTS = { flat: flatSurfaces, keys: looseKeys, drops: lowDrops, filled: oddKeys };
 const flat = new Map(); // what lies flat → where
 const began = Date.now();
 

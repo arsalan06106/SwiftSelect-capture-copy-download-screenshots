@@ -44,7 +44,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 - **The toolbar moves.** Drag it out of the way; it opens at the top right again next time. Double-click its empty glass to send it back.
 - **Several areas and Whole panel stay lit** in the Capture tab while they are on. Press again to go back to a single area.
 - **Full pages take a moment.** The SwiftSelect icon shows how far it is.
-- **The toolbar is yours to arrange.** Open its panel and press **Arrange**. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. Visible Area and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
+- **The toolbar is yours to arrange.** Open its panel and press **Arrange**, the last one there. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. Visible Area and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
 - **The same spot again.** Take the same spot twice in a row, and the toolbar opens with a key for it in front: one press takes it again. It goes as soon as you do anything else, or after half an hour.
 - **The toolbar can be pinned.** For one capture after another, open its panel and press the pin. The toolbar still makes way for each capture and then comes back, ready for the next. A lit pin on the bar shows it: press that, or <kbd>Esc</kbd>, to let it go. It is for the page you are on, and ends when you leave it.
 - **The toolbar opens.** The arrow at its end unfolds more ways to capture, recent captures (click to copy, or drag one into the page) and quick settings.
@@ -55,15 +55,15 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 
 What you pin, and what you copy if you like, in one small place at the edge of the window.
 
-- **Open it.** Point at the sliver at the edge and it becomes a drop; click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away. Left in the middle of the page and not used for three minutes, it slides to the nearest side.
+- **Open it.** Point at the papers at the edge and they turn into a drop (left alone for half an hour they sink to a thin line, until something is copied or you come near); click the drop and it opens. Or use **Clipboard** in the quick menu or right-click menu, or <kbd>B</kbd>. Click beside it and it tucks itself away. Left in the middle of the page and not used for three minutes, it slides to the nearest side.
 - **Everything else you captured** is under **Gallery**, beside All, Text and Pictures: your newest captures and recordings. Click one to copy it, drag it into the page, pin it or annotate it. **Open the Gallery** at the end shows [all of it](#gallery).
 - **Put it to the side.** The key in its corner sends it to the edge. Point at the key, or drag the card towards a side, and a glow at the edge shows where it will stick.
 - **Close it.** Pick it up and a small bin rises at the bottom of the window. Drop it in and it is off every page; what is on it stays. **Close the clipboard** in its menu (the three dots) does the same. **Undo** brings it straight back; later, **Clipboard** in the quick menu or right-click menu does.
 - **Move it.** Drag it anywhere. Near a side it tucks in; elsewhere it stays a small drop.
 - **Use what is on it.** Click an entry to copy it. If you were typing in a field, text goes straight in. Drag an entry into a page, or point at it to pin a picture again, annotate it, keep it or remove it.
 - **Where pages do not allow it.** Chrome keeps extensions off its own pages. **Clipboard** in the SwiftSelect menu and in the Gallery's sidebar opens the same clipboard in a tab of its own.
-- **On every page.** It starts on the page where you pinned something. Turn on **Clipboard on every page** in Settings, or in the clipboard's own menu (the three dots), and it is everywhere. Remember copies, Settings and Clear are in that menu too.
-- **Your clipboard.** Say yes to **Remember copies** and what you copy on web pages goes on it too. Chrome then asks once if SwiftSelect may read the clipboard. Allow it, and pictures you copy with **Copy image** and what a website's own Copy button copies are there as well; without it, only text you select and copy. What you copy in other programs is left alone.
+- **On every page.** It waits at the edge of every page. Switch **On every page** off in its own menu (the three dots) or in Settings, and it only comes where you pin something. If you had SwiftSelect before 4.1, it stays off until you turn it on. Remember copies, Settings and Clear are in that menu too, and **Copies fly in**: switched off, what you copy no longer flies over the page and simply shows up on the clipboard.
+- **Your clipboard.** What you copy on web pages goes on it too, unless you switch **Remember copies** off in its menu. Settings says how many it keeps (30 to 200) and for how long (a day, up to until you clear it). For pictures, Chrome asks once if SwiftSelect may read the clipboard. Allow it, and pictures you copy with **Copy image** and what a website's own Copy button copies are there as well; without it, only text you select and copy. What you copy in other programs is left alone.
 - **What is left out.** Passwords, keys, card and account numbers, as far as they can be recognized, and everything in incognito windows.
 - **How long.** The latest 60 entries, for a week. Those you keep stay until you remove them. Everything stays on this computer.
 - **Never in the picture.** It hides while you capture or record.
@@ -192,7 +192,7 @@ In the gallery's sidebar, or right-click the toolbar icon. Changes save as you m
 | :--- | :--- |
 | General | Theme (System, Light, Dark), color (Dynamic, Calm, Plain), and whether the icon starts a capture or opens the quick menu |
 | Capture and export | Format, quality, copy, download, delay, full page pace, file names (`{title}` `{url}` `{type}` `{date}` `{time}`) |
-| Gallery and storage | Keep captures or not, keep their text or not (and delete what was kept), record the sound of a tab or not, show clicks in recordings or not, the clipboard on every page or not and whether it remembers what you copy, when old ones move to Trash, how long Trash keeps them, backup and restore, storage used |
+| Gallery and storage | Keep captures or not, keep their text or not (and delete what was kept), record the sound of a tab or not, show clicks in recordings or not, the clipboard on every page or not and whether it remembers what you copy, when old ones move to Trash, how long Trash keeps them, backup and restore, storage used, and **Clear all**, which moves everything to Trash |
 | Shortcuts | The shortcuts Chrome registered, and switches for single-key shortcuts |
 
 ## Shortcuts

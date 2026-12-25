@@ -7,6 +7,7 @@
  * slightly different copies; this is the one copy.
  */
 import { tipGlass } from "./tipGlass.js";
+import { watchSize } from "./watchSize.js";
 
 /** What each kind of capture is called. */
 export const TYPE_LABEL = {
@@ -394,16 +395,14 @@ function syncPopTail(pop, { side, tailX }) {
     skin.__edge = document.createElement("ss-pop-skin");
     for (const el of [skin, skin.__edge]) el.setAttribute("aria-hidden", "true");
     pop.__ssSkin = skin;
-    if (typeof ResizeObserver === "function") {
-      let last = "";
-      new ResizeObserver(() => {
-        const key = `${pop.offsetWidth}x${pop.offsetHeight}`;
-        if (key !== last && pop.__ssTailState && pop.offsetWidth) {
-          last = key;
-          syncPopTail(pop, pop.__ssTailState);
-        }
-      }).observe(pop);
-    }
+    let last = "";
+    watchSize(() => {
+      const key = `${pop.offsetWidth}x${pop.offsetHeight}`;
+      if (key !== last && pop.__ssTailState && pop.offsetWidth) {
+        last = key;
+        syncPopTail(pop, pop.__ssTailState);
+      }
+    }, pop);
   }
   if (pop.firstChild !== skin) pop.prepend(skin);
   if (skin.nextSibling !== skin.__edge) skin.after(skin.__edge);

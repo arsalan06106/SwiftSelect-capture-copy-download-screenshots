@@ -40,9 +40,9 @@ test("nothing else is taken for it", () => {
   assert.equal(findSeal(picture(520, 160, null), 520, 160), null);
 });
 
-test("it is known in a picture of its own place", () => {
+for (const [name, inks] of [["as it is looked for", undefined], ["as a trace on light glass", [238, 218]], ["as a trace on dark glass", [84, 101]]]) test(`it is known in a picture of its own place, ${name}`, () => {
   const cut = (from) => {
-    const all = picture(200, 60, { x: 40, y: 20, k: 1 });
+    const all = picture(200, 60, { x: 40, y: 20, k: 1 }, inks);
     const out = new Uint8ClampedArray(SEAL.width * SEAL.height * 4);
     for (let y = 0; y < SEAL.height; y++) out.set(all.subarray(((from.y + y) * 200 + from.x) * 4, ((from.y + y) * 200 + from.x + SEAL.width) * 4), y * SEAL.width * 4);
     return out;

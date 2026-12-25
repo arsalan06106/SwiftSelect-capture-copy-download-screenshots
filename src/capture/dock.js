@@ -12,20 +12,25 @@
  *
  *   const dock = makeDock({ onDo, onMove, onHover });
  *   dock.measure(mode)   { x, y, width, height, seal } as it will lie there
- *   dock.show(mode, { still, strip }), dock.hide()
+ *   dock.show(mode, { still, strip, loud }), dock.hide()
+ *   dock.now()           where it is at this moment, also half way
+ *   await dock.settled() until it has its new size
  *   dock.set({ state, voice, camera, drawing, ink, time })
  */
 import { makeShadowOverlay } from "../overlay.js";
 import { applyElementTheme, currentUserTheme } from "../theme.js";
 import { bead, hueOf, icon, white } from "../icons/index.js";
-import { FLOW, reducedMotion, softBody } from "../jelly.js";
+import { FLOW, SPRING, reducedMotion, softBody } from "../jelly.js";
 import { COLOR_NAMES } from "../editor/catalog.js";
-import { INKS, SEAL, sealDots } from "../record/seal.js";
+import { FAINT, INKS, SEAL, sealDots } from "../record/seal.js";
 import { TOOLS } from "./ink.js";
 
 const COLOURS = ["#FF3333", "#FF9500", "#FFCC00", "#10B981", "#007AFF", "#8B5CF6", "#FFFFFF", "#16171D"];
 const WIDTHS = [[3, "Fine"], [5, "Medium"], [9, "Bold"]];
 const EDGE = 10; // px between it and the window's edge
+const GROW = 400; // ms from one size to the other, and back
+const SINK = 340;
+const STIRS = 320; // ms
 
 const tool = (attrs, sign, label) => `<button type="button" class="ss-tool" data-hue="${hueOf(sign)}" aria-label="${label}" ${attrs}>${icon(sign)}</button>`;
 const tile = (does, sign, label) => `<button type="button" data-do="${does}">${bead(sign)}<span>${label}</span></button>`;
@@ -90,44 +95,132 @@ export function makeDock({ onDo, onMove, onHover, at }) {
     const free = (all, size, share) => Math.round(EDGE + Math.max(0, all - size - 2 * EDGE) * share);
     const x = place.left ?? free(innerWidth, width, place.x);
     const y = place.top ?? free(innerHeight, height, place.y);
-    return { x, y, width, height, seal: { x: x + Math.round((width - SEAL.width) / 2), y: y + height - 5 - SEAL.height } };
+    return { x, y, width, height, seal: { x: x + Math.round((width - SEAL.width) / 2), y: y + height - 1 - SEAL.height } };
   }
   function measure(as) {
     const was = [el.style.display, el.dataset.mode];
+    const { width, height } = el.style;
     el.style.visibility = "hidden";
     el.style.display = "";
+    // Its own size, whatever it is growing from: this goes before an animation.
+    el.style.setProperty("width", "max-content", "important");
+    el.style.setProperty("height", "auto", "important");
     const box = lay(as);
+    Object.assign(el.style, { width, height });
     [el.style.display, el.dataset.mode] = was;
     el.style.visibility = "";
     return box;
+  }
+  const now = () => {
+    if (mode === "away") return null;
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { x, y, width, height };
+  };
+
+  // ── From one size to the other: the glass runs there, and what is in it stays where it is ──
+  let growing = null;
+  let pinned = 0;
+  /** What is in it changes, but not yet its size: the recorder is told of that first. */
+  function pin() {
+    if (mode === "away" || reducedMotion()) return;
+    const { width, height } = now();
+    Object.assign(el.style, { width: `${width}px`, height: `${height}px` });
+    el.classList.add("is-growing");
+    clearTimeout(pinned);
+    pinned = setTimeout(unpin, 1500);
+  }
+  function unpin() {
+    clearTimeout(pinned);
+    el.style.width = el.style.height = "";
+    if (!growing) el.classList.remove("is-growing", "is-turning");
+  }
+  function stopGrowing() {
+    const was = growing;
+    growing = null;
+    was?.run.cancel();
+    for (const a of was?.beside || []) a.cancel();
+    was?.done();
+  }
+  function grow(from, to, as, turns) {
+    const opens = as === "open";
+    const timing = { duration: opens ? GROW : SINK, easing: FLOW };
+    const box = ({ x, y, width, height }) => ({ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+    el.classList.add("is-growing");
+    el.classList.toggle("is-turning", turns);
+    const run = el.animate([{ ...box(from), borderRadius: "28px" }, { ...box(to), borderRadius: "28px" }], timing);
+    const mine = (growing = { run, beside: [] });
+    const beside = (n, ...how) => mine.beside.push(n.animate(...how));
+    mine.ended = new Promise((done) => (mine.done = done));
+    run.onfinish = () => {
+      if (growing !== mine) return;
+      stopGrowing();
+      el.dataset.mode = as;
+      unpin();
+    };
+    if (!turns) return;
+    // The time slides up to make room for the line under it; the keys come out of the glass one by one.
+    beside(time, { translate: opens ? ["0 8px", "0 0"] : ["0 0", "0 8px"] }, timing);
+    beside(says, { opacity: opens ? [0, 0.74] : [0.74, 0] }, { duration: opens ? GROW : 120, easing: "ease-out", fill: "forwards" });
+    const parts = [...el.querySelectorAll(".qs-dock-keys, .qs-dock-ink, .qs-dock-stop")].filter((n) => n.offsetWidth);
+    parts.forEach((part, i) =>
+      beside(part, opens ? { opacity: [0, 1], scale: ["0.7", "1"] } : { opacity: [1, 0], scale: ["1", "0.8"] }, { duration: opens ? 320 : 170, delay: opens ? 40 + i * 50 : 0, easing: opens ? SPRING : "ease-in", fill: "both" }),
+    );
   }
   /**
    * `still`: at once, as it will be, for the recorder to find it.
    * `strip`: only where it is in the picture.
    */
-  function show(as, { still = false, strip = true } = {}) {
+  function show(as, { still = false, strip = true, loud = false } = {}) {
     const was = mode;
+    const from = now();
+    stopGrowing();
+    unpin();
     mode = host.dataset.mode = as;
     el.style.display = "";
-    const { x, y, seal } = lay(as);
+    const to = lay(as);
+    const { x, y } = to;
     Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
-    Object.assign($(".qs-dock-seal").style, { left: `${seal.x - x}px`, visibility: strip ? "" : "hidden" });
+    $(".qs-dock-seal").style.visibility = strip ? "" : "hidden";
     applyElementTheme(el, currentUserTheme);
-    const [ground, dot] = INKS[el.classList.contains("qs-theme-glass-dark") ? "dark" : "light"];
+    const [ground, dot] = (loud ? INKS : FAINT)[el.classList.contains("qs-theme-glass-dark") ? "dark" : "light"];
     $(".qs-dock-seal").style.setProperty("--ground", ground);
     $(".qs-dock-seal").style.setProperty("--dot", dot);
-    // It opens out of the drop, and stops where it ends.
-    if (!still && was !== as && !reducedMotion()) el.animate({ scale: [was === "rest" ? "0.86 0.8" : "0.94", "1"], opacity: [0.2, 1] }, { duration: 240, easing: FLOW });
+    if (still || reducedMotion()) return;
+    if (was === "away") return void el.animate({ scale: ["0.9", "1"], opacity: [0, 1] }, { duration: 240, easing: FLOW });
+    if (Math.abs(from.width - to.width) < 2 && Math.abs(from.height - to.height) < 2) return;
+    // Going, it keeps its keys until it is small.
+    if (was === "open") el.dataset.mode = "open";
+    grow(from, to, as, was !== as);
+  }
+  /** It was found: what it was found by is only a trace from now on. */
+  function quiet() {
+    const [ground, dot] = FAINT[el.classList.contains("qs-theme-glass-dark") ? "dark" : "light"];
+    $(".qs-dock-seal").style.setProperty("--ground", ground);
+    $(".qs-dock-seal").style.setProperty("--dot", dot);
+  }
+  /**
+   * Chrome films only what changes, and sometimes the one picture in which the
+   * dock is gone never comes: a point nobody can see makes it send some more.
+   */
+  function stir() {
+    const point = document.createElement("i");
+    point.style.cssText = `position:fixed;left:${el.style.left || 0};top:${el.style.top || 0};width:2px;height:2px;background:#888;opacity:0.004;pointer-events:none`;
+    el.parentNode.append(point);
+    point.animate({ opacity: [0.001, 0.004] }, { duration: STIRS }).finished.catch(() => {}).then(() => point.remove());
   }
   function hide() {
+    stopGrowing();
+    unpin();
     mode = host.dataset.mode = "away";
     el.style.display = "none";
     open("");
+    stir();
   }
 
   // ── What is pressed ──
   /** The tray with more on it: "more", "paint", or none. */
   function open(which) {
+    if (which !== tray) pin();
     tray = which;
     for (const t of el.querySelectorAll(".qs-dock-tray")) t.hidden = t.dataset.holds !== which;
     for (const b of el.querySelectorAll("[data-tray]")) b.setAttribute("aria-expanded", String(b.dataset.tray === which));
@@ -227,7 +320,7 @@ export function makeDock({ onDo, onMove, onHover, at }) {
     if (now.state) {
       el.dataset.state = now.state;
       paused = now.state === "paused";
-      name($("[data-do=pause]"), paused ? "Go on" : "Pause", paused ? "record" : "pause");
+      name($("[data-do=pause]"), paused ? "Go on" : "Pause", paused ? "play" : "pause");
     }
     if (now.voice !== undefined) {
       const b = $("[data-do=mute]");
@@ -241,6 +334,7 @@ export function makeDock({ onDo, onMove, onHover, at }) {
       name($("[data-do=camera]"), on ? "You are in it" : "Show yourself");
     }
     if (now.drawing !== undefined && now.drawing !== drawing) {
+      pin();
       drawing = now.drawing;
       $(".qs-dock-ink").hidden = !drawing;
       $(".qs-dock-keys").hidden = drawing;
@@ -260,5 +354,5 @@ export function makeDock({ onDo, onMove, onHover, at }) {
   }
   tellHint();
 
-  return { host, el, measure, show, hide, set, mode: () => mode, held: () => !!held?.moved, wantsMore: () => !!tray, put: (to) => (place = to), remove: () => host.remove() };
+  return { host, el, measure, show, quiet, hide, set, now, settled: () => growing?.ended, mode: () => mode, held: () => !!held?.moved, wantsMore: () => !!tray, put: (to) => (place = to), remove: () => host.remove() };
 }

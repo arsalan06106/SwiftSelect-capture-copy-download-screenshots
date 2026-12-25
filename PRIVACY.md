@@ -2,7 +2,7 @@
 
 **SwiftSelect: Capture, Copy & Download Screenshots** (Chrome extension)
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests. Nothing you capture is sent to the developer or to anyone else.
 
@@ -19,8 +19,8 @@ SwiftSelect works entirely on your device. It has no server, no account, no anal
 | Looks you save in the Studio, with their names, and your last color and line | When you save or use them | This browser, on this device | One click on your next capture |
 | Collections you make | When you make one | The gallery, on this device | Keeping captures together |
 | Images you add yourself | When you drop, paste or pick them | The gallery on this device, if you save them there | Annotating and converting |
-| Pictures you pin, on SwiftSelect's own clipboard | When you pin one | This browser, on this device: the latest 60 entries, for a week, or until you remove them if you keep them | So you can use them again |
-| Text and pictures you copy on web pages, captures you copy, and the name of the website each came from | Only after you turn this on. Captures and text you copy with SwiftSelect: "Clipboard on every page". Everything else you copy: "Remember what you copy" | The same place, for as long | So you can paste something you copied earlier |
+| Pictures you pin, on SwiftSelect's own clipboard | When you pin one | This browser, on this device: the latest 60 entries, for a week, or as many and as long as you choose in Settings; those you keep, until you remove them | So you can use them again |
+| Text and pictures you copy on web pages, captures you copy, and the name of the website each came from | When you copy, while these are on. Captures and text you copy with SwiftSelect: "Clipboard on every page". Everything else you copy: "Remember what you copy". Both are on when you install SwiftSelect, and you can switch them off at any time | The same place, for as long | So you can paste something you copied earlier |
 | Your settings (the shape and size you choose for areas included), the position of the last area you captured, and your last six steps: what was done and where in the window, so that what you do again and again can be offered as one key. Never which page it was or what was on it | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
 | The day you installed SwiftSelect, and whether you have seen the tour and the one request for a review | On installing, and when they are shown | This browser, on this device | To show each of them only once |
 | Notices about captures that failed, with the page's address | When a capture fails | This browser, on this device, 30 at most | To tell you what went wrong |
@@ -31,9 +31,9 @@ While the browser is open, SwiftSelect also remembers which tab was last captura
 
 What you hide in the Studio is not kept underneath. Blurred and covered places, scribbles, pictures laid on top, and what you crop away become part of the picture before it is saved.
 
-SwiftSelect's clipboard is off on other pages until you turn it on. If you let it remember what you copy, it takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows.
+SwiftSelect's clipboard is at the edge of every page and remembers what you copy there, from when you install it until you switch that off, in its menu or in Settings. If you had SwiftSelect before version 4.1 and never turned this on, it stays off. It takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows.
 
-Pictures you copy, and what a website's Copy button copies, can only be had from your computer's clipboard. SwiftSelect reads that only if you turned on "Remember what you copy" and also said yes when Chrome asked, and only right after something was copied while you were using a web page. On pages without a secure connection (http), where Chrome does not say that something was copied, it looks when you right-click a picture and again when the menu has closed, and keeps the picture only if it is a new one. You can take the permission back at any time in Chrome's settings for SwiftSelect. Without it, your computer's clipboard is never read.
+Pictures you copy, and what a website's Copy button copies, can only be had from your computer's clipboard. SwiftSelect reads that only if "Remember what you copy" is on and you also said yes when Chrome asked, and only right after something was copied while you were using a web page. On pages without a secure connection (http), where Chrome does not say that something was copied, it looks when you right-click a picture and again when the menu has closed, and keeps the picture only if it is a new one. You can take the permission back at any time in Chrome's settings for SwiftSelect. Without it, your computer's clipboard is never read.
 
 SwiftSelect does not read pages in the background and does not record your browsing. It reads the text of a page only when you open its toolbar or start a capture there, and forgets it at once if you do not capture. Password fields, one-time codes, and text the page hides are never read. Apart from that, a capture and its text contain whatever was visible when you took it, including what you had typed into a form.
 
@@ -70,7 +70,7 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 | Microphone (asked for by Chrome) | Your voice in a recording. Only if you turn on Your voice; off otherwise |
 | Camera (asked for by Chrome) | Your picture in a recording. Only if you turn on You; off otherwise |
 | `clipboardWrite`, `downloads` | Copying and saving your captures and their text |
-| `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, and only if you turn on "Remember what you copy" |
+| `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, once you agree on the clipboard or turn on "Remember what you copy" |
 | `storage`, `unlimitedStorage` | Your settings, and room for the gallery |
 | `contextMenus` | The right-click menu |
 

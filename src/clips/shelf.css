@@ -28,7 +28,7 @@ svg {
   display: none !important;
 }
 
-.clip {
+:is(.clip, .clip-goo) {
   --tb1: rgb(91 155 255 / 0.2);
   --tb2: rgb(177 138 255 / 0.1);
   --tb3: rgb(255 134 186 / 0.16);
@@ -38,14 +38,19 @@ svg {
   --soft: rgb(20 21 34 / 0.68);
   --hair: rgb(20 24 50 / 0.1);
   --well: var(--part-well);
-  /* Clear, but with enough body for words over any picture */
-  --body: rgb(247 249 255 / 0.5);
-  --frost: blur(24px) saturate(210%) brightness(1.1);
+  /* Our standard glass, nothing of its own: the panel for words, the bar for
+     what has none (the blob, the bin). */
+  --body: var(--ss-lg-light-panel);
+  --clear: var(--ss-lg-light-body);
+  --frost: var(--ss-lg-light-frost-panel);
+  --rim: var(--ss-lg-light-rim);
   --edge: var(--ss-lg-light-rim), var(--ss-lg-light-lift), 0 24px 54px -22px rgb(20 24 50 / 0.46);
   --pane: var(--ss-pane-light-fill);
   --pane-hot: var(--ss-pane-light-fill-hot);
   --pane-edge: var(--ss-pane-light-edge);
   --pane-edge-hot: var(--ss-pane-light-edge-hot);
+}
+.clip {
   position: fixed;
   overflow: hidden;
   pointer-events: auto;
@@ -63,26 +68,29 @@ svg {
      is the other way round (open, below). A side and the size along it always
      go together, so the edge it hangs on does not move. */
   transition:
-    top var(--ss-dur-4) var(--ss-flow),
-    height var(--ss-dur-4) var(--ss-flow),
-    left var(--ss-dur-4) var(--ss-flow) 30ms,
-    width var(--ss-dur-4) var(--ss-flow) 30ms,
-    border-radius var(--ss-dur-4) var(--ss-flow),
+    top var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
+    height var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
+    left var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)) 30ms,
+    width var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)) 30ms,
+    border-radius var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
     translate var(--ss-dur-jelly) var(--ss-jelly),
+    box-shadow 260ms,
     background-color 220ms;
 }
-.clip[data-look="sunset"] { --tb1: rgb(255 184 77 / 0.21); --tb2: rgb(255 105 160 / 0.12); --tb3: rgb(167 123 255 / 0.18); }
-.clip[data-look="ocean"] { --tb1: rgb(79 216 232 / 0.19); --tb2: rgb(79 147 255 / 0.13); --tb3: rgb(44 201 181 / 0.17); }
-.clip[data-look="aurora"] { --tb1: rgb(164 107 255 / 0.19); --tb2: rgb(255 111 174 / 0.12); --tb3: rgb(63 209 184 / 0.17); }
-.clip.qs-theme-glass-dark {
+:is(.clip, .clip-goo)[data-look="sunset"] { --tb1: rgb(255 184 77 / 0.21); --tb2: rgb(255 105 160 / 0.12); --tb3: rgb(167 123 255 / 0.18); }
+:is(.clip, .clip-goo)[data-look="ocean"] { --tb1: rgb(79 216 232 / 0.19); --tb2: rgb(79 147 255 / 0.13); --tb3: rgb(44 201 181 / 0.17); }
+:is(.clip, .clip-goo)[data-look="aurora"] { --tb1: rgb(164 107 255 / 0.19); --tb2: rgb(255 111 174 / 0.12); --tb3: rgb(63 209 184 / 0.17); }
+:is(.clip, .clip-goo).qs-theme-glass-dark {
   --clip-a: #a5b2ff;
   --clip-b: #7374f7;
   --ink: #f3f4f9;
   --soft: rgb(243 244 249 / 0.68);
   --hair: rgb(255 255 255 / 0.1);
   --well: var(--part-well);
-  --body: rgb(24 26 38 / 0.56);
-  --frost: blur(24px) saturate(200%) brightness(0.8);
+  --body: var(--ss-lg-dark-panel);
+  --clear: var(--ss-lg-dark-body);
+  --frost: var(--ss-lg-dark-frost-panel);
+  --rim: var(--ss-lg-dark-rim);
   --edge: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift), 0 26px 60px -22px rgb(0 0 0 / 0.7);
   --pane: var(--ss-pane-dark-fill);
   --pane-hot: var(--ss-pane-dark-fill-hot);
@@ -92,12 +100,13 @@ svg {
 .clip[data-state="open"] {
   border-radius: 28px;
   transition:
-    left var(--ss-dur-4) var(--ss-flow),
-    width var(--ss-dur-4) var(--ss-flow),
-    top var(--ss-dur-4) var(--ss-flow) 30ms,
-    height var(--ss-dur-4) var(--ss-flow) 30ms,
-    border-radius var(--ss-dur-4) var(--ss-flow),
+    left var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
+    width var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
+    top var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)) 30ms,
+    height var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)) 30ms,
+    border-radius var(--grow, var(--ss-dur-4)) var(--pour, var(--ss-flow)),
     translate var(--ss-dur-jelly) var(--ss-jelly),
+    box-shadow 260ms,
     background-color 220ms;
 }
 .clip.is-still:not(#_) {
@@ -114,30 +123,10 @@ svg {
   scale: var(--shrunk, 0.2);
 }
 
-/* ── Where it will stick ── */
-.clip-ghost {
-  position: fixed;
-  border-radius: 9px 0 0 9px;
-  transform-origin: 100% 50%;
-  background: linear-gradient(rgb(143 162 255 / 0.85), rgb(91 92 240 / 0.85));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 1px 2px 0 -1px rgb(255 255 255 / 0.9), 0 0 0 4px rgb(107 108 245 / 0.2), 0 0 26px 2px rgb(107 108 245 / 0.6);
-  opacity: 0;
-  scale: 0 0.5;
-  transition: opacity 140ms, scale 260ms var(--ss-spring);
-}
 .clip-bridge {
   position: fixed;
   pointer-events: auto;
   cursor: pointer;
-}
-.clip-ghost[data-side="left"] {
-  border-radius: 0 9px 9px 0;
-  transform-origin: 0 50%;
-}
-.clip-ghost.is-near {
-  opacity: 1;
-  scale: 1 1;
-  transition: opacity 120ms, scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .clip.is-leaning[data-dock="right"] {
   translate: 5px 0;
@@ -146,41 +135,216 @@ svg {
   translate: -5px 0;
 }
 
-/* ── At the edge ── */
-.clip[data-state="ear"] {
-  border-radius: 0 9px 9px 0;
-  background-color: color-mix(in srgb, var(--clip-a) 66%, transparent);
-  /* It keeps its round corners until it is nearly there. */
+/* ── Put away ── */
+/* One body of liquid glass, whose outline follows it (goo.js): a soft
+   hill at the side, a drop once it is drawn out, and the card it grows to. On
+   a page the clipboard itself never has glass of its own, so none of it ever
+   takes over from another; only the fine edge comes when the card lies still. */
+.clip-goo,
+.clip-goo svg,
+.clip-goo-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.clip-goo {
+  --light: #5b5cf0;
+  position: fixed;
+  inset: auto;
+}
+.clip-goo.is-dark {
+  --light: #7374f7;
+}
+.clip-goo svg {
+  overflow: visible;
+}
+/* In the side the clipboard lies there by itself; the glass comes with it as
+   it is drawn out, and closes round it. */
+.clip-goo-glow,
+.clip-goo-glass,
+.clip-goo-lines {
+  opacity: var(--out, 1);
+}
+.clip-goo-glow {
+  filter: blur(6px);
+}
+.clip-goo-glow .is-light {
+  opacity: calc(0.22 * (1 - var(--big, 0)));
+}
+.clip-goo-glow .is-fall {
+  fill: rgb(20 24 50 / 0.3);
+  opacity: var(--big, 0);
+  transition: opacity 220ms;
+}
+.clip-goo-card {
+  position: absolute;
+  opacity: var(--big, 0);
+  background: linear-gradient(118deg, var(--tb1), var(--tb2) 50%, var(--tb3)), var(--body);
+}
+.clip-goo-lines {
+  transition: opacity 220ms;
+}
+/* The card lies still: its own edge takes over from the drawn one. */
+.clip-goo.is-set :is(.clip-goo-lines, .is-fall) {
+  opacity: 0;
+}
+.clip.is-one {
+  --grow: 560ms;
+  --pour: cubic-bezier(0.32, 0.12, 0.1, 1); /* it takes a moment to come out of the side */
+}
+.clip.is-one:not(#_) {
+  background: none;
+  backdrop-filter: none;
+}
+.clip.is-one:not(.is-set):not(#_) {
+  box-shadow: none;
+}
+.clip-goo stop:not([stop-color]) {
+  stop-color: var(--light);
+}
+.clip-goo-glass {
+  /* Our standard glass, of one piece, with half a light of its own in it. */
+  --rest: calc((1 - var(--big, 0)) * 100%);
+  background:
+    radial-gradient(26px 36px at var(--lx, 0) var(--ly, 0), color-mix(in oklab, var(--light) calc(var(--rest) * 0.46), transparent), transparent),
+    color-mix(in srgb, var(--clear) var(--rest), transparent);
+  backdrop-filter: var(--frost);
+}
+/* Its rim is the standard one, drawn along the outline (rimOf() in goo.js reads it here). */
+.clip-goo-rim {
+  display: none;
+  box-shadow: var(--rim);
+}
+.clip.is-goo:not(#_) {
+  overflow: visible;
+}
+.clip.is-goo:not(.is-still, .is-held) {
   transition:
-    top var(--ss-dur-4) var(--ss-flow),
-    height var(--ss-dur-4) var(--ss-flow),
-    left var(--ss-dur-4) var(--ss-flow) 30ms,
-    width var(--ss-dur-4) var(--ss-flow) 30ms,
-    border-radius var(--ss-dur-4) var(--ss-flow) 170ms,
-    background-color 220ms 120ms;
+    left var(--ss-dur-jelly) var(--ss-jelly),
+    top var(--ss-dur-jelly) var(--ss-jelly),
+    width var(--ss-dur-jelly) var(--ss-jelly),
+    height var(--ss-dur-jelly) var(--ss-jelly),
+    translate var(--ss-dur-jelly) var(--ss-jelly);
 }
-.clip[data-state="ear"][data-side="right"] {
-  border-radius: 9px 0 0 9px;
+.clip.is-goo .clip-card {
+  visibility: hidden;
 }
-.clip[data-state="ear"] .clip-drop::before {
+/* The clipboard in it: at the side it lies there itself, half out of the
+   window, large, and has no glass round it (goo.js lets that come). Drawn out
+   it turns upright into the drop. One thing all the way, so nothing is ever
+   changed for something else. */
+.clip[data-state="ear"] {
+  border-radius: 12px;
+}
+.clip-board {
+  --turn: -90deg;
+  --in: 1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 42px;
+  height: 46px;
+  margin: -23px 0 0 -21px;
+  overflow: visible;
+  filter: drop-shadow(0 1.5px 2px rgb(16 18 60 / 0.34));
+  translate: 0 0;
+  rotate: 0deg;
+  scale: 0.63;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.clip[data-dock="left"] .clip-board {
+  --turn: 90deg;
+  --in: -1;
+}
+.clip-board > path:not(.cb-lines) {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.4;
+  transition: d var(--ss-dur-jelly) var(--ss-jelly);
+}
+.clip-board > .cb-body {
+  d: path("M10 46C4.5 46 0 41.5 0 36C0 27.33 0 18.67 0 10C0 4.5 4.5 0 10 0C11.83 0 13.67 0 15.5 0C17.33 0 19.17 0 21 0C22.83 0 24.67 0 26.5 0C28.33 0 30.17 0 32 0C37.5 0 42 4.5 42 10C42 18.67 42 27.33 42 36C42 41.5 37.5 46 32 46Z");
+  stroke: rgb(198 208 255 / 0.9);
+  stroke-width: 1.7;
+}
+.cb-near {
+  d: path("M11 43C7.7 43 5 40.3 5 37C5 28.33 5 19.67 5 11C5 7.7 7.7 5 11 5C12.83 5 14.67 5 16.5 5C18.33 5 20.17 5 22 5C23.83 5 25.67 5 27.5 5C29.33 5 31.17 5 33 5C36.3 5 39 7.7 39 11C39 19.67 39 28.33 39 37C39 40.3 36.3 43 33 43Z");
+}
+.cb-far {
+  d: path("M11 43C7.7 43 5 40.3 5 37C5 29.67 5 22.33 5 15C5 11.7 7.7 9 11 9C12.83 9 14.67 9 16.5 9C18.33 9 20.17 9 22 9C23.83 9 25.67 9 27.5 9C29.33 9 31.17 9 33 9C36.3 9 39 11.7 39 15C39 22.33 39 29.67 39 37C39 40.3 36.3 43 33 43Z");
+}
+.cb-clip {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), opacity 160ms;
+}
+.clip-board > .cb-lines {
+  transition: opacity 180ms;
+}
+/* At the side its clip runs down onto the sheet and is a handle of clear
+   glass there: the violet comes through, and light catches its lip. */
+.cb-grip {
+  opacity: 0;
+  translate: 0 -5.4px;
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0.4px 0.8px rgb(24 18 110 / 0.55));
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), opacity 160ms;
+}
+.clip[data-dock="left"] .cb-grip {
+  scale: -1 1;
+}
+.clip[data-state="ear"] .cb-grip {
+  opacity: 1;
+  translate: 0 0;
+}
+.clip[data-state="ear"] .clip-board {
+  translate: calc(var(--in) * 21.5px) 0;
+  rotate: var(--turn);
+  scale: 1;
+}
+/* At the side only the edges of its papers are seen. The clip is the handle on it. */
+.clip[data-state="ear"] .cb-clip {
+  opacity: 0;
+  translate: 0 5.4px;
+  scale: 0.86 0.56;
+}
+.clip[data-state="ear"] .cb-lines {
+  opacity: 0;
+}
+.clip[data-state="ear"] .cb-body {
+  d: path("M5 46C0.6 46 -3 42.4 -3 38C-3 28 -3 18 -3 8C-3 3.6 0.6 0 5 0C7.67 0 10.33 0 13 0C15.67 0 18.33 0 21 0C23.67 0 26.33 0 29 0C31.67 0 34.33 0 37 0C41.4 0 45 3.6 45 8C45 18 45 28 45 38C45 42.4 41.4 46 37 46Z");
+}
+.clip[data-state="ear"]:not(.is-asleep) .cb-near {
+  d: path("M8.5 42C4.1 42 0.5 38.4 0.5 34C0.5 24 0.5 14 0.5 4C0.5 -0.4 4.1 -4 8.5 -4C10.58 -4 12.67 -4 14.75 -4C16.83 -4 18.92 -4 21 -4C23.08 -4 25.17 -4 27.25 -4C29.33 -4 31.42 -4 33.5 -4C37.9 -4 41.5 -0.4 41.5 4C41.5 14 41.5 24 41.5 34C41.5 38.4 37.9 42 33.5 42Z");
+}
+.clip[data-state="ear"]:not(.is-asleep) .cb-far {
+  d: path("M12 38C7.6 38 4 34.4 4 30C4 20 4 10 4 0C4 -4.4 7.6 -8 12 -8C13.5 -8 15 -8 16.5 -8C18 -8 19.5 -8 21 -8C22.5 -8 24 -8 25.5 -8C27 -8 28.5 -8 30 -8C34.4 -8 38 -4.4 38 0C38 10 38 20 38 30C38 34.4 34.4 38 30 38Z");
+}
+.clip[data-state="ear"] .clip-count {
+  opacity: 0;
+  transition-delay: 0ms;
+}
+.clip:not([data-state="ear"]) .clip-face:has(.clip-count:not(:empty)) .cb-lines {
+  opacity: 0;
+}
+/* Asleep: it sinks into the side, and only its clip looks out, or a line of
+   each of its papers. */
+.clip.is-asleep:not(#_) .clip-board {
+  translate: calc(var(--in) * 23.5px) 0;
+}
+.clip.is-asleep .cb-grip:not(#_) {
+  translate: 0 -3.4px;
+  scale: 1 0.46;
+}
+.clip.is-asleep .cb-near {
+  d: path("M10 39.8C5.6 39.8 2 36.2 2 31.8C2 23.13 2 14.47 2 5.8C2 1.4 5.6 -2.2 10 -2.2C11.83 -2.2 13.67 -2.2 15.5 -2.2C17.33 -2.2 19.17 -2.2 21 -2.2C22.83 -2.2 24.67 -2.2 26.5 -2.2C28.33 -2.2 30.17 -2.2 32 -2.2C36.4 -2.2 40 1.4 40 5.8C40 14.47 40 23.13 40 31.8C40 36.2 36.4 39.8 32 39.8Z");
+}
+.clip.is-asleep .cb-far {
+  d: path("M13 35.6C8.6 35.6 5 32 5 27.6C5 19.6 5 11.6 5 3.6C5 -0.8 8.6 -4.4 13 -4.4C14.33 -4.4 15.67 -4.4 17 -4.4C18.33 -4.4 19.67 -4.4 21 -4.4C22.33 -4.4 23.67 -4.4 25 -4.4C26.33 -4.4 27.67 -4.4 29 -4.4C33.4 -4.4 37 -0.8 37 3.6C37 11.6 37 19.6 37 27.6C37 32 33.4 35.6 29 35.6Z");
+}
+.clip.is-asleep .clip-drop::after {
   content: "";
   position: absolute;
-  inset: calc(50% - 14px) auto auto calc(50% - 1.5px);
-  width: 3px;
-  height: 28px;
-  border-radius: 9px;
-  background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 0 3px rgb(60 60 190 / 0.35);
-  animation: clip-line 240ms ease 200ms backwards;
-}
-@keyframes clip-line {
-  from {
-    opacity: 0;
-  }
-}
-/* Faded, not shrunk: Chrome then draws the sliver without its own colour. */
-.clip[data-state="ear"] .clip-face {
-  opacity: 0;
+  inset: -10px -14px;
 }
 
 /* ── The drop ── */
@@ -188,6 +352,8 @@ svg {
    written on its sheet, so nothing is stuck onto the glass. */
 .clip-drop {
   position: absolute;
+  isolation: isolate;
+  border-radius: inherit;
   inset: 0;
   display: grid;
   place-items: center;
@@ -197,24 +363,19 @@ svg {
 .clip-face,
 .clip-news {
   position: absolute;
-  inset: 0;
+  inset: 0 -20px; /* so margin: auto has room, also where the box is narrower than they are */
   display: grid;
   place-items: center;
   margin: auto;
-  width: 28px;
-  height: 28px;
-  transition: opacity 180ms, scale var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly);
-}
-.clip-face svg {
-  width: 28px;
-  height: 28px;
-  filter: drop-shadow(0 2px 3px rgb(70 70 200 / 0.35));
-  overflow: visible;
+  width: 30px;
+  height: 30px;
+  transition: opacity 180ms, inset var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly);
 }
 .clip-count {
   position: absolute;
-  inset: 8px 0 auto;
-  font: 750 12px/14px var(--ss-font, system-ui, sans-serif);
+  inset: 9px 0 auto;
+  transition: opacity 180ms 140ms;
+  font: 760 14px/14px var(--ss-font, system-ui, sans-serif);
   letter-spacing: -0.02em;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -223,33 +384,30 @@ svg {
 .clip-count:empty {
   display: none;
 }
-.clip-face:has(.clip-count:not(:empty)) .i-lines {
-  display: none;
-}
-.clip-drop:hover .clip-face {
-  scale: 1.1;
+.clip[data-state="drop"] .clip-drop:hover .clip-board {
+  scale: 0.68;
   rotate: -5deg;
 }
-/* What has just come fills the whole bead for a moment. */
+/* What has just come lies in the collar for a moment. */
 .clip-news {
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
   border-radius: 50%;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(160deg, var(--clip-a), var(--clip-b));
   opacity: 0;
-  scale: 0.3;
+  scale: 0.16;
+  /* Going, it gets small first and only then is gone: the clipboard has it. */
+  transition: scale 240ms cubic-bezier(0.5, 0, 0.7, 0.6), opacity 60ms 180ms;
 }
-.clip-news::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2.5px rgb(255 255 255 / 0.62);
+.clip-news > .clip-fall-face {
+  position: static;
+  width: 100%;
+  height: 100%;
 }
-.clip-news > .ssi-bead {
-  --bead: 48px;
+.clip-news > .clip-fall-face > svg {
+  width: 62.5%;
+  height: 62.5%;
 }
 .clip-news canvas {
   width: 100%;
@@ -259,9 +417,20 @@ svg {
 .is-news .clip-news {
   opacity: 1;
   scale: 1;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 120ms;
 }
-.is-news .clip-face {
+.is-caught .clip-news:not(#_) {
+  transition: none;
+}
+.clip:is(.is-news, .is-taking) .clip-face {
   opacity: 0;
+  transition: opacity 160ms;
+}
+.clip:is(.is-news, .is-taking) .clip-board {
+  scale: 0.36;
+}
+.clip-face {
+  transition: opacity 140ms 70ms;
 }
 .clip:is([data-state="open"], [data-state="bye"]) .clip-drop {
   opacity: 0;
@@ -295,7 +464,7 @@ svg {
   left: 0;
   display: flex;
   flex-direction: column;
-  width: min(352px, 100vw - 24px);
+  width: min(368px, 100vw - 24px);
   height: var(--card-h, 420px);
   opacity: 0;
   transition: opacity 110ms;
@@ -332,7 +501,7 @@ svg {
   width: 27px;
   height: 27px;
   margin-right: 2px;
-  filter: drop-shadow(0 2px 3px rgb(70 70 200 / 0.32));
+  filter: drop-shadow(0 1px 1.5px rgb(16 20 50 / 0.26));
 }
 .clip-head h2 {
   margin: 0;
@@ -344,17 +513,12 @@ svg {
   white-space: nowrap;
 }
 .clip-head small {
-  min-width: 21px;
-  padding: 2.5px 7px;
-  border-radius: 99px;
+  justify-content: center;
+  min-width: 25px;
+  height: 21px;
+  padding: 0 8px;
   font-size: 11.5px;
-  font-weight: 650;
-  line-height: 16px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--soft);
-  background: var(--well);
-  box-shadow: var(--part-well-edge);
+  font-weight: 720;
 }
 .clip-head small:empty {
   display: none;
@@ -387,8 +551,7 @@ svg {
 .clip-round {
   --bead: 25px;
 }
-.clip-round:hover,
-.clip-more[aria-expanded="true"] {
+.clip-round:hover {
   background: var(--pane-hot);
   box-shadow: var(--pane-edge-hot);
 }
@@ -397,10 +560,10 @@ svg {
   rotate: 24deg;
   transition: rotate var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
 }
-/* Held open, it lies pressed into the glass and its pin stands upright. */
-.clip-pin[aria-pressed="true"] {
-  background: var(--part-well);
-  box-shadow: var(--part-well-edge);
+/* Held open, it is lit and its pin stands upright. */
+.clip-round:is([aria-pressed="true"], [aria-expanded="true"]):not(#_) {
+  background: var(--lit-fill);
+  box-shadow: var(--lit-edge);
 }
 .clip-pin[aria-pressed="true"] > .ssi-bead > svg {
   rotate: 0deg;
@@ -417,39 +580,61 @@ svg {
 /* ── Which of them ── */
 .clip-ways {
   position: relative;
+  container-type: inline-size;
   flex: none;
   display: flex;
-  gap: 7px;
-  height: 36px;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
   margin: 0 12px 3px;
 }
+/* Each has its sign and its name; where you are, they lie in the drop. */
+/* They stand close together, and looking for something has the rest. */
 .clip-tabs {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
-  padding: 3px;
+  justify-content: space-between;
   border-radius: 99px;
-  background: var(--well);
-  box-shadow: var(--part-well-edge);
 }
 .clip-tabs > button {
+  --bead: 34px;
+  --sign: 0.86; /* no word beside it: the sign has the room */
   position: relative;
   z-index: 1;
-  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-width: 62px;
+  padding: 0;
   border-radius: 99px;
   font-size: 12.5px;
   font-weight: 620;
-  line-height: 30px;
-  text-align: center;
+  letter-spacing: -0.012em;
   color: var(--soft);
   transition: color 160ms;
 }
 .clip-tabs > button:is([aria-selected="true"], :hover) {
   color: var(--ink);
 }
-.clip-seek {
-  width: 36px;
-  height: 36px;
+/* Only their signs: the name comes as a hint (title), and is still read out.
+   The Gallery is another place, not a kind: it says its name and has the rest. */
+.clip-tabs > button:not([data-tab="gallery"]) > span {
+  display: none;
+}
+.clip-tabs > [data-tab="gallery"] {
+  flex: 1;
+  gap: 6px;
+  padding: 0 14px 0 6px;
+  font-size: 13.5px;
+}
+.clip-seek:not(#_) {
+  --bead: 32px;
+  flex: none;
+  width: 42px;
+  height: 42px;
 }
 .clip-ways.is-seeking > :not(.clip-field) {
   visibility: hidden;
@@ -800,14 +985,14 @@ svg {
   font-weight: 650;
   color: #fff;
   background: linear-gradient(153deg, #ff928f, #e63844 92%);
-  box-shadow: 0 6px 14px -7px rgb(140 20 30 / 0.9);
+  box-shadow: 0 6px 14px -7px rgb(16 20 50 / 0.6);
   opacity: 0;
   pointer-events: none;
   transition: opacity 200ms;
 }
 .clip-note.is-waiting {
   background: linear-gradient(153deg, #97a6ff, #5a59f0 92%);
-  box-shadow: 0 6px 14px -7px rgb(50 50 160 / 0.9);
+  box-shadow: 0 6px 14px -7px rgb(16 20 50 / 0.6);
 }
 .clip-note svg {
   width: 17px;
@@ -854,7 +1039,7 @@ svg {
   position: absolute;
   inset: 0;
   overflow: visible;
-  filter: drop-shadow(0 6px 9px color-mix(in srgb, var(--ib) 42%, transparent));
+  filter: drop-shadow(0 5px 7px rgb(16 20 50 / 0.28));
 }
 .clip-fall path {
   fill: color-mix(in oklab, var(--ia) 38%, var(--ib));
@@ -870,16 +1055,12 @@ svg {
   border-radius: 50%;
   object-fit: cover;
   background: linear-gradient(153deg, var(--ia), var(--ib));
-  --i-mark: #fff;
+  --i-paper: var(--ib);
 }
 .clip-fall-face > svg {
   width: 25px;
   height: 25px;
   color: #fff;
-}
-.clip-fall-face .ga,
-.clip-fall-face .gb {
-  stop-color: #fff;
 }
 
 /* ── The trash blob ── */
@@ -915,14 +1096,14 @@ svg {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background-color: rgb(247 249 255 / 0.5);
-  backdrop-filter: blur(14px) saturate(210%) brightness(1.1);
+  background-color: var(--ss-lg-light-body);
+  backdrop-filter: var(--ss-lg-light-frost);
   box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift), 0 16px 34px -14px rgb(20 24 50 / 0.5);
   transition: scale var(--ss-dur-jelly) var(--ss-jelly), translate 180ms ease-out;
 }
 .clip-bin.qs-theme-glass-dark .clip-bin-body {
-  background-color: rgb(24 26 38 / 0.56);
-  backdrop-filter: blur(14px) saturate(200%) brightness(0.8);
+  background-color: var(--ss-lg-dark-body);
+  backdrop-filter: var(--ss-lg-dark-frost);
   box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
 }
 /* It fills with its colour as something comes near. */
@@ -1037,10 +1218,10 @@ svg {
   background: var(--pane-hot);
   box-shadow: var(--pane-edge);
 }
-.clip-ask .clip-yes {
-  color: #fff;
-  background: linear-gradient(153deg, var(--clip-a), var(--clip-b) 92%);
-  box-shadow: 0 4px 10px -4px var(--clip-b);
+.clip-ask button {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13.5px;
 }
 
 /* ── Closed ── */
@@ -1149,7 +1330,7 @@ svg {
   .clip,
   .clip *,
   .clip-bin *,
-  .clip-ghost {
+  .clip.is-goo {
     transition-duration: 1ms !important;
     transition-delay: 0s !important;
     animation-duration: 1ms !important;

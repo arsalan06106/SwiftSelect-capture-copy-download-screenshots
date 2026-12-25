@@ -2,14 +2,14 @@
  * Capture tab of the toolbar's panel: the ways to capture that have no key
  * of their own on the bar, and how the next selection behaves.
  */
-import { bead, hueOf } from "./icons/index.js";
+import { bead, hueOf, icon as sign } from "./icons/index.js";
 import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { onBar, pressKey } from "./toolbar.js";
 import { startArranging } from "./arrange.js";
 import { SHAPES, parseSize } from "./area.js";
 import { lensWanted } from "./magnifier.js";
-import { bindSettings, choices, row, toggle } from "./panelKit.js";
+import { bindSettings, choices, flips, row } from "./panelKit.js";
 
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
@@ -29,7 +29,7 @@ export function layTools(tools, { also = "" } = {}) {
   // two only lie to be put on the bar, or when a small bar has no room.
   const shown = ({ id }) => !["convert", "gallery"].includes(id) || !!tools.closest(".qs-arrange") || getOutputSettingsSync().barKeys.includes(id);
   const wanted = ORDER.filter((k) => k.id === also || (!bar.includes(k.id) && shown(k)));
-  const there = new Map([...tools.children].map((t) => [t.dataset.key, t]));
+  const there = new Map([...tools.querySelectorAll("[data-key]")].map((t) => [t.dataset.key, t]));
   if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return;
   for (const { id, mode, icon, text, says, now } of wanted) {
     const old = there.get(id);
@@ -47,13 +47,18 @@ export function layTools(tools, { also = "" } = {}) {
     tools.append(tile);
   }
   for (const gone of there.values()) gone.remove();
+  // Always the last, and no tile like the others: it takes no picture, it is
+  // where the bar is set up. A bare sign, and a way in.
+  if (!tools.querySelector('[data-do="arrange"]')) {
+    tools.insertAdjacentHTML("beforeend", `<button type="button" class="qs-pn-tool" data-do="arrange" data-hue="slate">${sign("sliders").replace(/data-hue="\w+"/, `data-hue="slate"`)}<span><b>Arrange</b><small>Bar settings</small></span>${sign("next")}</button>`);
+  }
+  tools.append(tools.querySelector('[data-do="arrange"]'));
 }
 
 export function mountCaptureTab(root) {
   root.innerHTML = `
     <div class="qs-pn-tools"></div>
     <div class="qs-pn-sheet">
-      ${row("Your toolbar", "Which keys stand on it, and in what order", '<button type="button" class="qs-pn-do" data-do="arrange">Arrange</button>')}
       ${row("Shape", "", choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label])))}
       <div class="qs-pn-row qs-pn-size" hidden>
         <div class="qs-pn-fields">
@@ -63,12 +68,16 @@ export function mountCaptureTab(root) {
         </div>
         <div class="qs-pn-sizes">${SIZES.map((s) => `<button type="button" data-size="${s}">${s.replace("x", " × ")}</button>`).join("")}</div>
       </div>
-      ${row("Adjust first", "Let go, fine-tune the area, then take it", toggle("adjustFirst", "Adjust first"))}
-      ${row("Magnifier", "Exact pixels and their color by the pointer", toggle("magnifier", "Magnifier"))}
-      ${row("Tab sound", "What the tab plays goes into a recording", toggle("recordSound", "Tab sound"))}
-      ${row("Your voice", "The microphone goes into it, once you allow it", toggle("recordVoice", "Your voice"))}
-      ${row("Your camera", "You, live in it, once you allow it", toggle("recordCamera", "Your camera"))}
-      ${row("Show clicks", "A ring marks each click in a recording", toggle("recordClicks", "Show clicks"))}
+      ${flips("Selecting", [
+        ["adjustFirst", "adjust", "Adjust first", "Adjust first", "Let go, fine-tune the area, then take it."],
+        ["magnifier", "magnifier", "Magnifier", "Magnifier", "Exact pixels and their color by the pointer."],
+      ])}
+      ${flips("Recording", [
+        ["recordSound", "sound", "Sound", "Tab sound", "What the tab plays goes into the video."],
+        ["recordVoice", "mic", "Voice", "Your voice", "The microphone goes into it, once you allow it."],
+        ["recordCamera", "webcam", "Camera", "Your camera", "You, live in it, once you allow it."],
+        ["recordClicks", "cursor", "Clicks", "Show clicks", "A ring marks each click."],
+      ])}
     </div>`;
 
   layTools(root.querySelector(".qs-pn-tools"));

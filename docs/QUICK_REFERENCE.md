@@ -220,15 +220,19 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `retentionDays` | number | `90` | `0` (keep forever), `7`, `30`, `90` |
 | `trashDays` | number | `30` | `7`, `30` |
 | `magnifier` | string | `off` | The lens beside the pointer: `off`, `on`, `auto` (from 900 × 560 up) |
-| `clipShelf` | boolean | `false` | The clipboard waits at the edge of every page |
-| `clipAll` | boolean | `false` | It also remembers what is copied on pages; only with `clipShelf` |
+| `clipShelf` | boolean | `true` | The clipboard waits at the edge of every page |
+| `clipAll` | boolean | `true` | It also remembers what is copied on pages; only with `clipShelf`. Both stay off for who had SwiftSelect before 4.1 and never chose |
+| `clipMost` | number | `60` | How many it keeps: `30`, `60`, `120`, `200` |
+| `clipDays` | number | `7` | For how many days: `1`, `7`, `30`, `90`; `0` until cleared |
+| `clipFly` | boolean | `true` | What is copied flies over the page into the clipboard; off, it is just there |
 | `adjustFirst` | boolean | `false` | Letting go leaves handles; <kbd>Enter</kbd> captures |
 | `areaShape` | string | `free` | `free`, `1:1`, `4:3`, `16:9`, `exact` |
 | `areaSize` | string | `1280x720` | For `exact`, in the file's pixels |
 | `barKeys` | array | six keys | The capture toolbar's keys in their order; `capture-visible` is always the first (`src/barKeys.js`) |
 | `uiColour` | string | `dynamic` | `dynamic` (a new palette per page and per toolbar opening), `calm` (one soft palette), `plain` (no colour) |
-| `settingsSchema` | number | `7` | Migration marker, written by the worker |
+| `settingsSchema` | number | `8` | Migration marker, written by the worker |
 | `clipPlace` | `{ side, x, y }` | none | Where the clipboard was left, as shares of the window |
+| `clipUsed` | time | none | When the clipboard was last used, on whatever page: after half an hour it sinks to its handle |
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |
 | `lastArea` | `{ x, y, width, height }` | none | The last area captured, in CSS pixels, for Repeat Last Area |

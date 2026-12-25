@@ -191,7 +191,7 @@ function wake() {
 /** Beside a recorded area nothing is in the film. */
 function besidePlace({ area }) {
   if (!area) return null;
-  return besideArea(area, { width: 430, height: 66 }, view());
+  return besideArea(area, { width: 470, height: 66 }, view());
 }
 const apart = ({ area }, box) => !!area && (box.x + box.width <= area.left || box.x >= area.left + area.width || box.y + box.height <= area.top || box.y >= area.top + area.height);
 
@@ -213,7 +213,11 @@ function wanted() {
 async function settle() {
   const mine = stage;
   if (!mine) return;
-  if (mine.busy) return void (mine.again = true);
+  if (mine.busy) {
+    mine.again = true;
+    if (mine.back && wanted() !== mine.shown) mine.back();
+    return;
+  }
   mine.busy = true;
   try {
     for (let i = 0; i < 4; i++) {
@@ -227,6 +231,10 @@ async function settle() {
   }
 }
 
+const both = (a, b) => {
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
+};
 const grown = ({ x, y, width, height }) => ({ x: x - ROUND, y: y - ROUND, width: width + 2 * ROUND, height: height + 2 * ROUND });
 
 async function change(mine, want) {
@@ -235,9 +243,12 @@ async function change(mine, want) {
   if (want === "away") return putAway();
   const box = dock.measure(want);
   const at = { view: view(), cover: grown(box), seal: box.seal };
+  // On its way from one size to the other it needs the room of both.
+  const from = mine.shown === "away" ? null : dock.now();
+  const shrinks = !!from && (from.width > box.width + 1 || from.height > box.height + 1);
   const show = (still = false) => {
     if (stage !== mine || !mine.mine) return;
-    dock.show(want, { still, strip: !apart(mine, box) && !mine.vain });
+    dock.show(want, { still, strip: !apart(mine, box) && !mine.vain, loud: still });
     mine.shown = want;
     mine.box = box;
     mine.seen = under(box);
@@ -251,6 +262,7 @@ async function change(mine, want) {
     if (mine.found) {
       mine.tries = 0;
       tell({ stage: at });
+      dock.quiet();
       placeBubble();
     } else {
       tell({ stage: { cover: null } });
@@ -272,29 +284,33 @@ async function change(mine, want) {
     mine.was ||= mine.found;
     return;
   }
-  const smaller = mine.shown === "open" && want === "rest";
-  if (smaller) {
-    // The last pictures with the large one in them are still on their way.
-    show();
-    return tell({ stage: { view: at.view, seal: at.seal, smaller: at.cover } });
-  }
-  const said = await ask({ stage: at });
+  const said = await ask({ stage: shrinks ? { ...at, cover: grown(both(from, box)) } : at });
   if (!said || stage !== mine) return;
   // It was scrolled meanwhile: not now.
   if (performance.now() < mine.quiet) return void tell({ stage: { gone: true } });
   show();
+  if (!shrinks) return;
+  // Somebody comes back meanwhile: it turns round half way.
+  await Promise.race([dock.settled(), new Promise((back) => (mine.back = back))]);
+  mine.back = null;
+  if (stage !== mine || mine.shown !== want || mine.box !== box || dock.now()?.width > box.width + 2 || dock.now()?.height > box.height + 2) return;
+  // The last pictures with the large one in them are still on their way.
+  tell({ stage: { view: at.view, seal: at.seal, smaller: at.cover } });
 }
 
 /** Away at once; the film goes on with the page from the first picture without it. */
 function putAway() {
   if (stage.shown === "away") return;
+  // Half way to another size its strip is not yet where the recorder looks.
+  const halfway = !!stage.dock?.settled();
   stage.dock?.hide();
   stage.shown = "away";
-  tell({ stage: { gone: true } });
+  tell({ stage: { gone: true, halfway } });
 }
 const meets = (a, b) => !a || (!!b && a.x < b.x + b.width + ROUND && a.x + a.width > b.x - ROUND && a.y < b.y + b.height + ROUND && a.y + a.height > b.y - ROUND);
 function duck(ms) {
   if (!stage?.dock || stage.vain || !stage.box || apart(stage, stage.box) || stage.quiet === Infinity) return;
+  if (stage.dock.settled()) ms += 200; // the recorder needs a picture without it
   putAway();
   stage.quiet = Math.max(stage.quiet, performance.now() + ms);
   later(ms + 20);
@@ -394,7 +410,7 @@ function hover(on) {
     stage.hover = false;
     stage.greets = 0;
     settle();
-  }, 700);
+  }, 1100);
 }
 
 function onMove(e) {

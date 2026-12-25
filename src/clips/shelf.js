@@ -1,5 +1,5 @@
 /**
- * The clipboard's glass on a page. One piece that changes shape: a sliver at
+ * The clipboard's glass on a page. One piece that changes shape: a soft hill at
  * the window's edge while it is not needed, a drop to take hold of, a card
  * with what was copied and pinned (card.js), and a word of goodbye when it is
  * closed.
@@ -11,13 +11,15 @@
  * until it is let go. Dropped on the trash blob, or thrown at it, it is gone from every
  * page until it is asked for again.
  */
-import { bead, icon } from "../icons/index.js";
-import { DROP, GAP, IDLE, boxOf, nearSide, restPlace } from "./rules.js";
+import { bead, hueOf, white } from "../icons/index.js";
+import { signOf } from "./row.js";
+import { DOZE, DROP, GAP, IDLE, boxOf, nearSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
 import { createBin } from "./bin.js";
 import { fall } from "./fall.js";
+import { createGoo } from "./goo.js";
 import { whereTaken } from "./taken.js";
 import { applyElementTheme } from "../theme.js";
 import { currentToolbarLook } from "../capture/utils.js";
@@ -27,6 +29,29 @@ import { jellyIn, jellyOut, softBody, softKeys, reducedMotion, wobble } from "..
 import css from "./shelf.css";
 
 let sheet = null;
+
+/**
+ * The clipboard itself. At the side it lies there, large, and only the edges
+ * of its papers look out. Drawn out the same one turns upright, gets small,
+ * and is the sign in the drop. Only styles move it and give it its outlines,
+ * which all have the same curves, so that one can flow into the other.
+ */
+const BOARD = `<svg class="clip-board" viewBox="0 0 42 46" aria-hidden="true">
+  <defs>
+    <linearGradient id="cb-body" x2="1" y2=".9"><stop stop-color="#878df8"/><stop offset=".3" stop-color="#6562ee"/><stop offset=".55" stop-color="#6c69f0"/><stop offset="1" stop-color="#8f97fa"/></linearGradient>
+    <linearGradient id="cb-clip" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9deff"/></linearGradient>
+    <linearGradient id="cb-glass" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".62"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="cb-lip" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".45"/><stop offset=".65" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>
+    <linearGradient id="cb-blue" x2=".7" y2="1"><stop stop-color="#6accff"/><stop offset="1" stop-color="#1a87ea"/></linearGradient>
+    <linearGradient id="cb-sun" x2=".7" y2="1"><stop stop-color="#ffcf6b"/><stop offset="1" stop-color="#ef8a10"/></linearGradient>
+  </defs>
+  <path class="cb-far" fill="url(#cb-blue)"/>
+  <path class="cb-near" fill="url(#cb-sun)"/>
+  <path class="cb-body" fill="url(#cb-body)"/>
+  <path class="cb-lines" d="M10 14h22M10 21h22M10 28h13" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+  <rect class="cb-clip" x="10" y="-4.500" width="22" height="8.800" rx="4.400" fill="url(#cb-clip)"/>
+  <rect class="cb-grip" x="11.500" y="3" width="19" height="5" rx="2.500" fill="url(#cb-glass)" stroke="url(#cb-lip)" stroke-width=".8"/>
+</svg>`;
 
 export function createShelf({ settings, onGone, into = null }) {
   if (!sheet) {
@@ -39,10 +64,11 @@ export function createShelf({ settings, onGone, into = null }) {
   const root = host.attachShadow({ mode: "open" });
   root.adoptedStyleSheets = [sheet];
 
-  const ghost = make("i", "clip-ghost"); // where it will stick
   const bridge = make("i", "clip-bridge"); // between the drop and the edge: still on it
-  const glass = make("div", "clip");
-  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${icon("clipboard", "clip-mark")}<b class="clip-count"></b></span><span class="clip-news"></span>`);
+  const glass = make("div", "clip is-one");
+  const goo = createGoo(glass); // its body, whatever it is at the moment
+  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${BOARD}<b class="clip-count"></b></span><span class="clip-news"></span>`);
+  drop.dataset.hue = "indigo";
   const card = createCard({
     settings,
     root,
@@ -57,6 +83,7 @@ export function createShelf({ settings, onGone, into = null }) {
   const { head, tools, list } = card;
   const pin = button("clip-round clip-pin", "Keep it open", bead("pin"));
   const more = button("clip-round clip-more", "More", bead("more"));
+  for (const key of [pin, more]) key.dataset.hue = key.firstElementChild.dataset.hue; // lit in it
   const dock = button("clip-round clip-dock", "Tuck it away at the side", bead("dock"));
   tools.append(pin, more);
   head.append(dock);
@@ -70,13 +97,14 @@ export function createShelf({ settings, onGone, into = null }) {
     flip(what) {
       const now = settings() || {};
       // To remember what is copied on every page it has to be on every page.
-      if (what === "clipAll") return now.clipAll ? setSettings({ clipAll: false }) : card.allow();
-      setSettings(now.clipShelf ? { clipShelf: false, clipAll: false } : { clipShelf: true });
+      if (what === "clipFly") return setSettings({ clipFly: !now.clipFly });
+      if (what === "clipAll") return now.clipAll ? setSettings({ clipAll: false, clipAsked: true }) : card.allow();
+      setSettings(now.clipShelf ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true });
     },
   });
   glass.append(drop, card.el, bye, menu.el);
   const bin = createBin(root);
-  root.append(ghost, bridge, glass);
+  root.append(goo.el, bridge, glass);
   softKeys(root);
   (document.body || document.documentElement).append(host);
 
@@ -85,6 +113,8 @@ export function createShelf({ settings, onGone, into = null }) {
   let state = "";
   let top = null; // of the open card: its head stays put while its length changes
   let gone = false;
+  let touched = Date.now(); // when it was last used, on whatever page (`clipUsed`)
+  let kept = 0; // …as it is stored
 
   const room = () => ({ width: document.documentElement.clientWidth || innerWidth, height: innerHeight });
   const atRest = () => (place.pinned ? "open" : place.side ? "ear" : "drop");
@@ -108,9 +138,14 @@ export function createShelf({ settings, onGone, into = null }) {
     pin.setAttribute("aria-pressed", String(!!place.pinned));
     pin.title = place.pinned ? "Let it go" : "Keep it open on every page";
     pin.setAttribute("aria-label", pin.title);
-    const box = boxOf(next, where, room(), next === "open" ? { tall: card.natural(), top } : {});
+    const box = boxOf(next, where, room(), next === "open" ? { tall: card.natural(), top } : { asleep: asleep() });
+    glass.classList.toggle("is-asleep", next === "ear" && asleep());
+    doze();
     if (next === "open") top = box.y;
     setBox(box);
+    const beside = where.side && next !== "bye" && boxOf("drop", where, room());
+    goo.hang(beside && where.side, beside && beside.y + beside.height / 2);
+    goo.follow();
     bridge.hidden = next !== "drop" || !place.side;
     if (!bridge.hidden) Object.assign(bridge.style, { left: `${place.side === "left" ? 0 : room().width - GAP}px`, top: `${box.y}px`, width: `${GAP}px`, height: `${box.height}px` });
     if (next === "open") glass.style.setProperty("--card-h", `${box.height}px`);
@@ -127,21 +162,21 @@ export function createShelf({ settings, onGone, into = null }) {
     glass.dataset.look = currentToolbarLook();
     applyElementTheme(glass, settings()?.userTheme);
     const dark = glass.classList.contains("qs-theme-glass-dark");
-    ghost.className = `clip-ghost ${dark ? "is-dark" : ""}`;
+    goo.el.classList.toggle("is-dark", dark);
+    goo.el.classList.toggle("qs-theme-glass-dark", dark);
+    goo.el.dataset.look = glass.dataset.look;
     bin.el.classList.toggle("qs-theme-glass-dark", dark);
   }
 
-  /** The sliver it would become, shown at the side while it may go there. */
+  /** The side swells where it would stick, while it may go there. */
   function foresee(side, y = place.y) {
-    ghost.classList.toggle("is-near", !!side);
-    if (!side) return;
-    const box = boxOf("ear", { side, y }, room());
-    ghost.dataset.side = side;
-    Object.assign(ghost.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` });
+    const box = side && boxOf("ear", { side, y }, room());
+    goo.near(side, box && box.y + box.height / 2);
   }
 
   function open({ still = false } = {}) {
     clearTimeout(resting);
+    if (!still) wake();
     if (state === "open") return;
     const byKey = root.activeElement === drop;
     dress();
@@ -190,8 +225,25 @@ export function createShelf({ settings, onGone, into = null }) {
     keepPlace({ ...place, side: nearSide(place) });
     be("ear");
   }
+  // ── Asleep ──
+  // Left alone for long, it sinks to its rim. What comes, or a
+  // pointer, wakes it: here and on every page.
+  let dozing = 0;
+  const asleep = () => Date.now() - touched >= DOZE;
+  function doze() {
+    clearTimeout(dozing);
+    if (gone || state !== "ear" || asleep()) return;
+    dozing = setTimeout(() => state === "ear" && be("ear"), touched + DOZE - Date.now() + 50);
+  }
+  function wake(at = Date.now()) {
+    touched = Math.max(touched, at);
+    if (touched - kept > 60000) remember({ clipUsed: (kept = touched) });
+    if (state === "ear" && glass.classList.contains("is-asleep") && !asleep()) be("ear");
+  }
+
   /** It was just used: the clock starts again. */
   function used() {
+    wake();
     if (!place.side && !place.pinned && Date.now() - (place.at || 0) > 5000) keepPlace(place);
   }
 
@@ -229,6 +281,7 @@ export function createShelf({ settings, onGone, into = null }) {
     const box = glass.getBoundingClientRect();
     const [dx, dy] = [mouth.x - box.left - box.width / 2, mouth.y - box.top - box.height / 2];
     const small = 14 / Math.max(box.width, box.height, 1);
+    goo.follow();
     bin.feel(null);
     if (!reducedMotion()) {
       const now = getComputedStyle(glass).scale;
@@ -434,19 +487,26 @@ export function createShelf({ settings, onGone, into = null }) {
     if (!got || gone) return;
     const { clips } = card;
     if (got.filming) host.style.visibility = "hidden"; // a page that loaded while its tab is recorded
-    drop.querySelector(".clip-count").textContent = clips.length ? Math.min(clips.length, 99) : "";
     drop.setAttribute("aria-label", clips.length ? `Clipboard, ${clips.length}` : "Clipboard");
     menu.tell(clips.filter((c) => !c.kept).length);
     const came = news && clips[0]?.at > newest ? clips[0] : null;
+    if (!came || !["ear", "drop"].includes(state)) count(); // else once it has it
     if (state === "open") {
-      if (came) await dropIn(came);
-      if (state === "open") card.update(got);
+      // It becomes the sign of the new entry, that comes where it lies.
+      let rested = null;
+      const lies = new Promise((resolve) => (rested = resolve));
+      if (came && (await dropIn(came, (face, layer) => rested(layer)))) {
+        const layer = await Promise.race([lies, new Promise((resolve) => setTimeout(resolve, 600))]);
+        if (state === "open") card.update({ ...got, known: 1 });
+        if (layer) melt(layer);
+      } else if (state === "open") card.update(got);
     } else if (came) announce(came);
   }
 
+  const count = () => (drop.querySelector(".clip-count").textContent = card.clips.length ? Math.min(card.clips.length, 99) : "");
   /** What a clip looks like on a drop. */
   function faceOf(clip) {
-    if (clip.kind === "text") return make("i", "", icon("words"));
+    if (clip.kind === "text") return make("i", "", white(signOf(clip)));
     const canvas = make("canvas");
     paint(canvas, clip.thumb);
     return canvas;
@@ -456,53 +516,96 @@ export function createShelf({ settings, onGone, into = null }) {
     const box = document.querySelector('[data-qs-role="qs-status"]')?.shadowRoot?.querySelector(".qs-status")?.getBoundingClientRect();
     return box?.width ? box : null;
   };
+  const LIES = DROP / 2 - 6; // radius of what lies in the drop
   let falling = 0;
   /** From where it was taken on this page, if it was, into the glass. */
-  async function dropIn(clip) {
-    if (document.visibilityState !== "visible") return false;
+  async function dropIn(clip, landed) {
+    if (document.visibilityState !== "visible" || settings()?.clipFly === false) return false;
     const from = whereTaken() || saidAt();
     if (!from) return false;
     falling++;
     const into = () => {
       const box = glass.getBoundingClientRect();
-      if (state === "open") return { x: box.left + 34, y: box.top + Math.min(150, box.height * 0.4), r: 22 };
+      if (state === "open") {
+        // Where the sign of the first entry is: that is where the new one comes.
+        const first = glass.querySelector(".clip-row .clip-body")?.getBoundingClientRect();
+        return first?.width ? { x: first.left + 18, y: first.top + Math.min(first.height / 2, 18), r: 14 } : { x: box.left + 34, y: box.top + Math.min(150, box.height * 0.4), r: 22 };
+      }
       return { x: box.left + box.width / 2, y: box.top + box.height / 2, r: DROP / 2 };
     };
-    const fell = await fall(root, { from, into, hue: clip.kind === "text" ? "amber" : "iris", face: faceOf(clip) });
+    const [was, goal] = [{ x: from.x + from.width / 2, y: from.y + from.height / 2 }, into()];
+    const fell = await fall(root, { from, into, hue: clip.kind === "text" ? hueOf(signOf(clip)) : "iris", face: faceOf(clip), rest: state === "open" ? 16 : LIES, landed });
     falling--;
+    // Caught: the glass gives way with it, and comes back.
+    if (fell && !gone) {
+      const far = Math.hypot(goal.x - was.x, goal.y - was.y) || 1;
+      const push = state === "open" ? 5 : 9;
+      glass.animate({ translate: ["0 0", `${((goal.x - was.x) / far) * push}px ${((goal.y - was.y) / far) * push}px`, "0 0"] }, { duration: 340, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", composite: "add" });
+      goo.follow();
+    }
     return fell;
+  }
+
+  /** It gets as small as the entry's own sign that comes under it, and is that. */
+  function melt(layer) {
+    const at = layer.querySelector(".clip-fall-face")?.getBoundingClientRect();
+    if (at) layer.style.transformOrigin = `${at.x + at.width / 2}px ${at.y + at.height / 2}px`;
+    const away = layer.animate({ scale: [1, 0.7], opacity: [1, 1, 0] }, { duration: 380, easing: "cubic-bezier(0.4, 0, 0.3, 1)", fill: "forwards" });
+    away.finished.catch(() => {}).then(() => layer.remove());
   }
 
   /** Something came: the sliver swells to the drop, and shows what it was. */
   let saying = 0;
   async function announce(clip) {
-    if (!["ear", "drop"].includes(state) || document.visibilityState !== "visible") return;
+    wake();
+    if (!["ear", "drop"].includes(state) || document.visibilityState !== "visible") return void count();
     be("drop");
     clearTimeout(resting);
-    const fell = await dropIn(clip);
-    if (gone || !["ear", "drop"].includes(state)) return;
-    drop.querySelector(".clip-news").replaceChildren(clip.kind === "text" ? make("i", "", bead("words")).firstChild : faceOf(clip));
+    const news = drop.querySelector(".clip-news");
+    const show = (face) => {
+      face.classList.add("clip-fall-face");
+      face.removeAttribute("style");
+      news.dataset.hue = clip.kind === "text" ? hueOf(signOf(clip)) : "iris";
+      news.replaceChildren(face);
+      glass.classList.add("is-news");
+    };
+    // What flew lies in the glass now: the very same thing, nothing changes.
+    const fell = await dropIn(clip, (face, layer) => {
+      glass.classList.add("is-caught");
+      show(face);
+      layer.remove();
+      requestAnimationFrame(() => requestAnimationFrame(() => glass.classList.remove("is-caught")));
+    });
+    if (gone || !["ear", "drop"].includes(state)) return void count();
+    if (fell) glass.classList.add("is-taking"); // the clipboard makes room for it
+    else show(faceOf(clip));
     be("drop");
-    glass.classList.add("is-news");
-    wobble(glass, fell ? { x: 0.2, y: -0.16, duration: 760 } : { x: 0.1, y: -0.08, delay: 160 });
+    wobble(glass, fell ? { x: 0.24, y: -0.18, duration: 460 } : { x: 0.1, y: -0.08, delay: 160 });
     clearTimeout(saying);
     saying = setTimeout(() => {
-      glass.classList.remove("is-news");
-      restSoon(350);
-    }, 1500);
+      // And the clipboard takes it: it sinks in, and the number is one more.
+      count();
+      glass.classList.remove("is-news", "is-taking");
+      wobble(glass, { x: -0.12, y: 0.12, delay: 130, duration: 420 });
+      restSoon(650);
+    }, fell ? 480 : 1300);
   }
 
-  const ready = chrome.storage.local.get(["clipPlace", "clipAsked", "clipReadAsked"]).then(async (kept) => {
+  const ready = chrome.storage.local.get(["clipPlace", "clipAsked", "clipReadAsked", "clipUsed"]).then(async (was) => {
     if (gone) return;
-    if (kept.clipPlace) place = kept.clipPlace;
+    if (was.clipPlace) place = was.clipPlace;
+    if (was.clipUsed) touched = kept = was.clipUsed;
+    else wake();
     watch();
-    card.asking({ asked: !!kept.clipAsked, askedRead: !!kept.clipReadAsked });
+    card.asking({ asked: !!was.clipAsked, askedRead: !!was.clipReadAsked });
     if (place.pinned) await refresh(); // it comes with its contents
     if (gone) return;
     host.style.display = "";
+    goo.follow();
     if (place.pinned) {
       open({ still: true });
       jellyIn(glass, { duration: 420 });
+      if (!reducedMotion()) goo.el.animate({ opacity: [0, 1] }, { duration: 240 });
     } else {
       be(atRest(), { still: true });
       await refresh();
@@ -513,6 +616,7 @@ export function createShelf({ settings, onGone, into = null }) {
     if (area !== "local") return;
     if (changes.clipAsked) card.asking({ asked: !!changes.clipAsked.newValue });
     if (changes.clipReadAsked) card.asking({ askedRead: !!changes.clipReadAsked.newValue });
+    if (changes.clipUsed?.newValue > kept) wake((kept = changes.clipUsed.newValue));
     const next = changes.clipPlace?.newValue;
     if (!next || moved || JSON.stringify(next) === JSON.stringify(place) || !["ear", "drop", "open"].includes(state)) return;
     if (state === "open" && !place.pinned) return; // being read
@@ -525,6 +629,7 @@ export function createShelf({ settings, onGone, into = null }) {
   chrome.storage.onChanged.addListener(onStore);
   const onSeen = () => {
     watch();
+    if (state === "ear") be("ear", { still: true }); // asleep by now, or woken elsewhere
     if (document.visibilityState === "visible") refresh();
   };
   document.addEventListener("visibilitychange", onSeen);
@@ -534,12 +639,15 @@ export function createShelf({ settings, onGone, into = null }) {
     gone = true;
     clearTimeout(leaving);
     clearTimeout(idle);
+    clearTimeout(dozing);
     menu.close();
     removeEventListener("pointerdown", onPage, true);
     removeEventListener("resize", onResize);
     removeEventListener("dragover", onCarry, true);
     document.removeEventListener("visibilitychange", onSeen);
     if (stillHere()) chrome.storage.onChanged.removeListener(onStore);
+    goo.follow();
+    goo.el.animate({ opacity: [1, 0] }, { duration: 160, fill: "forwards" });
     jellyOut(glass, { to: "0.6 0.5" }).then(() => host.remove());
     onGone();
   }

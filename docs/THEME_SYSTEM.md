@@ -8,6 +8,7 @@ Everything about how SwiftSelect looks and moves is defined in a few small files
 | `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
 | `design/glass.css` | The coloured liquid glass (`.ss-tinted`) and the green "it worked" fill | Pages, web pages, the Studio |
 | `design/parts.css` | Every small control, once: switch, gliding pill, slider, colour gem, tick, meter, grooves and grips | Pages, web pages, the Studio, the clipboard |
+| `design/sidebar.css` | The Gallery's sidebar | `pages.css` |
 | `design/icons.css` | How icons and the logo look and move, and the icon colours | Pages, web pages, the Studio |
 
 `tokens.css` only contains custom properties and `@keyframes`, so it is safe inside a website's page. Its selector list is `:root, :host, #swiftselect-annotate-root`: the page root, every shadow root the content script creates, and the annotate editor that lives in the page's light DOM.
@@ -34,6 +35,8 @@ On web pages, **System follows the page**, as it did in 2.2: the toolbar and the
 
 > **Hard rule: liquid glass and jelly motion, first and everywhere.** Every key, label, list, field, option, corner and window is glass, and whatever is pressed, chosen, opened or dragged moves like jelly. A flat fill, a plain outlined pill, bare text where its neighbours are glass, or a state that simply jumps is a mistake, not a choice. When one thing is improved, its siblings everywhere get the same.
 >
+> **Hard rule: our standard liquid glass comes first.** Whatever is made of glass takes its body, its frost and its rim from `--ss-lg-*` (or the panes and parts made of it), whatever shape it has. No surface mixes a glass of its own. A shape that a box shadow cannot follow, like the clipboard's blob, still reads its rim from the token (`rimOf()` in `src/clips/goo.js`). `npm run lint` refuses a new blur written by hand.
+>
 > **It comes from one place.** Look in the table below first. What is missing is added to `design/parts.css` or `src/jelly.js`, never beside them. `npm run lint` refuses a slider, a check box or a spring of its own.
 >
 > **It never gets in the way.** Motion answers what the person does and then rests; nothing wobbles by itself. Text stays readable, and `prefers-reduced-motion` is kept.
@@ -43,7 +46,9 @@ On web pages, **System follows the page**, as it did in 2.2: the toolbar and the
 | You need | Take | From |
 | :--- | :--- | :--- |
 | On or off | `.ss-switch` (size `--sw`), state in `aria-checked` | `design/parts.css` |
-| One of a few | a row of buttons and `glide(row, chosen)` | `src/jelly.js`, `.ss-pill` |
+| One of a few (the drop is clear standard glass, no colour, at least 1.4 times as long as it is high) | a row of buttons and `glide(row, chosen)`; name the row in section 3 and it stands on a rail (`--part-rail`), a raised bar of clear glass with no shadow and no tint in it. The chosen drop stands taller than its bar (`--pill-over`); `node tools/tests/surfaces.mjs drops` lists those that do not | `src/jelly.js`, `.ss-pill` |
+| A tab | the same, and its row in the list of tabs in section 3: a drop of the shared liquid glass (`--ss-lg-*`) that swells over a slim bar, `tabSign()` for its sign, and no glow | `design/parts.css`, `--part-here` |
+| A small on or off with a sign | `.ss-flip` with `data-hue`, `role="switch"` | `design/parts.css` |
 | A number by dragging | `.ss-range`, `data-from` when it goes both ways | `design/parts.css`, `rangeFill()` |
 | A colour | `.ss-gem` with `--gem` | `design/parts.css` |
 | A row of tools | `.ss-tool` with `data-hue`, in `.ss-tools`: the one in use becomes a drop of its own colour. Never a tile or a ring behind an icon | `design/parts.css` |
@@ -121,7 +126,7 @@ To switch the whole product to square keys, change six values in `tokens.css` (k
 ### Keys, sliders, floating glass
 
 * **Keys** are raised glass from `design/tokens.css`: `--ss-key-light-*` and `--ss-key-dark-*`.
-* **Chosen states** (the selected segment, chip, tab and sidebar place) are one pure liquid glass, `--ss-chosen-*` in `design/tokens.css`: a clear body, a lens of light, the menu's reflex rim and a soft lift, with no tint and the page's own ink. The sidebar place keeps its coloured tile. Switches that are on keep the accent so "on" reads at a glance.
+* **Chosen states** are of two kinds, and they must never look alike. *Where you are* (the tabs of the capture panel and of the clipboard) is a clear, see-through raised lens without any tint, `--part-here`. *What is on* (a value, a switch, a tool, a key that is pressed in) is lit from within in its own colour, `--lit-*` with `data-hue`, or `--ss-chosen-*` for what has no colour. Only what is on glows: a key that merely does something does not.
 * **Gallery card controls** (the select ring, the star, the hover tray and its keys) share one glass with white glyphs; the tick and a gold star mark the chosen states. Pages map them to `--key-*` in `design/theme.css`; web pages and the editor map them per tone in `styles.css` section 17. Hover lifts a key a pixel and lights the glass where the pointer is (`enableSheen()` on pages, `wirePointerLight()` from `src/shared.js` in shadow roots and the editor); press sinks it.
 * **Panes** are what lies on a panel: the capture tiles, the sheets of settings, the entries of the clipboard. `--ss-pane-light-*` and `--ss-pane-dark-*` (`fill`, `fill-hot`, `sheet`, `edge`, `edge-hot`) let the frosted panel through and carry the menu's rim. Never a flat grey fill.
 * **Segmented controls** get one raised key that glides to the chosen option (`glide()` in `src/jelly.js`; `mountPill()` keeps it in step on pages).
@@ -225,7 +230,7 @@ Every icon is drawn once, in `src/icons/set.js`, and reached through `src/icons/
 | `icon(name)` | The page's own colour | Plain signs: the star, a plus |
 
 1. **One colour an icon.** `hueOf(name)` gives it, so the same icon has the same colour in every place. The colours are pairs, `--ia` and `--ib`, in `design/icons.css`.
-2. **Two tones, no shine.** A body is one colour from light to deep at 153°, the mark on it is solid white, the shadow soft and of its own colour. Never a white highlight, a dark outline or near-black.
+2. **Two tones, no shine.** A body is one colour from light to deep at 153°, the mark on it is solid white, the shadow small and plain grey. No light is painted on it and none falls from it: never a white highlight, a glow, a dark outline or near-black. `npm run lint` stops on a coloured shadow.
 3. **It moves for what it is.** A control sets `--icon-hot: 1` while hovered or focused, and the parts of the drawing (`i-lid`, `i-hand`, `i-arrow`…) answer in `design/icons.css`: lids lift, arrows travel, pens write.
 
 4. **A key keeps its bead, on or off.** Off, the sign on it is an outline (the star); on, it is filled. No sign stands bare beside others on beads.
@@ -236,7 +241,7 @@ To add one: draw it in `set.js` on 24 × 24 with the paint classes (`i1` to `i3`
 
 ### Coloured liquid glass
 
-`.ss-tinted` with `data-hue="blue"` fills the glass with colour, for the one main key of a place, the active tool and a success. The body is lit from within in its own colour and lies twice as wide as the key: hovering moves the light to the other side and deepens the shadow. It never gets paler, and no white line is drawn on it, because that looks cheap. `.btn-primary` and `.btn-danger-solid` wear the same (`--tint-*` in `design/glass.css`). A key that worked fills with green from where it was pressed and draws its check (`keyDone()` in `src/doneKey.js`).
+`.ss-tinted` with `data-hue="iris"` fills the glass with colour, for the one main key of a place. `.btn-primary` on the pages is the same rule, and the browser test "main keys" compares each with Copy, at rest and under the pointer. Every main key is iris, except where the colour says something: red records or deletes, green keeps or hides. The body is lit from within in its own colour and lies twice as wide as the key: hovering moves the light to the other side and deepens the shadow. It never gets paler, and no white line is drawn on it, because that looks cheap. `.btn-primary` and `.btn-danger-solid` wear the same (`--tint-*` in `design/glass.css`). A key that worked fills with green from where it was pressed and draws its check (`keyDone()` in `src/doneKey.js`).
 
 ### Labels
 

@@ -13,28 +13,24 @@
    The bars' glass, dyed: the page comes through it, light gathers at both
    ends, and its edge catches the light in the colour of the glass. Never a
    white shine: on a coloured body that looks like plastic. Under the pointer
-   nothing gets paler; the light inside runs through to the other side.
+   nothing moves in it and nothing gets paler: only its shade gets deeper.
    Beads and icons are solid. Read as
      background: var(--tint-fill); box-shadow: var(--tint-edge);
      backdrop-filter: var(--tint-frost); color: var(--tint-ink) */
 :is([data-hue], .btn-primary, .btn-danger-solid, .ss-switch, .ss-tick, .qs-wing-badge, .bulk-badge, .qs-pn-sizes button, #swiftselect-annotate-root :is(.sp-key, .sp-size)) {
   --tint-ink: #fff;
   --tint-solid: linear-gradient(153deg, var(--ia), var(--ib) 92%);
-  --tint-shade: 0 2px 5px -1px color-mix(in oklab, var(--ib) 42%, transparent);
-  --tint-bead:
-    radial-gradient(78% 52% at 50% 106%, color-mix(in oklab, var(--ia) 78%, #fff), transparent),
-    radial-gradient(60% 40% at 32% 4%, color-mix(in oklab, var(--ia) 70%, #fff), transparent),
-    linear-gradient(153deg, var(--ia), var(--ib) 74%);
+  /* A bead is two tones of one colour under a plain soft shadow. No light is
+     painted on it and none falls from it: only what is on may glow (--lit-*). */
+  --tint-shade: 0 0.5px 1px rgb(16 20 50 / 0.2), 0 2px 4px -1.5px rgb(16 20 50 / 0.3);
+  --tint-bead: linear-gradient(153deg, var(--ia) 4%, var(--ib) 78%);
   --tint-bead-edge:
-    inset 0 0 0 0.75px color-mix(in oklab, var(--ia) 62%, transparent),
-    inset 1px 1.6px 0.8px -0.8px var(--tint-lit),
-    inset -0.8px -1.4px 0.8px -0.8px var(--tint-lit),
-    inset 0 -4px 4px -3px color-mix(in oklab, var(--ib) 60%, transparent);
+    inset 0 0 0 0.5px color-mix(in oklab, var(--ib) 55%, transparent),
+    inset 0 -2.5px 3px -2px color-mix(in oklab, var(--ib) 78%, #06071a);
   --tint-near: color-mix(in oklab, color-mix(in oklab, var(--ia) 74%, var(--ib)) 86%, transparent);
   --tint-core: color-mix(in oklab, var(--ib) 84%, transparent);
   --tint-body: linear-gradient(112deg, var(--tint-near), var(--tint-core) 21%, var(--tint-core) 31%, var(--tint-near) 50%, var(--tint-core) 71%, var(--tint-core) 81%, var(--tint-near));
   --tint-fill: var(--tint-body) 0 0 / 200% 100%;
-  --tint-fill-hot: var(--tint-body) 100% 0 / 200% 100%;
   --tint-lit: color-mix(in oklab, var(--ia) 50%, #fff);
   --tint-rim:
     inset 0 0 0 1px color-mix(in oklab, var(--ia) 48%, transparent),
@@ -43,6 +39,7 @@
     inset -3px -8px 2px -6px color-mix(in oklab, var(--tint-lit) 55%, transparent),
     inset 0 3px 5px -2px color-mix(in oklab, var(--ib) 80%, #06071a),
     inset 2px -7px 2px -4px color-mix(in oklab, var(--ib) 50%, transparent);
+  /* Copy's own shade, in its colour. The one everybody liked: leave it be. */
   --tint-edge: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 28%, transparent), 0 6px 13px -6px color-mix(in oklab, var(--ib) 58%, transparent);
   --tint-edge-hot: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 34%, transparent), 0 9px 18px -7px color-mix(in oklab, var(--ib) 78%, transparent);
   --tint-frost: blur(9px) saturate(210%);
@@ -57,30 +54,60 @@
     inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 42%, #fff),
     0 8px 16px -8px color-mix(in oklab, var(--ib) 78%, transparent);
 }
-:is(html[data-theme="dark"], .qs-theme-glass-dark) :is([data-hue], .btn-primary, .btn-danger-solid) {
+:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size) {
+  /* On dark the glass is deep and what is behind it comes through: never lay
+     anything pale under it. Only its edge is brighter. */
   --tint-lit: color-mix(in oklab, var(--ia) 78%, #fff);
   --lit-fill:
-    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ia) 62%, transparent), transparent),
-    linear-gradient(color-mix(in oklab, var(--ib) 40%, transparent), color-mix(in oklab, var(--ib) 40%, transparent));
+    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ia) 74%, transparent), transparent),
+    radial-gradient(80% 60% at 50% -10%, color-mix(in oklab, var(--ia) 40%, rgb(255 255 255 / 0.4)), transparent),
+    linear-gradient(color-mix(in oklab, var(--ib) 34%, transparent), color-mix(in oklab, var(--ib) 34%, transparent));
   --lit-edge:
     inset 1.2px 1.8px 1.2px -1.2px rgb(255 255 255 / 0.6),
     inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 70%, #fff),
     0 8px 18px -8px var(--ib);
 }
 
-/* A key made of it. data-hue on the key says which. */
-.ss-tinted {
-  color: var(--tint-ink);
-  -webkit-text-fill-color: currentColor;
+/* A key made of it: Copy, and every other main key, in the menus and on the
+   pages. This is the only place that says how one looks and answers (the test
+   "main keys" holds them to it). Under the pointer its shade gets deeper in 140 ms, as
+   Copy always did, and its shape gives like jelly: no light runs through it, no lift, no
+   shine over it. data-hue on the key says its colour. */
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(#_):not(#__):not(#___):not(#____):not(#_____) {
   --i-paper: var(--ib);
-  background: var(--tint-fill);
-  box-shadow: var(--tint-edge);
-  backdrop-filter: var(--tint-frost);
-  transition: background-position var(--ss-dur-jelly) var(--ss-ease-out), box-shadow var(--ss-dur-3) var(--ss-ease-standard);
+  color: var(--tint-ink) !important;
+  -webkit-text-fill-color: currentColor;
+  font-weight: 600 !important;
+  text-shadow: none;
+  background: var(--tint-fill) !important;
+  box-shadow: var(--tint-edge) !important;
+  backdrop-filter: var(--tint-frost) !important;
+  filter: none;
+  transform: none;
+  transition: background-color 140ms, box-shadow 140ms, opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly) !important;
 }
-.ss-tinted:is(:hover, :focus-visible) {
-  background: var(--tint-fill-hot);
-  box-shadow: var(--tint-edge-hot);
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(:disabled):is(:hover, :focus-visible):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  box-shadow: var(--tint-edge-hot) !important;
+}
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(#_):not(#__):not(#___):not(#____):not(#_____):is(*, :hover)::before {
+  content: none !important;
+}
+
+/* It is jelly: touched by the pointer it gives, swings and stays a little
+   swollen; left alone it sinks back the same way. The press is that of every
+   key (src/jelly.js). Only its shape moves, never the light in it. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed, .film-big):not(:disabled):hover:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+    scale: 1.03;
+    animation: ss-key-jelly var(--ss-dur-jelly) ease-in-out;
+  }
+}
+@keyframes ss-key-jelly {
+  0% { scale: 1; }
+  24% { scale: 1.075 0.93; }
+  46% { scale: 1.005 1.07; }
+  66% { scale: 1.045 1.01; }
+  84% { scale: 1.025 1.035; }
 }
 
 /* ── 2. Done ──────────────────────────────────────────────────────────── */
@@ -274,7 +301,7 @@
   --drop-ink: color-mix(in oklab, var(--ib) 74%, #10122a);
   --drop-body: radial-gradient(80% 95% at 50% 118%, color-mix(in oklab, var(--ia) 48%, transparent), transparent), linear-gradient(color-mix(in oklab, var(--ia) 16%, rgb(255 255 255 / 0.72)), color-mix(in oklab, var(--ia) 26%, rgb(255 255 255 / 0.6)));
   --drop-rim: linear-gradient(176deg, #fff, rgb(255 255 255 / 0.5) 45%, color-mix(in oklab, var(--ib) 26%, transparent));
-  --drop-lift: 0 0 0 0.5px color-mix(in oklab, var(--ib) 22%, transparent), 0 1px 2px color-mix(in oklab, var(--ib) 18%, transparent);
+  --drop-lift: 0 0 0 0.5px color-mix(in oklab, var(--ib) 22%, transparent), 0 1px 2px rgb(16 20 50 / 0.12);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -329,7 +356,7 @@
   --drop-ink: #fff;
   --drop-body: linear-gradient(153deg, color-mix(in oklab, var(--ia) 62%, var(--ib)), color-mix(in oklab, var(--ib) 94%, #1a0a30) 88%);
   --drop-rim: linear-gradient(165deg, color-mix(in oklab, var(--ia) 45%, #fff), color-mix(in oklab, var(--ia) 50%, transparent) 40%, transparent 60%, color-mix(in oklab, var(--ia) 80%, transparent));
-  --drop-lift: 0 2px 6px -2px color-mix(in oklab, var(--ib) 60%, transparent);
+  --drop-lift: var(--tint-shade);
   padding: 0 8px;
   font-weight: 750;
   letter-spacing: 0.03em;

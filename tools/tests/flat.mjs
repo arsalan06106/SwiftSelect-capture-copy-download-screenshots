@@ -83,3 +83,58 @@ export function looseKeys() {
   walk(document);
   return [...out.keys()];
 }
+
+// The chosen drop of a bar must stand taller than its bar, and not be cut off.
+export function lowDrops() {
+  const out = [];
+  const up = (el) => el.parentElement || el.getRootNode().host;
+  const walk = (root) => {
+    for (const el of root.querySelectorAll("*")) {
+      if (el.shadowRoot) walk(el.shadowRoot);
+      if (!el.matches(".ss-pill.is-ready") || !el.getBoundingClientRect().width) continue;
+      const [d, r] = [el, el.parentElement].map((e) => e.getBoundingClientRect());
+      const name = [...el.parentElement.classList].map((c) => `.${c}`).join("") || `#${el.parentElement.id}`;
+      if (getComputedStyle(el.parentElement).boxShadow === "none") continue; // no bar
+      let cut = "";
+      for (let a = el.parentElement; a?.nodeType === 1; a = up(a)) {
+        const b = a.getBoundingClientRect();
+        if (/hidden|auto|scroll|clip/.test(getComputedStyle(a).overflowY) && b.width && r.top >= b.top && r.bottom <= b.bottom && (d.top < b.top - 0.5 || d.bottom > b.bottom + 0.5)) cut ||= [...a.classList].join(".") || a.id || a.tagName;
+      }
+      const says = `${name} bar ${r.height.toFixed(0)} drop ${d.height.toFixed(0)}`;
+      if (d.width < d.height * 1.4) out.push(`${name} ${el.parentElement.querySelector("[aria-checked=true],[aria-pressed=true],.is-active,.active")?.textContent.trim().slice(0,12)} drop ${d.width.toFixed(0)} x ${d.height.toFixed(0)}: nearly round`);
+      if (d.height < r.height + 3) out.push(`${says}: not taller`);
+      for (const [side, gap] of [["left", d.left - r.left], ["right", r.right - d.right]]) if (gap > 0.5 && gap < 9) out.push(`${says}: the bar shows ${gap.toFixed(1)} px beside it, ${side}`);
+      if (cut) out.push(`${says}: cut off by ${cut}`);
+    }
+  };
+  walk(document);
+  return [...new Set(out)];
+}
+
+// Every filled key is Copy (design/glass.css, 1): the same glass, the same
+// answer to the pointer. Lists those that are not, and filled keys beside it.
+export function oddKeys() {
+  const out = [];
+  const FAMILY = ".ss-tinted, .btn-primary, .btn-danger-solid";
+  const walk = (root) => {
+    for (const el of root.querySelectorAll("*")) {
+      if (el.shadowRoot) walk(el.shadowRoot);
+      if (location.protocol !== "chrome-extension:" && el.getRootNode() === document) continue;
+      if (!el.matches(`${FAMILY}, button, a, [role=button], [role=menuitem]`)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 58 || r.height < 24 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const s = getComputedStyle(el);
+      const name = `${[...el.classList].map((c) => `.${c}`).join("") || el.tagName} "${el.textContent.trim().slice(0, 16)}"`;
+      if (el.matches(FAMILY)) {
+        if (el.matches(".is-confirmed")) continue;
+        const how = [s.transitionProperty, s.transitionDuration.split(", ").slice(0, 3).join(" "), s.backgroundPosition, s.filter, getComputedStyle(el, "::before").content, getComputedStyle(el, "::after").content].join(" | ");
+        if (how !== "background-color, box-shadow, opacity, scale | 0.14s 0.14s 0.14s | 0px 0px | none | none | none" && how !== "background-color, box-shadow, opacity, scale | 0.14s 0.14s 0.14s | 0% 0% | none | none | none") out.push(`not like Copy: ${name}  ${how}`);
+        continue;
+      }
+      const c = [...`${s.backgroundImage} ${s.backgroundColor}`.matchAll(/(rgba?|oklab|color)\(([^)]*)\)/g)].map(([, kind, v]) => { const n = v.replace("srgb", "").split(/[\s,/]+/).filter(Boolean).map(Number); const a = n[3] ?? 1; return kind === "oklab" ? { a, tint: Math.hypot(n[1], n[2]) * 900 } : { a, tint: (Math.max(...n.slice(0, 3)) - Math.min(...n.slice(0, 3))) * (kind === "color" ? 255 : 1) }; });
+      if (c.some((c) => c.a > 0.75 && c.tint > 90)) out.push(`filled, but no main key: ${name}`);
+    }
+  };
+  walk(document);
+  return [...new Set(out)];
+}

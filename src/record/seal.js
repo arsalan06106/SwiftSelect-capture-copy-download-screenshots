@@ -1,7 +1,7 @@
 /**
- * The handle on the dock (capture/dock.js): dot, dot, a longer one, dot, dot.
- * People take hold of it; the recorder knows it when it sees it, and that is
- * how it tells
+ * The mark on the lower rim of the dock (capture/dock.js): dot, dot, a longer
+ * one, dot, dot. People need not see it. The recorder knows it when it sees
+ * it, and that is how it tells
  *
  *   - which picture still has the dock in it and which has not any more: a
  *     message comes sooner or later than the picture it is about;
@@ -12,9 +12,13 @@
 /** Ground and dot in turn, in pixels of the page. The first and the last may run into what is beside them. */
 export const RUNS = [6, 4, 4, 4, 4, 16, 4, 4, 4, 4, 6];
 export const SEAL = { width: RUNS.reduce((a, b) => a + b), height: 5 };
-/** [ground, dot]: quiet, and on either side of the middle. */
+/** [ground, dot] while it is looked for in a whole screen: on either side of the middle. */
 export const INKS = { light: ["#e9ecf6", "#666c86"], dark: ["#2b2d3d", "#a4a7ba"] };
-const APART = 24; // between the darkest light one and the lightest dark one
+/** The same once its place is known: a trace in the glass, whatever that is over. */
+export const FAINT = { light: ["transparent", "rgb(40 50 110 / 0.07)"], dark: ["transparent", "rgb(255 255 255 / 0.075)"] };
+/** Between the darkest light one and the lightest dark one. */
+const APART = 24;
+const FAINTLY = 5;
 
 const INNER = RUNS.slice(1, -1);
 const LENGTH = INNER.reduce((a, b) => a + b);
@@ -41,7 +45,13 @@ function isAt(data, from, k, end) {
 }
 
 /** Is it in this picture of its own place, SEAL.width × SEAL.height? */
-export const hasSeal = (data) => isAt(data, Math.floor(SEAL.height / 2) * SEAL.width * 4, 1, data.length);
+export function hasSeal(data) {
+  const row = Math.floor(SEAL.height / 2) * SEAL.width;
+  const all = MIDDLES.map((at) => bright(data, (row + Math.floor(at)) * 4));
+  // Each dot against the ground on both sides of it: the page may shine through.
+  const off = all.flatMap((v, i) => (i % 2 ? [v - (all[i - 1] + all[i + 1]) / 2] : []));
+  return Math.min(...off) > FAINTLY || Math.max(...off) < -FAINTLY;
+}
 
 /** Halfway between ground and dot, so that a blurred edge falls to either side alike. */
 const HALVES = Object.values(INKS).map((pair) => pair.reduce((sum, ink) => sum + bright([1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)), 0) / 2, 0));

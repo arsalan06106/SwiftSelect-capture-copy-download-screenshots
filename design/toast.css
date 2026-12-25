@@ -266,7 +266,7 @@
   top: calc(50% - 5px);
   border-radius: 999px;
   background: linear-gradient(153deg, hsl(var(--hue) 92% 74%), hsl(var(--hue) 84% 58%));
-  box-shadow: 0 2px 5px hsl(var(--hue) 60% 40% / 0.3);
+  box-shadow: 0 2px 4px -1px rgb(16 20 50 / 0.3);
   pointer-events: none;
 }
 /* The time left: a ring round the tile, draining clockwise from the top */

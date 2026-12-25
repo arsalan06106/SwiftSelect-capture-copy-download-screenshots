@@ -89,6 +89,7 @@ src/contentScript.js          message handlers, window.SwiftSelect
 │   ├── panelCapture.js       ways to capture without a key on the bar
 │   └── panelSettings.js      the settings changed most
 ├── pin.js, pinBox.js         a capture floating on the page
+├── watchSize.js              the one watcher of sizes; acts a frame later
 ├── jelly.js                  the one spring everything moves on
 ├── top.js, tie.js            over dialogs and full screen; with what scrolls
 ├── pictureTile.js            the capture in its message
@@ -216,7 +217,7 @@ It can only use `chrome.runtime`, so the worker relays what it asks of the page.
 **What is on the page, and what of it is in the film.** The page holds a line to the recorder (`line.js`, a `chrome.runtime` port named `stage`). `painter.js` is a step between the picture and the film, after an area is cut out, or in `steady()`. It paints every picture anew.
 
 - **The dock is left out.** The page says where it lies (`cover`) before it shows it. The painter keeps the page as it was there, on a canvas of its own, and renews only what is around it. So the page must take the dock away whenever that would show: `film.js` ducks when it scrolls, when another element is under it, when something is drawn there, and when the painter finds the pixels around it changed (`stale`). Over a playing video, or where that never ends, it stays away until the pointer comes near.
-- **The seal.** Pictures arrive later than the page changes. The dock carries a strip of light and dark runs (`seal.js`), and by it the painter knows for every single picture whether the dock is in it.
+- **The seal.** Pictures arrive later than the page changes. The dock carries a strip of light and dark runs (`seal.js`), and by it the painter knows for every single picture whether the dock is in it. It lies on the dock's lower rim and takes no room: strong only while a whole screen is searched for it, and a trace in the glass after that. When the dock changes its size the painter leaves out the room of both sizes until it has the new one.
 - **Where is the page?** For a tab that is arithmetic (`mapOf`). In a film of the screen nobody says so, on Wayland not even roughly. There the page shows the dock and the painter looks for the strip (`probe`), in every picture before it goes into the film. Its length and the known widths give the scale. Not found, the page is not in the film and the dock may stay where it is. Found and lost again (the window was moved or covered), the dock goes away, is looked for twice more, and then waits until somebody is back on the page.
 - **The person** is painted from the camera itself, at the place and in the shape the page says (`blob.js`, the same arithmetic on both sides). What is on the page under it is the same person from small pictures, in a closed shadow root: the page's scripts cannot look inside. While it is dragged (`loose`), that one is filmed. The picture is cut to its shape on a canvas of its own; with a clip some graphics chips left a line at its edge.
 - When what is filmed stands still, the camera's own pictures bring the last one again, at the time that has passed since. When it moves, the face comes along with it.
@@ -299,7 +300,7 @@ What a page cannot tell (a picture copied from Chrome's menu, a site's Copy butt
 2. It sends `clips-copied`; `takeCopied()` in the worker checks the setting, the permission and the tab, and has the offscreen document paste (`offscreen-paste`).
 3. Pictures carry a small `look` (size and 64 × 64 grey values) in the store, so the same picture encoded anew is known again and not kept twice.
 
-The glass itself: `shelf.js` (states `ear`, `drop`, `open`, `bye`), `row.js` (one entry, as high as what is in it), `menu.js` (the three dots), `parts.js` (small pieces), `rules.js` (what is kept and where the glass sits; no page needed, so it is unit tested).
+The glass itself: `shelf.js` (states `ear`, `drop`, `open`, `bye`; an `ear` nobody touched for half an hour is asleep, only its rim; the clipboard that lies in the side is an inline drawing whose outlines `shelf.css` turns into the sign in the drop), `goo.js` (its body, always: one outline that follows it, from a hill to a drop on a neck, a free drop, and the card that grows out of the side; `.clip` itself has no glass on a page, only its edge once it lies still), `row.js` (one entry, as high as what is in it), `menu.js` (the three dots), `parts.js` (small pieces), `rules.js` (what is kept and where the glass sits; no page needed, so it is unit tested).
 
 
 - What is left out is decided in `src/clips/rules.js` and checked twice, on the page and in the worker. The worker refuses anything from an incognito tab.

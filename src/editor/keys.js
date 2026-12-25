@@ -1,6 +1,7 @@
 /**
  * Keys, wheel, drops, pastes and the size of the window.
  */
+import { watchSize } from "../watchSize.js";
 import { clamp, duplicateLayer, findLayer, moveLayerBy, removeLayer } from "./model.js";
 import { studio } from "./state.js";
 import { IMAGE_TYPES, STROKE_WIDTHS } from "./catalog.js";
@@ -106,13 +107,7 @@ export function wireGlobalListeners() {
   };
   window.addEventListener("resize", onResize);
 
-  let resizeObs = null;
-  if (typeof ResizeObserver === "function") {
-    resizeObs = new ResizeObserver(() => fitToolbarAndWings());
-    for (const child of studio.toolbarEl.children) resizeObs.observe(child);
-    resizeObs.observe(studio.leftWingEl);
-    resizeObs.observe(studio.rightWingEl);
-  }
+  const sizes = watchSize(() => fitToolbarAndWings(), ...studio.toolbarEl.children, studio.leftWingEl, studio.rightWingEl);
 
   let themeObs = null;
   if (typeof MutationObserver === "function" && document.documentElement) {
@@ -374,7 +369,7 @@ export function wireGlobalListeners() {
     window.removeEventListener("resize", onResize);
     window.removeEventListener("paste", onPaste, true);
     window.removeEventListener("keydown", onKeyDown, true);
-    resizeObs?.disconnect();
+    sizes.disconnect();
     themeObs?.disconnect();
     systemThemeMedia?.removeEventListener?.("change", onSystemThemeChange);
     document.removeEventListener("visibilitychange", onThemeRecheck);

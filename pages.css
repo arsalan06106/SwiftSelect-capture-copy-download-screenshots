@@ -17,6 +17,7 @@
 @import url("design/toast.css");
 @import url("design/text.css");
 @import url("design/about.css");
+@import url("design/sidebar.css");
 
 /* Type: San Francisco on Macs (the system font, first in the stack). It
    cannot be redistributed, so everywhere else Inter (SIL OFL 1.1) ships with
@@ -222,10 +223,7 @@ svg {
 }
 
 /* Active nav item already rides on #nav > .ss-pill — never draw a second outer hover rim */
-.nav-item[aria-current="true"]::before,
-.nav-item[aria-current="true"]:hover::before {
-  opacity: 0 !important;
-}
+
 
 .btn {
   display: inline-flex;
@@ -268,27 +266,8 @@ svg {
   height: 18px;
 }
 
-.btn-primary {
-  color: var(--c-bg);
-  background-color: var(--c-content);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 6px 16px -8px rgba(0, 0, 0, 0.45);
-  --sheen-a: 0.22;
-}
 
-.btn-primary:hover {
-  background-color: var(--c-content);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 12px 26px -10px rgba(0, 0, 0, 0.55);
-}
 
-.btn-danger-solid {
-  --sheen-a: 0.24;
-}
 
 .btn-lg {
   height: 46px;
@@ -357,17 +336,7 @@ svg {
   color: var(--text-3);
 }
 
-
-
-
-
-
-
 /* Switch */
-
-
-
-
 
 /* Text input */
 .input {
@@ -398,27 +367,7 @@ svg {
   cursor: pointer;
 }
 
-
-
-
 /* Dropdown */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* Tooltip (legacy CSS fallback only when JS portal tooltips are inactive) */
 html:not(.has-portal-tips) [data-tip] {
@@ -540,12 +489,12 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   white-space: normal;
 }
 
-@media (max-width: 1290px) {
+@media (max-width: 1360px) {
   .capture-group .btn > span { display: none; }
   .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
   .capture-group .btn { width: 40px; padding: 0; }
 }
-@media (max-width: 1350px) {
+@media (max-width: 1420px) {
   .topbar:has(#issues:not([hidden])) .capture-group .btn > span { display: none; }
   .topbar:has(#issues:not([hidden])) .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
   .topbar:has(#issues:not([hidden])) .capture-group .btn { width: 40px; padding: 0; }
@@ -553,8 +502,9 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 
 /* 4. ICONS live in src/icons/ (drawings) and design/icons.css (looks, motion).
    How large a bead is where it stands: */
-.nav-item, .capture-group .btn, .group-title { --bead: 26px; }
-.nav-item.nav-types { --bead: 23px; gap: 7px; }
+.capture-group .btn,
+.group-title { --bead: 26px; }
+
 .popup-foot .btn, .popup-tool, .topbar .btn-icon { --bead: 28px; }
 .action, .dock-zone { --bead: 30px; }
 .drop-import { --bead: 44px; }
@@ -653,114 +603,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   height: 100%;
   padding: 16px;
   overflow: clip;
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-radius: var(--r-panel);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-
-.brand-sub {
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-
-.sidebar-scroll {
-  flex: 1;
-  min-height: 0;
-  margin: 0 -6px;
-  padding: 0 6px;
-}
-
-.nav {
-  position: relative;
-  flex-direction: column;
-  isolation: isolate;
-}
-
-.nav-label {
-  font-weight: 600;
-  color: var(--text-3);
-}
-
-.nav-item {
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-  color: var(--text-2);
-  text-align: left;
-  transition: color var(--ss-dur-1) var(--ss-ease-standard),
-    background-color var(--ss-dur-1) var(--ss-ease-standard),
-    scale var(--ss-dur-jelly) var(--ss-jelly),
-    box-shadow var(--ss-dur-1) var(--ss-ease-standard),
-    --glow var(--ss-dur-2) var(--ss-ease-standard);
-}
-
-.nav-item:hover {
-  color: var(--text);
-}
-
-.nav-item[aria-current="true"] {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.nav-item span:first-of-type {
-  flex: 1;
-}
-
-.nav-count {
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-}
-
-/* Drop targets in the sidebar */
-.nav-item.is-drop-ready {
-  box-shadow: inset 0 0 0 1.5px var(--hairline);
-}
-
-.nav-item.is-over {
-  color: var(--text);
-  background-color: var(--tint-hover);
-  box-shadow: var(--reflex-control), var(--lift);
-  scale: 1.03;
-}
-
-.nav-item[data-filter="trash"].is-over {
-  color: var(--c-danger);
-}
-
-.sidebar-foot {
-  border-top: 1px solid var(--hairline);
-}
-
-.telemetry {
-  color: var(--text-2);
-}
-
-.telemetry b {
-  white-space: nowrap;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
 }
 
 .ss-meter {
@@ -1449,7 +1291,7 @@ body.has-selection .canvas {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 4px 84px 32px;
+  padding: 4px 110px 32px;
   container-type: size;
 }
 
@@ -1532,11 +1374,11 @@ body.has-selection .canvas {
 }
 
 .lb-nav.prev {
-  left: 20px;
+  left: 64px;
 }
 
 .lb-nav.next {
-  right: 20px;
+  right: 64px;
 }
 
 @media (max-width: 900px) {
@@ -1544,10 +1386,7 @@ body.has-selection .canvas {
     display: none;
   }
 
-  .sidebar-foot {
-    margin: 0;
-    border: 0;
-  }
+  
 }
 
 .sync {
@@ -1572,12 +1411,10 @@ body.has-selection .canvas {
   height: 8px;
   border-radius: 50%;
   background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
 }
 
 .sync.is-saving i {
   background: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
   animation: sync-pulse 700ms var(--ss-ease-standard) infinite alternate;
 }
 
@@ -1591,7 +1428,6 @@ body.has-selection .canvas {
 
 .sync.is-error i {
   background: var(--c-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-danger) 22%, transparent);
 }
 
 @keyframes sync-pulse {
@@ -2203,14 +2039,11 @@ body.annotate-page {
    One palette of gradient pairs, used for icon tiles, tinted cards, active
    switches and badges. A tone is two stops, light (a) to deep (b). */
 
-[data-tone="blue"],
-.nav-item[data-filter="text"],
-.nav-item[data-filter="all"] {
+[data-tone="blue"] {
   --tone-a: #5b9bff;
   --tone-b: #2453f0;
 }
-[data-tone="indigo"],
-.nav-item[data-filter="panel"] {
+[data-tone="indigo"] {
   --tone-a: #8b93ff;
   --tone-b: #4b4fe6;
 }
@@ -2218,43 +2051,35 @@ body.annotate-page {
   --tone-a: #4fd8e8;
   --tone-b: #0f8fe0;
 }
-[data-tone="violet"],
-.nav-item[data-filter="fullpage"] {
+[data-tone="violet"] {
   --tone-a: #b18aff;
   --tone-b: #6a45f0;
 }
-[data-tone="amber"],
-.nav-item[data-filter="favorites"] {
+[data-tone="amber"] {
   --tone-a: #ffc548;
   --tone-b: #ff8619;
 }
-[data-tone="film"],
-.nav-item[data-filter="recording"] {
+[data-tone="film"] {
   --tone-a: #ff9a9d;
   --tone-b: #e5484d;
 }
-[data-tone="orange"],
-.nav-item[data-filter="horizontal"] {
+[data-tone="orange"] {
   --tone-a: #ffab5c;
   --tone-b: #f2600c;
 }
-[data-tone="pink"],
-.nav-item[data-filter="annotated"] {
+[data-tone="pink"] {
   --tone-a: #ff86ba;
   --tone-b: #ec3f86;
 }
-[data-tone="green"],
-.nav-item[data-filter="recent"] {
+[data-tone="green"] {
   --tone-a: #4cd98a;
   --tone-b: #11a65a;
 }
-[data-tone="slate"],
-.nav-item[data-filter="earlier"] {
+[data-tone="slate"] {
   --tone-a: #9aa3b5;
   --tone-b: #5d6679;
 }
-[data-tone="red"],
-.nav-item[data-filter="trash"] {
+[data-tone="red"] {
   --tone-a: #ff7a7a;
   --tone-b: #e5323b;
 }
@@ -2367,10 +2192,6 @@ body.annotate-page {
   margin-bottom: 4px;
 }
 
-
-
-
-
 /* 12. BLUR WHERE IT CAN WORK ──────────────────────────────────────────────
    A backdrop-filter makes its element a backdrop root, and anything glass
    inside it blurs nothing. So: cards are frosted panels without their own
@@ -2474,7 +2295,7 @@ body.annotate-page {
   background: linear-gradient(160deg, var(--tone-a, #9aa3b5), var(--tone-b, #5d6679));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 2px 5px -2px color-mix(in srgb, var(--tone-b, #5d6679) calc(60% * var(--glow-k, 1)), transparent);
+    0 2px 4px -2px rgb(16 20 50 / 0.34);
 }
 
 /* 13. CONTROL MOTION ──────────────────────────────────────────────────────
@@ -2566,11 +2387,6 @@ body.is-settings .topbar .sync {
   margin-top: 6px;
   font-size: 12.5px;
   color: var(--text-3);
-}
-
-.nav-item[data-filter="settings"] {
-  --tone-a: #9aa3b5;
-  --tone-b: #5d6679;
 }
 
 /* Inline code and emphasis in descriptions */
@@ -2771,27 +2587,6 @@ body.is-settings .topbar .sync {
 
 .btn:not([disabled]):active {
   transform: translateY(0.5px);
-}
-
-/* Sidebar: the tile leans in, the label follows, the count wakes up */
-
-.nav-item > span {
-  transition: transform var(--ss-dur-jelly) var(--ss-jelly);
-}
-
-.nav-item:hover > span {
-  transform: translateX(2px);
-}
-
-.nav-count {
-  transition: color var(--ss-dur-2) var(--ss-ease-standard),
-    transform var(--ss-dur-jelly) var(--ss-jelly);
-}
-
-.nav-item:hover .nav-count,
-.nav-item[aria-current="true"] .nav-count {
-  color: var(--text-2);
-  transform: scale(1.08);
 }
 
 /* Brand mark: the two sheets shift apart a touch */
@@ -3096,13 +2891,7 @@ body.is-settings .topbar .sync {
 }
 
 .cv-saving {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  white-space: nowrap;
-  border-radius: var(--r-pill);
-  line-height: 1;
+  flex: none;
   animation: toast-tile var(--ss-dur-jelly) var(--ss-jelly) backwards;
 }
 
@@ -3254,17 +3043,15 @@ body.is-settings .topbar .sync {
 
 .cv-item[data-state="working"] .cv-state {
   background: #5b9bff;
-  animation: cv-ping 900ms var(--ss-ease-out) infinite;
+  animation: cv-ping 900ms var(--ss-ease-in-out) infinite alternate;
 }
 
 .cv-item[data-state="done"] .cv-state {
   background: #2ecc7a;
-  box-shadow: 0 0 0 3px rgba(46, 204, 122, 0.2);
 }
 
 .cv-item[data-state="error"] .cv-state {
   background: var(--c-danger);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-danger) 22%, transparent);
 }
 
 .cv-item[data-state="error"] .cv-meta {
@@ -3272,15 +3059,8 @@ body.is-settings .topbar .sync {
 }
 
 @keyframes cv-ping {
-  from {
-    box-shadow: 0 0 0 0 rgba(91, 155, 255, 0.55);
-  }
-  to {
-    box-shadow: 0 0 0 8px rgba(91, 155, 255, 0);
-  }
+  to { scale: 0.6; }
 }
-
-
 
 /* Settings column */
 .cv-inline {
@@ -3825,28 +3605,17 @@ body.is-settings .topbar .sync {
    type reads at a glance whatever the preset. */
 
 /* Capture-type tones */
-[data-tone="orchid"],
-.nav-item[data-filter="region"] {
+[data-tone="orchid"] {
   --tone-a: #d98bff;
   --tone-b: #9a45e0;
 }
-[data-tone="coral"],
-.nav-item[data-filter="visible"] {
+[data-tone="coral"] {
   --tone-a: #ff9f86;
   --tone-b: #e9573f;
 }
-[data-tone="lime"],
-.nav-item[data-filter="converted"] {
+[data-tone="lime"] {
   --tone-a: #9fdc6a;
   --tone-b: #4a9a1c;
-}
-.nav-item[data-filter="annotate"] {
-  --tone-a: #9c8cff;
-  --tone-b: #5646eb;
-}
-.nav-item[data-filter="convert"] {
-  --tone-a: var(--h1a);
-  --tone-b: var(--h1b);
 }
 
 /* Palettes and colour strength: design/theme.css */
@@ -3977,10 +3746,6 @@ html[data-tint="none"] :is(.chip.is-on, .cv-presets .chip.is-on) {
 }
 
 
-/* Primary: dark call to action with a thin wash of the palette */
-.btn-primary {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--h1a) calc(var(--k-ctrl) * 1.4), transparent), color-mix(in srgb, var(--h4a) var(--k-ctrl), transparent));
-}
 
 /* ── Cards: their type's colour, at the chosen strength ────────────────── */
 
@@ -4032,7 +3797,7 @@ html[data-tint="none"] :is(.chip.is-on, .cv-presets .chip.is-on) {
 .bulk-badge {
   background: linear-gradient(153deg, #7aa8ff, #2f62f2);
   box-shadow:
-    0 5px 12px -5px color-mix(in srgb, var(--accent) calc(70% * var(--glow-k, 1)), transparent);
+    0 4px 9px -5px rgb(16 20 50 / 0.5);
 }
 .bulk-pick {
   background-color: color-mix(in srgb, var(--h1a) var(--k-ctrl), var(--tint-well));
@@ -4338,7 +4103,7 @@ body.is-convert .topbar .sync {
   box-shadow:
     var(--reflex-panel),
     inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 26px 50px -24px color-mix(in srgb, var(--accent) calc(70% * var(--glow-k, 1)), transparent);
+    0 26px 50px -24px rgb(16 20 50 / 0.5);
 }
 
 /* Each row is glass in the colour of its state */
@@ -4497,99 +4262,6 @@ html[data-vt="up"]::view-transition-new(stage) {
   }
 }
 
-/* 20. COMPACT SIDEBAR ────────────────────────────────────────────────────
-   Two views per row (Library, capture types, Trash beside Settings) so the
-   whole sidebar fits without a scroll bar; the converter keeps a full row
-   with a one-line hint. Tiles carry the colour, labels stay short. */
-
-.sidebar {
-  padding: 18px 12px 12px;
-}
-.brand {
-  padding: 0 8px 14px;
-}
-.brand .logo {
-  --logo-h: 38px;
-}
-.nav {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 3px;
-}
-.nav-label,
-.nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips) {
-  grid-column: 1 / -1;
-}
-.nav-label {
-  padding: 12px 10px 5px;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.nav-label:first-child {
-  padding-top: 0;
-}
-.nav-item {
-  position: relative;
-  height: 40px;
-  min-width: 0;
-}
-.nav-item span:first-of-type {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.nav-count {
-  min-width: 0;
-}
-.nav-count:empty {
-  display: none;
-}
-
-.sidebar-scroll {
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.sidebar-scroll::-webkit-scrollbar {
-  display: none;
-}
-.sidebar-foot {
-  margin-top: 8px;
-  padding: 10px 6px 0;
-}
-.telemetry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 6px;
-  font-size: 12.5px;
-}
-.sidebar-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.sidebar-room {
-  flex: 1;
-  min-width: 0;
-}
-.sidebar-foot .ss-meter {
-  margin: 6px 0 0;
-}
-@media (max-height: 760px) {
-  .nav-item {
-    height: 36px;
-  }
-
-  .nav-label {
-    padding-top: 8px;
-  }
-  .brand {
-    padding-bottom: 8px;
-  }
-}
-
 @media (min-width: 901px) {
   .app {
     grid-template-columns: 268px minmax(0, 1fr);
@@ -4600,40 +4272,9 @@ html[data-vt="up"]::view-transition-new(stage) {
     grid-template-columns: 288px minmax(0, 1fr);
   }
 }
-.nav-item {
-  gap: 8px;
-  padding: 0 9px 0 7px;
-  font-size: 13px;
-}
-.nav-count {
-  font-size: 11px;
-}
 
 .issues-btn[aria-expanded="true"]::after {
   display: none;
-}
-
-/* Library views read best as a list: one per line with symmetrical breathing room inside the glass pill */
-.nav-item:is([data-filter="all"], [data-filter="favorites"], [data-filter="recent"], [data-filter="earlier"]) {
-  grid-column: 1 / -1;
-  gap: 10px;
-  padding: 0 12px 0 9px;
-  font-size: 13.5px;
-}
-.nav-item:is([data-filter="all"], [data-filter="favorites"], [data-filter="recent"], [data-filter="earlier"]) .nav-count {
-  font-size: 12px;
-}
-
-/* Middle-center Annotate Studio, Batch Converter, and the paired Trash / Settings footer buttons */
-.nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips) {
-  gap: 10px;
-}
-
-.nav-item:is([data-filter="trash"], [data-filter="settings"]) {
-  justify-content: flex-start;
-}
-.nav-item:is([data-filter="trash"], [data-filter="settings"]) span:first-of-type {
-  flex: 0 1 auto;
 }
 
 /* Settings: segmented buttons that already display a leading icon don't need a redundant radio dot */
@@ -4656,100 +4297,38 @@ html[data-vt="up"]::view-transition-new(stage) {
     padding: 10px;
   }
 
-  .sidebar {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    max-width: 100%;
-    padding: 7px 10px;
-    border-radius: 20px;
-  }
+  
 
-  .brand {
-    padding: 0;
-    flex-shrink: 0;
-  }
+  
 
-  .brand .logo {
-    --logo-h: 30px;
-  }
+  
 
-  .brand > div,
-.nav-label,
-.nav-types,
-.sidebar-foot {
-    display: none !important;
-  }
+  
 
   /* Settings already lives in the mobile nav strip: avoid a duplicate gear in the topbar */
   .topbar #open-settings {
     display: none;
   }
 
-  .sidebar-scroll {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
+  
 
-  .sidebar-scroll::-webkit-scrollbar {
-    display: none;
-  }
+  
 
-  .nav {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    width: max-content;
-  }
+  
 
-  .nav-item,
-  .nav-item:is([data-filter="all"], [data-filter="favorites"], [data-filter="recent"], [data-filter="earlier"]),
-  .nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips),
-  .nav-item:is([data-filter="trash"], [data-filter="settings"]) {
-    grid-column: auto;
-    width: auto;
-    height: 36px;
-    padding: 0 7px;
-    gap: 5px;
-    flex-shrink: 0;
-    justify-content: center;
-  }
+  
 
-  .nav-item span:first-of-type {
-    display: none;
-  }
+  
 
-  .nav-count {
-    min-width: 0;
-    padding-right: 2px;
-  }
+  
 }
 
 @media (max-width: 640px) {
-  .sidebar {
-    gap: 6px;
-    padding: 6px 8px;
-  }
+  
 
-  .nav {
-    gap: 2px;
-  }
+  
 
-  .nav-item,
-  .nav-item:is([data-filter="all"], [data-filter="favorites"], [data-filter="recent"], [data-filter="earlier"]),
-  .nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips),
-  .nav-item:is([data-filter="trash"], [data-filter="settings"]) {
-    height: 34px;
-    padding: 0 5px;
-    gap: 3px;
-  }
+  
 
   .bulk-bar {
     max-width: calc(100% - 16px);
@@ -4871,21 +4450,6 @@ html[data-vt="up"]::view-transition-new(stage) {
   contain: layout style;
 }
 
-/* Converter savings badge: a quiet tinted pill */
-.cv-saving {
-  height: 25px;
-  padding: 0 9px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #047857;
-  background: rgba(16, 185, 129, 0.13);
-  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.24);
-}
-.cv-saving.is-larger {
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.13);
-  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.26);
-}
 /* Drop zone outline: visible on the dark field, accent while dragging */
 /* ── Micro-interactions, search clear & converter craft ────────────────── */
 
@@ -5333,20 +4897,6 @@ html[data-vt="up"]::view-transition-new(stage) {
 }
 /* Smoked frosted-glass type tag — crisp contrast on any screenshot */
 
-/* Symmetrical Trash | Settings sidebar pair & crisp muted Clear All */
-.nav-item:is([data-filter="trash"], [data-filter="settings"]) {
-  width: 100%;
-  padding: 0 8px;
-  gap: 7px;
-}
-
-.sidebar-foot #clear-all:disabled {
-  color: var(--text-3);
-  background-color: color-mix(in srgb, var(--c-content) 4%, transparent);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  opacity: 0.68;
-}
-
 /* 6. Popup polish: crisp Convert action, harmonized footer radius & keycaps */
 .popup-head .popup-tool {
   color: var(--text);
@@ -5768,34 +5318,12 @@ body.popup .action-keys .kbd {
   box-shadow: var(--key-edge);
 }
 
-/* The one primary action: the accent key, in both themes */
-.btn-primary:not(.is-confirmed):not(#_) {
-  transition:
-    translate var(--ss-dur-jelly) var(--ss-jelly),
-    scale var(--ss-dur-jelly) var(--ss-jelly),
-    box-shadow var(--ss-dur-3) var(--ss-ease-standard),
-    --glow var(--ss-dur-2) var(--ss-ease-standard);
-}
-.btn-primary:not(.is-confirmed):not([disabled]):hover:not(#_) {
-  translate: 0 -1px;
-}
-.btn-primary:not(.is-confirmed):not([disabled]):active:not(#_) {
-  translate: 0 0;
-  transition-duration: var(--ss-dur-1);
-}
 .btn-primary .icon:not(#_) {
   color: currentColor;
 }
 
 /* Wells: an engraved channel. The key that slides inside a well (and the
    current sidebar item) is a raised key, not a flat grey fill. */
-.seg:not(#_) {
-  background-color: color-mix(in srgb, var(--key-ink) 6%, transparent);
-  background-image: none;
-  box-shadow:
-    inset 0 1px 2px color-mix(in srgb, #000 12%, transparent),
-    inset 0 0 0 0.5px color-mix(in srgb, var(--key-ink) 10%, transparent);
-}
 
 .seg > button.is-active:not(#_) {
   color: var(--key-ink);
@@ -6162,15 +5690,6 @@ html[data-theme="dark"] .btn:not(.btn-primary):not(.btn-quiet):not(.btn-danger-s
   background-color: var(--tint-hover);
   box-shadow: var(--reflex-control);
 }
-html[data-theme="dark"] .btn-primary {
-  --sheen-a: 0;
-  --rim-a: 0.4;
-  background-image: none;
-}
-html[data-theme="dark"] :is(.seg, .group .seg) {
-  background-color: var(--tint-well);
-  box-shadow: var(--reflex-well);
-}
 
 
 /* On states: the accent as a flat fill with a lit edge, never a glow */
@@ -6195,20 +5714,6 @@ html[data-theme="dark"] #cv-info-btn[aria-expanded="true"] {
     inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
-html[data-theme="dark"] .cv-saving {
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(52, 211, 153, 0.28);
-}
-html[data-theme="dark"] .cv-saving.is-larger {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(251, 191, 36, 0.28);
-}
 html[data-theme="dark"] .cv-output-title code,
 html[data-theme="dark"] .cv-name-preview code {
   color: var(--text-2);
@@ -6217,7 +5722,7 @@ html[data-theme="dark"] .cv-name-preview code {
 /* ==========================================================================
    ONE DESIGN PER CONTROL FAMILY · the extension pages
    Same rules as the toolbar menu and the editor (styles.css section 31):
-   a segmented control is a tinted recessed track with one raised glass
+   a segmented control is a raised bar of clear glass with one lit
    segment for the choice; a choice chip is a glass key, and the chosen
    one wears the palette's colour.
    ========================================================================== */
@@ -6252,18 +5757,6 @@ html[data-theme="dark"] .cv-name-preview code {
 #open-convert {
   --tone-a: #4fd8c4;
   --tone-b: #0e9f8c;
-}
-
-/* Sidebar: Annotate and Batch Converter are rows like every other item in
-   the list (left-aligned, the same 40 px height), not centred buttons */
-.nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips):not(#_) {
-  justify-content: flex-start;
-  text-align: left;
-  padding: 0 12px 0 9px;
-  font-size: 13.5px;
-}
-.nav-item:is([data-filter="annotate"], [data-filter="convert"], #open-clips) span:first-of-type:not(#_) {
-  flex: 1 1 auto;
 }
 
 /* ==========================================================================
@@ -6364,17 +5857,6 @@ html[data-theme="dark"] .toast:not(#_) {
 :is(.btn-danger, .bulk-btn-danger):not([disabled]):hover .icon:not(#_) {
   color: #fff !important;
 }
-.btn-danger-solid:not(#_):not(#__) {
-  color: #fff;
-  background: var(--ss-glass-danger) !important;
-
-  backdrop-filter: var(--ss-glass-frost);
-  box-shadow: var(--ss-glass-edge) !important;
-}
-.btn-danger-solid:not([disabled]):hover:not(#_):not(#__) {
-  background: var(--ss-glass-danger-hot) !important;
-  box-shadow: var(--ss-glass-edge-hot) !important;
-}
 .bulk-btn[data-bulk="favorite"].is-on:not(#_) {
   color: #fff;
   background: var(--ss-glass-warn) !important;
@@ -6450,8 +5932,6 @@ html[data-look] {
   font-size: var(--ss-ctl-fs-md) !important;
 }
 
-
-
 /* Rows of separate keys breathe */
 :is(.capture-group, .notice-actions, .modal-actions):not(#_) {
   gap: var(--ss-row-gap) !important;
@@ -6495,8 +5975,6 @@ html[data-look] {
 }
 
 /* The main action: coloured liquid glass (translucent accent, the lit rim) */
-
-/* The current place in the sidebar is chosen too: the same coloured glass */
 
 /* The toast's time line carries the progress line's drifting light */
 @keyframes toast-life-drift {
@@ -6609,19 +6087,6 @@ html[data-theme="dark"]:root {
 /* Chosen segments, chips, the current sidebar place, the main key: the
    glass carries the colour, the ink stays readable on it. */
 
-.btn-primary:not(.is-confirmed):not(#_):not(#__) {
-  background: var(--ss-chosen-fill) !important;
-  box-shadow: var(--ss-chosen-edge) !important;
-
-  backdrop-filter: var(--ss-chosen-frost);
-}
-.btn-primary:not(.is-confirmed):not([disabled]):hover:not(#_):not(#__) {
-  background: var(--ss-chosen-fill-hot) !important;
-  box-shadow: var(--ss-chosen-edge-hot) !important;
-}
-.btn-primary:not(.is-confirmed):not([disabled]):active:not(#_):not(#__) {
-  box-shadow: var(--ss-chosen-pressed) !important;
-}
 
 /* ── Highlight: one look for the row under the pointer ─────────────────── */
 :is(.group-pick button):is(:hover, :focus-visible):not(#_):not(#__) {
@@ -6629,9 +6094,6 @@ html[data-theme="dark"]:root {
   box-shadow: var(--ss-hl-edge) !important;
   outline: none;
 }
-
-
-
 
 /* ── Labels on pictures: smoked liquid glass ───────────────────────────── */
 
@@ -6711,8 +6173,13 @@ html[data-theme="dark"]:root {
   gap: 10px;
   margin-top: 2px;
 }
-/* The way out: coloured glass in the accent, not a solid fill */
+/* The way out: a key of clear glass with its sign. It is not on, so it does
+   not glow. */
 .ss-notice-main {
+  --way-fill: var(--ss-pane-light-fill-hot);
+  --way-fill-hot: var(--part-here);
+  --way-edge: var(--ss-pane-light-edge);
+  --way-edge-hot: var(--ss-pane-light-edge-hot);
   position: relative;
   display: flex;
   align-items: center;
@@ -6723,11 +6190,10 @@ html[data-theme="dark"]:root {
   border: 0;
   border-radius: 999px;
   text-align: left;
-  color: var(--ss-chosen-ink);
-  background: var(--ss-chosen-fill);
+  color: inherit;
+  background: var(--way-fill);
 
-  backdrop-filter: var(--ss-chosen-frost);
-  box-shadow: var(--ss-chosen-edge);
+  box-shadow: var(--way-edge);
   cursor: pointer;
   transition:
     background var(--ss-dur-2) var(--ss-ease-standard),
@@ -6736,18 +6202,23 @@ html[data-theme="dark"]:root {
     scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .ss-notice-main:hover {
-  background: var(--ss-chosen-fill-hot);
-  box-shadow: var(--ss-chosen-edge-hot);
+  background: var(--way-fill-hot);
+  box-shadow: var(--way-edge-hot);
   translate: 0 -1px;
 }
 .ss-notice-main:active {
   translate: 0 0;
-  box-shadow: var(--ss-chosen-pressed);
+  box-shadow: var(--way-edge);
   transition-duration: var(--ss-dur-1);
 }
 .ss-notice-main:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+html[data-theme="dark"] .ss-notice-main {
+  --way-fill: var(--ss-pane-dark-fill-hot);
+  --way-edge: var(--ss-pane-dark-edge);
+  --way-edge-hot: var(--ss-pane-dark-edge-hot);
 }
 .ss-notice-main-ic {
   --bead: 42px;
@@ -7013,8 +6484,6 @@ body.is-annotate > .app {
 }
 /* The chosen option is a soft accent wash, not grey */
 
-
-
 /* ==========================================================================
    v2.5.3 · PICTURE LABELS, CARD KEYS AND THE LIST ROW
    ========================================================================== */
@@ -7087,13 +6556,6 @@ html[data-theme="dark"]:root:not(#_):not(#__) {
 /* The sidebar place keeps its colour tile (it used to turn into a blank
    white disc, made for the old coloured fills) */
 
-/* The main key (Browse, Save, Restore…) is the same glass in the page's ink */
-.btn-primary:not(.is-confirmed):not(#_):not(#__):not(#___) {
-  color: var(--ss-chosen-ink) !important;
-}
-.btn-primary:not(.is-confirmed):not(#_):not(#__):not(#___) > .icon {
-  color: currentColor !important;
-}
 /* Off, the track is a pale well: on dark glass a dark one would vanish */
 /* Switches that are on keep the accent: a lit track with a white bead */
 
@@ -7231,78 +6693,7 @@ html[data-theme="dark"]:root:not(#_):not(#__) {
   grid-column: 1 / -1;
 }
 
-/* 30. COLLECTIONS, SITES AND COMPARE ───────────────────────────────────── */
-
-.nav-part {
-  display: contents;
-}
-.nav-label-key {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.nav-key {
-  display: grid;
-  place-items: center;
-  min-width: 24px;
-  height: 24px;
-  margin: -6px -4px -6px 0;
-  border-radius: var(--r-pill);
-  color: var(--text-3);
-  transition: color var(--ss-dur-1) var(--ss-ease-standard),
-    background-color var(--ss-dur-1) var(--ss-ease-standard),
-    scale var(--ss-dur-jelly) var(--ss-jelly);
-}
-.nav-key .icon {
-  width: 15px;
-  height: 15px;
-}
-.nav-key-text {
-  padding: 0 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.nav-key:is(:hover, :focus-visible, .is-over) {
-  color: var(--text);
-  background-color: var(--tint-hover);
-}
-.nav-key.is-drop-ready {
-  box-shadow: inset 0 0 0 1.5px var(--hairline);
-}
-.nav-key.is-over {
-  scale: 1.2;
-}
-/* Trash and Settings stay in reach however long the lists above get. */
-#nav-foot {
-  margin: 0 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline);
-}
-@media (max-width: 900px) {
-  #nav-foot {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    flex-shrink: 0;
-  }
-  #nav-foot .nav-item {
-    width: auto;
-  }
-}
-.nav-wide {
-  grid-column: 1 / -1;
-}
-.nav-item[data-filter^="collection:"] {
-  --tone-a: #6fb1ff;
-  --tone-b: #3a6df0;
-}
-.nav-item[data-filter^="site:"] {
-  --tone-a: #48dcc4;
-  --tone-b: #0e9f8c;
-}
+/* 30. COMPARE ───────────────────────────────────── */
 
 .modal-input {
   width: 100%;
@@ -7534,11 +6925,10 @@ html[data-theme="dark"]:root:not(#_):not(#__) {
   height: 13px;
   border-radius: 50%;
   background: linear-gradient(153deg, #ff928f, #e63844);
-  box-shadow: 0 0 0 5px rgb(230 56 68 / 0.16);
   animation: recording-dot 1.6s ease-in-out infinite;
 }
 @keyframes recording-dot {
-  50% { box-shadow: 0 0 0 9px rgb(230 56 68 / 0); }
+  50% { scale: 0.72; }
 }
 .recording[data-state="paused"] .recording-dot {
   background: transparent;
@@ -7787,7 +7177,7 @@ html[data-theme="dark"] .film { --veil: #15172a; }
   font-variant-numeric: tabular-nums;
 }
 .film-track {
-  --edge: 13px;
+  --edge: 16px;
   --pics: 50px;
   padding: 0 var(--edge);
 }
@@ -7872,39 +7262,47 @@ html[data-theme="dark"] .film { --veil: #15172a; }
 }
 .film-out[data-side="from"] {
   left: 0;
-  right: calc(100% - var(--from));
+  right: calc(100% - var(--from) + var(--edge) / 2);
 }
 .film-out[data-side="to"] {
-  left: var(--to);
+  left: calc(var(--to) + var(--edge) / 2);
   right: 0;
 }
 .film-kept {
   position: absolute;
-  inset: -2.5px calc(100% - var(--to)) -2.5px var(--from);
-  box-shadow: inset 0 2.5px 0 #5b92ff, inset 0 -2.5px 0 #3a6cf4;
+  inset: -2px calc(100% - var(--to)) -2px var(--from);
+  box-shadow: inset 0 2px 0 rgb(127 176 255 / 0.9), inset 0 -2px 0 rgb(74 126 246 / 0.9);
   pointer-events: none;
 }
-/* Handles: drops of blue glass at the ends, of orange at a gap */
+/* Handles: tall drops of clear liquid glass, without any colour. The pictures
+   under them come through blurred; what is cut away is told by the veil and
+   the orange of a gap, not by the glass. Pulled, they are drawn out like jelly
+   (pulledHandle() in src/jelly.js), from the side that cuts. */
 :is(.film-end, .film-edge):not(#_) {
   position: absolute;
   z-index: 3;
-  top: -2.5px;
-  bottom: -2.5px;
+  top: -5px;
+  bottom: -5px;
   width: var(--edge);
   padding: 0;
   border: 0;
-  background:
-    radial-gradient(120% 22% at 50% 0%, rgb(255 255 255 / 0.6), transparent),
-    linear-gradient(153deg, var(--ha, #7fb0ff), var(--hb, #2a5cf0));
-  box-shadow: inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.8), 0 4px 10px -3px color-mix(in srgb, var(--hb, #2a5cf0) 70%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
+  backdrop-filter: blur(3.5px) saturate(190%);
+  box-shadow:
+    inset 1.6px 2.4px 0.8px -1.4px #fff,
+    inset -1.6px -2.4px 0.8px -1.4px rgb(255 255 255 / 0.92),
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.4),
+    inset 3px 0 4px -3px rgb(12 16 32 / 0.2),
+    inset -3px 0 4px -3px rgb(12 16 32 / 0.24),
+    0 0 0 0.75px rgb(12 16 32 / 0.34),
+    0 5px 12px -3px rgb(12 16 32 / 0.5);
   cursor: ew-resize;
-  transition: filter 160ms;
 }
-:is(.film-end, .film-edge):hover { filter: brightness(1.08); }
 :is(.film-end, .film-edge)::before {
   content: "";
   position: absolute;
-  inset: 0 -8px; /* easier to catch */
+  inset: 0 -7px; /* easier to catch */
 }
 :is(.film-end, .film-edge)::after {
   content: "";
@@ -7912,40 +7310,44 @@ html[data-theme="dark"] .film { --veil: #15172a; }
   inset: 0;
   margin: auto;
   width: 3px;
-  height: 20px;
+  height: 22px;
   border-radius: 2px;
-  background: rgb(255 255 255 / 0.95);
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(12 16 32 / 0.28), 0 1px 3px rgb(12 16 32 / 0.5);
+  transition: height var(--ss-dur-jelly) var(--ss-jelly);
 }
+:is(.film-end, .film-edge):hover::after { height: 32px; }
 .film-end[data-side="from"] {
   left: var(--from);
   translate: -100% 0;
-  border-radius: 13px 4px 4px 13px;
+  transform-origin: 100% 50%;
 }
 .film-end[data-side="to"] {
   left: var(--to);
-  border-radius: 4px 13px 13px 4px;
+  transform-origin: 0 50%;
 }
 :is(.film-end, .film-edge):focus-visible:not(#_) {
-  outline: 2.5px solid color-mix(in srgb, var(--hb, #4a86ff) 60%, transparent);
+  outline: 2.5px solid color-mix(in srgb, var(--ib) 60%, transparent);
   outline-offset: 2px;
 }
 .film-gap {
-  --ha: #ffb45e;
-  --hb: #f0761a;
   position: absolute;
   z-index: 2;
   top: 0;
   bottom: 0;
   display: grid;
   place-items: center;
+  padding: 0 6px; /* under half of each handle the film itself is seen */
   background:
     linear-gradient(rgb(240 118 26 / 0.12), rgb(240 118 26 / 0.12)),
     color-mix(in srgb, var(--veil) 80%, transparent);
+  background-clip: content-box;
 }
-.film-gap > .film-edge { --edge: 9px; }
-.film-edge[data-edge="0"] { left: 0; border-radius: 8px 2px 2px 8px; }
-.film-edge[data-edge="1"] { right: 0; border-radius: 2px 8px 8px 2px; }
-.film-gap.is-slim > .film-edge { --edge: 6px; }
+.film-gap.is-slim { padding: 0; }
+.film-gap > .film-edge { --edge: 12px; }
+.film-edge[data-edge="0"] { left: 0; transform-origin: 0 50%; }
+.film-edge[data-edge="1"] { right: 0; transform-origin: 100% 50%; }
+.film-gap.is-slim > .film-edge { --edge: 8px; }
 .film-gap.is-slim > .film-edge[data-edge="0"] { translate: -50% 0; }
 .film-gap.is-slim > .film-edge[data-edge="1"] { translate: 50% 0; }
 .film-gap.is-slim > .film-edge::before { inset: 0 -3px; }
@@ -7970,50 +7372,78 @@ html[data-theme="dark"] .film { --veil: #15172a; }
   opacity: 1;
   pointer-events: auto;
 }
+/* Where the film stands: a fine line that hangs on a clear drop. At a handle
+   it makes way (.is-parked), so nothing lies on the glass. */
 .film-now,
 .film-ghost {
   position: absolute;
-  z-index: 4;
-  top: -6px;
-  bottom: -6px;
+  z-index: 2;
+  top: -4px;
+  bottom: -4px;
   left: var(--now);
-  width: 3px;
-  margin-left: -1.5px;
+  width: 2px;
+  margin-left: -1px;
   border-radius: 2px;
   background: #fff;
-  box-shadow: 0 0 0 1px rgb(16 20 34 / 0.55), 0 2px 8px rgb(16 20 34 / 0.4);
+  box-shadow: 0 0 5px rgb(16 20 34 / 0.6);
   pointer-events: none;
+  transition: opacity 140ms;
 }
 .film-now::before {
   content: "";
   position: absolute;
-  top: -5px;
+  top: -7px;
   left: 50%;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   translate: -50% 0;
-  background: radial-gradient(circle at 36% 28%, #fff 26%, #dfe7ff);
-  box-shadow: 0 0 0 1px rgb(16 20 34 / 0.4), 0 2px 5px rgb(16 20 34 / 0.4);
+  background: var(--part-drop), #fff;
+  box-shadow: var(--part-drop-edge);
 }
+.film-strip.is-parked > .film-now { opacity: 0; }
+/* The time by the pointer, in a drop of the tooltips' glass. Line and drop
+   fade each by itself: in a box that is half faded glass frosts nothing. */
 .film-ghost {
-  left: var(--ghost, 0%);
+  z-index: 4;
+  left: calc(var(--ghost, 0%) + var(--lean, 0px));
   width: 1.5px;
   margin-left: -0.75px;
-  opacity: 0;
-  transition: opacity 120ms;
+  background: none;
+  box-shadow: none;
 }
-.film-strip:hover:not(.is-held) > .film-ghost { opacity: 0.85; }
+.film-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(16 20 34 / 0.6);
+}
+.film-ghost::before,
+.film-ghost > b {
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.film-strip:hover:not(.is-held) > .film-ghost::before { opacity: 0.85; }
+.film-strip:hover:not(.is-held) > .film-ghost > b,
+.film-strip.is-on-handle:is(:hover, .is-held) > .film-ghost > b { opacity: 1; }
+/* Over a handle only its time is said, without a line. */
+.film-strip.is-on-handle > .film-ghost::before { opacity: 0 !important; }
+.film-strip:has(.film-heal:hover) > .film-ghost:not(#_)::before,
+.film-strip:has(.film-heal:hover) > .film-ghost:not(#_) > b { opacity: 0; }
 .film-ghost > b {
   position: absolute;
-  bottom: calc(100% + 1px);
+  bottom: calc(100% + 3px);
   left: 50%;
   translate: -50% 0;
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 99px;
-  color: #fff;
-  background: rgb(22 25 44 / 0.86);
-  font: 600 11px/1.35 var(--ss-font);
+  color: var(--text);
+  background: var(--tip-bg);
+  backdrop-filter: var(--tip-frost);
+  box-shadow: var(--part-here-edge);
+  font: 640 11.5px/1.35 var(--ss-font);
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 860px) {
@@ -8136,12 +7566,12 @@ html[data-theme="dark"] .film { --veil: #15172a; }
     display: none;
   }
 }
-@media (max-width: 1040px) and (min-width: 641px) {
+@media (max-width: 1200px) and (min-width: 641px) {
   .topbar .search:not(#_) {
     min-width: 110px;
   }
 }
-@media (max-width: 980px) and (min-width: 901px) {
+@media (max-width: 1036px) and (min-width: 901px) {
   .topbar #size-toggle:not(#_) {
     display: none;
   }
@@ -8194,26 +7624,25 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
 }
 .capture-group .btn > span { padding: 0 8px; }
 
-.btn-primary:not([data-hue]) { --ia: #74a5ff; --ib: #2a5cf0; }
+/* The main key has one colour everywhere: the iris of "Copy" in the text window. */
+.btn-primary:not([data-hue]) { --ia: #97a6ff; --ib: #5a59f0; }
+/* And one size, that of Copy. Only in the bar for a quick capture it shares its glass with others. */
+:is(.btn-primary, .btn-danger-solid):not(#_):not(#__):not(#___):not(#____):not(#_____) { letter-spacing: normal; }
+:is(.btn-primary, .btn-danger-solid):not(.capture-group *, #_):not(#__):not(#___):not(#____):not(#_____) {
+  gap: 8px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 18px !important;
+  border-radius: 99px;
+  font-size: 13.5px;
+}
+:is(.btn-primary, .btn-danger-solid):has(> .ssi:first-child):not(.capture-group *, #_):not(#__):not(#___):not(#____):not(#_____) { padding-left: 13px !important; }
 .btn-danger-solid:not([data-hue]) { --ia: #ff928f; --ib: #e63844; }
-/* The filled keys: the coloured glass of design/glass.css */
-:is(.btn-primary, .btn-danger-solid):not(.is-confirmed):not(#_):not(#__):not(#___):not(#____) {
-  --i-paper: var(--ib);
-  color: #fff !important;
-  background: var(--tint-fill) !important;
-  backdrop-filter: var(--tint-frost) !important;
-  box-shadow: var(--tint-edge) !important;
-  transition: background-position var(--ss-dur-jelly) var(--ss-ease-out), box-shadow var(--ss-dur-3) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly) !important;
-}
-:is(.btn-primary, .btn-danger-solid):not(.is-confirmed):not([disabled]):is(:hover, :focus-visible):not(#_):not(#__):not(#___):not(#____) {
-  background: var(--tint-fill-hot) !important;
-  box-shadow: var(--tint-edge-hot) !important;
-  filter: none !important;
-}
+/* The filled keys are made in design/glass.css. */
 :is(.btn-primary, .btn-danger-solid) > .ssi.icon:not(#_):not(#__):not(#___) {
   width: 18px;
   height: 18px;
-  margin-left: -4px;
+  margin: 0;
 }
 .btn-danger:not([disabled]):hover > .ssi-bead {
   background: none;
@@ -8225,15 +7654,7 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   stroke: #fff;
   stroke-width: 2.4;
 }
-.sidebar-foot #clear-all:not(#_):not(#__):not(#___):not(#____) {
-  --bead: 23px;
-  flex: none;
-  height: 31px !important;
-  min-height: 31px !important;
-  padding: 0 11px 0 4px !important;
-  gap: 6px !important;
-  font-size: 12.5px !important;
-}
+
 .popup-foot .btn:not(#_):not(#__):not(#___) { justify-content: flex-start; }
 .popup-foot .nav-count { margin-left: auto; }
 .popup-foot #open-settings:not(#_):not(#__):not(#___):not(#____) {
@@ -8251,98 +7672,6 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   padding-inline: 20px !important;
 }
 
-/* The kinds of captures: a pane of glass with a line for each kind there is,
-   the counts under one another. */
-.nav-kinds {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 1px;
-  padding: 4px;
-  border-radius: 22px;
-  background: var(--ss-pane-light-fill);
-  box-shadow: var(--ss-pane-light-edge);
-}
-html[data-theme="dark"] :is(.nav-kinds, .nav-tour) {
-  background: var(--ss-pane-dark-fill);
-  box-shadow: var(--ss-pane-dark-edge);
-}
-.nav-kinds:not(:has(> .nav-item:not([hidden]))),
-.nav-label:has(+ .nav-kinds):not(:has(+ .nav-kinds > .nav-item:not([hidden]))) {
-  display: none;
-}
-.nav-kinds > .nav-item:not([hidden]):not(#_) {
-  --bead: 23px;
-  height: 32px;
-  gap: 10px;
-  padding: 0 11px 0 6px;
-}
-/* The tour: a key of its own, over the Trash and the settings. */
-.nav-tour {
-  --bead: 32px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  flex: none;
-  height: 48px;
-  margin: 8px 0 10px;
-  padding: 0 14px 0 8px;
-  border-radius: 999px;
-  text-align: start;
-  color: var(--text);
-  background: var(--ss-pane-light-fill);
-  box-shadow: var(--ss-pane-light-edge);
-  transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
-}
-.nav-tour:is(:hover, :focus-visible) {
-  background: var(--ss-pane-light-fill-hot);
-  box-shadow: var(--ss-pane-light-edge-hot);
-}
-html[data-theme="dark"] .nav-tour:is(:hover, :focus-visible) {
-  background: var(--ss-pane-dark-fill-hot);
-  box-shadow: var(--ss-pane-dark-edge-hot);
-}
-.nav-tour b {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 620;
-  line-height: 1.25;
-}
-.nav-tour small {
-  display: block;
-  margin-top: 1px;
-  font-size: 11.5px;
-  line-height: 1.2;
-  color: var(--text-2);
-}
-.nav-tour + #nav-foot {
-  padding-top: 8px;
-}
-@media (max-width: 900px) {
-  .nav-tour { display: none; }
-}
-/* A longer list fades out under the tour, so it is seen to go on. */
-@media (min-width: 901px) {
-  .sidebar-scroll {
-    padding-bottom: 14px;
-    mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
-  }
-}
-@media (max-height: 820px) {
-  .nav-tour { --bead: 28px; height: 40px; margin-block: 2px 8px; padding-left: 6px; }
-  .nav-tour small { display: none; }
-}
-/* Collections and sites are rows like all the others. */
-@media (min-width: 901px) {
-  .nav-part > .nav-item:not(#_) {
-    --bead: 26px;
-    gap: 10px;
-    padding: 0 12px 0 9px;
-    font-size: 13.5px;
-  }
-}
-.nav-part > .nav-item .nav-count { font-size: 12px; }
-.nav-kinds .nav-count { font-size: 12px; line-height: 1; }
 /* The labels of a card throw a small shadow: room for it in their line. */
 .card-sub.has-labels:not(#_) {
   margin: 5px -4px -6px;
@@ -8367,14 +7696,7 @@ html[data-theme="dark"] .nav-tour:is(:hover, :focus-visible) {
   background: none;
   box-shadow: none;
 }
-@media (max-width: 900px) {
-  .nav-tour + #nav-foot { padding: 0; }
-}
-/* Where a dragged capture can go: glass keys, and the one under it fills with colour. */
-.nav-item.is-drop-ready:not(.is-over), .nav-key.is-drop-ready:not(.is-over) {
-  background: var(--key-fill);
-  box-shadow: var(--key-edge);
-}
+
 .dock.glass { border-radius: 999px; }
 .dock > .dock-zone[data-drop]:not(#_) {
   --bead: 38px;

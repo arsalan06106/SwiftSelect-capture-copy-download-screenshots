@@ -1,14 +1,17 @@
 /**
- * What the tabs of the toolbar's panel are made of: rows with a name and a
- * line about it on the left and one control on the right, the way the
- * Settings page has them, and the one listener that works them all.
+ * What the tabs of the toolbar's panel are made of: rows with a name on the
+ * left and what it can be on the right, and the one listener that works them
+ * all. What is on or off is a small key that glows (.ss-flip); what it does is
+ * said in its tooltip, so it takes no room.
  *
  * A control says what it sets in its own markup:
  *   data-key + data-value    one of a few choices
  *   data-toggle              on or off
  */
 import { getSettings, setSettings } from "./settings.js";
+import { bead, hueOf } from "./icons/index.js";
 import { glide } from "./jelly.js";
+import { attachTooltip } from "./tooltip.js";
 
 export const row = (name, says, control, { cls = "", attrs = "" } = {}) =>
   `<div class="qs-pn-row${cls ? ` ${cls}` : ""}"${attrs}><div class="qs-pn-label"><b>${name}</b>${says ? `<span>${says}</span>` : ""}</div>${control}</div>`;
@@ -19,6 +22,12 @@ export const choices = (key, name, options) =>
     .join("")}</div>`;
 
 export const toggle = (key, name) => `<button type="button" class="ss-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button>`;
+
+/** On or off as a key: `word` stands on it, `name` and `says` are its tooltip. */
+export const flip = (key, icon, word, name, says) =>
+  `<button type="button" class="ss-flip" role="switch" data-toggle="${key}" data-hue="${hueOf(icon)}" data-name="${name}" data-says="${says}" aria-label="${name}">${bead(icon)}<b>${word}</b></button>`;
+
+export const flips = (name, all) => row(name, "", `<div class="qs-pn-flips" role="group" aria-label="${name}">${all.map((one) => flip(...one)).join("")}</div>`);
 
 /**
  * Keep the controls in `root` and the settings the same, both ways, for as
@@ -58,6 +67,7 @@ export function bindSettings(root, { read = {}, write = {}, render, saved } = {}
     save({ [key]: typeof settings[key] === "number" ? Number(b.dataset.value) : b.dataset.value });
   };
 
+  for (const b of root.querySelectorAll("[data-says]")) attachTooltip(b, b.dataset.name, b.dataset.says, "", 500);
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !settings) return;

@@ -17,6 +17,7 @@ import { isRestrictedUrl } from "./src/shared.js";
 import { anyParts } from "./src/record/parts.js";
 import { shortClock } from "./src/record/video.js";
 import { isSecret } from "./src/clips/rules.js";
+import { tidyClips } from "./src/clips/store.js";
 import { CLIP_HANDLERS, syncShelf, takeCopied, takePicture } from "./src/clips/worker.js";
 import { endWork, showWork } from "./src/workIcon.js";
 import { ACTIONS, MENU_CHOICES, MODES, actionForCommand } from "./src/actions.js";
@@ -505,6 +506,7 @@ function scheduleRetention(delay = 1500) {
   retentionTimer = setTimeout(async () => {
     try {
       await applyRetention(await getSettings());
+      await tidyClips();
     } catch (err) {
       console.debug("SwiftSelect: retention skipped", err);
     }
@@ -734,17 +736,21 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.actionClick) dressAllIcons();
   if (changes.recordVoice?.newValue) allow("microphone", "recordVoice").catch(quiet);
   if (changes.recordCamera?.newValue) allow("camera", "recordCamera").catch(quiet);
-  if (changes.retentionDays || changes.trashDays) scheduleRetention(300);
+  if (changes.retentionDays || changes.trashDays || changes.clipMost || changes.clipDays) scheduleRetention(300);
 });
 
 // ─── Install, update, start ──────────────────────────────────────────
 
 /** Bring settings stored by older versions up to date, once. */
 async function migrateSettings() {
-  const data = await chrome.storage.local.get(["userTheme", "settingsSchema", "retentionDays"]);
+  const data = await chrome.storage.local.get(["userTheme", "settingsSchema", "retentionDays", "clipShelf", "clipAll"]);
   const schema = data.settingsSchema || 1;
-  if (schema >= 7) return;
-  const patch = { settingsSchema: 7 };
+  if (schema >= 8) return;
+  const patch = { settingsSchema: 8 };
+  // 4.1: a new install has the clipboard on every page, and it remembers
+  // copies. Who was here before did not agree to that: there it stays off.
+  if (data.settingsSchema) for (const key of ["clipShelf", "clipAll"]) if (data[key] === undefined) patch[key] = false;
+  if (schema === 7) return chrome.storage.local.set(patch);
   // 2.1: one-click region capture is the default toolbar behaviour, and
   // single-key shortcuts are opt-in.
   if (schema < 3) Object.assign(patch, { actionClick: "region", toolbarShortcuts: false, editorShortcuts: false });

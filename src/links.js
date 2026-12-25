@@ -10,7 +10,7 @@ export const LINKS = Object.freeze({
   guide: `${PROJECT}/blob/main/docs/USER_GUIDE.md`,
   privacy: `${PROJECT}/blob/main/PRIVACY.md`,
   project: PROJECT,
-  film: "", // the video on YouTube; the tour keeps its place until there is one
+  film: "https://youtu.be/rQh0-9mAVfc", // the video on YouTube, opened from the tour
 });
 
 /** Where a letter goes: the maker's own address, public with their yes. */

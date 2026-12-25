@@ -136,10 +136,9 @@ document.addEventListener("click", async (e) => {
 });
 
 const film = $("wl-film");
-if (LINKS.film) $("wl-film-note").textContent = "A short video, on YouTube.";
 film.addEventListener("click", () => {
-  if (LINKS.film) chrome.tabs.create({ url: LINKS.film });
-  else play(film, 1200);
+  play(film, 1200);
+  chrome.tabs.create({ url: LINKS.film });
 });
 
 hydrateIcons();

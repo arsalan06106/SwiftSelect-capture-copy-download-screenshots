@@ -11,6 +11,7 @@
  * known by its look, not by its bytes.
  */
 import { outdated, LONGEST_TEXT } from "./rules.js";
+import { getSettings } from "../settings.js";
 
 const THUMB = { width: 640, height: 300 };
 
@@ -78,16 +79,30 @@ function thumbOf(image) {
   return canvas.convertToBlob({ type: "image/webp", quality: 0.82 });
 }
 
+const limits = async () => {
+  const { clipMost: most, clipDays: days } = await getSettings();
+  return { most, days };
+};
+const weigh = (c) => ({ id: c.id, at: c.at, kept: c.kept, bytes: c.blob?.size || c.text?.length || 0 });
+
+/** What is too old, or too many by the settings as they are now, goes. */
+export async function tidyClips() {
+  const how = await limits();
+  const old = outdated((await readAll()).map(weigh), Date.now(), how);
+  if (old.length) await inStore("readwrite", (store) => old.forEach((id) => void store.delete(id)));
+}
+
 /** All in one go, so two that come at once are neither doubled nor swapped. */
-function put(clip, { copied = false } = {}) {
+async function put(clip, { copied = false } = {}) {
+  const how = await limits();
   return inStore("readwrite", async (store, ask) => {
     const all = newestFirst(await ask(store.getAll()));
     const same = all.find((c) => c.hash === clip.hash || (copied && alike(c.look, clip.look)));
     if (same && copied && same.kind === "picture") clip = same; // the one that is here knows more
     const next = { kept: false, ...clip, ...(same && { id: same.id, kept: same.kept }), at: after(all) };
     const id = await ask(store.put(next));
-    const rest = [{ ...next, id }, ...all.filter((c) => c.id !== id)].map((c) => ({ id: c.id, at: c.at, kept: c.kept, bytes: c.blob?.size || c.text?.length || 0 }));
-    for (const old of outdated(rest)) store.delete(old);
+    const rest = [{ ...next, id }, ...all.filter((c) => c.id !== id)].map(weigh);
+    for (const old of outdated(rest, Date.now(), how)) store.delete(old);
     return id;
   });
 }

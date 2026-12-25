@@ -4,9 +4,9 @@
  */
 import { privateIn } from "../private.js";
 
-/** How much is kept: beyond this the oldest go, except those kept on purpose. */
+/** How much is kept, unless the settings say otherwise (clipMost, clipDays; no days: for good). Beyond it the oldest go, except those kept on purpose. */
 export const MOST = 60;
-export const MOST_BYTES = 150 * 1024 * 1024;
+export const MOST_BYTES = 400 * 1024 * 1024;
 export const DAYS = 7;
 export const LONGEST_TEXT = 200000;
 
@@ -24,7 +24,7 @@ export function isSecretField(field) {
  * The clips to let go of, newest first in, ids out. Each is { id, at, kept,
  * bytes }. Those kept on purpose never go by themselves.
  */
-export function outdated(clips, now = Date.now()) {
+export function outdated(clips, now = Date.now(), { most = MOST, days = DAYS } = {}) {
   let count = 0;
   let bytes = 0;
   const gone = [];
@@ -32,7 +32,7 @@ export function outdated(clips, now = Date.now()) {
     if (clip.kept) continue;
     count++;
     bytes += clip.bytes || 0;
-    if (count > MOST || (bytes > MOST_BYTES && count > 1) || now - clip.at > DAYS * 864e5) gone.push(clip.id);
+    if (count > most || (bytes > MOST_BYTES && count > 1) || (days > 0 && now - clip.at > days * 864e5)) gone.push(clip.id);
   }
   return gone;
 }
@@ -65,9 +65,10 @@ export function kindOfText(text) {
 // ─── The glass ───────────────────────────────────────────────────────
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-export const EAR = { width: 12, height: 60 };
-export const DROP = 48;
-export const CARD = { width: 352, height: 500 };
+export const EAR = { width: 19, height: 50 };
+export const NAP = { width: 9, height: 30 };
+export const DROP = 54;
+export const CARD = { width: 368, height: 500 };
 const BYE = { width: 318, height: 66 };
 export const GAP = 12;
 
@@ -75,17 +76,18 @@ export const GAP = 12;
  * Its box in a window of `room`. `place` is { side, x, y }: a side it is
  * tucked into ("left", "right" or ""), and the centre of the drop as shares
  * of the window, so it lies in the same spot in a window of another size.
- *   ear    a sliver at the side
+ *   ear    its papers, looking out of the side; `asleep`, only its rim
  *   drop   the round one, beside the edge or where it was put down
  *   open   the card, grown from there: as tall as what is in it (`tall`), and
  *          with its head where that was (`top`) once it is open
  *   bye    a word on where it went, before it goes
  */
-export function boxOf(state, { side = "right", x = 1, y = 0.5 } = {}, room, { tall = CARD.height, top = null } = {}) {
+export function boxOf(state, { side = "right", x = 1, y = 0.5 } = {}, room, { tall = CARD.height, top = null, asleep = false } = {}) {
   const cy = clamp(y * room.height, DROP / 2 + GAP, room.height - DROP / 2 - GAP);
   const cx = side === "left" ? GAP + DROP / 2 : side === "right" ? room.width - GAP - DROP / 2 : clamp(x * room.width, DROP / 2 + GAP, room.width - DROP / 2 - GAP);
   if (state === "ear" && side) {
-    return { x: side === "left" ? 0 : room.width - EAR.width, y: cy - EAR.height / 2, ...EAR };
+    const size = asleep ? NAP : EAR;
+    return { x: side === "left" ? 0 : room.width - size.width, y: cy - size.height / 2, ...size };
   }
   if (state === "ear" || state === "drop") return { x: cx - DROP / 2, y: cy - DROP / 2, width: DROP, height: DROP };
   const most = state === "bye" ? BYE : { width: CARD.width, height: Math.min(CARD.height, tall) };
@@ -104,6 +106,8 @@ export const nearSide = ({ side, x = 1 }) => side || (x < 0.5 ? "left" : "right"
 
 /** Lying free and not used for this long, it goes to the nearest side. */
 export const IDLE = 3 * 60 * 1000;
+/** Nothing came and nobody touched it for this long: at its side it sinks to its handle. */
+export const DOZE = 30 * 60 * 1000;
 
 /**
  * How a picture is shown on its entry: "wide" across the whole of it; "tall"

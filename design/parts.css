@@ -5,9 +5,9 @@
 
      1. What they are made of     5. Colour gem     .ss-gem
      2. Switch      .ss-switch    6. Tick           .ss-tick
-     3. Pill        .ss-pill      7. Meter          .ss-meter
+     3. Row, pill   .ss-pill      7. Meter          .ss-meter
      4. Slider      .ss-range     8. Grooves, drops and numbers, by name
-     5b. Tool       .ss-tool in .ss-tools
+     5b. Tool       .ss-tool in .ss-tools      5c. Flip   .ss-flip
 
    The hard rule (docs/THEME_SYSTEM.md): nothing is flat and nothing is stiff.
    A part that is missing is added here, never beside it. A surface may set
@@ -15,8 +15,12 @@
    ========================================================================== */
 
 /* ── 1. What they are made of ─────────────────────────────────────────────
-   Two things: a groove pressed into the glass, dark at its lip and lit at its
-   foot, and a clear drop that lies in it and lets its light fall through. */
+   Three things: a groove pressed into the glass, for what runs or is written
+   in it (a switch, a slider, a field); a clear drop that lies in it; and a
+   rail, a raised bar of clear glass that things to choose from stand on:
+   light gathers along its top, its lip catches it above and below, and it
+   lies a little above the ground. It has no shadow in it, so it never makes
+   what stands on it darker. */
 :root,
 :host,
 #swiftselect-annotate-root {
@@ -26,25 +30,30 @@
     inset 0 0 0 0.5px rgb(20 24 50 / 0.1),
     inset 0 -1.5px 1px -1px rgb(255 255 255 / 0.85),
     0 1px 0 rgb(255 255 255 / 0.4);
+  --part-rail: var(--ss-pane-light-sheet);
+  --part-rail-edge: var(--ss-lg-light-rim), 0 1px 3px rgb(16 20 40 / 0.1);
+  /* The place you are in: a pane of the same liquid glass (--ss-lg-*), without
+     any colour, that is for what is on (--lit-*). */
+  --part-here: var(--ss-pane-light-fill-hot);
+  --part-here-edge: var(--ss-pane-light-edge-hot);
   --part-drop:
     radial-gradient(72% 46% at 50% 102%, rgb(255 255 255 / 0.95), transparent),
     radial-gradient(80% 52% at 50% 0%, #fff 24%, transparent),
-    linear-gradient(rgb(248 250 255 / 0.9), rgb(214 226 255 / 0.62));
+    linear-gradient(rgb(252 252 254 / 0.92), rgb(228 231 240 / 0.66));
   --part-drop-edge:
     inset 0 0 0 0.5px rgb(255 255 255 / 0.9),
-    inset 0 -3px 4px -2px rgb(74 104 214 / 0.3),
+    inset 0 -3px 4px -2px rgb(18 22 44 / 0.2),
     0 0 0 0.5px rgb(20 28 70 / 0.12),
     0 1px 2px rgb(16 22 56 / 0.2),
     0 4px 8px -2px rgb(16 22 56 / 0.34);
   --part-ring: color-mix(in srgb, #141522 38%, transparent);
   /* A card, a picture or a look that is chosen lies in a rim of blue glass:
-     lit above, deep below, a little of its light on the ground. */
+     lit above, deep below. */
   --part-chosen:
     0 0 0 0.75px #d3e2ff,
     0 -0.25px 0 1.75px #7aa7ff,
     0 0.25px 0 2.25px #3a6cf4,
-    0 0 14px -1px rgb(74 128 255 / 0.5),
-    0 12px 26px -10px rgb(42 92 240 / 0.75);
+    0 12px 24px -12px rgb(16 20 50 / 0.5);
 }
 html[data-theme="dark"]:root,
 .qs-theme-glass-dark,
@@ -54,9 +63,13 @@ html[data-theme="dark"]:root,
     inset 0 2px 3px -1px rgb(0 0 0 / 0.5),
     inset 0 0 0 0.5px rgb(255 255 255 / 0.1),
     inset 0 -1.5px 1px -1px rgb(255 255 255 / 0.4);
+  --part-rail: var(--ss-pane-dark-sheet);
+  --part-rail-edge: var(--ss-lg-dark-rim), 0 1px 3px rgb(0 0 0 / 0.24);
+  --part-here: var(--ss-pane-dark-fill-hot);
+  --part-here-edge: var(--ss-pane-dark-edge-hot);
   --part-drop-edge:
     inset 0 0 0 0.5px rgb(255 255 255 / 0.9),
-    inset 0 -3px 4px -2px rgb(74 104 214 / 0.42),
+    inset 0 -3px 4px -2px rgb(18 22 44 / 0.3),
     0 0 0 0.5px rgb(0 0 0 / 0.2),
     0 1px 2px rgb(0 0 0 / 0.34),
     0 4px 9px -2px rgb(0 0 0 / 0.6);
@@ -68,7 +81,7 @@ html[data-theme="dark"]:root {
   --part-well: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.18));
 }
 /* On, filled or chosen: glass of one blue. Another colour: data-hue. */
-:where(.ss-switch, .ss-range, .ss-tick, .ss-meter, .qs-wing-badge, .bulk-badge) {
+:where(.ss-pill, .ss-switch, .ss-range, .ss-tick, .ss-meter, .qs-wing-badge, .bulk-badge) {
   --ia: #74a5ff;
   --ib: #2a5cf0;
 }
@@ -136,9 +149,16 @@ html[data-theme="dark"]:root {
   outline-offset: 2px;
 }
 
-/* ── 3. Pill ──────────────────────────────────────────────────────────────
-   What is chosen in a row of options is a drop that runs from one to the next
-   (glide() in src/jelly.js puts it there). The row is a well, or any box. */
+/* ── 3. Rows, and the pill in them ────────────────────────────────────────
+   A row of things to choose from stands on a rail; every such row is named
+   here, and nowhere else. What is chosen in it is a drop that runs from one to
+   the next (glide() in src/jelly.js), a pane of our standard glass, clear and
+   without any colour, and always clearly longer than it is high. */
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-annotate-tools, .qs-record-pick, .clip-tabs, .ss-read-ways, .ss-tools):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  border: 0 !important;
+  background: var(--part-rail) !important;
+  box-shadow: var(--part-rail-edge) !important;
+}
 .has-pill:not(#_):not(#__) {
   position: relative;
   isolation: isolate;
@@ -156,11 +176,73 @@ html[data-theme="dark"]:root {
   margin: 0;
   border-radius: var(--pill-r, 999px) !important;
   transform: translate3d(var(--pill-x, 0), var(--pill-y, 0), 0);
-  background: var(--ss-chosen-fill) !important;
-  box-shadow: var(--ss-chosen-edge) !important;
-  backdrop-filter: var(--ss-chosen-frost) !important;
+  background: var(--lit-fill) !important;
+  box-shadow: var(--lit-edge) !important;
   opacity: 0;
   pointer-events: none;
+}
+/* On every bar of one line the drop is taller than the bar it runs along, and
+   swells over it above and below (--pill-over, from glide()). */
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways) > .ss-pill:not(#_):not(#__):not(#___):not(#____) {
+  --over: var(--pill-over, 0px);
+  top: calc(var(--over) * -1);
+  left: calc(var(--pill-left, 0px) * -1);
+  width: calc(var(--pill-w, 0px) + var(--pill-left, 0px) + var(--pill-right, 0px));
+  height: calc(var(--pill-h, 0px) + var(--over) * 2);
+  background: var(--part-here) !important;
+  box-shadow: var(--part-here-edge) !important;
+  backdrop-filter: var(--ss-glass-frost);
+}
+:is(.qs-panel-tabs, .clip-tabs) > .ss-pill:not(#_):not(#__):not(#___):not(#____) {
+  --over: 4px;
+}
+/* The bar is slim, and what stands on it is wide enough for a long drop. */
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .ss-read-ways):not(#_):not(#__):not(#___):not(#____) {
+  --key: 30px;
+  height: auto !important;
+  padding: 3px !important;
+}
+.seg-icons:not(#_):not(#__):not(#___):not(#____) {
+  --key: 26px; /* only signs, in a full bar */
+}
+.qs-record-pick:not(#_):not(#__):not(#___):not(#____) {
+  --key: 26px; /* nine of them side by side, their shapes are larger than that */
+}
+.qs-pn-pairs .qs-pn-seg:not(#_):not(#__):not(#___):not(#____) {
+  --key: 28px; /* two of them side by side */
+}
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .ss-read-ways):not(#_):not(#__):not(#___):not(#____) > button {
+  height: var(--key) !important;
+  min-height: 0 !important;
+  min-width: calc((var(--key) + 10px) * 1.45) !important;
+}
+/* The sign of a tab (tabSign() in src/icons/index.js). */
+.ss-tab-sign {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--bead, 28px) * var(--sign, 0.76));
+  height: var(--bead, 28px);
+}
+[aria-selected="true"] > .ss-tab-sign {
+  width: var(--bead, 28px);
+}
+.ss-tab-sign > * {
+  grid-area: 1 / 1;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 140ms;
+}
+.ss-tab-sign > .ssi:not(#_):not(#__) {
+  width: calc(var(--bead, 28px) * var(--sign, 0.76));
+  height: calc(var(--bead, 28px) * var(--sign, 0.76));
+}
+.ss-tab-sign > .ssi-bead,
+[aria-selected="true"] > .ss-tab-sign > .ssi {
+  opacity: 0;
+  scale: 0.4;
+}
+[aria-selected="true"] > .ss-tab-sign > .ssi-bead {
+  opacity: 1;
+  scale: 1;
 }
 .ss-pill.is-ready:not(#_):not(#__):not(#___):not(#____) {
   opacity: 1;
@@ -168,6 +250,7 @@ html[data-theme="dark"]:root {
     transform var(--ss-dur-jelly) var(--ss-jelly),
     width var(--ss-dur-jelly) var(--ss-spring),
     height var(--ss-dur-jelly) var(--ss-spring),
+    border-radius var(--ss-dur-3) var(--ss-ease-standard),
     opacity var(--ss-dur-2) var(--ss-ease-standard);
 }
 .ss-pill.is-still:not(#_):not(#__):not(#___):not(#____) {
@@ -194,7 +277,6 @@ html[data-theme="dark"]:root {
   border: 0 !important;
   border-radius: 999px !important;
   background:
-    linear-gradient(rgb(255 255 255 / 0.34), transparent 46%) 0 0 / var(--fill, 0%) 100% no-repeat,
     linear-gradient(90deg, var(--ia), var(--ib)) 0 0 / var(--fill, 0%) 100% no-repeat,
     var(--part-well) !important;
   box-shadow: var(--part-well-edge) !important;
@@ -244,14 +326,13 @@ html[data-theme="dark"]:root {
   aspect-ratio: 1;
   border-radius: var(--gem-r, 50%);
   background:
-    radial-gradient(70% 42% at 50% 104%, color-mix(in oklab, var(--gem) 45%, #fff), transparent),
     var(--gem-paint, linear-gradient(160deg, color-mix(in oklab, var(--gem) 76%, #fff), var(--gem) 40%));
   box-shadow: var(--gem-edge), var(--gem-lift);
   --gem-edge:
     inset 0 0 0 0.5px color-mix(in oklab, var(--gem) 55%, rgb(20 24 50 / 0.5)),
     inset 1.2px 1.8px 1px -1px color-mix(in oklab, var(--gem) 22%, #fff),
     inset -1px -1.4px 1px -1px color-mix(in oklab, var(--gem) 40%, #fff);
-  --gem-lift: 0 1px 2px rgb(16 20 50 / 0.18), 0 4px 8px -3px color-mix(in oklab, var(--gem) 55%, rgb(16 20 50 / 0.7));
+  --gem-lift: 0 0.5px 1px rgb(16 20 50 / 0.2), 0 3px 6px -2px rgb(16 20 50 / 0.34);
   cursor: pointer;
   transition: scale var(--ss-dur-jelly) var(--ss-jelly), box-shadow var(--ss-dur-2) var(--ss-ease-standard);
 }
@@ -274,7 +355,7 @@ html[data-theme="dark"]:root {
 }
 .ss-gem:is([aria-pressed="true"], [aria-checked="true"], .is-active):not(#_):not(#__):not(#___) {
   scale: 1.16;
-  box-shadow: var(--gem-edge), 0 1px 2px rgb(16 20 50 / 0.2), 0 6px 12px -3px color-mix(in oklab, var(--gem) 80%, transparent);
+  box-shadow: var(--gem-edge), 0 1px 2px rgb(16 20 50 / 0.24), 0 6px 11px -4px rgb(16 20 50 / 0.5);
 }
 .ss-gem:is([aria-pressed="true"], [aria-checked="true"], .is-active):not(#_):not(#__):not(#___)::after {
   scale: 1;
@@ -282,15 +363,14 @@ html[data-theme="dark"]:root {
 
 /* ── 5b. Tool ─────────────────────────────────────────────────────────────
    One of a row of signs in a groove. They lie there free, each in its own
-   colour; the one in use becomes a drop of that colour, and its sign white.
-   data-hue on the key says which. Never a tile or a frame behind a sign. */
+   colour; the one in use becomes a bead of that colour in a drop that is lit
+   by it, and its sign white. data-hue on the key says which. The keys of the
+   Studio's bar (.qs-guide-btn.active) are the same. */
 .ss-tools:not(#_):not(#__) {
   display: flex;
   align-items: center;
   padding: 3px;
   border-radius: 99px;
-  background: var(--part-well);
-  box-shadow: var(--part-well-edge);
 }
 .ss-tool:not(#_):not(#__):not(#___) {
   all: unset;
@@ -305,17 +385,28 @@ html[data-theme="dark"]:root {
   isolation: isolate;
   cursor: pointer;
 }
-.ss-tool:not(#_):not(#__):not(#___)::before {
+.qs-annotate-toolbar .qs-guide-btn[data-hue]:not(#_):not(#__):not(#___):not(#____) {
+  isolation: isolate;
+}
+:is(.ss-tool, .qs-annotate-toolbar .qs-guide-btn[data-hue]):not(#_):not(#__):not(#___):not(#____)::before,
+:is(.ss-tool, .qs-annotate-toolbar .qs-guide-btn[data-hue]):not(#_):not(#__):not(#___):not(#____)::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0;
+  inset: 11%;
   border-radius: 50%;
   background: var(--tint-bead);
   box-shadow: var(--tint-bead-edge), var(--tint-shade);
   opacity: 0;
   scale: 0.4;
+  pointer-events: none;
   transition: scale 160ms var(--ss-ease-in), opacity 120ms;
+}
+:is(.ss-tool, .qs-annotate-toolbar .qs-guide-btn[data-hue]):not(#_):not(#__):not(#___):not(#____)::after {
+  z-index: -2;
+  inset: 0;
+  background: var(--lit-fill);
+  box-shadow: var(--lit-edge);
 }
 .ss-tool:not(#_):not(#__):not(#___) > .ssi {
   width: 62%;
@@ -325,10 +416,15 @@ html[data-theme="dark"]:root {
 .ss-tool:hover:not(#_):not(#__):not(#___) > .ssi {
   scale: 1.14;
 }
-.ss-tool:is([aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]):not(#_):not(#__):not(#___)::before {
+:is(.ss-tool:is([aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]), .qs-annotate-toolbar .qs-guide-btn[data-hue].active):not(#_):not(#__):not(#___):not(#____):not(#_____)::before,
+:is(.ss-tool:is([aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]), .qs-annotate-toolbar .qs-guide-btn[data-hue].active):not(#_):not(#__):not(#___):not(#____):not(#_____)::after {
   opacity: 1;
   scale: 1;
   transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 90ms;
+}
+.ss-tool:is([aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]):not(#_):not(#__):not(#___) > .ssi,
+.qs-annotate-toolbar .qs-guide-btn[data-hue].active:not(#_):not(#__):not(#___) > .ssi {
+  scale: 0.8;
 }
 .ss-tool:is([aria-checked="true"], [aria-pressed="true"], [aria-expanded="true"]) > .ssi {
   --i-mark: var(--ib);
@@ -343,6 +439,60 @@ html[data-theme="dark"]:root {
 .ss-tool:disabled:not(#_):not(#__):not(#___) {
   opacity: 0.34;
   pointer-events: none;
+}
+
+/* ── 5c. Flip ─────────────────────────────────────────────────────────────
+   A small key that is on or off: its bead and one word. On, it is lit in its
+   own colour; off, it is clear glass and its bead sleeps. role="switch". */
+.ss-flip:not(#_):not(#__):not(#___) {
+  all: unset;
+  --bead: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px 0 6px;
+  border-radius: 99px;
+  font: 600 13px/1.2 var(--ss-font);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: inherit;
+  background: var(--pane-fill, var(--part-rail));
+  box-shadow: var(--pane-edge, var(--part-rail-edge));
+  cursor: pointer;
+  transition: box-shadow var(--ss-dur-3) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.ss-flip:not(#_):not(#__):not(#___) > b {
+  font: inherit;
+  transition: opacity var(--ss-dur-2);
+}
+.ss-flip:not(#_):not(#__):not(#___) > .ssi-bead {
+  flex: none;
+  transition: filter var(--ss-dur-3), opacity var(--ss-dur-3), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.ss-flip:hover:not(#_):not(#__):not(#___) {
+  background: var(--pane-fill-hot, var(--part-rail));
+}
+.ss-flip:active:not(#_):not(#__):not(#___) {
+  scale: 0.96;
+}
+.ss-flip[aria-checked="true"]:not(#_):not(#__):not(#___) {
+  background: var(--lit-fill);
+  box-shadow: var(--lit-edge);
+}
+.ss-flip[aria-checked="false"]:not(#_):not(#__):not(#___) > .ssi-bead {
+  filter: grayscale(0.85);
+  opacity: 0.5;
+  scale: 0.88;
+}
+.ss-flip[aria-checked="false"]:not(#_):not(#__):not(#___) > b {
+  opacity: 0.68;
+}
+.ss-flip:focus-visible:not(#_):not(#__):not(#___) {
+  outline: 2px solid var(--accent, #3a6cf4);
+  outline-offset: 1px;
 }
 
 /* ── 6. Tick ──────────────────────────────────────────────────────────────
@@ -367,7 +517,7 @@ html[data-theme="dark"]:root {
   inset: 0;
   border-radius: 50%;
   background: var(--tint-bead);
-  box-shadow: var(--tint-bead-edge), 0 2px 5px -1px color-mix(in oklab, var(--ib) 50%, transparent);
+  box-shadow: var(--tint-bead-edge), var(--tint-shade);
   scale: 0;
   transition: scale 160ms var(--ss-ease-in);
 }
@@ -405,15 +555,14 @@ html[data-theme="dark"]:root {
   width: var(--pct, 0%);
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(rgb(255 255 255 / 0.4), transparent 50%), linear-gradient(90deg, var(--ia), var(--ib));
-  box-shadow: inset 0 -1px 1px color-mix(in oklab, var(--ia) 70%, transparent), 0 0 6px -1px color-mix(in oklab, var(--ib) 60%, transparent);
+  background: linear-gradient(90deg, var(--ia), var(--ib));
   transition: width var(--ss-dur-jelly) var(--ss-spring);
 }
 
 /* ── 8. Grooves, drops and numbers ────────────────────────────────────────
    What has a place and a size of its own and only needs the glass: a new
    field, row of options, grip or count is named here. */
-:is(.qs-pop-chip, .sp-val, .sp-well, .sp-field, .sp-count, .qs-gp-search, .qs-gp-thumb, .qs-pn-fields input, .qs-crop-ratios, .qs-crop-dim):not(#_):not(#__) {
+:is(.qs-pop-chip, .sp-val, .sp-well, .sp-field, .sp-count, .qs-gp-search, .qs-gp-thumb, .qs-pn-fields input, .qs-crop-dim):not(#_):not(#__) {
   border: 0 !important;
   background: var(--part-well) !important;
   box-shadow: var(--part-well-edge) !important;

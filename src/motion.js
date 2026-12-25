@@ -316,11 +316,14 @@ export function reveal(el, show, { instant = false, duration = 380 } = {}) {
     marginBottom: cs.marginBottom,
     opacity: 1,
   };
+  // The gap its parent keeps round it goes as well.
+  const { display, flexDirection, rowGap } = getComputedStyle(el.parentElement || el);
+  const gap = /grid/.test(display) || (/flex/.test(display) && flexDirection === "column") ? parseFloat(rowGap) || 0 : 0;
   const shut = {
     height: "0px",
     paddingTop: "0px",
     paddingBottom: "0px",
-    marginTop: "0px",
+    marginTop: `${-gap}px`,
     marginBottom: "0px",
     opacity: 0,
   };

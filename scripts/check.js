@@ -67,11 +67,51 @@ for (const f of sheets) {
   if (f !== "design/parts.css") own(f, text, /::-webkit-slider-(?:thumb|runnable-track)/g, "a slider of its own; use .ss-range (design/parts.css)");
   if (f !== "design/tokens.css") own(f, text, /cubic-bezier\([^,]+,\s*(?:-|1\.\d)|cubic-bezier\([^,]+,[^,]+,[^,]+,\s*(?:-|1\.\d)|linear\(0[,\s]/g, "a spring of its own; use --ss-jelly or --ss-spring");
 }
+/* A light that runs through a key under the pointer is a flash. */
+for (const f of sheets) own(f, read(f), /transition[^;{}]*background-position/g, "a light that moves on hover; Copy has none (design/glass.css)");
+/* Our standard glass comes first: its frost is --ss-lg-*. These are the blurs
+   written by hand from before that rule; a sheet may have fewer, never more. */
+const OWN_FROST = { "styles.css": 22, "pages.css": 14, "design/glass.css": 4, "design/studio.css": 3, "design/theme.css": 2, "design/toast.css": 2 };
+for (const f of sheets) {
+  if (f === "design/tokens.css") continue;
+  const many = [...read(f).matchAll(/(?<!-webkit-)(?:backdrop-filter|--[\w-]*(?:frost|blur)[\w-]*)\s*:[^;{}]*blur\(\s*[\d.]/g)].length;
+  if (many <= (OWN_FROST[f] || 0)) continue;
+  bad++;
+  console.error(`${f}: ${many} blurs of its own, ${OWN_FROST[f] || 0} allowed; use the standard glass (--ss-lg-*-frost)`);
+}
 const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html"));
 for (const f of [...pages, ...files.filter((f) => /^(src|[^/]+$)/.test(f))]) {
   const text = f.endsWith(".html") ? fs.readFileSync(path.join(root, f), "utf8") : code.get(f);
   own(f, text, /<input[^>]*type="range"(?![^>]*ss-range)(?<!ss-range[^>]*)/g, "a slider without class ss-range");
   own(f, text, /<input[^>]*type="checkbox"/g, "a plain check box; use .ss-switch or .ss-tick (design/parts.css)");
+}
+/* Only what is on may glow (--lit-edge, --ss-chosen-light): and the main
+   key has the soft shade Copy always had (--tint-edge). Every other shadow is
+   plain grey. A sharp line of colour (no blur) is an edge, not a glow. */
+const apart = (list) => {
+  let [deep, parts] = [0, [""]];
+  for (const c of list) {
+    deep += c === "(" ? 1 : c === ")" ? -1 : 0;
+    if (c === "," && !deep) parts.push("");
+    else parts[parts.length - 1] += c;
+  }
+  return parts;
+};
+const HUED = /var\(--(?:ia|ib|gem|accent|tone-[ab]|clip-[ab]|lk-[ab]|hue)\b/;
+for (const f of sheets) {
+  const text = read(f);
+  for (const m of text.matchAll(/(--[\w-]+|box-shadow|filter)\s*:\s*([^;{}]+)/g)) {
+    if (/^--(?:lit-edge|ss-chosen-(?:light|edge)|tint-edge(?:-hot)?)$/.test(m[1])) continue;
+    const casts = m[1] === "filter" ? [...m[2].matchAll(/drop-shadow\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g)].map((d) => d[1]) : apart(m[2]);
+    for (const one of casts.map((c) => c.trim())) {
+      const cast = one.match(/^-?[\d.]+(?:px)? -?[\d.]+(?:px)? ([\d.]+)px(?: -?[\d.]+px)? ([^]+)$/);
+      if (!cast || Number(cast[1]) < 2) continue;
+      const rgb = cast[2].match(/^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/)?.slice(1).map(Number);
+      if (!HUED.test(cast[2]) && !(rgb && Math.max(...rgb) > 120 && Math.max(...rgb) - Math.min(...rgb) > 70)) continue;
+      bad++;
+      console.error(`${f}:${text.slice(0, m.index).split("\n").length}: a glow under something: ${one.replace(/\s+/g, " ").slice(0, 90)}; use --tint-shade, or --lit-edge for what is on`);
+    }
+  }
 }
 console.log(bad ? `${bad} problems in ${files.length} files` : `${files.length} files: no syntax errors, no forgotten imports, nothing outside the shared parts`);
 process.exit(bad ? 1 : 0);

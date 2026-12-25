@@ -7,6 +7,7 @@
  * arithmetic: rows of cards and headings are placed on paper, the ones
  * around the screen are built, and two empty blocks stand in for the rest.
  */
+import { watchSize } from "../watchSize.js";
 
 /**
  * Place entries in rows. An entry is anything; `isHead(entry)` says which
@@ -148,13 +149,18 @@ export function createCardWindow({ grid, scroller, isHead, build, hold = () => f
     { passive: true },
   );
   let width = 0;
-  new ResizeObserver(() => {
-    const now = grid.clientWidth;
-    if (!now || now === width) return;
-    width = now;
-    if (entries.length) place();
-  }).observe(grid);
-  new ResizeObserver(() => entries.length && update()).observe(scroller);
+  watchSize(
+    () => {
+      const now = grid.clientWidth;
+      if (!entries.length) return;
+      if (now && now !== width) {
+        width = now;
+        place();
+      } else update();
+    },
+    grid,
+    scroller,
+  );
 
   return {
     /** Show these entries. Everything in the grid is replaced. */

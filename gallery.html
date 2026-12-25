@@ -20,41 +20,27 @@
             <div class="brand-name">SwiftSelect</div>
             <div class="brand-sub">Swift Gallery</div>
           </div>
+          <button type="button" class="nav-tour" id="open-tour" aria-label="Take the tour" data-tip="Take the tour, one minute" data-tip-pos="bottom"><i data-icon="tour" data-bead></i></button>
         </div>
 
         <div class="sidebar-scroll">
           <nav class="nav" id="nav" aria-label="Filters">
-            <div class="nav-label nav-types">Library</div>
-            <button type="button" class="nav-item" data-filter="all" aria-current="true">
-              <i data-icon="all" data-bead></i><span>All</span><b class="nav-count" data-count="all">0</b>
-            </button>
-            <button type="button" class="nav-item" data-filter="favorites" data-drop="favorite">
-              <i data-icon="favorites" data-bead></i><span>Favorites</span><b class="nav-count" data-count="favorites">0</b>
-            </button>
-            <button type="button" class="nav-item" data-filter="recent">
-              <i data-icon="recent" data-bead></i><span>Recent</span><b class="nav-count" data-count="recent">0</b>
-            </button>
-            <button type="button" class="nav-item" data-filter="earlier">
-              <i data-icon="earlier" data-bead></i><span>Earlier</span><b class="nav-count" data-count="earlier">0</b>
-            </button>
-
-            <div class="nav-label nav-types">Tools</div>
-            <button type="button" class="nav-item" data-filter="annotate">
-              <i data-icon="annotated" data-bead></i><span>Annotate</span>
-            </button>
-            <button type="button" class="nav-item" data-filter="convert">
-              <i data-icon="convert" data-bead></i><span>Batch Converter</span>
-            </button>
-            <button type="button" class="nav-item" id="open-clips">
-              <i data-icon="clipboard" data-bead></i><span>Clipboard</span>
-            </button>
-
-            <div class="nav-label nav-types nav-label-key">Collections
-              <button type="button" class="nav-key" id="new-collection" data-drop="new-collection" aria-label="New collection" data-tip="New collection" data-tip-pos="right"><i data-icon="plus"></i></button>
+            <div class="nav-tiles" role="group" aria-label="Library">
+              <button type="button" class="nav-item nav-tile" data-filter="all" aria-current="true">
+                <i data-icon="all" data-bead></i><span>All</span><b class="nav-count" data-count="all">0</b>
+              </button>
+              <button type="button" class="nav-item nav-tile" data-filter="favorites" data-drop="favorite">
+                <i data-icon="favorites" data-bead></i><span>Favorites</span><b class="nav-count" data-count="favorites">0</b>
+              </button>
+              <button type="button" class="nav-item nav-tile" data-filter="recent">
+                <i data-icon="recent" data-bead></i><span>Recent</span><b class="nav-count" data-count="recent">0</b>
+              </button>
+              <button type="button" class="nav-item nav-tile" data-filter="earlier">
+                <i data-icon="earlier" data-bead></i><span>Earlier</span><b class="nav-count" data-count="earlier">0</b>
+              </button>
             </div>
-            <div class="nav-part" id="nav-collections"></div>
 
-            <div class="nav-label nav-types" id="kinds-label">Capture type</div>
+            <div class="nav-label nav-types" id="kinds-label">Types</div>
             <div class="nav-kinds nav-types" role="group" aria-labelledby="kinds-label">
               <button type="button" class="nav-item" data-filter="region" data-if-any hidden>
                 <i data-icon="region" data-bead></i><span>Region</span><b class="nav-count" data-count="region">0</b>
@@ -85,16 +71,29 @@
               </button>
             </div>
 
+            <div class="nav-label nav-types nav-label-key">Collections
+              <button type="button" class="nav-key" id="new-collection" data-drop="new-collection" aria-label="New collection" data-tip="New collection" data-tip-pos="right"><i data-icon="plus"></i></button>
+            </div>
+            <div class="nav-part" id="nav-collections"></div>
+
             <div class="nav-label nav-types nav-label-key" id="sites-label" hidden>Sites
               <button type="button" class="nav-key nav-key-text" id="more-sites" hidden></button>
             </div>
             <div class="nav-part" id="nav-sites"></div>
           </nav>
         </div>
-        <button type="button" class="nav-tour" id="open-tour">
-          <i data-icon="tour" data-bead></i><span><b>Take the tour</b><small>Learn it by doing, in a minute</small></span>
-        </button>
-        <nav class="nav" id="nav-foot" aria-label="Trash and settings">
+        <nav class="nav" id="nav-foot" aria-label="Tools, Trash and Settings">
+          <div class="nav-tools" role="group" aria-label="Tools">
+            <button type="button" class="nav-item nav-tool" data-filter="annotate">
+              <i data-icon="annotated" data-bead></i><span>Annotate</span>
+            </button>
+            <button type="button" class="nav-item nav-tool" data-filter="convert">
+              <i data-icon="convert" data-bead></i><span>Converter</span>
+            </button>
+            <button type="button" class="nav-item nav-tool" id="open-clips">
+              <i data-icon="clipboard" data-bead></i><span>Clipboard</span>
+            </button>
+          </div>
           <button type="button" class="nav-item" data-filter="trash" data-drop="trash">
             <i data-icon="trash" data-bead></i><span>Trash</span><b class="nav-count" data-count="trash">0</b>
           </button>
@@ -104,13 +103,8 @@
         </nav>
 
         <div class="sidebar-foot">
-          <div class="sidebar-room">
-            <p class="telemetry" id="telemetry" aria-live="polite"></p>
-            <div class="ss-meter" id="meter" role="presentation"><i></i></div>
-          </div>
-          <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled>
-            <i data-icon="trash"></i>Clear All
-          </button>
+          <p class="telemetry" id="telemetry" aria-live="polite"></p>
+          <div class="ss-meter" id="meter" role="presentation"><i></i></div>
         </div>
       </aside>
 
@@ -452,9 +446,44 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-clip-all">Remember what you copy</b>
-                <span>Text and pictures copied on web pages go on the clipboard too, for a week, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
+                <span>Text and pictures copied on web pages go on the clipboard too, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
               </div>
               <button type="button" class="ss-switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-clip-most">How many the clipboard keeps</b>
+                <span>When it is full, the oldest one makes room. What you starred always stays.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-most" data-key="clipMost" data-type="number">
+                <button type="button" role="radio" data-value="30">30</button>
+                <button type="button" role="radio" data-value="60">60</button>
+                <button type="button" role="radio" data-value="120">120</button>
+                <button type="button" role="radio" data-value="200">200</button>
+              </div>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-clip-days">How long the clipboard keeps them</b>
+                <span>Older ones go by themselves. What you starred always stays.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-days" data-key="clipDays" data-type="number">
+                <button type="button" role="radio" data-value="1">1 day</button>
+                <button type="button" role="radio" data-value="7">1 week</button>
+                <button type="button" role="radio" data-value="30">1 month</button>
+                <button type="button" role="radio" data-value="90">3 months</button>
+                <button type="button" role="radio" data-value="0">Until I clear it</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-fly">Copies fly into the clipboard</b>
+                <span>A drop carries what you copied from its place on the page to the clipboard. Switched off, it simply shows up there.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="clip-fly" data-bool="clipFly" aria-labelledby="l-clip-fly"></button>
             </div>
 
             <div class="row row-stack">
@@ -493,6 +522,7 @@
 
             <div class="storage-line">
               <span class="ss-facts" id="storage-summary">Reading storage…</span>
+              <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled><i data-icon="trash"></i>Clear all</button>
               <button type="button" class="btn btn-danger" id="empty-trash" hidden><i data-icon="trash"></i>Empty Trash</button>
             </div>
 
@@ -583,7 +613,7 @@
                   <small class="cv-drop-sub-short">Drop files, click to browse, or paste <kbd class="kbd">Ctrl</kbd><kbd class="kbd">V</kbd></small>
                 </span>
                 <span class="cv-drop-actions">
-                  <span class="btn btn-primary" aria-hidden="true"><i data-icon="plus"></i>Add images</span>
+                  <span class="btn btn-primary" aria-hidden="true"><i data-icon="addImage"></i>Add images</span>
                 </span>
               </label>
 
@@ -595,7 +625,7 @@
                       <b id="cv-sum-title">0 images</b>
                       <span id="cv-sum-detail"></span>
                     </div>
-                    <div class="cv-saving" id="cv-sum-saving" hidden></div>
+                    <div class="cv-saving ss-label" id="cv-sum-saving" hidden></div>
                   </div>
                   <div class="cv-summary-actions">
                     <button type="button" class="btn btn-danger" id="cv-abort" hidden data-tip="Stop converting"><i data-icon="close"></i><span>Stop</span></button>

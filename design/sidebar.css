@@ -1,0 +1,400 @@
+/* ==========================================================================
+   The Gallery's sidebar: all of it, and only here.
+     1. The pane      4. Kinds, collections, sites
+     2. The rows      5. The foot: tools, Trash, Settings, room
+     3. Library       6. Narrow and low windows
+   What is used most is largest. Library is four tiles; the kinds are small
+   and stand in two columns; the lists under them are quiet. What is open is
+   lit in its own colour by the one drop that runs through all of it
+   (.ss-pill in design/parts.css).
+   ========================================================================== */
+
+/* ── 1. The pane ──────────────────────────────────────────────────────── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 12px 12px;
+  border-radius: var(--r-panel);
+}
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 14px 8px;
+}
+.brand .logo {
+  --logo-h: 36px;
+}
+.brand > div {
+  flex: 1;
+  min-width: 0;
+}
+.brand-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+.brand-sub {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+/* The tour is a small key: it is needed once. */
+.nav-tour {
+  --bead: 27px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), box-shadow var(--ss-dur-3) var(--ss-ease-standard);
+}
+.nav-tour:is(:hover, :focus-visible) {
+  scale: 1.08;
+}
+
+/* ── 2. The rows ──────────────────────────────────────────────────────── */
+.nav {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+}
+.nav > .ss-pill {
+  --pill-r: 18px;
+}
+.nav-item {
+  --bead: 24px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px 0 6px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-2);
+  transition: color var(--ss-dur-1) var(--ss-ease-standard), background-color var(--ss-dur-1) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.nav-item:hover {
+  color: var(--text);
+}
+.nav-item:not(.nav-tile, .nav-tool, [aria-current="true"]):hover {
+  background-color: var(--tint-hover);
+}
+.nav-item[aria-current="true"] {
+  color: var(--text);
+}
+.nav-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-item .nav-count {
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.nav-item .nav-count:empty {
+  display: none;
+}
+.nav-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  padding: 16px 6px 5px 8px;
+  font-size: 12.5px;
+  font-weight: 620;
+  letter-spacing: -0.003em;
+  color: var(--text-3);
+}
+.nav-label[hidden] {
+  display: none;
+}
+.nav-key {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  margin: -5px 0;
+  border-radius: var(--r-pill);
+  color: var(--text-2);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: color var(--ss-dur-1) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.nav-key[hidden] {
+  display: none;
+}
+.nav-key .icon {
+  width: 14px;
+  height: 14px;
+}
+.nav-key-text {
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.nav-key:is(:hover, :focus-visible) {
+  color: var(--text);
+  scale: 1.06;
+}
+
+/* ── 3. Library ───────────────────────────────────────────────────────── */
+.nav-tiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: inherit;
+  gap: 8px;
+}
+.nav:has(.nav-tile[aria-current="true"]) > .ss-pill {
+  --pill-r: 22px;
+}
+.nav-tile:not(#_):not(#__) {
+  --bead: 30px;
+  display: grid;
+  grid-template: "bead count" 1fr "name name" auto / auto 1fr;
+  align-items: start;
+  gap: 5px;
+  height: 76px;
+  padding: 9px 13px 10px 9px;
+  border-radius: 22px;
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.nav-tile:not(#_):not(#__):hover {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.nav-tile > .ssi-bead {
+  grid-area: bead;
+}
+.nav-tile > span {
+  grid-area: name;
+  padding-inline-start: 3px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.nav-tile > .nav-count {
+  grid-area: count;
+  justify-self: end;
+  font-size: 19px;
+  font-weight: 640;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* ── 4. Kinds, collections, sites ─────────────────────────────────────── */
+.nav-kinds {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: inherit;
+  gap: inherit;
+}
+.nav-kinds > .nav-item:not([hidden]) {
+  gap: 6px;
+  padding: 0 6px 0 4px;
+  font-size: 13px;
+  letter-spacing: -0.006em;
+}
+.nav-kinds:not(:has(> .nav-item:not([hidden]))),
+.nav-label:has(+ .nav-kinds):not(:has(+ .nav-kinds > .nav-item:not([hidden]))) {
+  display: none;
+}
+.nav-part {
+  display: contents;
+}
+.nav-part > .nav-item {
+  grid-column: 1 / -1;
+}
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 2px 8px 18px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── 5. The foot ──────────────────────────────────────────────────────── */
+#nav-foot {
+  flex: none;
+  padding-top: 8px;
+}
+/* Three things to do, on one rail */
+.nav-tools {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--part-rail);
+  box-shadow: var(--part-rail-edge);
+}
+#nav-foot:has(.nav-tool[aria-current="true"]) > .ss-pill {
+  --pill-r: 20px;
+}
+.nav-tool:not(#_):not(#__) {
+  --bead: 29px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  height: 62px;
+  padding: 0 4px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 560;
+}
+.nav-tool > span {
+  flex: none;
+  max-width: 100%;
+}
+.sidebar-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px 2px 9px;
+}
+.telemetry {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.telemetry b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.sidebar-foot .ss-meter {
+  flex: 1;
+  margin: 0;
+}
+
+/* Where a dragged capture can go: glass keys, and the one under it swells. */
+:is(.nav-item, .nav-key).is-drop-ready:not(.is-over) {
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.nav-item.is-over {
+  color: var(--text);
+  background-color: var(--tint-hover);
+  box-shadow: var(--reflex-control), var(--lift);
+  scale: 1.03;
+}
+.nav-item[data-filter="trash"].is-over {
+  color: var(--c-danger);
+}
+.nav-key.is-over {
+  color: var(--text);
+  scale: 1.2;
+}
+
+/* ── 6. Narrow and low windows ────────────────────────────────────────── */
+/* A longer list fades out at the foot, so it is seen to go on. */
+@media (min-width: 901px) {
+  .sidebar-scroll {
+    mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  }
+}
+@media (max-height: 760px) {
+  .nav-tile:not(#_):not(#__) {
+    grid-template: "bead name count" 1fr / auto 1fr auto;
+    align-items: center;
+    --bead: 28px;
+    gap: 6px;
+    height: 44px;
+    padding: 0 9px 0 8px;
+  }
+  .nav-tile > span { padding: 0; font-size: 13px; }
+  .nav-tile > .nav-count:empty { display: block; width: 0; margin-left: -12px; }
+  .nav-tile > .nav-count { font-size: 14px; }
+  .nav-item:not(.nav-tile, .nav-tool) { height: 32px; }
+  .nav-tool:not(#_):not(#__) { height: 54px; gap: 3px; --bead: 26px; }
+  .nav-label { padding-top: 10px; }
+  .brand { padding-bottom: 10px; }
+}
+/* A strip on top: signs and numbers alone. */
+@media (max-width: 900px) {
+  .sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 7px 10px;
+    border-radius: 24px;
+  }
+  .brand { padding: 0; }
+  .brand .logo { --logo-h: 30px; }
+  .brand > div,
+  .nav-tour,
+  .nav-label:not(#_),
+  .nav-part,
+  .nav-kinds:not(#_),
+  .sidebar-foot {
+    display: none;
+  }
+  .sidebar-scroll {
+    min-width: 0;
+    margin: -8px;
+    padding: 8px;
+    overflow: auto hidden;
+  }
+  .nav,
+  .nav-tiles,
+  .nav-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #nav-foot { padding: 0; }
+  .nav-item:is(*, .nav-tile, .nav-tool):not(#_):not(#__):not(#___) {
+    --bead: 26px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 6px;
+    border-radius: 18px;
+  }
+  .nav-tile:not(#_):not(#__) { box-shadow: none; background: none; }
+  .nav:is(*, #nav, #nav-foot) > .ss-pill { --pill-r: 18px; }
+  .nav-item > span { display: none; }
+  .nav-tile > .nav-count {
+    font-size: 12px;
+    line-height: 1;
+    padding-right: 3px;
+  }
+}
+@media (max-width: 640px) {
+  .sidebar { gap: 6px; padding: 6px 8px; }
+  .nav, .nav-tiles, .nav-tools { gap: 2px; }
+}

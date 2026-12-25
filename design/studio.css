@@ -40,19 +40,15 @@
 
 /* ── 1. Chosen: glass in the thing's own colour ───────────────────────── */
 /* Under words it is deeper, so white words stay readable on every hue. */
-#swiftselect-annotate-root [data-hue] {
+#swiftselect-annotate-root [data-hue]:not(.ss-tinted) {
   --tint-core: color-mix(in oklab, color-mix(in oklab, var(--ib) 92%, #000) 90%, transparent);
 }
+/* The glow is that of every tool: .ss-tool in design/parts.css. */
 #swiftselect-annotate-root .qs-annotate-toolbar .qs-guide-btn[data-hue].active:not(#_):not(#__):not(#___):not(#____) {
   --i-paper: var(--ib);
   color: #fff !important;
-  background: var(--tint-fill) !important;
-  box-shadow: var(--tint-edge) !important;
-  backdrop-filter: var(--tint-frost) !important;
-}
-#swiftselect-annotate-root .qs-annotate-toolbar .qs-guide-btn[data-hue].active:hover:not(#_):not(#__):not(#___):not(#____) {
-  background: var(--tint-fill-hot) !important;
-  box-shadow: var(--tint-edge-hot) !important;
+  background: none !important;
+  box-shadow: none !important;
 }
 
 /* The bar's icons: as large as their keys allow, in their full colour. On the
@@ -138,12 +134,11 @@
   background: var(--key-fill-hot);
 }
 #swiftselect-annotate-root .qs-wing-btn[aria-expanded="true"] {
-  color: #fff;
-  background: var(--tint-fill);
-  box-shadow: var(--tint-edge);
+  background: var(--lit-fill);
+  box-shadow: var(--lit-edge);
 }
 /* On its own colour the bead is only a paler drop. */
-#swiftselect-annotate-root :is(.qs-wing-btn[aria-expanded="true"], .sp-row.is-chosen) .ssi-bead {
+#swiftselect-annotate-root .sp-row.is-chosen .ssi-bead {
   background: rgb(255 255 255 / 0.24);
   box-shadow: none;
 }
@@ -360,7 +355,7 @@
   background: var(--tint-fill);
   box-shadow: var(--tint-edge);
 }
-#swiftselect-annotate-root .sp-key.is-hued:hover { background: var(--tint-fill-hot); box-shadow: var(--tint-edge-hot); }
+#swiftselect-annotate-root .sp-key.is-hued:hover { background: var(--tint-fill); box-shadow: var(--tint-edge-hot); }
 
 #swiftselect-annotate-root :is(.sp-rows, .sp-slide, .sp-line) { display: flex; }
 #swiftselect-annotate-root .sp-rows { flex-direction: column; gap: 12px; }
@@ -448,10 +443,6 @@
 #swiftselect-annotate-root .sp-form { display: flex; align-items: center; gap: 8px; }
 #swiftselect-annotate-root .sp-form .sp-key { height: 34px; padding: 0 14px; }
 
-#swiftselect-annotate-root .qs-wing-drawer .qs-seg:not(#_):not(#__):not(#___):not(#____) {
-  background: var(--part-well) !important;
-  box-shadow: none !important;
-}
 #swiftselect-annotate-root .qs-wing-drawer .qs-seg > button:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   height: 28px !important;
   padding: 0 6px !important;
@@ -589,7 +580,7 @@
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(153deg, #ff928f, #e63844);
-  box-shadow: 0 2px 5px -1px rgb(230 56 68 / 0.6);
+  box-shadow: 0 2px 5px -2px rgb(16 20 50 / 0.45);
   opacity: 0;
   scale: 0.4;
   cursor: pointer;
@@ -905,8 +896,6 @@
   --bead: 24px;
   flex: none;
   width: auto;
-  background: var(--part-well) !important;
-  box-shadow: none !important;
 }
 #swiftselect-annotate-root .qs-gp-modal .qs-seg button:not(#_):not(#__):not(#___):not(#____) {
   display: inline-flex;
@@ -996,7 +985,8 @@
   padding: 0 16px 0 6px;
   font-size: 13px;
 }
-#swiftselect-annotate-root .qs-gp-foot .sp-key.ss-tinted { padding: 0 18px 0 13px; }
+#swiftselect-annotate-root .sp-key.ss-tinted:not(#_) { height: 40px; padding: 0 18px 0 13px; gap: 8px; font-size: 13.5px; }
+#swiftselect-annotate-root .sp-key.ss-tinted:not(#_) .ssi { width: 18px; height: 18px; }
 #swiftselect-annotate-root .qs-gp-empty {
   --bead: 44px;
   display: grid;
@@ -1007,14 +997,6 @@
 #swiftselect-annotate-root .qs-gp-empty[hidden] { display: none; }
 
 /* ── 8. Main keys of the small lists ──────────────────────────────────── */
-/* A filled key keeps its colour, whatever a list says of its keys. */
-#swiftselect-annotate-root .sp-key.ss-tinted {
-  --i-paper: var(--ib);
-  color: #fff;
-  background: var(--tint-fill);
-  box-shadow: var(--tint-edge);
-}
-#swiftselect-annotate-root .sp-key.ss-tinted:hover { background: var(--tint-fill-hot); box-shadow: var(--tint-edge-hot); }
 #swiftselect-annotate-root .qs-hide-all { height: 26px; padding: 0 9px; }
 #swiftselect-annotate-root .qs-hide-foot > .sp-key {
   justify-content: center;

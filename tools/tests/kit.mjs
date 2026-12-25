@@ -62,7 +62,7 @@ export async function start(options = {}) {
         const { listCaptures, deleteCaptures, listCollections, deleteCollection } = await import("/src/storage.js");
         await chrome.storage.local.remove(["lastArea", "annotateStyle", "studioLooks", "lastBackup", "steps"]);
         for (const c of (await listCollections?.()) || []) await deleteCollection(c.id);
-        await chrome.storage.local.set({ ...DEFAULTS, uiColour: "calm", outputFormat: "png", outputDestination: "download" });
+        await chrome.storage.local.set({ ...DEFAULTS, clipShelf: false, clipAll: false, uiColour: "calm", outputFormat: "png", outputDestination: "download" });
         await deleteCaptures((await listCaptures()).map((r) => r.id));
       }).then(() => {
         // A file the case before did not ask for is not this one's.

@@ -34,10 +34,11 @@ import { pinPicture } from "./pin.js";
 import { staying, setStaying } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
-import { bead, hueOf, kindMark } from "./icons/index.js";
+import { bead, tabSign, hueOf, kindMark } from "./icons/index.js";
 import { FLOW, reducedMotion, glide } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
+import { watchSize } from "./watchSize.js";
 import { TYPE_LABEL, sendMessage as send, toPng } from "./shared.js";
 
 const LIMIT = 14;
@@ -260,7 +261,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     b.type = "button";
     b.dataset.tab = key;
     b.setAttribute("role", "tab");
-    b.innerHTML = `${bead(key === "capture" ? "region" : key)}<span>${cfg.label}</span>`;
+    b.innerHTML = `${tabSign(key === "capture" ? "camera" : key)}<span>${cfg.label}</span>`;
     b.addEventListener("click", () => showTab(key));
     tabs.appendChild(b);
   }
@@ -308,9 +309,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   wireTray(tray, strip);
   showTab(want, { instant: true });
   // The bar narrows while the tiles fuse; keep the tab highlight on its tab.
-  try {
-    new ResizeObserver(() => placeTabPill({ still: true })).observe(tabs);
-  } catch {}
+  watchSize(() => placeTabPill({ still: true }), tabs);
 
   // Unfold on the next frame so the folded state is painted first.
   requestAnimationFrame(() =>
@@ -638,9 +637,7 @@ function wireTray(tray, strip) {
   );
 
   strip.addEventListener("scroll", markStripEdges, { passive: true });
-  try {
-    new ResizeObserver(markStripEdges).observe(strip);
-  } catch {}
+  watchSize(markStripEdges, strip);
 
   strip.addEventListener("pointerover", (e) => {
     const { item } = itemFor(e.target);

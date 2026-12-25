@@ -51,6 +51,7 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
     card.tools.append(key);
   }
   const more = button("clip-round clip-more", "More", bead("more"));
+  more.dataset.hue = more.firstElementChild.dataset.hue; // lit in it
   card.tools.append(more);
   const menu = createMenu(more, {
     settings: () => settings,
@@ -60,8 +61,9 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
       left();
     },
     flip(what) {
-      if (what === "clipAll") return settings.clipAll ? setSettings({ clipAll: false }) : card.allow();
-      setSettings(settings.clipShelf ? { clipShelf: false, clipAll: false } : { clipShelf: true });
+      if (what === "clipFly") return setSettings({ clipFly: !settings.clipFly });
+      if (what === "clipAll") return settings.clipAll ? setSettings({ clipAll: false, clipAsked: true }) : card.allow();
+      setSettings(settings.clipShelf ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true });
     },
   });
   glass.append(card.el, menu.el);
@@ -87,7 +89,7 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
   card.swellIn();
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
-    if (changes.clipShelf || changes.clipAll) {
+    if (changes.clipShelf || changes.clipAll || changes.clipFly) {
       settings = await getSettings();
       menu.tell();
       card.drawAsk();

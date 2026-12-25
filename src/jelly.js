@@ -23,6 +23,7 @@
  * Only `scale`, `translate` and `opacity` are animated, added to whatever an
  * element's own rules say, so nothing here has to know who it is used on.
  */
+import { watchSize } from "./watchSize.js";
 
 /** The shape of a damped spring from 0 to 1, over the time it takes to settle. */
 export function springAt(damping, t) {
@@ -189,11 +190,18 @@ export function glide(row, active, { still = false } = {}) {
     row.prepend(pill);
     row.classList.add("has-pill");
     rows.set(row, (it = { pill }));
-    if (typeof ResizeObserver === "function") new ResizeObserver(() => place(row, it, true)).observe(row);
+    watchSize(() => place(row, it, true), row);
   }
   // A row that was filled anew has lost it.
   if (it.pill.parentNode !== row) row.prepend(it.pill);
+  // The chosen one may still grow (its font arrives, its bead swells).
+  if (active && active !== it.active) {
+    it.size?.disconnect();
+    it.size = watchSize(() => active.offsetWidth !== it.w && place(row, it, true), active);
+  }
   it.active = active || null;
+  // It is lit in the colour of the chosen one's sign.
+  it.pill.dataset.hue = (active && (active.dataset.hue || active.querySelector("[data-hue]")?.dataset.hue)) || "blue";
   place(row, it, still);
 }
 function place(row, it, still) {
@@ -208,8 +216,14 @@ function place(row, it, still) {
   const ready = pill.classList.contains("is-ready");
   pill.classList.toggle("is-still", still || !ready);
   for (const [name, v] of Object.entries({ x, y, w: active.offsetWidth, h: active.offsetHeight })) pill.style.setProperty(`--pill-${name}`, `${v}px`);
+  // On a bar of one line it is taller than the bar (design/parts.css, 3).
+  const one = Math.abs(row.offsetHeight - active.offsetHeight - 2 * y) < 5;
+  pill.style.setProperty("--pill-over", `${one ? Math.max(0, y) + 2 : 0}px`);
+  // At either end it lies over the end of the bar too, or that shows beside it as a second edge.
+  const right = row.offsetWidth - x - active.offsetWidth;
+  for (const [name, gap] of [["left", x], ["right", right]]) pill.style.setProperty(`--pill-${name}`, `${one && gap < 9 ? Math.max(0, gap) + 2 : 0}px`);
   if (ready && !still) pullPill(pill, x - it.x, y - it.y);
-  Object.assign(it, { x, y });
+  Object.assign(it, { x, y, w: active.offsetWidth });
   // It is there at once the first time, and does not come from the corner.
   pill.classList.add("is-ready");
 }
@@ -301,9 +315,51 @@ export function softBody(el, { give = 1 } = {}) {
   };
 }
 
+/**
+ * A handle of clear glass that is pulled along a line. The quicker it goes,
+ * the wider it is drawn out and the more it leans back; let go, it swings to
+ * rest. It stretches from its transform-origin, so what it points at stays
+ * exactly where it is.
+ *
+ *   const handle = pulledHandle(el);
+ *   handle.move(x, time)   the pointer is here
+ *   handle.rest()          let go
+ */
+export function pulledHandle(el) {
+  let [pull, speed, wish, frame, then, last] = [0, 0, 0, 0, 0, null];
+  function step(now) {
+    for (let left = Math.min(0.05, (now - then) / 1000); left > 0; left -= 0.008) {
+      [pull, speed] = springStep(pull, speed, wish, Math.min(0.008, left), { stiff: 26, damping: 0.32 });
+    }
+    then = now;
+    wish *= 0.84; // no news from the pointer: it is slowing down
+    if (Math.abs(pull) + Math.abs(wish) < 0.004 && Math.abs(speed) < 0.05) {
+      el.style.removeProperty("transform");
+      [pull, speed, wish, frame] = [0, 0, 0, 0];
+      return;
+    }
+    const much = Math.abs(pull);
+    el.style.setProperty("transform", `skewX(${(-pull * 5).toFixed(2)}deg) scale(${(1 + much * 0.6).toFixed(3)}, ${(1 - much * 0.06).toFixed(3)})`, "important");
+    frame = requestAnimationFrame(step);
+  }
+  return {
+    move(x, time) {
+      if (last && time > last.time) wish = Math.max(-1, Math.min(1, wish * 0.5 + ((x - last.x) / (time - last.time)) * 0.6));
+      last = { x, time };
+      if (frame || reducedMotion()) return;
+      then = performance.now();
+      frame = requestAnimationFrame(step);
+    },
+    rest() {
+      last = null;
+      wish = 0;
+    },
+  };
+}
+
 // ─── Keys ────────────────────────────────────────────────────────────
 
-const KEYS = 'button, summary, a[href], [role="button"], [role="switch"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], [data-soft]';
+const KEYS = 'button, summary, a[href], [role="button"], [role="switch"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], .btn, .ss-tinted, [data-soft]';
 
 const felt = new WeakSet(); // presses, by the innermost of two roots
 

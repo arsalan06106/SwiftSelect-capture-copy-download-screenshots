@@ -444,25 +444,29 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  /* Chosen: pure liquid glass, no colour. A clear body, a lens of light
-     across the top, the menus' reflex rim and a soft neutral lift; the
+  /* Chosen, where a thing has no colour of its own: clear glass lit from
+     within in blue, its light on the ground. (With one: --lit-fill and
+     --lit-edge in design/glass.css, the same glow in its own colour.) The
      words keep the surface's ink. The light and dark grades come from
      --ss-chosen-glass/-lens/-rim/-lift, set once on the root (light) and by
-     each dark marker, and inherited. Switches that are on keep a colour
-     of their own (pages.css / styles.css, "Pure glass"). */
+     each dark marker, and inherited. */
+  --ss-chosen-glow: radial-gradient(85% 75% at 50% 112%, rgb(42 92 240 / 0.56), transparent), linear-gradient(rgb(116 165 255 / 0.3), rgb(116 165 255 / 0.3));
+  --ss-chosen-light: 0 8px 16px -8px rgb(42 92 240 / 0.75);
   --ss-chosen-fill:
+    var(--ss-chosen-glow),
     radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 62%),
     linear-gradient(var(--ss-chosen-glass), var(--ss-chosen-glass));
   --ss-chosen-fill-hot:
+    var(--ss-chosen-glow),
     radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 66%),
     linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)),
     linear-gradient(var(--ss-chosen-glass), var(--ss-chosen-glass));
   --ss-chosen-edge:
     var(--ss-chosen-rim),
-    var(--ss-chosen-lift);
+    var(--ss-chosen-light);
   --ss-chosen-edge-hot:
     var(--ss-chosen-rim),
-    var(--ss-chosen-lift);
+    var(--ss-chosen-light);
   --ss-chosen-pressed:
     var(--ss-chosen-rim),
     inset 0 1px 4px rgb(0 0 0 / 0.12);

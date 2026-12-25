@@ -11,9 +11,9 @@
  */
 import { makeShadowOverlay } from "../overlay.js";
 import { applyElementTheme, currentUserTheme } from "../theme.js";
-import { bead, white } from "../icons/index.js";
+import { bead, hueOf, white } from "../icons/index.js";
 import { glide, jellyIn } from "../jelly.js";
-import { liquidLeave } from "../motion.js";
+import { liquidLeave, reveal } from "../motion.js";
 import { sendMessage } from "../shared.js";
 import { COUNT_CHOICES, setSettings } from "../settings.js";
 import { FACE_SHAPES, FACE_SIZES, pathOf } from "../record/blob.js";
@@ -63,12 +63,12 @@ export function askHow(settings) {
         ${WAYS.map(({ id, icon, label, says }) => `<button type="button" role="radio" data-way="${id}">${bead(icon)}<b>${label}</b><small>${says}</small></button>`).join("")}
       </div>
       <div class="qs-record-with">
-        ${PARTS.map(({ id, icon, label }) => `<button type="button" role="switch" data-with="${id}" aria-label="${label}">${bead(icon)}<b>${label}</b><small></small>${id === "recordVoice" ? '<i class="qs-record-level"></i>' : ""}<i class="ss-switch"></i></button>`).join("")}
+        ${PARTS.map(({ id, icon, label }) => `<button type="button" role="switch" data-with="${id}" data-hue="${hueOf(icon)}" aria-label="${label}">${bead(icon)}<b>${label}</b><small></small>${id === "recordVoice" ? '<i class="qs-record-level"></i>' : ""}<i class="ss-switch"></i></button>`).join("")}
       </div>
       <div class="qs-record-you">
         ${pick("shape", "Your shape", FACE_SHAPES.map((s) => [s, SHAPE_NAMES[s], blobOf(s)]))}
-        ${pick("size", "Your size", FACE_SIZES.map((s, i) => [s, SIZE_NAMES[i], `<i class="qs-record-dot" style="--d:${[8, 12, 17, 23][i]}px"></i>`]))}
-        <span>Drag yourself anywhere</span>
+        ${pick("size", "Your size", FACE_SIZES.map((s, i) => [s, SIZE_NAMES[i], `<i class="qs-record-dot" style="--d:${[9, 14, 20, 27][i]}px"></i>`]))}
+        <span>Drag yourself<br>where you like</span>
       </div>
       <div class="qs-record-fine" hidden>
         <button type="button" role="switch" data-with="recordClicks">Show my clicks<i class="ss-switch"></i></button>
@@ -84,6 +84,7 @@ export function askHow(settings) {
     const how = { way: recordWay, recordSound, recordVoice, recordCamera, recordClicks, recordCount, recordSmooth };
     let face = settings.recordFace;
     let level = 0;
+    let shown = false; // once: from then on it moves
     let camera = "";
     const ways = [...el.querySelectorAll("[data-way]")];
     const chosen = (name, value) => {
@@ -112,10 +113,9 @@ export function askHow(settings) {
         if (small.textContent !== saysOf(part)) small.textContent = saysOf(part);
       }
       const you = $(".qs-record-you");
-      if (you.hidden === how.recordCamera) {
-        you.hidden = !how.recordCamera;
-        if (open === end && !you.hidden) jellyIn(you, { from: "0.9 0.4" });
-      }
+      // It opens to its height, and the card runs along with it.
+      reveal(you, how.recordCamera, { instant: !shown });
+      shown = true;
       chosen("shape", face.shape);
       chosen("size", face.size);
       chosen("count", how.recordCount);
@@ -215,10 +215,11 @@ export function askHow(settings) {
     for (const way of ways) way.ondblclick = () => end(how);
     $(".qs-record-more").onclick = () => {
       const fine = $(".qs-record-fine");
-      fine.hidden = !fine.hidden;
-      $(".qs-record-more").setAttribute("aria-expanded", String(!fine.hidden));
-      if (!fine.hidden) jellyIn(fine);
-      $(".qs-record-foot").scrollIntoView({ block: "nearest" }); // in a low window
+      const more = $(".qs-record-more").ariaExpanded !== "true";
+      $(".qs-record-more").setAttribute("aria-expanded", String(more));
+      reveal(fine, more);
+      fine._revealAnim?.finished.then(() => $(".qs-record-foot").scrollIntoView({ block: "nearest", behavior: "smooth" }), () => {}); // in a low window
+      if (!fine._revealAnim) $(".qs-record-foot").scrollIntoView({ block: "nearest" });
     };
     $(".qs-record-go").onclick = () => end(how);
     $(".qs-record-no").onclick = () => end(null);

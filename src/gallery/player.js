@@ -17,11 +17,12 @@
  */
 import { bead, keyIcon, toast, confirmButton, formatNumber } from "../pageKit.js";
 import { icon as sign, hueOf, white } from "../icons/index.js";
-import { FLOW, jellyIn, reducedMotion } from "../jelly.js";
+import { FLOW, jellyIn, pulledHandle, reducedMotion } from "../jelly.js";
 import { addCapture, trashCaptures } from "../storage.js";
 import { finishMp4 } from "../record/mp4.js";
 import { GIF_MOST, clock, gifOf, openFilm, pictureAt, stillOf } from "../record/video.js";
 import { RATE, waveOf } from "../record/wave.js";
+import { watchSize } from "../watchSize.js";
 import { SHORTEST, cutAt, jumpFrom, lengthOf, partsOf, quietIn, tidy, toKept, toWhole } from "./cuts.js";
 
 const STILLS = 12;
@@ -57,14 +58,14 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
   el.innerHTML = `
     <div class="film-view">
       <video playsinline preload="auto"></video>
-      <button type="button" class="film-big ss-tinted" data-hue="blue" aria-label="Play" tabindex="-1">${white("play")}</button>
+      <button type="button" class="film-big ss-tinted" data-hue="iris" aria-label="Play" tabindex="-1">${white("play")}</button>
     </div>
     <div class="film-deck glass glass-dense">
       <div class="film-top">
         <div class="film-time"><b></b><span></span><small aria-live="polite"></small></div>
         <div class="film-moves ss-tools">
           ${tool("film-back", "prev", "Back a picture", "One picture back · ,")}
-          <button type="button" class="film-play ss-tinted" data-hue="blue"></button>
+          <button type="button" class="film-play ss-tinted" data-hue="iris"></button>
           ${tool("film-on", "next", "On a picture", "One picture on · .")}
         </div>
         <div class="film-side">
@@ -85,8 +86,8 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
           </div>
           <div class="film-gaps"></div>
           <div class="film-kept"></div>
-          <button type="button" class="film-end" role="slider" data-side="from" aria-label="Start"></button>
-          <button type="button" class="film-end" role="slider" data-side="to" aria-label="End"></button>
+          <button type="button" class="film-end" data-hue="blue" role="slider" data-side="from" aria-label="Start"></button>
+          <button type="button" class="film-end" data-hue="blue" role="slider" data-side="to" aria-label="End"></button>
           <i class="film-ghost"><b></b></i>
           <i class="film-now"></i>
         </div>
@@ -124,6 +125,8 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
   let levels = null; // how loud it is, RATE to a second
   let heard = false; // all of it has been listened to
   let saysUntil = 0;
+  let wide = strip.clientWidth || 900;
+  let held = ""; // what the pointer has: a "handle", or the "film" itself
 
   const isCut = () => cuts.gaps.length > 0 || cuts.from > 0.01 || cuts.to < length - 0.01;
   const changed = () => isCut() || !cuts.sound;
@@ -140,6 +143,9 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
   /** Only what moves while it plays. */
   function drawNow() {
     strip.style.setProperty("--now", at(Math.min(wanted, length)));
+    // Standing at a handle, the line would only lie over it.
+    const near = (s) => (Math.abs(s - wanted) / (length || 1)) * wide < 9;
+    strip.classList.toggle("is-parked", video.paused && held !== "film" && [cuts.from, cuts.to, ...cuts.gaps.flat()].some(near));
     $(".film-time b").textContent = fine(toKept(parts, wanted));
   }
   function draw() {
@@ -182,12 +188,11 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
       const gap = document.createElement("div");
       gap.className = "film-gap";
       gap.innerHTML = `
-        <button type="button" class="film-edge" role="slider" data-edge="0" aria-label="Start of the gap"></button>
+        <button type="button" class="film-edge" data-hue="orange" role="slider" data-edge="0" aria-label="Start of the gap"></button>
         <button type="button" class="film-heal" aria-label="Bring it back" data-tip="Bring it back · Del">${bead("restore")}</button>
-        <button type="button" class="film-edge" role="slider" data-edge="1" aria-label="End of the gap"></button>`;
+        <button type="button" class="film-edge" data-hue="orange" role="slider" data-edge="1" aria-label="End of the gap"></button>`;
       box.append(gap);
     }
-    const wide = strip.clientWidth || 900;
     cuts.gaps.forEach(([a, b], i) => {
       const gap = box.children[i];
       gap.style.left = at(a);
@@ -461,12 +466,19 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
   /** Where a handle is, and what the cuts are with it somewhere else. */
   function holdOf(target) {
     const end = target.closest?.(".film-end");
-    if (end) return { value: () => cuts[end.dataset.side], put: (s) => moved(end.dataset.side, s) };
+    if (end) return { el: end, lean: end.dataset.side === "from" ? -0.5 : 0.5, value: () => cuts[end.dataset.side], put: (s) => moved(end.dataset.side, s) };
     const edge = target.closest?.(".film-edge");
     if (!edge) return null;
     const i = [...$(".film-gaps").children].indexOf(edge.parentElement);
     const side = Number(edge.dataset.edge);
-    return { value: () => cuts.gaps[i][side], put: (s) => stretched(i, side, s) };
+    return { el: edge, lean: side ? -0.5 : 0.5, value: () => cuts.gaps[i][side], put: (s) => stretched(i, side, s) };
+  }
+  /** The time under the pointer. On a handle it is the handle's own, over its middle. */
+  function sayTime(s, hold) {
+    strip.style.setProperty("--ghost", at(s));
+    strip.style.setProperty("--lean", hold ? `${hold.lean * hold.el.offsetWidth}px` : "0px");
+    strip.classList.toggle("is-on-handle", !!hold);
+    $(".film-ghost b").textContent = fine(s);
   }
   strip.addEventListener("pointerdown", (e) => {
     if (e.button || !length || saving || e.target.closest(".film-heal")) return;
@@ -475,6 +487,8 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
     video.pause();
     const hold = holdOf(e.target);
     const before = cuts;
+    const soft = hold && pulledHandle(hold.el);
+    held = hold ? "handle" : "film";
     let x = e.clientX;
     let s = hold ? hold.value() : secondsAt(x);
     if (hold) e.target.focus({ focusVisible: false });
@@ -488,9 +502,14 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
       x = ev.clientX;
       show(hold.put(s));
       goTo(hold.value());
+      sayTime(hold.value(), hold);
+      soft.move(x, ev.timeStamp);
     };
     const end = () => {
       strip.classList.remove("is-held");
+      held = "";
+      soft?.rest();
+      drawNow();
       strip.removeEventListener("pointermove", go);
       strip.removeEventListener("lostpointercapture", end);
       if (hold) settle(before);
@@ -499,9 +518,9 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
     strip.addEventListener("lostpointercapture", end);
   });
   strip.addEventListener("pointermove", (e) => {
-    const s = secondsAt(e.clientX);
-    strip.style.setProperty("--ghost", at(s));
-    $(".film-ghost b").textContent = fine(s);
+    if (held) return;
+    const hold = holdOf(e.target);
+    sayTime(hold ? hold.value() : secondsAt(e.clientX), hold);
   });
   $(".film-gaps").addEventListener("click", (e) => {
     const key = e.target.closest(".film-heal");
@@ -539,11 +558,11 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
     .then(() => (heard = true))
     .catch((err) => console.debug("SwiftSelect: no line of its sound", err));
 
-  const sized = new ResizeObserver(() => {
+  const sized = watchSize(() => {
+    wide = strip.clientWidth || wide;
     drawWave();
     drawGaps();
-  });
-  sized.observe(strip);
+  }, strip);
 
   const left = unsaved.get(record.id);
   if (left) {

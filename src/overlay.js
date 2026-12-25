@@ -245,7 +245,8 @@ export function showKeys(keys, { note = "", by = null, inside = false } = {}) {
       else btn.append(key.label);
       if (key.main) {
         btn.className = "is-main ss-tinted";
-        btn.dataset.hue = hueOf(key.icon || "region");
+        const hue = hueOf(key.icon || "region");
+        btn.dataset.hue = hue === "blue" ? "iris" : key.icon === "record" ? "red" : hue; // the colour of a main key
       }
       if (key.hint) btn.appendChild(document.createElement("kbd")).textContent = key.hint;
     }

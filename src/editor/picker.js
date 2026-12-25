@@ -214,7 +214,7 @@ function buildGalleryPickerModal() {
         </div>
         <span class="qs-gp-count" id="qs-gp-count"></span>
         <button type="button" class="sp-key" id="qs-gp-cancel">${bead("close")}<span>Cancel</span></button>
-        <button type="button" class="sp-key ss-tinted" data-hue="blue" id="qs-gp-confirm" disabled>${white("plus")}<span>Open</span></button>
+        <button type="button" class="sp-key ss-tinted" data-hue="iris" id="qs-gp-confirm" disabled>${white("plus")}<span>Open</span></button>
       </div>
     </div>`;
 

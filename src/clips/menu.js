@@ -14,7 +14,7 @@ export function createMenu(opener, { settings, flip, clear, open, close }) {
   const menu = make(
     "div",
     "clip-menu",
-    item("clipShelf", "On every page", '<i class="ss-switch"></i>') + item("clipAll", "Remember copies", '<i class="ss-switch"></i>') + "<hr>" + item("settings", "Settings") + item("clear", "Clear") + "<hr>" + item("close", "Close the clipboard"),
+    item("clipShelf", "On every page", '<i class="ss-switch"></i>') + item("clipAll", "Remember copies", '<i class="ss-switch"></i>') + item("clipFly", "Copies fly in", '<i class="ss-switch"></i>') + "<hr>" + item("settings", "Settings") + item("clear", "Clear") + "<hr>" + item("close", "Close the clipboard"),
   );
   if (!close) for (const el of [menu.lastElementChild, menu.lastElementChild.previousElementSibling]) el.remove(); // it is not on a page
   menu.popover = "auto";
@@ -66,7 +66,7 @@ export function createMenu(opener, { settings, flip, clear, open, close }) {
   });
   menu.addEventListener("click", (e) => {
     const what = e.target.closest("button")?.dataset.do;
-    if (what === "clipShelf" || what === "clipAll") flip(what);
+    if (["clipShelf", "clipAll", "clipFly"].includes(what)) flip(what);
     else if (what === "settings") {
       menu.hidePopover();
       open();

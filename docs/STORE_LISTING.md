@@ -7,8 +7,8 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (December 2026) | 3.0.0 |
-| This release | **4.0.0** |
-| Package | `dist/swiftselect-v4.0.0-chrome-web-store.zip`, from `npm run package` |
+| This release | **4.1.0** |
+| Package | `dist/swiftselect-v4.1.0-chrome-web-store.zip`, from `npm run package` |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
@@ -160,7 +160,7 @@ Your captures stay on your device. The gallery and the clipboard live in the ext
 
 ──────────────── PERMISSIONS ────────────────
 
-• "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page only when you start a capture, or if you turn on the clipboard for every page.
+• "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page when you start a capture. Its clipboard waits at the edge of every page and remembers what you copy, on your computer only; you can switch that off at any time.
 • Downloads and clipboard: to save and copy your captures.
 • Reading the clipboard is optional. Chrome asks only if you want pictures and Copy buttons remembered on SwiftSelect's own clipboard.
 
@@ -191,7 +191,7 @@ All in `Chrome Web Store assets/v4/`. Upload the screenshots in this order: the 
 | Screenshot 5 | `screenshot-5-clipboard-1280x800.png` | Keep it all. Right at hand. (the clipboard and the Gallery) |
 | Small promo tile, 440 × 280 | `promo-tile-small-440x280.png` | Capture, copy, record web pages. (six of its icons, named) |
 | Marquee promo tile, 1400 × 560 | `promo-tile-marquee-1400x560.png` | Let go. It's copied. |
-| Promo video | The film for 4.0: `Chrome Web Store assets/v4/video/`. Upload it to YouTube and put its address here | |
+| Promo video | https://youtu.be/rQh0-9mAVfc | The film for 4.0, made from `Chrome Web Store assets/v4/video/`. The tour opens it too (`src/links.js`) |
 
 The background runs through the colours of the logo from the first picture to the fifth, so keep this order and do not skip one. Spares in the same style, in case one should be swapped (the store takes five):
 
@@ -255,12 +255,12 @@ A service worker has no canvas, media recorder or clipboard. The offscreen docum
 
 **clipboardWrite**
 ```text
-Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. If the user turns on "Remember what you copy", the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
+Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is on a new install, the first-run tour says so, and it can be switched off in the clipboard's menu and in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
 ```
 
 **clipboardRead** (optional)
 ```text
-Optional, and asked for at the moment the user turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. The copy is kept on this device for a week and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension works as before and never reads the clipboard.
+Optional, and only asked for when the user presses "Allow" on the clipboard, or turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. The copy is kept on this device for a week, or for as long as the user chooses, and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension works as before and never reads the clipboard.
 ```
 
 **downloads**
@@ -332,11 +332,11 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 
 For the GitHub release and anywhere else.
 
-## Next version (4.1)
-
-What this file says about recording a window or the screen belongs to it: 4.0.0 only records the tab.
+## 4.1.0
 
 ```text
+SwiftSelect 4.1.0
+
 New
 • Record a window or your whole screen, and move between tabs and programs while it films
 • You in the film, if you like: live on the page, dragged anywhere, in four shapes and sizes
@@ -345,6 +345,14 @@ New
 • A countdown of 3 or 5 seconds, or none, and 60 pictures a second if you want them
 • Start over with one key, without choosing again
 • A shortcut to pause a recording and go on
+• Cut a recording: take a bit out of the middle, skip every silence, undo any step
+• The Gallery's captures in the clipboard, and links with a sign of their own
+• What you copy flies into the clipboard, or not: your choice
+• A film of all of it, from the tour
+
+Better
+• Liquid glass on every key, and what is on glows from within
+• The Gallery's sidebar and the toolbar's settings, tidier and shorter
 
 Fixed
 • The bar that asks how to record opened beside its place
@@ -382,6 +390,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.1.0 | not yet published | Recording a window or the screen, you in the film, drawing while it records, cutting, glass that glows |
 | 4.0.0 | not yet published | Recording, the clipboard, copy text, a toolbar to arrange and pin, collections, compare |
 | 3.0.0 | December 2026 | Repeat Last Area, exact colors, rebuilt capture engine |
 | 2.6.0 | 10 December 2026 | Liquid glass controls |

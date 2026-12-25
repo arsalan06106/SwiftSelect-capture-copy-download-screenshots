@@ -69,7 +69,7 @@ export const clipboard = {
       const g = await glass(p);
       return g.state === "ear" && g;
     });
-    assert.ok(ear.w <= 12.5 && ear.x === 0, `only a sliver of it is there: ${JSON.stringify(ear)}`);
+    assert.ok(ear.w <= 19.5 && ear.x === 0, `only a sliver of it is there: ${JSON.stringify(ear)}`);
     await openIt(b, p);
     await p.mouse.move(...(await at(b, p, ".clip-row")));
     await sleep(300);
@@ -96,6 +96,48 @@ export const clipboard = {
     assert.equal(await b.clipboardText(p), "slow train north");
     await p.mouse.click(300, 600);
     await until("it to tuck away", async () => (await glass(p)).state !== "open");
+  },
+
+  "a new install remembers copies, who was here before keeps it off, and it keeps as many as is chosen": async (b) => {
+    await bare(b);
+    const said = (raw) => b.ctl.evaluate(async (raw) => { const { normalizeSettings } = await import("/src/settings.js"); const { clipShelf, clipAll, clipMost, clipDays } = normalizeSettings(raw); return [clipShelf, clipAll, clipMost, clipDays]; }, raw);
+    assert.deepEqual(await said({}), [true, true, 60, 7]);
+    assert.deepEqual(await said({ clipShelf: false }), [false, false, 60, 7]);
+    assert.deepEqual(await said({ clipAll: false, clipMost: 200, clipDays: 0 }), [true, false, 200, 0]);
+    await b.ctl.evaluate(async () => {
+      const s = await import("/src/clips/store.js");
+      for (let i = 0; i < 34; i++) await s.addText(`Entry ${i}`);
+    });
+    assert.equal((await entries(b)).length, 34);
+    const g = await b.page("gallery.html#settings");
+    await g.waitForSelector('[data-key="clipMost"] [data-value="60"][aria-checked="true"]');
+    await g.evaluate(() => document.querySelector('[data-key="clipMost"] [data-value="30"]').click());
+    await until("the oldest to go", async () => (await entries(b)).length === 30);
+    await g.evaluate(() => document.querySelector('[data-key="clipDays"] [data-value="0"]').click());
+    await until("for good", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("clipDays")).clipDays === 0));
+    await b.fresh();
+  },
+
+  "its papers lie at the side, and the same thing turns into the sign in the drop": async (b) => {
+    await bare(b);
+    await b.set({ clipShelf: true });
+    const p = await b.open(LAB);
+    await inState(p, "ear");
+    await sleep(700);
+    const body = () => b.own(p, "qs-clips", (root) => { const s = getComputedStyle(root.querySelector(".clip-board")); return [getComputedStyle(root.querySelector(".cb-body")).d, s.rotate, s.scale].join(); });
+    const lying = await body();
+    const at = await glass(p);
+    assert.ok(Math.abs(at.w - 19) < 0.6, String(at.w));
+    await p.mouse.move(at.x + at.w / 2, at.y + at.h / 2);
+    await inState(p, "drop");
+    await sleep(900);
+    assert.notEqual(await body(), lying);
+    assert.ok((await glass(p)).w > 50, "large enough to hit");
+    await p.mouse.move(300, 600);
+    await inState(p, "ear");
+    await sleep(900);
+    assert.equal(await body(), lying);
+    await b.fresh();
   },
 
   "with a yes it is on every page and remembers what is copied, but no secrets": async (b) => {
@@ -199,7 +241,7 @@ export const clipboard = {
       await click(b, p, '[data-do="close"]');
     };
     await p.mouse.move(...dock, { steps: 3 });
-    const ghost = await until("where it will stick", () => b.own(p, "qs-clips", (root) => { const g = root.querySelector(".clip-ghost.is-near"); return g && [g.getBoundingClientRect().x]; }));
+    const ghost = await until("where it will stick", () => b.own(p, "qs-clips", (root) => { const g = root.querySelector(".clip-goo.is-near"); return g && [g.getBoundingClientRect().x]; }));
     assert.ok(ghost[0] < 5, "at the left edge");
     await p.mouse.click(...dock);
     await p.mouse.move(600, 300);
@@ -325,6 +367,33 @@ export const clipboard = {
     await b.set({ clipShelf: false, clipAll: false });
   },
 
+  "a copied link is shown as a link, and nothing flies when that is switched off": async (b) => {
+    await bare(b);
+    await b.set({ clipShelf: true, clipAll: true, clipFly: false, outputDestination: "clipboard" });
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipAsked: true, clipReadAsked: true, clipPlace: { side: "", x: 0.9, y: 0.2 } }));
+    const p = await b.open(LAB);
+    await until("the glass", () => glass(p));
+    await sleep(500);
+    const sign = () => b.own(p, "qs-clips", (root) => root.querySelector(".clip.is-news .clip-news .ssi")?.dataset.i);
+    await add(b, "https://northbound.example/journal");
+    await until("the link's sign", async () => (await sign()) === "link");
+    await sleep(2200);
+    await add(b, "slow train north");
+    await until("the sign of words", async () => (await sign()) === "words");
+    await p.evaluate(() => {
+      window.flew = 0;
+      const root = document.querySelector('[data-qs-role="qs-clips"]').shadowRoot;
+      new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains("clip-fall") && window.flew++))).observe(root, { childList: true });
+    });
+    await b.run("lab", "region");
+    await sleep(500);
+    await drag(p, [100, 460], [380, 640]);
+    await until("it there", async () => (await entries(b)).includes("picture"));
+    await sleep(900);
+    assert.equal(await p.evaluate(() => window.flew), 0);
+    await b.set({ clipShelf: false, clipAll: false, clipFly: true });
+  },
+
   "the Gallery is one press away, on a page and in the clipboard's own window": async (b) => {
     await bare(b);
     await add(b, "slow train north");
@@ -392,8 +461,11 @@ export const clipboard = {
       return [picture.width, picture.height, ...c.getContext("2d").getImageData(0, 0, 1, 1).data].slice(0, 5);
     });
     await b.browser.defaultBrowserContext().overridePermissions("http://lab.example", ["clipboard-read", "clipboard-write"]).catch(() => {});
-    const got = await until("the picture on the clipboard", () => copied().catch(() => null)).catch(() => null);
-    if (got) assert.deepEqual(got, [600, 400, 30, 160, 30]);
+    // What an earlier case copied lies there until this one has landed.
+    let got = null;
+    const landed = await until("the picture on the clipboard", async () => (got = await copied().catch(() => null))?.[0] === 600).catch(() => false);
+    if (got) assert.ok(landed, `still ${got}`);
+    if (landed) assert.deepEqual(got, [600, 400, 30, 160, 30]);
     // Into the Studio, from its own keys.
     await b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-shots .clip-row")[2].querySelectorAll("button")].find((k) => /annotate/i.test(k.title || k.ariaLabel)).click());
     await until("the Studio", () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas")), 12000);
@@ -524,6 +596,41 @@ export const clipboard = {
     const g = await glass(p);
     assert.equal(g.side, "right");
     assert.ok(Math.abs(g.cy - cy) < 3, "as high as it lay");
+  },
+
+  "left alone for half an hour it sinks to its handle, and what comes wakes it": async (b) => {
+    await bare(b);
+    await add(b, "slow train");
+    const ago = (ms) => b.ctl.evaluate((ms) => chrome.storage.local.set({ clipPlace: { side: "right", x: 1, y: 0.5 }, clipUsed: Date.now() - ms }), ms);
+    await b.set({ clipShelf: true });
+    await ago(10 * 60000);
+    const p = await b.open(LAB);
+    await p.mouse.move(300, 300);
+    await inState(p, "ear");
+    await sleep(900);
+    const hill = (await glass(p)).w;
+    await ago(31 * 60000);
+    const q = await b.open(LAB);
+    await q.mouse.move(300, 300);
+    await inState(q, "ear");
+    await sleep(900);
+    const handle = await glass(q);
+    assert.ok(handle.w < 12 && hill > 15, `${handle.w} of ${hill}`);
+    // The pointer comes close: it is there, and afterwards it is the hill again.
+    await q.mouse.move(handle.cx - 12, handle.cy, { steps: 4 });
+    await inState(q, "drop");
+    await q.mouse.move(300, 300);
+    await inState(q, "ear");
+    await sleep(900);
+    assert.equal((await glass(q)).w, hill);
+    // Asleep once more, and something is copied into it.
+    await ago(31 * 60000);
+    await q.reload();
+    await inState(q, "ear");
+    await sleep(900);
+    assert.ok((await glass(q)).w < 12, "asleep on a new page too");
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipUsed: Date.now() })); // as another page says it
+    await until("the hill", async () => (await glass(q)).w === hill);
   },
 
   "a text of several lines is written into an editor with its lines": async (b) => {

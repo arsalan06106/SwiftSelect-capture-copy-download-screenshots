@@ -38,9 +38,12 @@ export const DEFAULTS = Object.freeze({
   recordClicks: true, // a ring shows in it where the pointer goes down
   uiColour: "dynamic", // dynamic | calm | plain (see COLOURS)
   magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
-  clipShelf: false, // the clipboard waits at the edge of every page
+  clipShelf: true, // the clipboard waits at the edge of every page
   clipClosed: false, // the person closed it: on no page until it is asked for
-  clipAll: false, // it also remembers what is copied on pages (asked for, never assumed)
+  clipAll: true, // it also remembers what is copied on pages; the tour says so (off for who had SwiftSelect before 4.1: background.js)
+  clipMost: 60, // how many it keeps: 30 | 60 | 120 | 200
+  clipDays: 7, // and for how long: 1 | 7 | 30 | 90 days, 0 = until they are cleared
+  clipFly: true, // what is copied flies over the page into it; off, it is just there
   adjustFirst: false, // letting go leaves handles; Enter captures
   areaShape: "free", // what a drag is held to: free | 1:1 | 4:3 | 16:9 | exact (see area.js)
   areaSize: "1280x720", // for exact, in the file's pixels
@@ -79,6 +82,8 @@ const within = (v, or) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or
 
 export const RETENTION_CHOICES = [0, 7, 30, 90];
 export const TRASH_CHOICES = [7, 30];
+export const CLIP_MOST_CHOICES = [30, 60, 120, 200];
+export const CLIP_DAYS_CHOICES = [1, 7, 30, 90, 0];
 
 export const SETTING_KEYS = Object.freeze(Object.keys(DEFAULTS));
 
@@ -121,9 +126,12 @@ export function normalizeSettings(raw = {}) {
     toolbarShortcuts: raw.toolbarShortcuts === true,
     editorShortcuts: raw.editorShortcuts === true,
     magnifier: raw.magnifier === "on" ? "on" : "off",
-    clipShelf: raw.clipShelf === true,
+    clipShelf: raw.clipShelf !== false,
     clipClosed: raw.clipClosed === true,
-    clipAll: raw.clipShelf === true && raw.clipAll === true,
+    clipAll: raw.clipShelf !== false && raw.clipAll !== false,
+    clipMost: CLIP_MOST_CHOICES.includes(Number(raw.clipMost)) ? Number(raw.clipMost) : DEFAULTS.clipMost,
+    clipDays: CLIP_DAYS_CHOICES.includes(Number(raw.clipDays ?? NaN)) ? Number(raw.clipDays) : DEFAULTS.clipDays,
+    clipFly: raw.clipFly !== false,
     adjustFirst: raw.adjustFirst === true,
     recordSound: raw.recordSound !== false,
     recordVoice: raw.recordVoice === true,

@@ -9,7 +9,8 @@
  *       face    how the person is shown (blob.js), and the room it is in
  *       loose   it is being moved: the one on the page is filmed instead
  *       cover   where our dock is, or "all" while the whole page holds still
- *       seal    where its strip is (seal.js); `gone` when the dock is
+ *       seal    where its strip is (seal.js); `gone` when the dock is, and
+ *               `halfway` if it was still on its way to that size
  *       smaller the cover it needs from the first picture on that has the
  *               strip at its new place
  *   painter.see(camera)    from now on, or for the first time
@@ -27,6 +28,7 @@ import { SEAL, findSeal, hasSeal, mapFrom } from "./seal.js";
 
 /** While the picture itself moves, the face comes along with it. */
 const LIVELY = 45; // ms
+const HALFWAY = 180; // ms after which a dock that left while it grew is out of the picture
 const PATIENCE = 800; // ms to look for a page
 const CHECK = 250; // ms between two looks whether the dock is where it was
 const SETTLES = 900; // ms after it changed, before a missing strip means anything
@@ -153,7 +155,7 @@ export function createPainter({ camera = null, mapOf = null, onLost = () => {}, 
     if (!how.cover || how.cover === "all" || !how.seal || !m) return;
     const now = performance.now();
     if (how.gone) {
-      if (now - goneAt > 600 || !sealThere(m)) uncover();
+      if (now - goneAt > 600 || ((!how.halfway || now - goneAt > HALFWAY) && !sealThere(m))) uncover();
     } else if (smaller) {
       if (now < smaller.by && !sealThere(m)) return;
       missNothing(m);
@@ -336,6 +338,8 @@ export function createPainter({ camera = null, mapOf = null, onLost = () => {}, 
     if (next.gone && how.cover) {
       if (how.cover === "all" || !how.seal) next = { ...next, cover: null, gone: false };
       goneAt = performance.now();
+      // A page that stands still sends no other picture once the dock is gone: the newest is looked at again.
+      if (next.halfway) setTimeout(() => how.gone && again(), HALFWAY + 10);
     }
     if (next.cover) next = { gone: false, ...next };
     how = { ...how, ...next };

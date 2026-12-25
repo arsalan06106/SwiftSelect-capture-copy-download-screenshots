@@ -40,6 +40,7 @@ export const CHROME_STORE_FILES = [
   "design/toast.css",
   "design/text.css",
   "design/about.css",
+  "design/sidebar.css",
   "design/welcome.css",
 
   // Extension HTML pages & top-level page scripts
@@ -100,6 +101,7 @@ export const CHROME_STORE_FILES = [
   "src/pageTheme.js",
   "src/pageKit.js",
   "src/jelly.js",
+  "src/watchSize.js",
   "src/cheer.js",
   "src/doneKey.js",
   "src/tipGlass.js",

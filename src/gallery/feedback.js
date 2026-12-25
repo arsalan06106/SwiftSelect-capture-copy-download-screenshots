@@ -48,7 +48,7 @@ export function openFeedback({ dark = false, look = "", kind = "" } = {}) {
     <footer class="ss-read-foot">
       <p class="ss-read-note is-on">Anyone can read GitHub. An email is private.</p>
       <button type="button" class="ss-read-key" data-do="mail">${bead("mail")}<span>Email</span></button>
-      <button type="button" class="ss-read-key is-main ss-tinted" data-hue="blue" data-do="go">${white("github")}<span></span></button>
+      <button type="button" class="ss-read-key is-main ss-tinted" data-hue="iris" data-do="go">${white("github")}<span></span></button>
     </footer>
     <div class="fb-praise">
       ${bead("star")}

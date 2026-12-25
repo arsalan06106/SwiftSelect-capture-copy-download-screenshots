@@ -274,7 +274,7 @@
   .ssi:is([data-i="record"], [data-i="film"], [data-i="stop"], [data-i="screen"], [data-i="camera"], [data-i="webcam"]) .i-core { animation: i-pulse 760ms ease-in-out; }
   .ssi[data-i="film"] .i-lens { transform: scaleX(1.14) translateX(0.5px); }
   .ssi:is([data-i="annotate"], [data-i="edit"], [data-i="pen"], [data-i="highlighter"], [data-i="brush"]) .i-pen { animation: i-write 820ms ease-in-out; }
-  .ssi:is([data-i="annotate"], [data-i="edit"], [data-i="pen"], [data-i="highlighter"]) .i-ink { transform-origin: 0% 50%; animation: i-ink 640ms var(--ss-spring) 120ms backwards; }
+  .ssi[data-i="highlighter"] .i-ink { transform-origin: 0% 50%; animation: i-ink 640ms var(--ss-spring) 120ms backwards; }
   .ssi[data-i="convert"] .i-r { transform: translateX(2px); }
   .ssi[data-i="convert"] .i-l { transform: translateX(-2px); }
   .ssi:is([data-i="gallery"], [data-i="addImage"]) .i-sun { transform: translate(0.8px, -1.3px) scale(1.24); }

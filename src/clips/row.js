@@ -15,7 +15,8 @@ import { dragDone, dragFile, dragWords } from "../dragOut.js";
 import { pictureGhost, textGhost } from "../dragGhost.js";
 
 /** What stands before a text says what kind it is. */
-const SIGN = { link: "link", code: "code", words: "words" };
+const SIGN = { link: "link", code: "code", words: "words", colour: "palette" };
+export const signOf = (clip) => SIGN[kindOfText(clip.text.trim())];
 
 /**
  * `on` is what its keys do: { take, into, can, keep, remove, file, want, words }.
