@@ -338,6 +338,10 @@ svg {
   margin: 0;
   font: 680 16.5px/1.2 var(--ss-font, system-ui, sans-serif);
   letter-spacing: -0.016em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .clip-head small {
   min-width: 21px;
@@ -353,6 +357,15 @@ svg {
 }
 .clip-head small:empty {
   display: none;
+}
+/* Where there is little room the name goes before its sign. */
+.clip-back ~ :is(.clip-badge, small) {
+  display: none;
+}
+@media (max-width: 375px) {
+  .clip-head .clip-badge {
+    display: none;
+  }
 }
 .clip-tools {
   display: flex;

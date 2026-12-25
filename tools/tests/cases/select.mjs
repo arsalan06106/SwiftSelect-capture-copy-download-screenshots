@@ -498,6 +498,35 @@ export const select = {
     await clean(p);
   },
 
+  "the toolbar opens as it stays: nothing in it comes, goes or slides": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    const opens = async (keys) => {
+      await p.evaluate(() => {
+        window.layouts = new Set();
+        const until = performance.now() + 1100;
+        (function look() {
+          const bar = document.querySelector("#qs-guide-host")?.shadowRoot.querySelector(".qs-guide-buttons");
+          if (bar) window.layouts.add([...bar.children].filter((k) => k.offsetWidth).map((k) => `${k.dataset.action} ${k.offsetLeft} ${k.offsetWidth}`).join(", "));
+          if (performance.now() < until) requestAnimationFrame(look);
+        })();
+      });
+      await b.run("lab", "region");
+      await sleep(1300);
+      const seen = await p.evaluate(() => [...window.layouts]);
+      assert.equal(seen.length, 1, seen.join("\n"));
+      assert.deepEqual(seen[0].split(", ").map((k) => k.split(" ")[0]), keys);
+      await p.keyboard.press("Escape");
+      await sleep(400);
+    };
+    const usual = ["capture-visible", "capture-text", "capture-full", "annotate", "convert", "gallery", "expand"];
+    await opens(usual);
+    await b.ctl.evaluate(() => chrome.storage.local.set({ steps: Array(3).fill({ do: "horizontal" }) }));
+    await opens(["again", ...usual]);
+    await p.setViewport({ width: 420, height: 700 });
+    await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
+    await opens(usual);
+  },
+
   "a spot taken three times is offered as one key, and does the same again": async (b) => {
     await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
     const p = await b.open(LAB);

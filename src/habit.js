@@ -21,20 +21,24 @@ export function habitOf(steps = []) {
 
 export const addStep = (steps, step) => [step, ...steps].slice(0, KEPT);
 
+let known = [];
+
 async function load() {
   try {
     const { steps } = await chrome.storage.local.get("steps");
-    return Array.isArray(steps) ? steps.filter((s) => s?.do) : [];
-  } catch {
-    return [];
-  }
+    known = Array.isArray(steps) ? steps.filter((s) => s?.do) : [];
+  } catch {}
+  return known;
 }
 
 export async function noteStep(what, rect = null) {
   const steps = addStep(await load(), rect ? { do: what, rect } : { do: what });
+  known = steps;
   try {
     await chrome.storage.local.set({ steps });
   } catch {}
 }
 
-export const findHabit = async () => habitOf(await load());
+/** Read before the toolbar opens, so that it opens with the key in its place. */
+export const learnHabit = load;
+export const habitNow = () => habitOf(known);

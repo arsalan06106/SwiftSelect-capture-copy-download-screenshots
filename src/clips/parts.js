@@ -1,5 +1,7 @@
 /** Small things the clipboard's glass is put together from. */
 import { bytesOf } from "./read.js";
+import { ink } from "../icons/index.js";
+import { sendMessage } from "../shared.js";
 
 export const make = (tag, cls = "", html = "") => {
   const el = document.createElement(tag);
@@ -15,6 +17,16 @@ export const button = (cls, label, html) => {
   b.title = label;
   return b;
 };
+
+/** Everything ever captured, one press from what was copied last. */
+export function galleryKey(left = () => {}) {
+  const key = button("clip-round clip-gallery", "Open the Gallery", ink("gallery"));
+  key.addEventListener("click", async () => {
+    await sendMessage({ type: "open-gallery" });
+    left();
+  });
+  return key;
+}
 
 /** How long ago, in as few letters as it takes. */
 export function ago(at, now = Date.now()) {

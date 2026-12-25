@@ -10,12 +10,13 @@ import { closeHow } from "./capture/recordBar.js";
 import { getOutputSettings } from "./capture/utils.js";
 import { sendMessage } from "./shared.js";
 import { hideShelf } from "./clips/stage.js";
-import { noteStep } from "./habit.js";
+import { learnHabit, noteStep } from "./habit.js";
 
 export const studioOpen = () => !!document.getElementById("swiftselect-annotate-root");
 
 async function select(purpose) {
-  await hideShelf(); // the page is photographed as the toolbar opens
+  // The page is photographed as the toolbar opens, and it opens complete.
+  await Promise.all([hideShelf(), getOutputSettings(), learnHabit()]);
   window.SwiftSelect.ui.ensureUi();
   window.SwiftSelect.events.addListeners(purpose);
 }

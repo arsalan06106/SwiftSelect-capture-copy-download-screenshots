@@ -7,7 +7,7 @@
 import { ink } from "../icons/index.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
-import { button, make } from "./parts.js";
+import { button, galleryKey, make } from "./parts.js";
 import { getSettings, setSettings } from "../settings.js";
 import { sendMessage } from "../shared.js";
 import { jellyIn, softKeys } from "../jelly.js";
@@ -44,6 +44,7 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
     key.addEventListener("click", back);
     card.head.prepend(key);
   }
+  card.tools.append(galleryKey(left));
   for (const { label, icon, onClick } of tools) {
     const key = button("clip-round", label, ink(icon));
     key.addEventListener("click", onClick);

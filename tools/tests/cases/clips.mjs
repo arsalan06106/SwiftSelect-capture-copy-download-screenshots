@@ -325,6 +325,39 @@ export const clipboard = {
     await b.set({ clipShelf: false, clipAll: false });
   },
 
+  "the Gallery is one press away, on a page and in the clipboard's own window": async (b) => {
+    await bare(b);
+    await add(b, "slow train north");
+    const galleries = () => b.browser.targets().filter((t) => t.type() === "page" && t.url().includes("/gallery.html"));
+    const opened = async () => {
+      const [target] = await until("the Gallery", () => galleries().length && galleries());
+      const page = await target.page();
+      assert.match(page.url(), /#all$/);
+      await page.close();
+      await until("it closed", () => !galleries().length);
+    };
+    const p = await b.open(LAB);
+    await b.run("lab", "clipboard");
+    await inState(p, "open");
+    await sleep(700);
+    // Nothing in the head is squeezed out of it.
+    for (const width of [1000, 340]) {
+      await p.setViewport({ width, height: 700 });
+      await sleep(700);
+      const out = await b.own(p, "qs-clips", (root) => {
+        const card = root.querySelector(".clip-card").getBoundingClientRect();
+        return [...root.querySelectorAll(".clip-head button")].filter((k) => { const r = k.getBoundingClientRect(); return r.width < 30 || r.left < card.left || r.right > card.right; }).map((k) => k.title);
+      });
+      assert.deepEqual(out, [], `${width} wide`);
+    }
+    await click(b, p, ".clip-gallery");
+    await opened();
+    const w = await b.page("clipboard.html");
+    await w.waitForSelector(".clips-inside");
+    await until("its key", () => w.evaluate(() => { const key = document.querySelector(".clips-inside").shadowRoot.querySelector(".clip-gallery"); key?.click(); return !!key; }));
+    await opened();
+  },
+
   "where Chrome lets nothing in, it is in the menu and in a window of its own": async (b) => {
     await bare(b);
     await add(b, "slow train north");

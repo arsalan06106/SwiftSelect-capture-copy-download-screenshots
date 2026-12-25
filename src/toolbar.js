@@ -14,7 +14,7 @@ import { staying, setStaying } from "./stay.js";
 import { JELLY, reducedMotion, softBody } from "./jelly.js";
 import { flip } from "./motion.js";
 import { BAR_KEYS } from "./barKeys.js";
-import { findHabit } from "./habit.js";
+import { habitNow } from "./habit.js";
 import { takeAgain } from "./capture/region.js";
 
 export let guideHost = null;
@@ -219,22 +219,24 @@ function fitBar() {
   copy.append(bar.cloneNode(true));
   guideEl.parentNode.append(copy);
   const inner = copy.firstChild;
+  const shape = (el, tight, over) => {
+    el.classList.toggle("is-tight", tight);
+    const keys = [...el.querySelectorAll(".qs-bar-key")];
+    keys.forEach((k, i) => k.classList.toggle("is-over", i >= keys.length - over));
+  };
   const set = (tight, over) => {
-    for (const el of [bar, inner]) {
-      el.classList.toggle("is-tight", tight);
-      const keys = [...el.querySelectorAll(".qs-bar-key")];
-      keys.forEach((k, i) => k.classList.toggle("is-over", i >= keys.length - over));
-    }
+    shape(inner, tight, over);
     const pad = getComputedStyle(copy);
     return inner.offsetWidth + parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight) <= innerWidth - 24;
   };
   if (!set(false, 0) && !set(true, 0)) for (let over = 1; over < inner.querySelectorAll(".qs-bar-key").length && !set(true, over); over++);
+  shape(bar, inner.matches(".is-tight"), inner.querySelectorAll(".is-over").length);
   copy.remove();
 }
 
 /** What is done again and again (habit.js), as a key of its own at the front. */
-async function offerHabit() {
-  const step = await findHabit();
+function offerHabit() {
+  const step = habitNow();
   const bar = guideEl?.querySelector(".qs-guide-buttons");
   if (!step || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding")) return;
   const about = {
@@ -258,11 +260,8 @@ async function offerHabit() {
   const outline = document.createElement("i");
   outline.className = "qs-again-mark";
   again.append(outline);
-  flip([...bar.children], () => {
-    bar.prepend(again);
-    fitBar();
-  });
-  if (!reducedMotion()) again.animate({ scale: ["0.6", "1"], opacity: [0, 1] }, { duration: 520, easing: JELLY });
+  bar.prepend(again);
+  fitBar();
 }
 const BAR_FOR = { visible: "capture-visible", full: "capture-full" };
 
@@ -324,7 +323,10 @@ export function showToolbar() {
     keys.className = "qs-guide-buttons";
     keys.setAttribute("role", "toolbar");
     keys.setAttribute("aria-label", "SwiftSelect capture toolbar");
+    // As it stays from its very first moment: a key that folds away or comes
+    // after that makes the whole bar slide.
     keys.append(...LAST_KEYS.map(makeKey));
+    keys.querySelector(".qs-stay").classList.toggle("is-away", !staying());
     guideEl.append(surface, keys);
     makeDraggable(guideEl);
     applyElementTheme(guideEl, currentUserTheme);

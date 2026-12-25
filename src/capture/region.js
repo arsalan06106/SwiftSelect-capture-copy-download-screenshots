@@ -7,7 +7,7 @@ import { adjustKey, deliver, saveToGallery } from "./deliver.js";
 import { openAnnotationEditor } from "./annotate.js";
 import { pinPicture } from "../pin.js";
 import { canvasToBlob, remember } from "../shared.js";
-import { noteStep } from "../habit.js";
+import { learnHabit, noteStep } from "../habit.js";
 import { takeSnapshot, decodeImage, snapshotScale } from "./snapshot.js";
 import { cropToCanvas, fitScale } from "./stitch.js";
 import { readWindow, firstLine } from "./pageText.js";
@@ -265,7 +265,7 @@ export async function copyAreaText(area, into = "", replaces = null) {
 export async function captureLastArea() {
   const area = await lastArea();
   if (!area) {
-    await hideShelf();
+    await Promise.all([hideShelf(), learnHabit()]);
     ui().ensureUi();
     window.SwiftSelect.events.addListeners();
     return;
