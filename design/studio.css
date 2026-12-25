@@ -112,7 +112,7 @@
 }
 #swiftselect-annotate-root .qs-wing-left { left: 20px; }
 #swiftselect-annotate-root .qs-wing-right { right: 20px; }
-#swiftselect-annotate-root.qs-wings-wrapped .qs-wing { top: 96px; }
+#swiftselect-annotate-root.qs-wings-wrapped .qs-wing { top: calc(var(--bar-bottom, 82px) + 14px); }
 #swiftselect-annotate-root.qs-closing :is(.qs-wing, .qs-wing-drawer) {
   opacity: 0;
   pointer-events: none;
@@ -195,8 +195,8 @@
   transition: transform 220ms var(--ss-ease-in), opacity 180ms var(--ss-ease-standard), visibility 0ms linear 220ms;
 }
 #swiftselect-annotate-root.qs-wings-wrapped .qs-wing-drawer {
-  top: 172px;
-  max-height: calc(100dvh - 172px - 20px);
+  top: calc(var(--bar-bottom, 82px) + 90px);
+  max-height: calc(100dvh - var(--bar-bottom, 82px) - 110px);
 }
 #swiftselect-annotate-root .qs-wing-drawer-left { left: 20px; transform-origin: 22% 0; }
 #swiftselect-annotate-root .qs-wing-drawer-right { right: 20px; transform-origin: 78% 0; }

@@ -71,6 +71,8 @@ export const studio = {
       const [name, zoom, room] = await p.evaluate((r) => [...[".qs-stage-info", ".qs-zoom"].map((s) => { const b = document.querySelector(`${r} ${s}`).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }), document.querySelector(`${r} .qs-stage-title-input`).clientWidth], ROOT);
       assert.ok(name.r + 6 <= zoom.l || name.b <= zoom.t || name.t >= zoom.b, `${width} wide: ${JSON.stringify({ name, zoom })}`);
       assert.ok(name.l >= 0 && name.r <= width && room >= 48, `${width} wide: it is all there, ${room} px for the name`);
+      const out = await p.evaluate((r) => [...document.querySelectorAll(`${r} .qs-annotate-toolbar button`)].filter((k) => { const b = k.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth); }).map((k) => k.getAttribute("aria-label")), ROOT);
+      assert.deepEqual(out, [], `${width} wide: every key of the bar`);
     }
   },
 

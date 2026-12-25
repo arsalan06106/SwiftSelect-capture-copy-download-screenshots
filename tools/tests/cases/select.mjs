@@ -432,6 +432,102 @@ export const select = {
     await clean(p);
   },
 
+  "the toolbar is arranged by hand, only when asked for, and set back": async (b) => {
+    const p = await open(b);
+    const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);
+    const keys = () => bar((root) => [...root.querySelectorAll(".qs-bar-key")].map((k) => k.dataset.action));
+    const kept = () => b.ctl.evaluate(async () => (await chrome.storage.local.get("barKeys")).barKeys);
+    const at = (sel) => bar((root, sel) => {
+      const r = root.querySelector(sel).getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    }, sel);
+    const click = (sel) => bar((root, sel) => root.querySelector(sel).click(), sel);
+    const START = ["capture-visible", "capture-text", "capture-full", "annotate", "convert", "gallery"];
+    // By accident: a drag that begins on a key moves the bar, no key.
+    const [x, y] = await at('[data-action="annotate"]');
+    await drag(p, [x, y], [x - 200, y + 60]);
+    assert.deepEqual(await keys(), START);
+    await click('[data-action="expand"]');
+    await sleep(900);
+    await click('[data-do="arrange"]');
+    await sleep(700);
+    // Up from the panel, before Annotate.
+    const to = await at('[data-action="annotate"]');
+    await drag(p, await at('[data-key="record"]'), [to[0] - 12, to[1]], { steps: 12 });
+    await sleep(500);
+    const now = ["capture-visible", "capture-text", "capture-full", "record", "annotate", "convert", "gallery"];
+    assert.deepEqual(await keys(), now);
+    assert.deepEqual(await kept(), now);
+    assert.ok(await bar((root) => !root.querySelector('[data-key="record"]')), "it left the panel");
+    // Let go over the page, it goes back; the locked one does not move at all.
+    await drag(p, await at('[data-action="annotate"]'), [100, 650], { steps: 8 });
+    await sleep(500);
+    await drag(p, await at('[data-action="capture-visible"]'), await at('[data-key="several"]'), { steps: 8 });
+    await sleep(500);
+    assert.deepEqual(await keys(), now);
+    // Down into the panel, and by a press.
+    await drag(p, await at('[data-action="convert"]'), await at('[data-key="several"]'), { steps: 12 });
+    await sleep(500);
+    await p.mouse.click(...(await at('[data-action="capture-full"]')));
+    await sleep(500);
+    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "record", "annotate", "gallery"]);
+    assert.ok(await bar((root) => !!root.querySelector('[data-key="convert"]') && !!root.querySelector('[data-key="capture-full"]')));
+    assert.ok(await p.evaluate(() => !document.querySelector("#swiftselect-annotate-root")), "no key did its work");
+    // Esc leaves arranging, then the panel; the next toolbar has the same keys.
+    await p.keyboard.press("Escape");
+    await sleep(600);
+    assert.ok(await bar((root) => !!root.querySelector(".qs-peek-drawer") && !root.querySelector(".qs-arrange, .qs-move-mark")));
+    await p.keyboard.press("Escape");
+    await sleep(600);
+    await p.keyboard.press("Escape");
+    await until("no toolbar", () => p.evaluate(() => !document.querySelector("#qs-guide-host")));
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "record", "annotate", "gallery"]);
+    await click('[data-action="expand"]');
+    await sleep(900);
+    await click('[data-do="arrange"]');
+    await sleep(500);
+    await click('[data-do="reset"]');
+    await sleep(500);
+    assert.deepEqual(await keys(), START);
+    for (let i = 0; i < 3; i++) {
+      await p.keyboard.press("Escape"); // arranging, the panel, the toolbar
+      await sleep(600);
+    }
+    await clean(p);
+  },
+
+  "a spot taken three times is offered as one key, and does the same again": async (b) => {
+    await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
+    const p = await b.open(LAB);
+    const again = () => b.own(p, "qs-guide", (root) => root.querySelector(".qs-again")?.getAttribute("aria-label") || "");
+    for (let i = 0; i < 3; i++) {
+      await b.run("lab", "region");
+      await b.toolbar(p);
+      await sleep(400);
+      assert.equal(await again(), "", `not after ${i}`);
+      await drag(p, [90 + i, 440], [350, 580 - i]);
+      await b.saved();
+      await sleep(300);
+    }
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    assert.equal(await until("the key", again), "Same Spot Again");
+    await b.own(p, "qs-guide", (root) => root.querySelector(".qs-again").click());
+    const img = await b.look((await b.saved()).bytes, [[10, 10]]);
+    assert.deepEqual([img.width, img.height], [258, 138]);
+    assert.ok(near(img.at[0], GREEN));
+    // A mode with no key on the bar.
+    await b.ctl.evaluate(() => chrome.storage.local.set({ steps: Array(3).fill({ do: "horizontal" }) }));
+    await b.run("lab", "region");
+    await b.toolbar(p);
+    assert.equal(await until("the other key", again), "Full Width");
+    await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
+    await p.keyboard.press("Escape");
+    await clean(p);
+  },
+
   "a pinned toolbar waits for the Studio, for a selection called off, and is let go on the bar": async (b) => {
     const p = await open(b);
     const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);

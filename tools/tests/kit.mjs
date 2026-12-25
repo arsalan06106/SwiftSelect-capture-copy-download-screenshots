@@ -60,7 +60,7 @@ export async function start(options = {}) {
       b.ctl.evaluate(async () => {
         const { DEFAULTS } = await import("/src/settings.js");
         const { listCaptures, deleteCaptures, listCollections, deleteCollection } = await import("/src/storage.js");
-        await chrome.storage.local.remove(["lastArea", "annotateStyle", "studioLooks", "lastBackup"]);
+        await chrome.storage.local.remove(["lastArea", "annotateStyle", "studioLooks", "lastBackup", "steps"]);
         for (const c of (await listCollections?.()) || []) await deleteCollection(c.id);
         await chrome.storage.local.set({ ...DEFAULTS, uiColour: "calm", outputFormat: "png", outputDestination: "download" });
         await deleteCaptures((await listCaptures()).map((r) => r.id));

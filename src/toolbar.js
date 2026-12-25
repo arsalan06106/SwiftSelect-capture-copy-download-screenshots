@@ -11,7 +11,11 @@ import { openPeek, closePeek, isPeekOpen, leaveFor } from "./peek.js";
 import { bead, hueOf, ink } from "./icons/index.js";
 import { run } from "./run.js";
 import { staying, setStaying } from "./stay.js";
-import { reducedMotion, softBody } from "./jelly.js";
+import { JELLY, reducedMotion, softBody } from "./jelly.js";
+import { flip } from "./motion.js";
+import { BAR_KEYS } from "./barKeys.js";
+import { findHabit } from "./habit.js";
+import { takeAgain } from "./capture/region.js";
 
 export let guideHost = null;
 export let guideEl = null;
@@ -54,6 +58,8 @@ function makeDraggable(el) {
     if (e.button !== 0) return;
     // Captures in the open drawer are dragged into the page, not the bar.
     if (e.target.closest(".qs-peek-drawer")) return;
+    // Its keys are being moved, not the bar.
+    if (el.matches(".qs-arrange")) return;
     suppressClick = false;
     const r = el.getBoundingClientRect();
     drag = { sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, h: r.height, id: e.pointerId, active: false };
@@ -117,71 +123,36 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const withAlt = (letter) => `${isMac ? "Ctrl" : "Alt"}+${letter}`;
 const single = (letter) => (getOutputSettingsSync().toolbarShortcuts ? letter : "");
 
+/** What a key does, and its letter while the toolbar is open. */
+const WORK = {
+  "capture-visible": { key: () => withAlt("S"), press: () => run("visible") },
+  "capture-text": { key: () => single("W"), press: (btn) => choose(btn, "text") },
+  // Not Alt+F: outside macOS that opens Chrome's own menu.
+  "capture-full": { key: () => (isMac ? "Ctrl+F" : "Alt+Shift+F"), press: () => run("full") },
+  annotate: { key: () => single("A"), press: () => run("annotate"), near: warmStudio },
+  convert: { press: () => leaveFor("open-convert") },
+  gallery: { press: () => openPeek(guideEl.querySelector(".qs-expand-btn"), "gallery") },
+  several: { key: () => single("M"), press: (btn) => choose(btn, "several") },
+  panel: { key: () => single("P"), press: (btn) => choose(btn, "panel") },
+  last: { key: () => single("R"), press: () => run("last") },
+  horizontal: { key: () => single("H"), press: () => run("horizontal") },
+  timer: { key: () => single("T"), press: () => run("timer") },
+  record: { key: () => single("O"), press: () => run("record") },
+};
+/** Pressed again, a way of choosing is put down: back to a plain area. */
+const choose = (btn, mode) => run(btn.getAttribute("aria-pressed") === "true" ? "region" : mode);
+
+/** Press what a key stands for, wherever it stands: on the bar or in the panel. */
+export const pressKey = (id, btn) => WORK[id].press(btn);
+
 /**
- * Left to right: words for the two that are used most, icons for the rest.
- * `mode` marks a key that stays down while it is what the pointer is for;
- * `soon` makes the tooltip come quickly, for keys that are explored, not
- * known. What is rarer lives in the panel, behind the last key: the other
- * ways to capture, and the settings.
+ * Left to right: words for the two first, icons for the rest, in the order
+ * the person gave them (barKeys.js, arrange.js). `mode` marks a key that
+ * stays down while it is what the pointer is for; `soon` makes the tooltip
+ * come quickly, for keys that are explored, not known. What does not stand on
+ * the bar is in the panel, behind the last key.
  */
-const KEYS = [
-  {
-    id: "capture-visible",
-    icon: "visible",
-    text: "Visible Area",
-    name: "Visible Area",
-    hint: "Copies and saves what the window shows now.",
-    key: () => withAlt("S"),
-    press: () => run("visible"),
-  },
-  {
-    id: "capture-text",
-    icon: "words",
-    text: "Copy Text",
-    mode: "text",
-    name: "Copy Text",
-    hint: "Drag over any text on the page. It is copied as you let go.",
-    key: () => single("W"),
-    press: (btn) => run(btn.getAttribute("aria-pressed") === "true" ? "region" : "text"),
-  },
-  {
-    id: "capture-full",
-    icon: "full",
-    cls: "qs-icon-btn",
-    name: "Full Page",
-    hint: "The whole page, top to bottom, as one picture.",
-    // Not Alt+F: outside macOS that opens Chrome's own menu.
-    key: () => (isMac ? "Ctrl+F" : "Alt+Shift+F"),
-    press: () => run("full"),
-  },
-  {
-    id: "annotate",
-    icon: "annotate",
-    cls: "qs-icon-btn",
-    name: "Annotate",
-    hint: "Arrows, boxes, numbered steps, and blur for private text.",
-    key: () => single("A"),
-    press: () => run("annotate"),
-    near: warmStudio,
-  },
-  {
-    id: "convert",
-    icon: "convert",
-    cls: "qs-gallery-btn qs-tile-convert",
-    name: "Batch Converter",
-    hint: "Opens in a new tab: drop images, convert, resize, compress.",
-    soon: true,
-    press: () => leaveFor("open-convert"),
-  },
-  {
-    id: "gallery",
-    icon: "gallery",
-    cls: "qs-gallery-btn qs-tile-gallery qs-fuse",
-    name: "Gallery",
-    hint: "Recent captures, ready to drag into the page or copy.",
-    soon: true,
-    press: (btn) => openPeek(btn, "gallery"),
-  },
+const LAST_KEYS = [
   {
     // Only there while the toolbar is pinned: the way to let it go again.
     id: "stay",
@@ -202,6 +173,98 @@ const KEYS = [
     press: (btn) => (isPeekOpen() ? closePeek() : openPeek(btn)),
   },
 ];
+
+const keyFor = (id) => {
+  const about = BAR_KEYS.find((k) => k.id === id);
+  const cls = { gallery: "qs-tile-gallery qs-fuse", convert: "qs-tile-convert" }[id] || "";
+  return makeKey({ ...about, name: about.name || about.text, cls: `qs-bar-key ${cls}`, ...WORK[id] });
+};
+
+/** The keys that can be seen on the bar now: a small window has fewer. */
+export const onBar = () => [...(guideEl?.querySelectorAll(".qs-bar-key:not(.is-over)") || [])].map((k) => k.dataset.action);
+
+/** Set the bar's keys, in this order. The ones that were there glide over. */
+export function layBar(order) {
+  const bar = guideEl.querySelector(".qs-guide-buttons");
+  const there = new Map([...bar.querySelectorAll(".qs-bar-key")].map((k) => [k.dataset.action, k]));
+  const first = !there.size;
+  const lay = () => {
+    const stay = bar.querySelector(".qs-stay");
+    order.forEach((id, i) => {
+      const key = there.get(id) || keyFor(id);
+      key.classList.toggle("qs-wide", i < 2);
+      key.classList.toggle("qs-icon-btn", i > 1);
+      bar.insertBefore(key, stay);
+      if (!first && !there.has(id) && !reducedMotion()) key.animate({ scale: ["0.4", "1"], opacity: [0, 1] }, { duration: 420, easing: JELLY });
+      there.delete(id);
+    });
+    for (const key of there.values()) key.remove();
+    fitBar();
+  };
+  if (first) lay();
+  else flip([...bar.children], lay, { duration: 420 });
+}
+
+/**
+ * Make the bar fit the window: without its words first, then without its last
+ * keys, which wait in the panel. It is measured on a copy, so that nothing
+ * which still moves is in the way.
+ */
+function fitBar() {
+  if (!guideEl) return;
+  const bar = guideEl.querySelector(".qs-guide-buttons");
+  const copy = document.createElement("div");
+  copy.className = [...guideEl.classList].filter((c) => !/^qs-(grow|arrange|hiding|dragging)/.test(c)).join(" ");
+  copy.classList.add("qs-measure");
+  copy.append(bar.cloneNode(true));
+  guideEl.parentNode.append(copy);
+  const inner = copy.firstChild;
+  const set = (tight, over) => {
+    for (const el of [bar, inner]) {
+      el.classList.toggle("is-tight", tight);
+      const keys = [...el.querySelectorAll(".qs-bar-key")];
+      keys.forEach((k, i) => k.classList.toggle("is-over", i >= keys.length - over));
+    }
+    const pad = getComputedStyle(copy);
+    return inner.offsetWidth + parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight) <= innerWidth - 24;
+  };
+  if (!set(false, 0) && !set(true, 0)) for (let over = 1; over < inner.querySelectorAll(".qs-bar-key").length && !set(true, over); over++);
+  copy.remove();
+}
+
+/** What is done again and again (habit.js), as a key of its own at the front. */
+async function offerHabit() {
+  const step = await findHabit();
+  const bar = guideEl?.querySelector(".qs-guide-buttons");
+  if (!step || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding")) return;
+  const about = {
+    picture: ["repeat", "Same Spot", "Same Spot Again", "You took this spot three times lately. One press takes it again."],
+    words: ["repeat", "Same Text", "Same Text Again", "You copied from this spot three times lately. One press copies it again."],
+    annotate: ["repeat", "Same Spot", "Same Spot, to Annotate", "You marked up this spot three times lately. One press opens it again."],
+    pin: ["repeat", "Same Spot", "Same Spot, Pinned", "You pinned this spot three times lately. One press pins it again."],
+  }[step.rect ? step.do : ""];
+  let key;
+  if (about) {
+    const [icon, text, name, hint] = about;
+    key = { icon, text, name, hint, press: () => takeAgain(step) };
+  } else {
+    // A mode is only worth a key when it has none on the bar.
+    const of = BAR_KEYS.find((k) => k.id === (BAR_FOR[step.do] || step.do));
+    if (!of || onBar().includes(of.id)) return;
+    key = { icon: of.icon, text: of.text, name: of.text, hint: "You used it three times lately. Arrange the toolbar to keep it here.", mode: of.mode, press: (btn) => pressKey(of.id, btn) };
+  }
+  const again = makeKey({ ...key, id: "again", cls: "qs-wide qs-again", soon: true });
+  if (key.mode) again.setAttribute("aria-pressed", String(guideEl.dataset.mode === key.mode));
+  const outline = document.createElement("i");
+  outline.className = "qs-again-mark";
+  again.append(outline);
+  flip([...bar.children], () => {
+    bar.prepend(again);
+    fitBar();
+  });
+  if (!reducedMotion()) again.animate({ scale: ["0.6", "1"], opacity: [0, 1] }, { duration: 520, easing: JELLY });
+}
+const BAR_FOR = { visible: "capture-visible", full: "capture-full" };
 
 function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near }) {
   const btn = document.createElement("button");
@@ -234,13 +297,12 @@ function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near
 function oneTabStop(bar) {
   bar.setAttribute("focusgroup", "toolbar wrap");
   if ("focusGroup" in HTMLElement.prototype) return;
-  const all = [...bar.children];
-  const stopAt = (key) => all.forEach((b) => (b.tabIndex = b === key ? 0 : -1));
-  stopAt(all[0]);
+  const stopAt = (key) => [...bar.children].forEach((b) => (b.tabIndex = b === key ? 0 : -1));
+  stopAt(bar.firstElementChild);
   bar.addEventListener("focusin", (e) => stopAt(e.target.closest("button")));
   bar.addEventListener("keydown", (e) => {
     // Keys folded into the open panel are not there to be reached.
-    const keys = all.filter((b) => b.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    const keys = [...bar.children].filter((b) => b.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
     const at = keys.indexOf(e.target.closest("button"));
     const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[e.key];
     if (to === undefined) return;
@@ -262,11 +324,15 @@ export function showToolbar() {
     keys.className = "qs-guide-buttons";
     keys.setAttribute("role", "toolbar");
     keys.setAttribute("aria-label", "SwiftSelect capture toolbar");
-    keys.append(...KEYS.map(makeKey));
-    oneTabStop(keys);
+    keys.append(...LAST_KEYS.map(makeKey));
     guideEl.append(surface, keys);
     makeDraggable(guideEl);
+    applyElementTheme(guideEl, currentUserTheme);
+    layBar(getOutputSettingsSync().barKeys);
+    oneTabStop(keys);
     showStaying();
+    offerHabit();
+    addEventListener("resize", fitBar);
   }
   // Theme first, then reflow: the other way round the browser would work out
   // the unthemed colours and animate from them, a visible flash.
@@ -314,6 +380,7 @@ export function showStaying() {
   key.classList.toggle("is-away", !on);
   key.setAttribute("aria-pressed", String(on));
   guideEl.querySelector(".qs-peek-stay")?.setAttribute("aria-pressed", String(on));
+  fitBar();
 }
 
 export function removeToolbar() {
@@ -321,6 +388,7 @@ export function removeToolbar() {
   leaving = null;
   hideCustomTooltip();
   closePeek({ immediate: true });
+  removeEventListener("resize", fitBar);
   guideHost?.remove();
   guideHost = null;
   guideEl = null;

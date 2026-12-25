@@ -266,34 +266,44 @@ export function syncTheme() {
   }
 }
 
+/** Smaller than this the bar's keys are hard to hit: then it has two rows. */
+const LEAST_ZOOM = 0.7;
+
 export function fitToolbarAndWings() {
-  if (!studio.toolbarEl || !studio.toolbarEl.isConnected || !studio.root) return;
-  studio.toolbarEl.style.zoom = "";
-  studio.toolbarEl.style.removeProperty("max-width");
-  let minL = Infinity;
-  let maxR = -Infinity;
-  for (const child of studio.toolbarEl.children) {
-    if (!child.offsetWidth) continue;
-    minL = Math.min(minL, child.offsetLeft);
-    maxR = Math.max(maxR, child.offsetLeft + child.offsetWidth);
-  }
-  if (Number.isFinite(minL)) {
-    const cs = getComputedStyle(studio.toolbarEl);
-    const need = maxR - minL + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-    const avail = window.innerWidth - 32;
-    if (need > avail && need > 0) {
-      // The bar's own limit would shrink with it and cut off its ends.
-      studio.toolbarEl.style.setProperty("max-width", "none", "important");
-      studio.toolbarEl.style.zoom = String(Math.max(0.5, avail / need).toFixed(3));
+  const bar = studio.toolbarEl;
+  if (!bar?.isConnected || !studio.root) return;
+  bar.style.zoom = "";
+  bar.style.removeProperty("max-width");
+  bar.classList.remove("is-two-rows");
+  const { paddingLeft, paddingRight } = getComputedStyle(bar);
+  const padding = (parseFloat(paddingLeft) || 0) + (parseFloat(paddingRight) || 0);
+  const shown = [...bar.children].filter((child) => child.offsetWidth);
+  const left = Math.min(...shown.map((child) => child.offsetLeft));
+  let need = Math.max(...shown.map((child) => child.offsetLeft + child.offsetWidth)) - left + padding;
+  const avail = window.innerWidth - 32;
+  if (shown.length && need > avail) {
+    // The bar's own limit would shrink with it and cut off its ends.
+    bar.style.setProperty("max-width", "none", "important");
+    if (avail / need < LEAST_ZOOM) {
+      const tools = bar.querySelector(".qs-annotate-tools").offsetWidth;
+      bar.classList.add("is-two-rows");
+      need = tools + padding;
+      bar.style.setProperty("max-width", `${need}px`, "important");
     }
+    bar.style.zoom = String(Math.min(1, avail / need).toFixed(3));
   }
+  // Where it ends, for what hangs under it. Its own height, not where it is
+  // while it is still coming in.
+  const end = `${Math.round(20 + bar.getBoundingClientRect().height)}px`;
+  const moved = studio.root.style.getPropertyValue("--bar-bottom") !== end;
+  studio.root.style.setProperty("--bar-bottom", end);
 
   // Wrap Left/Right wings onto second row if they would collide with the centered toolbar
-  const tbRect = studio.toolbarEl.getBoundingClientRect();
+  const tbRect = bar.getBoundingClientRect();
   const lwW = studio.leftWingEl?.offsetWidth || 0;
   const rwW = studio.rightWingEl?.offsetWidth || 0;
   const collides = 20 + lwW + 14 > tbRect.left || window.innerWidth - 20 - rwW - 14 < tbRect.right || window.innerWidth <= 720;
-  if (collides === studio.root.classList.contains("qs-wings-wrapped")) return;
+  if (!moved && collides === studio.root.classList.contains("qs-wings-wrapped")) return;
   studio.root.classList.toggle("qs-wings-wrapped", collides);
   if (studio.zoom == null) applyZoom(); // the stage has more or less room now
 }

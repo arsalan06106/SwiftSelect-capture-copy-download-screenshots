@@ -33,6 +33,7 @@ import { mountSettingsTab } from "./panelSettings.js";
 import { pinPicture } from "./pin.js";
 import { staying, setStaying } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
+import { stepBack } from "./arrange.js";
 import { bead, hueOf, kindMark } from "./icons/index.js";
 import { JELLY, SPRING, reducedMotion, pullPill, wobbleSkin } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
@@ -750,6 +751,8 @@ function wireTray(tray, strip) {
  */
 export function closePeek({ immediate = false, finish = false } = {}) {
   if (!s.open || s.closing) return;
+  // Arranging is left first, the panel after that.
+  if (stepBack({ all: immediate }) && !immediate) return;
   s.closing = true;
   ui()?.setTooltipGuard?.(null);
   const guide = s.guide;

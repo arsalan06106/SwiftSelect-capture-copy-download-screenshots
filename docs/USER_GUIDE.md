@@ -44,6 +44,8 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 - **The toolbar moves.** Drag it out of the way; it opens at the top right again next time. Double-click its empty glass to send it back.
 - **Several areas and Whole panel stay lit** in the Capture tab while they are on. Press again to go back to a single area.
 - **Full pages take a moment.** The SwiftSelect icon shows how far it is.
+- **The toolbar is yours to arrange.** Open its panel and press **Arrange**. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. Visible Area and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
+- **What you do again and again is offered.** Take the same spot three times, or use one way to capture three times that has no key on the bar, and the toolbar opens with a key for it in front. One press does it again. It goes by itself when you do other things.
 - **The toolbar can be pinned.** For one capture after another, open its panel and press the pin. The toolbar still makes way for each capture and then comes back, ready for the next. A lit pin on the bar shows it: press that, or <kbd>Esc</kbd>, to let it go. It is for the page you are on, and ends when you leave it.
 - **The toolbar opens.** The arrow at its end unfolds more ways to capture, recent captures (click to copy, or drag one into the page) and quick settings.
 - **Images opened in their own tab** are captured without Chrome's gray margins.

@@ -7,6 +7,7 @@
  */
 
 import { SHAPES, parseSize } from "./area.js";
+import { DEFAULT_BAR, normalizeBar } from "./barKeys.js";
 
 export const DEFAULTS = Object.freeze({
   userTheme: "system", // system | light | dark
@@ -35,6 +36,7 @@ export const DEFAULTS = Object.freeze({
   adjustFirst: false, // letting go leaves handles; Enter captures
   areaShape: "free", // what a drag is held to: free | 1:1 | 4:3 | 16:9 | exact (see area.js)
   areaSize: "1280x720", // for exact, in the file's pixels
+  barKeys: DEFAULT_BAR, // the capture toolbar's keys, in their order (see barKeys.js)
 });
 
 /**
@@ -116,6 +118,7 @@ export function normalizeSettings(raw = {}) {
     recordClicks: raw.recordClicks !== false,
     areaShape: SHAPES.some((s) => s.id === raw.areaShape) ? raw.areaShape : DEFAULTS.areaShape,
     areaSize: parseSize(raw.areaSize) ? raw.areaSize : DEFAULTS.areaSize,
+    barKeys: normalizeBar(raw.barKeys),
     retentionDays: RETENTION_CHOICES.includes(Number(raw.retentionDays)) ? Number(raw.retentionDays) : 90,
     trashDays: TRASH_CHOICES.includes(Number(raw.trashDays)) ? Number(raw.trashDays) : 30,
     uiColour: COLOURS.includes(raw.uiColour) ? raw.uiColour : DEFAULTS.uiColour,

@@ -1002,15 +1002,19 @@ function wireMarquee() {
     renderBulkBar();
   }
 
-  function tick() {
+  // The page goes along at the edges, by the time that has passed: as fast on
+  // a busy computer as on one that draws 144 frames a second.
+  function tick(now = 0) {
     if (!m) return;
+    const frames = Math.min(150, now - (m.at || now)) / 16.7;
+    m.at = now;
     const r = canvas.getBoundingClientRect();
     const edge = 56;
     let dy = 0;
     if (m.cy < r.top + edge) dy = -Math.ceil(((r.top + edge - m.cy) / edge) * 18);
     else if (m.cy > r.bottom - edge) dy = Math.ceil(((m.cy - (r.bottom - edge)) / edge) * 18);
     if (dy) {
-      canvas.scrollTop += dy;
+      canvas.scrollTop += Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) * frames));
       update();
     }
     m.raf = requestAnimationFrame(tick);

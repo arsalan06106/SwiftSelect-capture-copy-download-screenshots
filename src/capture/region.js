@@ -7,6 +7,7 @@ import { adjustKey, deliver, saveToGallery } from "./deliver.js";
 import { openAnnotationEditor } from "./annotate.js";
 import { pinPicture } from "../pin.js";
 import { canvasToBlob, remember } from "../shared.js";
+import { noteStep } from "../habit.js";
 import { takeSnapshot, decodeImage, snapshotScale } from "./snapshot.js";
 import { cropToCanvas, fitScale } from "./stitch.js";
 import { readWindow, firstLine } from "./pageText.js";
@@ -69,19 +70,23 @@ export async function captureVisible({ type = "visible" } = {}) {
 
 const LAST_AREA = "lastArea";
 
+/** An area from another time, in this window. */
+function placed(a) {
+  // A smaller window than last time: keep the size, slide it into view.
+  const width = Math.min(a.width, window.innerWidth);
+  const height = Math.min(a.height, window.innerHeight);
+  return {
+    x: Math.max(0, Math.min(a.x, window.innerWidth - width)),
+    y: Math.max(0, Math.min(a.y, window.innerHeight - height)),
+    width,
+    height,
+  };
+}
+
 async function lastArea() {
   try {
     const { [LAST_AREA]: a } = await chrome.storage.local.get(LAST_AREA);
-    if (!a) return null;
-    // A smaller window than last time: keep the size, slide it into view.
-    const width = Math.min(a.width, window.innerWidth);
-    const height = Math.min(a.height, window.innerHeight);
-    return {
-      x: Math.max(0, Math.min(a.x, window.innerWidth - width)),
-      y: Math.max(0, Math.min(a.y, window.innerHeight - height)),
-      width,
-      height,
-    };
+    return a ? placed(a) : null;
   } catch {
     return null;
   }
@@ -131,6 +136,8 @@ export async function captureArea(area, into = "", replaces = null) {
     if (into) await handOver(cut, rect, into, replaces);
     else await deliver({ ...cut, type: "region", again: again({ frame, words }), replaces });
     remember({ [LAST_AREA]: rect });
+    // A second try at an area is still the same step.
+    if (!replaces) noteStep(into || "picture", rect);
   } catch (err) {
     captureFailed("Area capture failed", err);
   } finally {
@@ -224,6 +231,7 @@ export async function copyAreaText(area, into = "", replaces = null) {
   const frame = await ui().getFrozenFrame();
   ui().releaseFreeze();
   remember({ [LAST_AREA]: rect });
+  if (!replaces) noteStep("words", rect);
 
   const asPicture = async () => {
     try {
@@ -262,8 +270,15 @@ export async function captureLastArea() {
     window.SwiftSelect.events.addListeners();
     return;
   }
+  await takeAgain({ do: "picture", rect: area });
+}
+
+/** A step of before once more (habit.js): the same area, and the same made of it. */
+export async function takeAgain({ do: what, rect }) {
+  const area = placed(rect);
   await ui().hideUiForCapture();
   window.SwiftSelect.events.cleanup();
   ui().cleanup();
-  await captureArea(area);
+  if (what === "words") await copyAreaText(area);
+  else await captureArea(area, what === "picture" ? "" : what);
 }

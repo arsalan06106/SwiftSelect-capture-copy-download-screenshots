@@ -2019,7 +2019,7 @@
   transition: transform var(--ss-dur-1) var(--ss-ease-standard);
 }
 
-.qs-guide-buttons .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]) {
+.qs-guide-buttons .qs-guide-btn.qs-wide {
   padding-left: 8px !important;
 }
 
@@ -3088,7 +3088,7 @@
 /* Shared small controls for the Convert and Settings tabs */
 
 /* The two with words are pills */
-.qs-guide-buttons > .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]) {
+.qs-guide-buttons > .qs-guide-btn.qs-wide {
   padding: 0 20px 0 8px !important;
   width: auto !important;
   min-width: 0 !important;
@@ -3226,14 +3226,14 @@
 
 /* While the panel is open the two labelled pills share the row's width, so
    the buttons line up with the panel's edges instead of floating centred. */
-.qs-guide-buttons > .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]) {
+.qs-guide-buttons > .qs-guide-btn.qs-wide {
   flex-grow: 0;
   transition: flex-grow var(--ss-dur-jelly) var(--ss-spring),
     transform var(--ss-dur-jelly) var(--ss-jelly),
     background-color var(--ss-dur-1) var(--ss-ease-standard),
     box-shadow var(--ss-dur-1) var(--ss-ease-standard) !important;
 }
-.qs-grow-in .qs-guide-buttons > .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]) {
+.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-wide {
   flex-grow: 1;
 }
 .qs-guide.qs-grow > .qs-guide-buttons {
@@ -4499,7 +4499,7 @@
 }
 @media (max-width: 720px) {
   #swiftselect-annotate-root #qs-annotate-viewport {
-    padding: 128px 14px 72px;
+    padding: calc(var(--bar-bottom, 82px) + 46px) 14px 72px;
   }
   #swiftselect-annotate-root .qs-stage-canvas-wrap canvas,
   #swiftselect-annotate-root .qs-annotate-canvas {
@@ -5214,7 +5214,7 @@
     gap: 2px !important;
     padding: 5px 6px !important;
   }
-  .qs-annotate-toolbar :is(.qs-guide-btn.circle, .qs-dl-main, .qs-dl-caret-btn):not(#_) {
+  .qs-annotate-toolbar :is(.qs-guide-btn.circle:not(.qs-style-chip), .qs-dl-main, .qs-dl-caret-btn):not(#_) {
     width: 32px !important;
     min-width: 32px !important;
     height: 32px !important;
@@ -5224,11 +5224,30 @@
   }
 }
 @media (max-width: 720px) {
-  .qs-annotate-toolbar :is(.qs-guide-btn.circle, .qs-dl-main, .qs-dl-caret-btn):not(#_) {
+  .qs-annotate-toolbar :is(.qs-guide-btn.circle:not(.qs-style-chip), .qs-dl-main, .qs-dl-caret-btn):not(#_) {
     width: 28px !important;
     min-width: 28px !important;
     height: 28px !important;
   }
+}
+
+/* Where one row would be too small to read, or lose its ends (fitToolbarAndWings
+   in src/editor/stage.js): the tools, and under them what is done with the picture. */
+.qs-annotate-toolbar.is-two-rows:not(#_):not(#__):not(#___):not(#____) {
+  height: auto !important;
+  max-height: none !important;
+  row-gap: 8px !important;
+  padding-block: 8px !important;
+  flex-wrap: wrap !important;
+  justify-content: space-between !important;
+  width: max-content !important;
+  border-radius: 34px !important;
+}
+.qs-annotate-toolbar.is-two-rows > :is(.qs-annotate-grip, .qs-annotate-sep):not(#_) {
+  display: none !important;
+}
+.qs-annotate-toolbar.is-two-rows > .qs-annotate-tools:not(#_) {
+  flex: none !important;
 }
 
 /* ==========================================================================
@@ -5600,7 +5619,7 @@
 /* Opening folds the same keys on the open curve. Without this the glass
    key rule's own transition list (no max-width) won, and the Gallery and
    Settings tiles dropped out in one frame. */
-.qs-grow-in .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, [data-action="capture-visible"], [data-action="capture-text"]):not(#_) {
+.qs-grow-in .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, .qs-wide):not(#_) {
   transition:
     max-width var(--ss-dur-jelly) var(--ss-spring),
     min-width var(--ss-dur-jelly) var(--ss-spring),
@@ -5611,7 +5630,7 @@
     background-color 160ms ease,
     box-shadow 160ms ease !important;
 }
-.qs-grow-out .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, [data-action="capture-visible"], [data-action="capture-text"]):not(#_) {
+.qs-grow-out .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, .qs-wide):not(#_) {
   transition:
     max-width 400ms var(--ss-spring),
     min-width 400ms var(--ss-spring),
@@ -6296,11 +6315,11 @@
   max-height: calc(100dvh - 96px - 24px) !important;
 }
 #swiftselect-annotate-root.qs-wings-wrapped :is( .qs-add-popover):not(#_):not(#__):not(#___) {
-  top: 172px !important;
-  max-height: calc(100dvh - 172px - 24px) !important;
+  top: calc(var(--bar-bottom, 82px) + 90px) !important;
+  max-height: calc(100dvh - var(--bar-bottom, 82px) - 114px) !important;
 }
 #swiftselect-annotate-root.qs-wings-wrapped #qs-annotate-viewport:not(#_):not(#__) {
-  padding-top: 176px !important;
+  padding-top: calc(var(--bar-bottom, 82px) + 94px) !important;
 }
 /* Side-key icon tiles stay round: they no longer shrink in the flex row */
 
@@ -7393,18 +7412,6 @@
     display: none !important;
   }
 }
-/* With the pin on it the bar needs the room of its words. */
-@media (max-width: 600px) {
-  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]):not(#_):not(#__) {
-    width: 40px !important;
-    min-width: 40px !important;
-    padding: 0 !important;
-    justify-content: center !important;
-  }
-  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-guide-btn > span:not(.ssi-bead):not(#_):not(#__) {
-    display: none !important;
-  }
-}
 @media (max-width: 480px) {
   .qs-peek-head > .qs-panel-tabs > .qs-panel-tab > .ssi-bead:not(#_):not(#__) {
     display: none;
@@ -7416,9 +7423,6 @@
 }
 
 @media (max-width: 400px) {
-  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-tile-convert:not(#_):not(#__) {
-    display: none !important;
-  }
   .qs-pn-cell:not(#_):not(#__) {
     padding-inline: 8px;
     gap: 4px;
@@ -7426,6 +7430,193 @@
   .qs-pn-cell > b:not(#_):not(#__) {
     font-size: 12px;
   }
+}
+
+/* ── The keys, in the order the person gave them (src/arrange.js) ──
+   The two first have their names. A bar too wide for the window goes without
+   them, and then without its last keys. */
+.qs-guide-buttons > .qs-guide-btn:is(.qs-bar-key, .qs-again) {
+  position: relative;
+  flex: none;
+}
+.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-wide:not(#_) {
+  flex-grow: 1;
+}
+.qs-guide-buttons > .qs-guide-btn.qs-fuse.qs-wide:not(#_):not(#__) {
+  max-width: 200px;
+}
+.qs-guide-buttons > .qs-icon-btn > span:not(.ssi-bead):not(#_):not(#__),
+.qs-guide-buttons.is-tight > .qs-guide-btn > span:not(.ssi-bead):not(#_):not(#__),
+.qs-guide-buttons > .is-over:not(#_):not(#__):not(#___) {
+  display: none !important;
+}
+.qs-guide-buttons.is-tight > .qs-guide-btn.qs-wide:not(#_):not(#__):not(#___) {
+  flex: none;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 48px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+}
+@media (max-width: 640px) {
+  .qs-guide-buttons.is-tight > .qs-guide-btn.qs-wide:not(#_):not(#__):not(#___) {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+  }
+}
+.qs-measure,
+.qs-measure *:not(#_):not(#__):not(#___) {
+  visibility: hidden !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+/* What was done three times lately, offered at the front: the bar's own
+   glass with a line of light in its colour, and gone again by itself. */
+.qs-guide-buttons > .qs-again:not(#_):not(#__) {
+  background: color-mix(in srgb, var(--ia) 20%, var(--lg-ctl-hover)) !important;
+}
+.qs-again-mark {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ib) 62%, transparent);
+  pointer-events: none;
+}
+.qs-theme-glass-dark .qs-again-mark {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ia) 70%, transparent);
+}
+
+/* Arranging: every key wears what a press does to it. */
+.qs-pn-do:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 34px;
+  color: var(--pk-text);
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+  transition: opacity var(--ss-dur-2), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-pn-do:hover:not(#_) {
+  background: var(--pane-fill-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+.qs-pn-do:active:not(#_) {
+  scale: 0.96;
+}
+.qs-pn-do:disabled:not(#_) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.qs-pn-do:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 1px;
+}
+.qs-pn-do.is-main:not(#_) {
+  color: #fff;
+  background: linear-gradient(180deg, #74a5ff, #2a5cf0);
+  box-shadow: 0 6px 14px -8px #2a5cf0;
+}
+.qs-pn-arrange:not(#_) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 11px 8px 16px;
+}
+.qs-pn-arrange > p:not(#_) {
+  flex: 1;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  text-wrap: pretty;
+  color: var(--pk-text);
+}
+.qs-arrange .qs-pn-sheet:not(.qs-pn-arrange):not(#_) {
+  display: none;
+}
+.qs-arrange .qs-peek-head:not(#_):not(#__) {
+  opacity: 0.4;
+}
+.qs-arrange :is(.qs-bar-key, .qs-pn-tool):not(#_):not(#__) {
+  touch-action: none;
+  cursor: grab;
+}
+.qs-arrange .qs-bar-key[data-action="capture-visible"]:not(#_):not(#__):not(#___) {
+  cursor: default;
+}
+.qs-arrange.qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse.qs-bar-key:not(#_):not(#__):not(#___):not(#____) {
+  max-width: 200px !important;
+  min-width: 48px !important;
+  margin-left: 0 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+.qs-arrange .qs-guide-buttons > .qs-guide-btn:not(#_):not(#__) {
+  overflow: visible !important;
+}
+.qs-move-mark {
+  position: absolute;
+  z-index: 2;
+  top: -5px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  color: #2b2f45;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 2px 6px -1px rgb(20 24 50 / 0.35);
+  pointer-events: none;
+}
+.qs-move-mark > svg:not(#_):not(#__):not(#___) {
+  width: 12px !important;
+  height: 12px !important;
+}
+.qs-pn-tool > .qs-move-mark {
+  top: -3px;
+  right: 2px;
+}
+.qs-theme-glass-dark .qs-move-mark {
+  color: #f1f3ff;
+  background: #4b5069;
+}
+.qs-move-mark.is-lock {
+  opacity: 0.75;
+}
+:is(.qs-bar-key, .qs-pn-tool).is-held:not(#_):not(#__):not(#___) {
+  opacity: 0.35 !important;
+}
+.qs-carried {
+  position: fixed;
+  z-index: 2147483647;
+  top: -26px;
+  left: -26px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.4);
+  box-shadow: 0 14px 26px -10px rgb(20 24 50 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  backdrop-filter: blur(10px) saturate(1.5);
+  cursor: grabbing;
+  pointer-events: none;
+}
+.qs-carried > .ssi-bead {
+  --bead: 40px;
 }
 
 /* ── The bar's own keys while they are what the pointer is for ── */
@@ -7438,7 +7629,7 @@
   box-shadow: 0 0 0 2px var(--ia), 0 6px 16px -8px var(--ib), inset 0 1px 0 rgb(255 255 255 / 0.14) !important;
 }
 /* One that lives in the closed panel: a lamp on the key that opens it. */
-.qs-guide:is([data-mode="several"], [data-mode="panel"]):not(.qs-grow) .qs-expand-btn:not(#_)::after {
+.qs-guide:is([data-mode="several"], [data-mode="panel"]):not(.qs-grow):not(:has(.qs-guide-buttons > [aria-pressed="true"]:not(.qs-stay, .is-over))) .qs-expand-btn:not(#_)::after {
   content: "";
   position: absolute;
   top: 1px;

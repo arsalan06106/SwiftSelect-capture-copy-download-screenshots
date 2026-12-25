@@ -21,7 +21,7 @@ SwiftSelect works entirely on your device. It has no server, no account, no anal
 | Images you add yourself | When you drop, paste or pick them | The gallery on this device, if you save them there | Annotating and converting |
 | Pictures you pin, on SwiftSelect's own clipboard | When you pin one | This browser, on this device: the latest 60 entries, for a week, or until you remove them if you keep them | So you can use them again |
 | Text and pictures you copy on web pages, captures you copy, and the name of the website each came from | Only after you turn this on. Captures and text you copy with SwiftSelect: "Clipboard on every page". Everything else you copy: "Remember what you copy" | The same place, for as long | So you can paste something you copied earlier |
-| Your settings (the shape and size you choose for areas included), and the position of the last area you captured | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
+| Your settings (the shape and size you choose for areas included), the position of the last area you captured, and your last six steps: what was done and where in the window, so that what you do again and again can be offered as one key. Never which page it was or what was on it | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
 | The day you installed SwiftSelect, and whether you have seen the tour and the one request for a review | On installing, and when they are shown | This browser, on this device | To show each of them only once |
 | Notices about captures that failed, with the page's address | When a capture fails | This browser, on this device, 30 at most | To tell you what went wrong |
 

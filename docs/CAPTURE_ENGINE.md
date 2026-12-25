@@ -35,6 +35,8 @@ The frame is decoded once (`getFrozenImage()`) and shared by the magnifier, the 
 
 After each area, its position is stored as four numbers. **Repeat Last Area** cuts the same rectangle again from a fresh snapshot, on this page or another. If the window is smaller now, the rectangle keeps its size where it can and slides into view. With no area stored, a selection starts instead.
 
+**The same thing again.** The last six steps are kept as `{ do, rect }` (`src/habit.js`): a mode, or what became of an area and its four numbers. A step that is there three times, an area within 14 pixels, is offered as a key at the front of the toolbar, and runs through `takeAgain()`.
+
 <br>
 
 ## 3. Full page

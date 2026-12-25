@@ -197,12 +197,14 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `adjustFirst` | boolean | `false` | Letting go leaves handles; <kbd>Enter</kbd> captures |
 | `areaShape` | string | `free` | `free`, `1:1`, `4:3`, `16:9`, `exact` |
 | `areaSize` | string | `1280x720` | For `exact`, in the file's pixels |
+| `barKeys` | array | six keys | The capture toolbar's keys in their order; `capture-visible` is always the first (`src/barKeys.js`) |
 | `uiColour` | string | `dynamic` | `dynamic` (a new palette per page and per toolbar opening), `calm` (one soft palette), `plain` (no colour) |
 | `settingsSchema` | number | `7` | Migration marker, written by the worker |
 | `clipPlace` | `{ side, x, y }` | none | Where the clipboard was left, as shares of the window |
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |
 | `lastArea` | `{ x, y, width, height }` | none | The last area captured, in CSS pixels, for Repeat Last Area |
+| `steps` | `[{ do, rect }]` | none | The last six steps, newest first; one that is there three times is offered on the toolbar (`src/habit.js`) |
 | `since` | number | none | When it was installed (new installs only) |
 | `tourSeen` | boolean | none | The practice page was open, or opened by itself |
 | `said` | `{ tour, review }` | none | When the Gallery's two cards were shown; each is shown once |

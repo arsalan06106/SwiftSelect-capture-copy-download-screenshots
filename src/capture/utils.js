@@ -42,6 +42,7 @@ function toOutputSettings(raw) {
     adjustFirst: n.adjustFirst,
     areaShape: n.areaShape,
     areaSize: n.areaSize,
+    barKeys: n.barKeys,
   };
 }
 

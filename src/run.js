@@ -10,6 +10,7 @@ import { closeHow } from "./capture/recordBar.js";
 import { getOutputSettings } from "./capture/utils.js";
 import { sendMessage } from "./shared.js";
 import { hideShelf } from "./clips/stage.js";
+import { noteStep } from "./habit.js";
 
 export const studioOpen = () => !!document.getElementById("swiftselect-annotate-root");
 
@@ -47,6 +48,8 @@ export async function run(mode, { delay = false } = {}) {
   // The Studio fills the window: there is no page to capture behind it.
   if (studioOpen()) return true;
   if (mode !== "clipboard") closeHow();
+  // An area is noted where it is taken, with its place.
+  if (!["region", "text", "last", "clipboard"].includes(mode)) noteStep(mode);
   const seconds = delay && DELAYED.has(mode) ? (await getOutputSettings()).delay : 0;
   if (seconds > 0) window.SwiftSelect.ui.startTimedCountdown(seconds, start);
   else start();

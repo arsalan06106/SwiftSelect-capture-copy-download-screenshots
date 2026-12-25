@@ -60,6 +60,7 @@ export const CHROME_STORE_FILES = [
   // Unbundled runtime ES modules & redirect scripts imported by extension pages
   "src/storage.js",
   "src/area.js",
+  "src/barKeys.js",
   "src/words.js",
   "src/textWindow.js",
   "src/labels.js",

@@ -3,39 +3,53 @@
  * of their own on the bar, and how the next selection behaves.
  */
 import { bead, hueOf } from "./icons/index.js";
-import { ACTIONS } from "./actions.js";
+import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
+import { onBar, pressKey } from "./toolbar.js";
+import { startArranging } from "./arrange.js";
 import { SHAPES, parseSize } from "./area.js";
 import { lensWanted } from "./magnifier.js";
 import { bindSettings, choices, row, toggle } from "./panelKit.js";
-import { run } from "./run.js";
-
-/**
- * `now` is said on the key while it is the one in use: those wait for the
- * page to be pointed at. The others start at once.
- */
-const TOOLS = [
-  { mode: "several", icon: "several", says: "In one picture", now: "Drag the first" },
-  { mode: "panel", icon: "panel", says: "Long chat, code", now: "Now click on it" },
-  { mode: "last", icon: "repeat", says: "The same spot" },
-  { mode: "horizontal", icon: "across", says: "Past the edge" },
-  { mode: "timer", icon: "timer", says: "Time for a menu" },
-  { mode: "record", icon: "record", says: "The tab or an area" },
-];
 
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
 
-const tool = ({ mode, icon, says, now }) => {
-  const { menu, short } = ACTIONS.find((a) => a.mode === mode);
-  return `<button type="button" class="qs-pn-tool" data-mode="${mode}" data-hue="${hueOf(icon)}"${now ? ' aria-pressed="false"' : ""}>
-    ${bead(icon)}
-    <span><b>${short || menu}</b><small>${says}</small>${now ? `<small class="qs-pn-now">${now}</small>` : ""}</span></button>`;
-};
+/** The first in line are the ones that never had a key on the bar. */
+const ORDER = [...BAR_KEYS.filter((k) => !DEFAULT_BAR.includes(k.id)), ...BAR_KEYS.filter((k) => DEFAULT_BAR.includes(k.id))];
+
+/**
+ * Tiles for all that does not stand on the bar. `now` is said on one while it
+ * is what the pointer is for: those wait for the page to be pointed at, the
+ * others start at once. `also` is shown although it is on the bar: it is on
+ * its way there.
+ */
+export function layTools(tools, { also = "" } = {}) {
+  const bar = onBar();
+  const wanted = ORDER.filter((k) => k.id === also || !bar.includes(k.id));
+  const there = new Map([...tools.children].map((t) => [t.dataset.key, t]));
+  if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return;
+  for (const { id, mode, icon, text, says, now } of wanted) {
+    const old = there.get(id);
+    there.delete(id);
+    if (old) {
+      tools.append(old);
+      continue;
+    }
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "qs-pn-tool";
+    Object.assign(tile.dataset, { key: id, mode: mode || id, hue: hueOf(icon) });
+    if (now) tile.setAttribute("aria-pressed", "false");
+    tile.innerHTML = `${bead(icon)}<span><b>${text}</b><small>${says}</small>${now ? `<small class="qs-pn-now">${now}</small>` : ""}</span>`;
+    tools.append(tile);
+  }
+  for (const gone of there.values()) gone.remove();
+}
 
 export function mountCaptureTab(root) {
   root.innerHTML = `
-    <div class="qs-pn-tools">${TOOLS.map(tool).join("")}</div>
+    <div class="qs-pn-tools"></div>
     <div class="qs-pn-sheet">
+      ${row("Your toolbar", "Which keys stand on it, and in what order", '<button type="button" class="qs-pn-do" data-do="arrange">Arrange</button>')}
       ${row("Shape", "", choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label])))}
       <div class="qs-pn-row qs-pn-size" hidden>
         <div class="qs-pn-fields">
@@ -52,6 +66,7 @@ export function mountCaptureTab(root) {
       ${row("Show clicks", "A ring marks each click in a recording", toggle("recordClicks", "Show clicks"))}
     </div>`;
 
+  layTools(root.querySelector(".qs-pn-tools"));
   const size = root.querySelector(".qs-pn-size");
   const inputs = [...size.querySelectorAll("input")];
   const { save, settings } = bindSettings(root, {
@@ -68,9 +83,10 @@ export function mountCaptureTab(root) {
   });
 
   root.addEventListener("click", (e) => {
-    const { mode, size: wanted } = e.target.closest("button")?.dataset || {};
-    // Pressed again, a way of choosing is put down: back to a plain area.
-    if (mode) run(e.target.closest("button").getAttribute("aria-pressed") === "true" ? "region" : mode);
+    const btn = e.target.closest("button");
+    const { key, do: what, size: wanted } = btn?.dataset || {};
+    if (key) pressKey(key, btn);
+    if (what === "arrange") startArranging(root);
     if (wanted && settings()) save({ areaSize: wanted });
   });
   for (const input of inputs) {
