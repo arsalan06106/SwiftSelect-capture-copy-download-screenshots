@@ -17,6 +17,7 @@ import { studioOpen } from "./run.js";
 import { closeHow } from "./capture/recordBar.js";
 import { makeShadowOverlay, openOverlay, closeOverlay, overlayHost, setCrosshairCursor, removeCrosshairCursor } from "./overlay.js";
 import { showToolbar, removeToolbar, guideHost } from "./toolbar.js";
+import { comeBack } from "./stay.js";
 import { dropTooltip } from "./tooltip.js";
 import { hideStatusNow, removeStatus, setStatus } from "./status.js";
 
@@ -118,6 +119,7 @@ export async function hideUiForCapture() {
 /** Bring the overlay back after a snapshot taken half way through. */
 export function showUiAgain() {
   if (overlayHost) overlayHost.style.display = "block";
+  if (guideHost) guideHost.style.display = "flex";
 }
 
 /**
@@ -133,6 +135,7 @@ export function cleanup(keepStatus = false, keepFrame = false) {
   removeCrosshairCursor();
   closeOverlay({ keepFrame });
   if (!keepStatus) removeStatus();
+  comeBack();
 }
 
 export function updateBadge(text, color) {

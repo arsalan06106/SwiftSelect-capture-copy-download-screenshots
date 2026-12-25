@@ -17,6 +17,7 @@ import { shelveText } from "./clips/send.js";
 import { drawArea, gripAt, moveArea, parseSize, placeArea, pullArea, ratioOf } from "./area.js";
 import { modeForKey } from "./actions.js";
 import { run, studioOpen } from "./run.js";
+import { setStaying } from "./stay.js";
 import { closePeek, isPeekOpen, leaveFor } from "./peek.js";
 import { hideShelf } from "./clips/stage.js";
 import { tie, inWindow } from "./tie.js";
@@ -418,6 +419,9 @@ function adjustKeys() {
  * came of the first try.
  */
 export async function adjustAgain({ area = null, areas = null, kept = null, wanted = "picture", replaces = null }) {
+  // The toolbar may stand there again, pinned.
+  cleanup();
+  ui().cleanup(true);
   if (kept) ui().dismissStatus();
   await Promise.all([hideShelf(), kept || ui().hideUiForCapture()]);
   ui().ensureUi({ kept, toolbar: false });
@@ -610,8 +614,11 @@ function onKeyDown(e) {
   if (e.key === "Escape") {
     stop(e);
     // Escape puts the open panel away first; the toolbar stays.
-    if (isPeekOpen()) closePeek();
-    else cancel();
+    if (isPeekOpen()) return closePeek();
+    // On a toolbar that waits it means the toolbar, a pinned one too. In the
+    // middle of an area it means the area.
+    if (!dragging && !adjusting && !pieces.length) setStaying(false);
+    cancel();
     return;
   }
   if (e.key === "Shift") isShiftPressed = true;
@@ -694,7 +701,14 @@ function onKeyUp(e) {
 async function copyColour() {
   const { x, y } = pointer;
   try {
-    const image = await ui().getFrozenImage();
+    let image = await ui().getFrozenImage();
+    if (!image) {
+      // The page has moved, or the toolbar was pinned: look at it now.
+      await ui().hideUiForCapture();
+      ui().freeze();
+      image = await ui().getFrozenImage();
+      ui().showUiAgain();
+    }
     if (!image) return;
     const k = snapshotScale(image);
     const hex = ui().colourAt(image, Math.floor(x * k), Math.floor(y * k));

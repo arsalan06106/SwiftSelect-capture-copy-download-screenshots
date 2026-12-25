@@ -93,7 +93,8 @@ export function playTile(tile, { delay = 90, turning = false } = {}) {
   tag(glyph.animate([{ scale: 0.4, opacity: 0 }, { scale: 1.2, opacity: 1, offset: 0.45 }, { scale: 0.94, offset: 0.72 }, { scale: 1 }], { duration: 560, delay: at, easing: "ease-in-out", fill: "backwards" }));
   const stroke = tile.dataset.sign === "check" && glyph.querySelector(".i1s");
   if (stroke) tag(stroke.animate([{ strokeDasharray: 26, strokeDashoffset: 26 }, { strokeDasharray: 26, strokeDashoffset: 0 }], { duration: 340, delay: at + 60, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "backwards" }));
-  else setTimeout(() => tile.isConnected && play(glyph, 1100), at + 380);
+  // An X that turns looks like something still going on: it just arrives.
+  else if (tile.dataset.sign !== "close") setTimeout(() => tile.isConnected && play(glyph, 1100), at + 380);
 }
 
 /** The tile leaves a beat ahead of its glass. */

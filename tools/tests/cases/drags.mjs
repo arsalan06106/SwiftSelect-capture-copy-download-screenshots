@@ -98,7 +98,7 @@ export const drags = {
     await b.toolbar(p);
     await sleep(700);
     const still = async (role, sel) => {
-      const keys = await b.own(p, role, (root, sel) => [...root.querySelectorAll(sel)].filter((k) => !k.disabled && k.getClientRects().length).map((k) => { const r = k.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), sel);
+      const keys = await b.own(p, role, (root, sel) => [...root.querySelectorAll(sel)].filter((k) => !k.disabled && k.checkVisibility({ visibilityProperty: true })).map((k) => { const r = k.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), sel);
       assert.ok(keys.length > 4, `the keys of ${role}`);
       const idle = [];
       for (const [x, y] of keys) {

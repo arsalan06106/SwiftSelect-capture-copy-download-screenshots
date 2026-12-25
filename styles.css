@@ -6928,11 +6928,12 @@
 }
 .qs-peek-head:not(#_):not(#__) {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The tabs as wide as two of the keys below them; the head's own key and
+     the pin share the third. */
+  grid-template-columns: calc(66.667% - 4px) minmax(0, 1fr) 44px;
   gap: 12px;
 }
 .qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
-  grid-column: span 2;
   display: flex;
   gap: 6px;
 }
@@ -6951,6 +6952,40 @@
 .qs-peek-head > .qs-peek-open:hover:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   background: var(--pane-fill-hot) !important;
   box-shadow: var(--pane-edge-hot) !important;
+}
+
+.qs-peek-head > .qs-peek-stay:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  width: 44px;
+  padding: 0 !important;
+}
+.qs-peek-head > .qs-peek-stay[aria-pressed="true"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  background: color-mix(in srgb, var(--ia) 26%, var(--pane-fill)) !important;
+  box-shadow: 0 0 0 2px var(--ib), 0 6px 16px -8px var(--ib), inset 0 1px 0 rgb(255 255 255 / 0.5) !important;
+}
+.qs-theme-glass-dark .qs-peek-head > .qs-peek-stay[aria-pressed="true"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  background: color-mix(in srgb, var(--ib) 34%, transparent) !important;
+  box-shadow: 0 0 0 2px var(--ia), 0 6px 16px -8px var(--ib), inset 0 1px 0 rgb(255 255 255 / 0.14) !important;
+}
+/* The pin on the bar itself, folded away until there is something to let go. */
+.qs-guide-buttons > .qs-guide-btn.qs-stay:not(#_):not(#__):not(#___) {
+  transition:
+    max-width var(--ss-dur-jelly) var(--ss-spring),
+    min-width var(--ss-dur-jelly) var(--ss-spring),
+    margin var(--ss-dur-jelly) var(--ss-spring),
+    opacity 160ms ease,
+    transform var(--ss-dur-jelly) var(--ss-jelly),
+    visibility 200ms,
+    background-color 160ms ease,
+    box-shadow 160ms ease !important;
+}
+.qs-guide-buttons > .qs-guide-btn.qs-stay.is-away:not(#_):not(#__):not(#___) {
+  max-width: 0 !important;
+  min-width: 0 !important;
+  margin-left: calc(-1 * var(--bar-gap, 12px)) !important;
+  opacity: 0 !important;
+  transform: scale(0.6) !important;
+  pointer-events: none !important;
+  visibility: hidden;
 }
 
 /* In a low window the panel scrolls; the edges a focus ring needs are part
@@ -7309,7 +7344,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .qs-peek-head:not(#_):not(#__) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    gap: 8px;
   }
   .qs-pn-row:not(#_) {
     flex-wrap: wrap;
@@ -7325,6 +7361,9 @@
 /* A small window: every key of the bar is one height, and a folded one
    takes back exactly the gap before it. */
 @media (max-width: 640px) {
+  .qs-guide-buttons {
+    --bar-gap: 8px;
+  }
   .qs-guide-buttons > .qs-guide-btn:not(#_):not(#__) {
     height: 40px !important;
   }
@@ -7340,6 +7379,9 @@
 /* Smaller still: the head's own key is its picture, so the tabs keep their
    names; in the smallest the tabs are names alone. */
 @media (max-width: 480px) {
+  .qs-guide-buttons {
+    --bar-gap: 6px;
+  }
   .qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse:not(#_):not(#__):not(#___) {
     margin-left: -6px !important;
   }
@@ -7351,13 +7393,38 @@
     display: none !important;
   }
 }
-@media (max-width: 400px) {
+/* With the pin on it the bar needs the room of its words. */
+@media (max-width: 600px) {
+  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-guide-btn:is([data-action="capture-visible"], [data-action="capture-text"]):not(#_):not(#__) {
+    width: 40px !important;
+    min-width: 40px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-guide-btn > span:not(.ssi-bead):not(#_):not(#__) {
+    display: none !important;
+  }
+}
+@media (max-width: 480px) {
   .qs-peek-head > .qs-panel-tabs > .qs-panel-tab > .ssi-bead:not(#_):not(#__) {
     display: none;
   }
   .qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__):not(#___) {
     justify-content: center !important;
     padding: 0 6px;
+  }
+}
+
+@media (max-width: 400px) {
+  .qs-guide:not(.qs-grow) > .qs-guide-buttons:has(> .qs-stay:not(.is-away)) > .qs-tile-convert:not(#_):not(#__) {
+    display: none !important;
+  }
+  .qs-pn-cell:not(#_):not(#__) {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .qs-pn-cell > b:not(#_):not(#__) {
+    font-size: 12px;
   }
 }
 

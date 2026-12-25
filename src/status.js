@@ -27,6 +27,9 @@ export let statusHost = null;
 export let statusEl = null;
 let hideStatusTimer = 0;
 let currentStatus = null;
+let said = 0;
+/** How many messages there have been: a new one means something is over. */
+export const timesSaid = () => said;
 
 /** Out of the picture at once, before a snapshot is taken. */
 export function hideStatusNow() {
@@ -220,6 +223,7 @@ const STAY = { success: 5000, saved: 3500, error: 3500 };
  */
 export function setStatus(msg, timeout = 1500, type = "info", noAnim = false, options = {}) {
   if (!msg?.trim()) return;
+  said++;
 
   ensureStatusEl();
   clearTimeout(hideStatusTimer);

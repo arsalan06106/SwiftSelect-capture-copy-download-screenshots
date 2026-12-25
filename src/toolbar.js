@@ -10,6 +10,7 @@ import { attachTooltip, hideCustomTooltip } from "./tooltip.js";
 import { openPeek, closePeek, isPeekOpen, leaveFor } from "./peek.js";
 import { bead, hueOf, ink } from "./icons/index.js";
 import { run } from "./run.js";
+import { staying, setStaying } from "./stay.js";
 import { reducedMotion, softBody } from "./jelly.js";
 
 export let guideHost = null;
@@ -19,7 +20,8 @@ export let guideEl = null;
 // Press anywhere on the bar and move more than a few pixels to drag it; a
 // press that does not move is still a click. The spot is kept as a fraction
 // of the window, so it survives a resize, but only while this toolbar is
-// open: each one opens at home (top right). Double-click the empty glass to
+// open: each one opens at home (top right), but for a pinned one, which comes
+// back to where it was. Double-click the empty glass to
 // send it home.
 let place = null;
 
@@ -181,6 +183,16 @@ const KEYS = [
     press: (btn) => openPeek(btn, "gallery"),
   },
   {
+    // Only there while the toolbar is pinned: the way to let it go again.
+    id: "stay",
+    icon: "pin",
+    cls: "qs-icon-btn qs-fuse qs-stay",
+    name: "Pinned",
+    hint: "The toolbar comes back after every capture. Press to let it go.",
+    soon: true,
+    press: () => setStaying(false),
+  },
+  {
     id: "expand",
     icon: "more",
     cls: "qs-expand-btn",
@@ -240,7 +252,7 @@ function oneTabStop(bar) {
 export function showToolbar() {
   if (leaving) removeToolbar();
   if (!guideHost?.isConnected) {
-    place = null;
+    if (!staying()) place = null;
     ({ host: guideHost, el: guideEl } = makeShadowOverlay("qs-guide"));
     guideHost.id = "qs-guide-host";
     guideEl.dataset.look = pickToolbarLook();
@@ -254,6 +266,7 @@ export function showToolbar() {
     oneTabStop(keys);
     guideEl.append(surface, keys);
     makeDraggable(guideEl);
+    showStaying();
   }
   // Theme first, then reflow: the other way round the browser would work out
   // the unthemed colours and animate from them, a visible flash.
@@ -291,6 +304,16 @@ export function showMode(purpose) {
   for (const key of guideEl.querySelectorAll("[data-mode]")) {
     if (key.matches("button") && key.hasAttribute("aria-pressed")) key.setAttribute("aria-pressed", String(key.dataset.mode === mode));
   }
+}
+
+/** The pin on the bar, and the one in its panel, as things are. */
+export function showStaying() {
+  if (!guideEl) return;
+  const on = staying();
+  const key = guideEl.querySelector(".qs-stay");
+  key.classList.toggle("is-away", !on);
+  key.setAttribute("aria-pressed", String(on));
+  guideEl.querySelector(".qs-peek-stay")?.setAttribute("aria-pressed", String(on));
 }
 
 export function removeToolbar() {

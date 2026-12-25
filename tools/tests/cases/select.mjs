@@ -397,6 +397,75 @@ export const select = {
     await p.keyboard.press("Escape");
   },
 
+  "a pinned toolbar comes back after every capture, until it is let go": async (b) => {
+    const p = await open(b);
+    const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);
+    const back = () => until("the toolbar again", () => bar((root) => !root.host.inert && !root.querySelector(".qs-hiding") && !root.querySelector(".qs-stay.is-away") && !!root.querySelector(".qs-guide-btn")).catch(() => false));
+    const gone = () => until("no toolbar", () => p.evaluate(() => !document.querySelector("#qs-guide-host")));
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(900);
+    await bar((root) => root.querySelector(".qs-peek-stay").click());
+    assert.equal(await bar((root) => root.querySelector(".qs-peek-stay").getAttribute("aria-pressed")), "true");
+    // One area after another, neither the toolbar nor the message in them.
+    for (const to of [[350, 580], [330, 560]]) {
+      await drag(p, [90, 440], to);
+      const img = await b.look((await b.saved()).bytes, [[10, 10], [200, 100]]);
+      assert.deepEqual([img.width, img.height], [to[0] - 90, to[1] - 440]);
+      assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN));
+      await back();
+    }
+    // The window as it is: nothing of ours is in it.
+    await sleep(300);
+    await bar((root) => root.querySelector('[data-action="capture-visible"]').click());
+    const whole = await b.saved(/visible/);
+    await back();
+    const plain = await b.look(whole.bytes, [[700, 60], [640, 660]]);
+    await p.keyboard.press("Escape");
+    await gone();
+    await sleep(700);
+    await gone();
+    await b.run("lab", "visible");
+    const other = await b.look((await b.saved(/visible/)).bytes, [[700, 60], [640, 660]]);
+    assert.deepEqual(plain.at, other.at);
+    await sleep(600);
+    await gone();
+    await clean(p);
+  },
+
+  "a pinned toolbar waits for the Studio, for a selection called off, and is let go on the bar": async (b) => {
+    const p = await open(b);
+    const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);
+    const there = () => p.evaluate(() => !!document.querySelector("#qs-guide-host"));
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(900);
+    await bar((root) => root.querySelector(".qs-peek-stay").click());
+    await p.keyboard.press("Escape"); // the panel first
+    await sleep(700);
+    assert.ok(await there());
+    await bar((root) => root.querySelector('[data-action="annotate"]').click());
+    const studio = () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas"));
+    await until("the Studio", studio, 12000);
+    await sleep(900);
+    assert.ok(!(await there()), "not over the Studio");
+    await p.keyboard.press("Escape");
+    await until("the toolbar after it", there);
+    await sleep(500);
+    // Esc in the middle of an area is about the area.
+    await drag(p, [90, 440], [350, 580], { release: false });
+    await p.keyboard.press("Escape");
+    await p.mouse.up();
+    await b.status(p, /Canceled/);
+    await until("the toolbar after that", there);
+    await sleep(500);
+    await bar((root) => root.querySelector(".qs-stay").click());
+    assert.ok(await bar((root) => root.querySelector(".qs-stay").matches(".is-away")));
+    await drag(p, [90, 440], [350, 580]);
+    await b.saved();
+    await sleep(900);
+    assert.ok(!(await there()), "once let go it stays away");
+    await clean(p);
+  },
+
   "every tab of the panel fits in it, a long row of captures too": async (b) => {
     await b.ctl.evaluate(async () => {
       const { addCapture } = await import("/src/storage.js");

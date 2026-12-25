@@ -15,7 +15,8 @@
  *             annotate.
  *   Settings  the settings people change most (src/panelSettings.js).
  *
- * Each tab has a small button that opens its full page in a new tab. The
+ * Each tab has a small button that opens its full page in a new tab. The pin
+ * beside it keeps the toolbar for one capture after another (stay.js). The
  * panel closes on Esc, the chevron, a press outside the toolbar, or when a
  * capture starts. Gallery images come from the service worker (see
  * src/peekData.js): small previews up front, full files fetched in the
@@ -30,7 +31,9 @@ import { openAnnotationEditor, readKept } from "./capture/annotate.js";
 import { mountCaptureTab } from "./panelCapture.js";
 import { mountSettingsTab } from "./panelSettings.js";
 import { pinPicture } from "./pin.js";
-import { bead, kindMark } from "./icons/index.js";
+import { staying, setStaying } from "./stay.js";
+import { attachTooltip } from "./tooltip.js";
+import { bead, hueOf, kindMark } from "./icons/index.js";
 import { JELLY, SPRING, reducedMotion, pullPill, wobbleSkin } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
@@ -185,7 +188,7 @@ export function leaveFor(type) {
 const TABS = {
   capture: { label: "Capture", open: "Studio", name: "Open the Studio, empty and ready for any picture", message: "open-annotate", icon: "annotate" },
   gallery: { label: "Gallery", open: "See all", name: "Open the Gallery", message: "open-gallery", icon: "external" },
-  settings: { label: "Settings", open: "All settings", name: "All settings", message: "open-settings", icon: "external" },
+  settings: { label: "Settings", open: "See all", name: "All settings", message: "open-settings", icon: "external" },
 };
 
 /**
@@ -267,7 +270,14 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     const cfg = TABS[s.tab];
     leaveFor(cfg.message);
   });
-  head.append(tabs, openBtn);
+  const stay = el("button", "qs-peek-open qs-peek-stay", bead("pin"));
+  stay.type = "button";
+  stay.dataset.hue = hueOf("pin");
+  stay.setAttribute("aria-label", "Pin the toolbar");
+  stay.setAttribute("aria-pressed", String(staying()));
+  attachTooltip(stay, "Pin the toolbar", "It comes back after every capture, until you let it go.", "", 350);
+  stay.addEventListener("click", () => setStaying(!staying()));
+  head.append(tabs, openBtn, stay);
 
   // Panes: built once per opening, kept while switching tabs.
   const body = el("div", "qs-panel-body");

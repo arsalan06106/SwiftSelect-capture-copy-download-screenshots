@@ -9,6 +9,7 @@ import * as theme from "./theme.js";
 import * as ui from "./ui.js";
 import * as events from "./events.js";
 import { run } from "./run.js";
+import { setStaying } from "./stay.js";
 import { handleStreamRequest } from "./capture/fullpage.js";
 import { filming, sayRecorded } from "./capture/record.js";
 import { useClip } from "./clips/use.js";
@@ -36,6 +37,7 @@ if (window === window.top && !window.__swiftSelect) {
   for (const old of document.querySelectorAll(LEFT)) old.remove();
   document.addEventListener(FRESH, () => {
     if (stillHere()) return;
+    setStaying(false);
     events.cleanup();
     ui.cleanup();
     ui.removeStatus();

@@ -38,6 +38,9 @@ let open = null;
  */
 export function showText({ words = null, text = "", main = false, id = 0, loose = false, title = document.title, url = location.href } = {}) {
   open?.close();
+  // A selection that waits would take the window's clicks and keys.
+  window.SwiftSelect.events.cleanup();
+  window.SwiftSelect.ui.cleanup(true);
   const { host, el } = makeShadowOverlay("qs-text");
   const all = words ? toPlainText(words) : text;
   const about = words ? mainWords(words) : null;
