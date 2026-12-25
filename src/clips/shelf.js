@@ -75,7 +75,7 @@ export function createShelf({ settings, onGone, into = null }) {
     changed: () => state === "open" && be("open"),
     can: into?.can || ["pin", "annotate", "text"],
     into(clip, how) {
-      if (into) into(clip, how);
+      if (into) into.into(clip, how);
       else sendMessage({ type: "clips-into", id: clip.id, into: how });
       if (!place.pinned) rest();
     },

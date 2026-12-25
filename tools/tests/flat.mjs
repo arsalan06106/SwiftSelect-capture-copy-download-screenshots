@@ -94,7 +94,7 @@ export function lowDrops() {
       if (!el.matches(".ss-pill.is-ready") || !el.getBoundingClientRect().width) continue;
       const [d, r] = [el, el.parentElement].map((e) => e.getBoundingClientRect());
       const name = [...el.parentElement.classList].map((c) => `.${c}`).join("") || `#${el.parentElement.id}`;
-      if (getComputedStyle(el.parentElement).boxShadow === "none") continue; // no bar
+      if (getComputedStyle(el.parentElement, "::before").boxShadow === "none") continue; // no bar
       let cut = "";
       for (let a = el.parentElement; a?.nodeType === 1; a = up(a)) {
         const b = a.getBoundingClientRect();

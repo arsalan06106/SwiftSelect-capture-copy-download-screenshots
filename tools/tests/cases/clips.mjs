@@ -649,6 +649,21 @@ export const clipboard = {
     await until("the paste", () => p.evaluate(() => window.got));
     assert.equal(await p.evaluate(() => window.got), "one\n\n  two\nthree");
   },
+  "on the Gallery's own page an entry opens too, by the page itself": async (b) => {
+    await bare(b);
+    await add(b, "The heron waits at the edge of the water.");
+    await b.set({ clipShelf: true });
+    const g = await b.page("gallery.html#convert");
+    const wrong = [];
+    g.on("pageerror", (e) => wrong.push(e.message));
+    await until("the clipboard", () => g.evaluate(() => !!window.__swiftClips));
+    await g.evaluate(() => window.__swiftClips.show({ open: true }));
+    await inState(g, "open");
+    await until("the key", () => b.own(g, "qs-clips", (root) => { const k = root.querySelector('[aria-label="Read and edit it"]'); k?.click(); return !!k; }));
+    await until("the text", () => g.evaluate(() => document.querySelector(".ss-read[open]")?.innerText.includes("Copy")));
+    assert.match(await g.evaluate(() => document.querySelector(".ss-read [contenteditable], .ss-read textarea, .ss-read-area").value ?? document.querySelector(".ss-read").innerText), /heron waits/);
+    assert.deepEqual(wrong, []);
+  },
 };
 
 /** A Chrome of its own, in which reading the clipboard was allowed. */

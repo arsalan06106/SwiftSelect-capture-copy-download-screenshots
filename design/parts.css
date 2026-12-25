@@ -159,6 +159,31 @@ html[data-theme="dark"]:root {
   background: var(--part-rail) !important;
   box-shadow: var(--part-rail-edge) !important;
 }
+/* With a drop on it the bar is drawn by itself, in two pieces, left and right
+   of the drop (--bar-*, from glide()): so its lines never show through the glass.
+   The drop has no frost: one inside another frosted pane does not blur, and is
+   drawn again by halves when something next to it changes. */
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways).has-pill:not(#_):not(#__):not(#___):not(#____):not(#_____):not(.x) {
+  background: none !important;
+  box-shadow: none !important;
+}
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways).has-pill:not(#_):not(#__):not(#___):not(#____):not(#_____)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--part-rail);
+  box-shadow: var(--part-rail-edge);
+  mask:
+    linear-gradient(90deg, #000 calc(100% - 9px), transparent) 0 0 / var(--bar-left, 100%) 100% no-repeat,
+    linear-gradient(270deg, #000 calc(100% - 9px), transparent) 100% 0 / var(--bar-right, 100%) 100% no-repeat;
+  pointer-events: none;
+  transition: mask-size var(--ss-dur-jelly) var(--ss-jelly);
+}
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways).has-pill:not(#_):not(#__):not(#___):not(#____):not(#_____):has(> .ss-pill.is-still)::before {
+  transition: none;
+}
 .has-pill:not(#_):not(#__) {
   position: relative;
   isolation: isolate;
@@ -191,7 +216,6 @@ html[data-theme="dark"]:root {
   height: calc(var(--pill-h, 0px) + var(--over) * 2);
   background: var(--part-here) !important;
   box-shadow: var(--part-here-edge) !important;
-  backdrop-filter: var(--ss-glass-frost);
 }
 :is(.qs-panel-tabs, .clip-tabs) > .ss-pill:not(#_):not(#__):not(#___):not(#____) {
   --over: 4px;

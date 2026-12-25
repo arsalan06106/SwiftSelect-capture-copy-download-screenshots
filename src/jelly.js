@@ -222,6 +222,8 @@ function place(row, it, still) {
   // At either end it lies over the end of the bar too, or that shows beside it as a second edge.
   const right = row.offsetWidth - x - active.offsetWidth;
   for (const [name, gap] of [["left", x], ["right", right]]) pill.style.setProperty(`--pill-${name}`, `${one && gap < 9 ? Math.max(0, gap) + 2 : 0}px`);
+  // Under it the bar is left out: up to where its round ends meet the bar's lines.
+  for (const [name, gap] of [["left", x], ["right", right]]) row.style.setProperty(`--bar-${name}`, one ? `${gap < 9 ? 0 : gap + 13}px` : "100%");
   if (ready && !still) pullPill(pill, x - it.x, y - it.y);
   Object.assign(it, { x, y, w: active.offsetWidth });
   // It is there at once the first time, and does not come from the corner.
