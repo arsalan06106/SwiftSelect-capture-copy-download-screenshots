@@ -477,7 +477,19 @@ export const clipboard = {
     await add(b, "https://northbound.example/journal");
     const p = await b.page("popup.html?view=restricted");
     await p.waitForSelector("#notice:not([hidden])");
-    await p.click("#open-clipboard");
+    // It takes the menu's place in one step: never empty first, and it does not swell after.
+    const seen = await p.evaluate(async () => {
+      const seen = new Set();
+      document.querySelector("#open-clipboard").click();
+      for (let i = 0; i < 40; i++) {
+        await new Promise(requestAnimationFrame);
+        const glass = document.querySelector(".clips-inside")?.shadowRoot.querySelector(".clip");
+        const r = glass?.getBoundingClientRect();
+        seen.add(document.querySelector("#notice").checkVisibility() ? "menu" : `${glass?.querySelectorAll(".clip-row").length} entries, ${r?.width} wide, ${glass?.getAnimations({ subtree: true }).length} moving`);
+      }
+      return [...seen].filter((s) => s !== "menu");
+    });
+    assert.deepEqual(seen, ["2 entries, 368 wide, 0 moving"]);
     const inside = (work, ...args) => p.evaluate(`(${work})(document.querySelector(".clips-inside")?.shadowRoot, ${JSON.stringify(args)})`);
     await until("the entries", () => inside((root) => root?.querySelectorAll(".clip-row").length === 2));
     await inside((root) => root.querySelector(".clip-seek").click());

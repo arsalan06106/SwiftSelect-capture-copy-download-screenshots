@@ -7,8 +7,8 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (December 2026) | 3.0.0 |
-| This release | **4.1.0** |
-| Package | `dist/swiftselect-v4.1.0-chrome-web-store.zip`, from `npm run package` |
+| This release | **4.2.0** |
+| Package | `dist/swiftselect-v4.2.0-chrome-web-store.zip`, from `npm run package` |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
@@ -156,7 +156,7 @@ On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Copy 
 
 ──────────────── PRIVACY ────────────────
 
-Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, SwiftSelect makes no network requests, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
+Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, SwiftSelect makes no network requests except to play its film from YouTube when you press Play on the tour page, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
 
 ──────────────── PERMISSIONS ────────────────
 
@@ -191,7 +191,7 @@ All in `Chrome Web Store assets/v4/`. Upload the screenshots in this order: the 
 | Screenshot 5 | `screenshot-5-clipboard-1280x800.png` | Keep it all. Right at hand. (the clipboard and the Gallery) |
 | Small promo tile, 440 × 280 | `promo-tile-small-440x280.png` | Capture, copy, record web pages. (six of its icons, named) |
 | Marquee promo tile, 1400 × 560 | `promo-tile-marquee-1400x560.png` | Let go. It's copied. |
-| Promo video | https://youtu.be/rQh0-9mAVfc | The film for 4.0, made from `Chrome Web Store assets/v4/video/`. The tour opens it too (`src/links.js`) |
+| Promo video | https://youtu.be/rQh0-9mAVfc | The film for 4.0, made from `Chrome Web Store assets/v4/video/`. The tour plays it too, in the page (`FILM` in `src/links.js`) |
 
 The background runs through the colours of the logo from the first picture to the fifth, so keep this order and do not skip one. Spares in the same style, in case one should be swapped (the store takes five):
 
@@ -234,7 +234,7 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 
 **scripting**
 ```text
-Adds the capture toolbar and the selection overlay to the page when the user starts a capture. The script is part of the extension package. Nothing is added to pages the user does not capture, unless the user turns on "Clipboard on every page": then one small script shows the extension's own clipboard at the edge of each page.
+Adds the capture toolbar and the selection overlay to the page when the user starts a capture. The script is part of the extension package. While "Clipboard on every page" is on (it is by default, and can be switched off in the clipboard's menu and in Settings), one small script also shows the extension's own clipboard at the edge of each page.
 ```
 
 **tabs**
@@ -255,7 +255,7 @@ A service worker has no canvas, media recorder or clipboard. The offscreen docum
 
 **clipboardWrite**
 ```text
-Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is on a new install, the first-run tour says so, and it can be switched off in the clipboard's menu and in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
+Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is on by default, the first-run tour and the release notes say so, and it can be switched off in the clipboard's menu and in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
 ```
 
 **clipboardRead** (optional)
@@ -283,12 +283,17 @@ The gallery keeps the user's screenshots on their own device. Full-page screensh
 Adds a right-click menu to start a capture, change the format or theme, and open the gallery.
 ```
 
-**Host permission: `<all_urls>`**
+**declarativeNetRequestWithHostAccess**
 ```text
-A screenshot tool must work on whichever page the user wants to capture, and that cannot be known in advance. Access is used only after the user starts a capture, to show the selection toolbar and take the picture. For full-page captures it also covers starting from the gallery or the popup, and repeated snapshots while the page is being captured, which activeTab alone does not allow. If the user turns on "Clipboard on every page", access is also used to show that clipboard on the pages they visit, and, if they turn on "Remember what you copy", to keep the text they copy there. Page content is not read for any other purpose and is never sent anywhere.
+The tour page shows the extension's own film in a YouTube player, once the user presses Play. YouTube refuses to play where no referrer is sent, and Chrome sends none from an extension page. One rule, for this session only, sets the Referer header of that one frame (youtube-nocookie.com, opened by this extension) to the extension's own ID. No other request is read, changed or blocked.
 ```
 
-**Remote code**: No, I am not using remote code.
+**Host permission: `<all_urls>`**
+```text
+A screenshot tool must work on whichever page the user wants to capture, and that cannot be known in advance. Access is used after the user starts a capture, to show the selection toolbar and take the picture. For full-page captures it also covers starting from the gallery or the popup, and repeated snapshots while the page is being captured, which activeTab alone does not allow. While "Clipboard on every page" is on (the default; it can be switched off), access is also used to show that clipboard on the pages they visit, and, while "Remember what you copy" is on, to keep the text they copy there on this device. Page content is not read for any other purpose and is never sent anywhere.
+```
+
+**Remote code**: No, I am not using remote code. (The film on the tour page is an ordinary YouTube frame. It is a page of its own and cannot reach the extension.)
 
 ## Data usage
 
@@ -331,6 +336,24 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.2.0
+
+```text
+SwiftSelect 4.2.0
+
+New
+• The clipboard waits at the edge of every page for everybody, and remembers what you copy, on your computer only. Switched it off before? It stays off
+• After installing, the tour says hello and shows where to start
+• The film plays right in the tour, with its parts to jump to
+
+Fixed
+• In the Studio's layers, the chosen one turned pale and unreadable under the pointer
+• The clipboard in SwiftSelect's menu showed up twice, and its tabs were too narrow
+• Slider and switch handles were see-through and looked blurred
+• Words in a chosen option at the end of its bar stood off its middle
+• Even spacing in the Gallery's top bar and the converter's settings
+```
 
 ## 4.1.0
 
@@ -390,6 +413,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.2.0 | not yet published | The clipboard on every page for everybody, the film plays in the tour, tidier spacing |
 | 4.1.0 | not yet published | Recording a window or the screen, you in the film, drawing while it records, cutting, glass that glows |
 | 4.0.0 | not yet published | Recording, the clipboard, copy text, a toolbar to arrange and pin, collections, compare |
 | 3.0.0 | December 2026 | Repeat Last Area, exact colors, rebuilt capture engine |

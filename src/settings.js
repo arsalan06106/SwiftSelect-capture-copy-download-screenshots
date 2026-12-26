@@ -40,7 +40,7 @@ export const DEFAULTS = Object.freeze({
   magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
   clipShelf: true, // the clipboard waits at the edge of every page
   clipClosed: false, // the person closed it: on no page until it is asked for
-  clipAll: true, // it also remembers what is copied on pages; the tour says so (off for who had SwiftSelect before 4.1: background.js)
+  clipAll: true, // it also remembers what is copied on pages; the tour says so (older installs: background.js)
   clipMost: 60, // how many it keeps: 30 | 60 | 120 | 200
   clipDays: 7, // and for how long: 1 | 7 | 30 | 90 days, 0 = until they are cleared
   clipFly: true, // what is copied flies over the page into it; off, it is just there

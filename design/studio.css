@@ -723,7 +723,7 @@
   transition: background-color 160ms, box-shadow 160ms, opacity 160ms;
 }
 #swiftselect-annotate-root .sp-row.is-base { cursor: default; }
-#swiftselect-annotate-root .sp-row:not(.is-base):hover { background: var(--sp-key); }
+#swiftselect-annotate-root .sp-row:not(.is-base, .is-chosen):hover { background: var(--sp-key); }
 #swiftselect-annotate-root .sp-row.is-chosen {
   color: #fff;
   background: var(--tint-fill);

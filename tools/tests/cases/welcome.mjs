@@ -78,6 +78,34 @@ export const welcome = {
     assert.equal(await p.$eval("#wl-settings", (s) => s.hidden), false);
   },
 
+  "only a new install is greeted": async (b) => {
+    const greeted = (p) => p.$eval("#wl-new", (n) => n.checkVisibility());
+    assert.equal(await greeted(await b.page("welcome.html#installed")), true);
+    assert.equal(await greeted(await b.page("welcome.html")), false, "Take the tour, in the Gallery");
+  },
+
+  "the film plays in the page, and asks nothing of YouTube before that": async (b) => {
+    const p = await b.page("welcome.html");
+    const asked = [];
+    await p.setRequestInterception(true);
+    p.on("request", (r) => {
+      if (!/^https?:/.test(r.url())) return void r.continue();
+      asked.push(r.url());
+      r.respond({ status: 200, contentType: "text/html", body: "the player" });
+    });
+    await sleep(600);
+    assert.deepEqual(asked, [], "nothing is loaded by itself");
+    assert.ok(await p.$eval("#wl-film img", (i) => i.complete && i.naturalWidth > 900), "its picture is in the extension");
+    await press(p, '.wl-film-parts [data-at="136"]');
+    const src = new URL(await until("the player", () => p.$eval("#wl-film-screen", (s) => s.querySelector("iframe")?.src)));
+    assert.equal(src.host + src.pathname, "www.youtube-nocookie.com/embed/rQh0-9mAVfc");
+    assert.equal(src.searchParams.get("start"), "136");
+    // Without this YouTube says "Error 153".
+    const [rule] = await p.evaluate(() => chrome.declarativeNetRequest.getSessionRules());
+    assert.equal(rule.action.requestHeaders[0].value, `https://${b.id}/`);
+    assert.deepEqual([rule.condition.initiatorDomains, rule.condition.requestDomains], [[b.id], ["www.youtube-nocookie.com"]]);
+  },
+
   "a tour left open does not collect what is captured elsewhere": async (b) => {
     const clips = () => b.ctl.evaluate(async () => (await (await import("/src/clips/store.js")).listClips()).length);
     const before = await clips();

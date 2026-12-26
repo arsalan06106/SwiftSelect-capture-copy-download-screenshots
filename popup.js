@@ -219,13 +219,15 @@ async function showRecording() {
 
 /** The clipboard in here, in place of everything else. */
 let clips = null;
-async function showClips(on = true) {
-  document.body.classList.toggle("has-clips", on);
-  $("clips").hidden = !on;
-  if (!on) return $("open-clipboard").focus();
-  if (!clips) {
+let clipsWanted = false;
+/** Made ready out of sight, so that it never shows empty first and full after. */
+function readyClips() {
+  clips ||= (async () => {
+    const box = $("clips");
+    box.classList.add("is-coming");
+    box.hidden = false;
     const { mountClipboard, openClipboardWindow } = await import("./src/clips/inside.js");
-    clips = await mountClipboard($("clips"), {
+    const made = await mountClipboard(box, {
       left: () => window.close(),
       back: () => showClips(false),
       tools: [
@@ -239,8 +241,20 @@ async function showClips(on = true) {
         },
       ],
     });
-  }
-  clips.show();
+    box.hidden = true;
+    box.classList.remove("is-coming");
+    return made;
+  })();
+  return clips;
+}
+async function showClips(on = true) {
+  clipsWanted = on;
+  const made = await readyClips();
+  if (clipsWanted !== on) return;
+  document.body.classList.toggle("has-clips", on);
+  $("clips").hidden = !on;
+  if (on) made.show();
+  else $("open-clipboard").focus();
 }
 
 async function init() {
@@ -336,6 +350,7 @@ async function init() {
 
   renderRecent();
 
+  if ($("actions").hidden) readyClips();
   // The clipboard opens on the page. Where Chrome lets nothing in, and
   // while a tab is recorded, it opens in here instead.
   $("open-clipboard").addEventListener("click", async () => {

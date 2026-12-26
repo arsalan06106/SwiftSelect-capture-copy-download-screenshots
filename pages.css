@@ -489,12 +489,12 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   white-space: normal;
 }
 
-@media (max-width: 1360px) {
+@media (max-width: 1400px) {
   .capture-group .btn > span { display: none; }
   .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
   .capture-group .btn { width: 40px; padding: 0; }
 }
-@media (max-width: 1420px) {
+@media (max-width: 1460px) {
   .topbar:has(#issues:not([hidden])) .capture-group .btn > span { display: none; }
   .topbar:has(#issues:not([hidden])) .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
   .topbar:has(#issues:not([hidden])) .capture-group .btn { width: 40px; padding: 0; }
@@ -3092,7 +3092,7 @@ body.is-settings .topbar .sync {
 
 .cv-dims label span {
   display: block;
-  margin: 0 0 6px 4px;
+  margin: 0 0 7px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
@@ -3146,7 +3146,7 @@ body.is-settings .topbar .sync {
 .cv-weight-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: 12px;
   align-items: center;
 }
 
@@ -4772,8 +4772,10 @@ html[data-vt="up"]::view-transition-new(stage) {
   padding: 0 12px;
 }
 
-.cv-side .input {
-  padding: 0 11px;
+.cv-side .input:not(#_):not(#__) {
+  height: 36px !important; /* as high as the bars beside it */
+  min-height: 0 !important;
+  padding: 0 14px !important; /* clear of its round end */
 }
 
 /* Uniform 4-column preset grid instead of jagged pill chips */
@@ -4950,7 +4952,7 @@ body.popup .action-keys .kbd {
    shows what the next file will be called; open, three tight rows. The
    fold animates its real height (interpolate-size), no max-height guess. */
 .cv-side .cv-output {
-  margin: 6px -8px -6px;
+  margin: 0 0 -4px;
   border-top: 1px solid var(--row-divider, var(--hairline));
   interpolate-size: allow-keywords;
 }
@@ -4958,8 +4960,8 @@ body.popup .action-keys .kbd {
   display: flex;
   align-items: center;
   gap: 11px;
-  margin-top: 6px;
-  padding: 8px 10px 8px 8px;
+  margin: 6px -8px 0;
+  padding: 8px;
   list-style: none;
   cursor: pointer;
   border-radius: 12px;
@@ -5028,17 +5030,24 @@ body.popup .action-keys .kbd {
 .cv-output-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 0 4px;
-  padding: 4px 0 10px;
+  gap: 10px; /* the chosen drop is taller than its bar, and must not touch the field below */
+  margin: 0 -8px; /* room for the drop at the end of its bar, which is cut off here */
+  padding: 6px 8px 8px;
 }
 .cv-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
-  padding: 0 4px;
+  min-height: 36px;
+}
+/* What is set stands in one column, as wide in every line. */
+.cv-side .cv-opt > :is(.cv-opt-seg, .cv-opt-input) {
+  flex: none;
+  width: 186px;
+}
+.cv-side .cv-opt-seg > button {
+  flex: 1;
 }
 
 .cv-opt-label {
@@ -5066,20 +5075,14 @@ body.popup .action-keys .kbd {
   padding: 0 12px;
   font-size: 12.5px;
 }
-.cv-side .cv-opt-input {
-  width: 132px;
-  height: 32px;
-  padding: 0 10px;
-  font-size: 12.5px;
-}
 .cv-opt-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 6px;
-  padding: 10px 4px 0;
-  border-top: 1px solid var(--hairline);
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--row-divider, var(--hairline));
 }
 .cv-side .cv-opt-foot .cv-privacy {
   display: inline-flex;
@@ -5956,6 +5959,10 @@ html[data-look] {
 .bulk-bar .bulk-pick > button:not(#_):not(#__) {
   height: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
 }
+/* Between two groups there is clearly more room than inside one: the chosen
+   drop swells over the end of its bar. */
+.topbar :is(#size-toggle, #view-toggle) { margin-left: 8px; }
+.topbar #view-toggle { margin-right: 8px; }
 .seg-icons > button:not(#_):not(#__) {
   width: calc(var(--ss-ctl-lg) - 2 * var(--ss-well-pad-bar)) !important;
   padding: 0 !important;
@@ -6429,12 +6436,16 @@ body.is-annotate > .app {
 }
 /* Convert: the quality presets are keys like the rest, not tiny chips */
 .cv-presets:not(#_) {
-  gap: 8px !important;
+  gap: 6px !important; /* four in a line, with room round "Balanced" */
 }
 .cv-presets > .chip:not(#_):not(#__) {
   height: 36px !important;
-  font-size: 13px !important;
+  padding: 0 !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
+}
+.cv-template-link:not(#_):not(#__) {
+  margin-left: calc(var(--ss-ctl-px-sm) * -1); /* its words stand in line with the names above */
 }
 /* The picture-type badge reads on any thumbnail: dark frosted glass with
    a white glyph, instead of a tint that vanished on same-coloured shots. */
@@ -7571,7 +7582,7 @@ html[data-theme="dark"] .film { --veil: #15172a; }
     min-width: 110px;
   }
 }
-@media (max-width: 1036px) and (min-width: 901px) {
+@media (max-width: 1100px) and (min-width: 901px) {
   .topbar #size-toggle:not(#_) {
     display: none;
   }
@@ -7591,10 +7602,17 @@ body.clips-window {
 }
 .popup-clips {
   height: 520px;
-  margin: 8px;
+}
+/* It is made ready out of sight, and then takes the menu's place in one step. */
+.popup-clips.is-coming {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 368px;
+  visibility: hidden;
 }
 body.popup.has-clips .popup-shell {
-  width: 372px;
+  width: 384px; /* the card is as wide as at the edge of a page: 368 */
+  padding: 8px;
 }
 body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   display: none;

@@ -2,9 +2,9 @@
 
 **SwiftSelect: Capture, Copy & Download Screenshots** (Chrome extension)
 
-Last updated: 25 December 2026
+Last updated: 26 December 2026
 
-SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests. Nothing you capture is sent to the developer or to anyone else.
+SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests, with one exception: the film on the tour page, which YouTube sends once you press Play. Nothing you capture is sent to the developer or to anyone else.
 
 ## What SwiftSelect handles
 
@@ -31,7 +31,7 @@ While the browser is open, SwiftSelect also remembers which tab was last captura
 
 What you hide in the Studio is not kept underneath. Blurred and covered places, scribbles, pictures laid on top, and what you crop away become part of the picture before it is saved.
 
-SwiftSelect's clipboard is at the edge of every page and remembers what you copy there, from when you install it until you switch that off, in its menu or in Settings. If you had SwiftSelect before version 4.1 and never turned this on, it stays off. It takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows.
+SwiftSelect's clipboard is at the edge of every page and remembers what you copy there, from when you install it until you switch that off, in its menu or in Settings. If you had SwiftSelect before version 4.1, both are switched on with version 4.2, unless you had switched them off or answered "Not now". It takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows.
 
 Pictures you copy, and what a website's Copy button copies, can only be had from your computer's clipboard. SwiftSelect reads that only if "Remember what you copy" is on and you also said yes when Chrome asked, and only right after something was copied while you were using a web page. On pages without a secure connection (http), where Chrome does not say that something was copied, it looks when you right-click a picture and again when the menu has closed, and keeps the picture only if it is a new one. You can take the permission back at any time in Chrome's settings for SwiftSelect. Without it, your computer's clipboard is never read.
 
@@ -49,6 +49,8 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 
 "Send feedback" and "Write a review" open GitHub or the Chrome Web Store in a new tab, only when you press them. For GitHub, the words you wrote and, unless you untick it, the versions of SwiftSelect and Chrome and your operating system are filled in for you to see; nothing is sent until you send it there. Their own privacy policies apply on those sites.
 
+The tour page has a film of SwiftSelect. Until you press Play it is only a picture that is part of the extension. When you press Play, or one of its parts, the film is loaded from YouTube (youtube-nocookie.com, by Google), which then sees your internet address and browser as any website you visit does, and that the film is shown in SwiftSelect. Nothing you captured or copied is sent. [Google's privacy policy](https://policies.google.com/privacy) applies to it.
+
 ## How long it is kept, and how to delete it
 
 - Captures older than three months move to Trash, and are deleted from there after 30 days. You can change both in Settings, or keep captures for ever. Favourites are never deleted automatically.
@@ -63,7 +65,7 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 
 | Permission | What it is for |
 | :--- | :--- |
-| Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used only after you start a capture, unless you turn on the clipboard for every page |
+| Access to all websites | Taking a picture of whichever page you choose, and showing the toolbar there. Used after you start a capture, and for the clipboard at the edge of every page until you switch that off |
 | `activeTab`, `scripting` | Adding the capture toolbar to that page, and the clipboard to the pages you want it on |
 | `tabs` | The page's title and address, to name the capture; finding the tab to capture |
 | `tabCapture`, `offscreen` | Recording when you ask for it (a window or the screen needs no permission: Chrome asks you each time), capturing very long pages at the Fast pace, and copying when the page itself blocks it |
@@ -73,6 +75,7 @@ A capture leaves your device only when you send it somewhere yourself, for examp
 | `clipboardRead` (optional) | Remembering pictures you copy, and what Copy buttons copy. Chrome asks you first, once you agree on the clipboard or turn on "Remember what you copy" |
 | `storage`, `unlimitedStorage` | Your settings, and room for the gallery |
 | `contextMenus` | The right-click menu |
+| `declarativeNetRequestWithHostAccess` | Telling YouTube that it is SwiftSelect that shows the film on the tour page; without that it does not play. It changes nothing on any other page |
 
 ## Limited use
 

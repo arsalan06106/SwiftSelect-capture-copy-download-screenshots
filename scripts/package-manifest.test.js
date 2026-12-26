@@ -141,7 +141,7 @@ test("real SwiftSelect workspace passes Chrome Web Store package verification cl
   assert.ok(report.included.some((f) => f.path === "manifest.json"));
   assert.ok(report.included.some((f) => f.path === "vendor/mazanoke/upng.js"));
   assert.equal(report.included.some((f) => f.path.startsWith("src/editor/")), false);
-  assert.ok(report.stats.totalUnpackedBytes < 2_700_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
+  assert.ok(report.stats.totalUnpackedBytes < 2_750_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
   assert.equal(report.included.some((f) => f.path === "server.js"), false);
   assert.equal(report.included.some((f) => f.path === "chrome-shim.js"), false);
   assert.equal(report.included.some((f) => f.path.startsWith("tools/")), false);

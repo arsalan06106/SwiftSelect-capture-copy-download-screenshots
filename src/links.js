@@ -1,16 +1,20 @@
 /**
  * Where SwiftSelect can send somebody: only when they press for it, in a tab
- * of their own. Nothing is ever sent from here.
+ * of their own. Nothing is ever sent from here. The one thing that is loaded is
+ * the tour's film, from YouTube, once somebody presses Play (welcome.js).
  */
 const STORE = "https://chromewebstore.google.com/detail/swiftselect-capture-copy/aboceojignbeaclebdpjjgkocmdldoec";
 const PROJECT = "https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots";
+
+/** The film's name on YouTube. */
+export const FILM = "rQh0-9mAVfc";
 
 export const LINKS = Object.freeze({
   reviews: `${STORE}/reviews`,
   guide: `${PROJECT}/blob/main/docs/USER_GUIDE.md`,
   privacy: `${PROJECT}/blob/main/PRIVACY.md`,
   project: PROJECT,
-  film: "https://youtu.be/rQh0-9mAVfc", // the video on YouTube, opened from the tour
+  film: `https://youtu.be/${FILM}`,
 });
 
 /** Where a letter goes: the maker's own address, public with their yes. */

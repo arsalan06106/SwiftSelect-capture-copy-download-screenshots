@@ -11,7 +11,7 @@ import { play } from "./src/icons/index.js";
 import { jellyIn, softKeys, wobble } from "./src/jelly.js";
 import { turnInto } from "./src/motion.js";
 import { keysToHtml } from "./src/shared.js";
-import { LINKS } from "./src/links.js";
+import { FILM, LINKS } from "./src/links.js";
 import { cheer } from "./src/cheer.js";
 import { openFeedback } from "./src/gallery/feedback.js";
 
@@ -57,6 +57,7 @@ function tick(name) {
 
 function finish({ still = false } = {}) {
   openStep(null);
+  $("wl-new").hidden = true;
   const change = () => {
     $("wl-title").textContent = "That is all of it";
     $("wl-sub").textContent = "You know enough for every page on the web. The rest shows itself as you go.";
@@ -135,10 +136,46 @@ document.addEventListener("click", async (e) => {
   if (link) chrome.tabs.create({ url: LINKS[link] });
 });
 
-const film = $("wl-film");
-film.addEventListener("click", () => {
-  play(film, 1200);
-  chrome.tabs.create({ url: LINKS.film });
+// ─── The film ────────────────────────────────────────────────────────
+
+const PLAYER = "www.youtube-nocookie.com";
+/**
+ * YouTube plays only where it is told who asks ("Error 153" otherwise), and
+ * Chrome does not say that from an extension's page. So this page says it, for
+ * its own player and nothing else, and only while the browser is open.
+ */
+const introduce = () =>
+  chrome.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: [1],
+    addRules: [
+      {
+        id: 1,
+        action: { type: "modifyHeaders", requestHeaders: [{ header: "referer", operation: "set", value: `https://${chrome.runtime.id}/` }] },
+        condition: { initiatorDomains: [chrome.runtime.id], requestDomains: [PLAYER], resourceTypes: ["sub_frame"] },
+      },
+    ],
+  });
+
+/** Nothing is asked of YouTube before this. `from` is in seconds. */
+async function playFilm(from = 0) {
+  const screen = $("wl-film-screen");
+  if (!navigator.onLine) return void chrome.tabs.create({ url: LINKS.film });
+  await introduce();
+  const player = document.createElement("iframe");
+  player.title = "SwiftSelect, the film";
+  player.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+  player.src = `https://${PLAYER}/embed/${FILM}?${new URLSearchParams({ autoplay: 1, rel: 0, playsinline: 1, start: from })}`;
+  screen.replaceChildren(player);
+  player.focus();
+}
+$("wl-film").addEventListener("click", () => playFilm());
+document.querySelector(".wl-film-parts").addEventListener("click", (e) => {
+  const part = e.target.closest("[data-at]");
+  if (!part) return;
+  for (const other of document.querySelectorAll(".wl-film-parts [aria-current]")) other.removeAttribute("aria-current");
+  part.setAttribute("aria-current", "true");
+  $("wl-film-screen").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  playFilm(Number(part.dataset.at));
 });
 
 hydrateIcons();
@@ -146,6 +183,11 @@ tell();
 softKeys(document);
 chrome.storage.local.set({ tourSeen: true });
 for (const step of steps) if (done.has(step.dataset.step)) show(step);
+// Opened by the install itself (background.js), not by "Take the tour".
+if (location.hash === "#installed" && !done.size) {
+  $("wl-new").hidden = false;
+  jellyIn($("wl-new"), { from: "0.92 0.7", shift: "0 -10px" });
+}
 const next = steps.find((s) => !done.has(s.dataset.step));
 if (next) openStep(next, { still: true });
 else finish({ still: true });

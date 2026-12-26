@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Screenshot any area or full page, copy text, record the tab. Mark it up and keep it all in a private gallery and clipboard.",
   "permissions": [
     "scripting",
@@ -13,7 +13,8 @@
     "storage",
     "unlimitedStorage",
     "contextMenus",
-    "downloads"
+    "downloads",
+    "declarativeNetRequestWithHostAccess"
   ],
   "optional_permissions": [
     "clipboardRead"

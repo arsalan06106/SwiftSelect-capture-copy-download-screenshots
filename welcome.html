@@ -15,6 +15,11 @@
     <main class="wl">
       <div class="wl-try">
       <section class="wl-guide" aria-labelledby="wl-title">
+        <!-- Only in the tab that opens by itself after the install -->
+        <div class="wl-new glass" id="wl-new" role="status" hidden>
+          <i data-icon="check" data-bead data-tone="green"></i>
+          <p><b>SwiftSelect is installed</b><span>Let’s take a quick tour. Start with the first step below.</span></p>
+        </div>
         <header class="wl-head" id="wl-head">
           <span id="wl-mark" data-logo aria-hidden="true"></span>
           <div>
@@ -200,11 +205,32 @@
       </section>
 
       <section class="wl-learn" aria-label="Learn more">
-        <button type="button" class="wl-film" id="wl-film" aria-describedby="wl-film-note">
-          <span class="wl-film-art" aria-hidden="true"><u></u><u></u><u></u><span data-logo></span></span>
-          <span class="wl-film-play is-hued" data-hue="red"><i data-icon="play"></i></span>
-          <span class="wl-film-words"><b>See it at work</b><span id="wl-film-note">All of it in six minutes, on YouTube.</span></span>
-        </button>
+        <article class="wl-film glass" aria-labelledby="wl-film-title">
+          <div class="wl-film-screen" id="wl-film-screen">
+            <button type="button" id="wl-film" aria-label="Play the film, 6 minutes">
+              <img src="icons/film.webp" width="960" height="540" alt="" />
+              <span class="wl-film-play is-hued" data-hue="red"><i data-icon="play"></i></span>
+              <span class="wl-film-long">6:03</span>
+            </button>
+          </div>
+          <div class="wl-film-about">
+            <h2 id="wl-film-title">See it at work</h2>
+            <p>Every feature in six minutes, from the button you press to the result. Filmed in the real extension.</p>
+            <ol class="wl-film-parts" aria-label="Parts of the film">
+              <li><button type="button" data-at="14"><time>0:14</time><span>Capture an area</span></button></li>
+              <li><button type="button" data-at="46"><time>0:46</time><span>Several areas in one</span></button></li>
+              <li><button type="button" data-at="59"><time>0:59</time><span>The full page</span></button></li>
+              <li><button type="button" data-at="89"><time>1:29</time><span>A whole chat</span></button></li>
+              <li><button type="button" data-at="115"><time>1:55</time><span>Copy text</span></button></li>
+              <li><button type="button" data-at="136"><time>2:16</time><span>The clipboard</span></button></li>
+              <li><button type="button" data-at="174"><time>2:54</time><span>Hide private details</span></button></li>
+              <li><button type="button" data-at="200"><time>3:20</time><span>The Studio</span></button></li>
+              <li><button type="button" data-at="245"><time>4:05</time><span>Record</span></button></li>
+              <li><button type="button" data-at="279"><time>4:39</time><span>Gallery and converter</span></button></li>
+            </ol>
+            <p class="wl-film-note">Plays from YouTube, only once you press Play. <button type="button" data-link="film">Open it there</button></p>
+          </div>
+        </article>
         <nav class="wl-links glass" aria-label="Read more">
           <button type="button" data-link="guide"><i data-icon="book" data-bead></i><span><b>User guide</b><small>Every feature and setting, explained</small></span><i data-icon="external"></i></button>
           <button type="button" data-open="feedback"><i data-icon="chat" data-bead></i><span><b>Problem or idea?</b><small>Write to me, or on GitHub</small></span><i data-icon="arrow"></i></button>

@@ -144,6 +144,7 @@ export const CHROME_STORE_FILES = [
   "icons/tab-icon-32.png",
   "icons/tab-icon-64.png",
   "icons/developer.webp",
+  "icons/film.webp",
 
   // Bundled local UI fonts (MV3 CSP-safe, zero external font requests)
   "fonts/inter-latin.woff2",

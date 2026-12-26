@@ -743,14 +743,19 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 /** Bring settings stored by older versions up to date, once. */
 async function migrateSettings() {
-  const data = await chrome.storage.local.get(["userTheme", "settingsSchema", "retentionDays", "clipShelf", "clipAll"]);
+  const data = await chrome.storage.local.get(["userTheme", "settingsSchema", "retentionDays", "clipShelf", "clipAll", "clipAsked"]);
   const schema = data.settingsSchema || 1;
-  if (schema >= 8) return;
-  const patch = { settingsSchema: 8 };
-  // 4.1: a new install has the clipboard on every page, and it remembers
-  // copies. Who was here before did not agree to that: there it stays off.
-  if (data.settingsSchema) for (const key of ["clipShelf", "clipAll"]) if (data[key] === undefined) patch[key] = false;
-  if (schema === 7) return chrome.storage.local.set(patch);
+  if (schema >= 10) return;
+  const patch = { settingsSchema: 10 };
+  // 4.2: the clipboard is on every page for everybody, and remembers copies.
+  // Off stays off only for who switched it off, or said "Not now": both also
+  // set clipAsked, 4.1's own "off" for older installs did not.
+  if (data.settingsSchema) {
+    if (data.clipShelf === undefined || !data.clipAsked) patch.clipShelf = true;
+    if (!data.clipAsked) patch.clipAll = true;
+    else if (data.clipAll === undefined) patch.clipAll = false;
+  }
+  if (schema >= 7) return chrome.storage.local.set(patch);
   // 2.1: one-click region capture is the default toolbar behaviour, and
   // single-key shortcuts are opt-in.
   if (schema < 3) Object.assign(patch, { actionClick: "region", toolbarShortcuts: false, editorShortcuts: false });
@@ -777,6 +782,6 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   // A first look, once: a page of our own to try things on.
   if (reason !== chrome.runtime.OnInstalledReason.INSTALL) return;
   chrome.storage.local.set({ since: Date.now(), tourSeen: true });
-  chrome.tabs.create({ url: "welcome.html" }).catch(quiet);
+  chrome.tabs.create({ url: "welcome.html#installed" }).catch(quiet);
 });
 chrome.runtime.onStartup.addListener(settleIn);

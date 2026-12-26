@@ -47,7 +47,7 @@ Change them at `chrome://extensions/shortcuts`. Every other key is in the [user 
 
 ## Privacy
 
-SwiftSelect makes no network requests. Captures stay on your device until you send them somewhere yourself. The [privacy policy](PRIVACY.md) also explains [each permission](PRIVACY.md#permissions).
+SwiftSelect makes no network requests, except for the film on the tour page, which comes from YouTube once you press Play. Captures stay on your device until you send them somewhere yourself. The [privacy policy](PRIVACY.md) also explains [each permission](PRIVACY.md#permissions).
 
 ## Install without the store
 

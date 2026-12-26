@@ -39,7 +39,7 @@
   --part-drop:
     radial-gradient(72% 46% at 50% 102%, rgb(255 255 255 / 0.95), transparent),
     radial-gradient(80% 52% at 50% 0%, #fff 24%, transparent),
-    linear-gradient(rgb(252 252 254 / 0.92), rgb(228 231 240 / 0.66));
+    linear-gradient(#fcfcfe, #e6e9f2); /* solid: a groove seen through it is only a smear */
   --part-drop-edge:
     inset 0 0 0 0.5px rgb(255 255 255 / 0.9),
     inset 0 -3px 4px -2px rgb(18 22 44 / 0.2),

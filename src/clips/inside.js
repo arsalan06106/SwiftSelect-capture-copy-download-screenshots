@@ -10,12 +10,13 @@ import { createMenu } from "./menu.js";
 import { button, make } from "./parts.js";
 import { getSettings, setSettings } from "../settings.js";
 import { sendMessage } from "../shared.js";
-import { jellyIn, softKeys } from "../jelly.js";
+import { softKeys } from "../jelly.js";
 
 /**
  * Fills `parent`. `tools` are more keys for its head: [{ label, icon, onClick }];
  * `back` puts the menu back it was opened from; `left` is told when an entry
- * has been opened elsewhere.
+ * has been opened elsewhere. It moves nothing by itself: where it is made out of
+ * sight, it is there in one piece when it is shown.
  */
 export async function mountClipboard(parent, { tools = [], back = null, left = () => {} } = {}) {
   let settings = await getSettings();
@@ -86,7 +87,6 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
   await card.refresh();
   tell();
   card.draw();
-  card.swellIn();
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
     if (changes.clipShelf || changes.clipAll || changes.clipFly) {
@@ -98,7 +98,7 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
     card.update((await card.refresh()) || {});
     tell();
   });
-  return { host, card, show: () => (jellyIn(glass, { duration: 420 }), card.first()?.focus({ preventScroll: true })) };
+  return { host, card, show: () => card.first()?.focus({ preventScroll: true }), swellIn: card.swellIn };
 }
 
 /** In a window of its own; the one that is open already comes to the front. */
