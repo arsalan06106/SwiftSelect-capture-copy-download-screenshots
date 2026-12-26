@@ -34,7 +34,8 @@ async function bare(b) {
   await answer(b, false);
   await b.set({ clipShelf: false, clipAll: false });
   await b.ctl.evaluate(async () => {
-    await chrome.storage.local.remove(["clipPlace", "clipAsked", "clipReadAsked", "clipClosed"]);
+    await chrome.storage.local.remove(["clipSides", "clipAsked", "clipReadAsked", "clipClosed"]);
+    await chrome.storage.local.set({ clipPlace: { side: "right", x: 1, y: 0.5 } }); // as if put there
     const s = await import("/src/clips/store.js");
     for (const c of await s.listClips()) await s.removeClip(c.id);
   });
@@ -610,6 +611,43 @@ export const clipboard = {
     assert.ok(Math.abs(g.cy - cy) < 3, "as high as it lay");
   },
 
+  "nobody put it anywhere: it lies at the side the pointer visits less, and stays where it is put": async (b) => {
+    await bare(b);
+    const sides = (clipSides) => b.ctl.evaluate(async (clipSides) => (await chrome.storage.local.remove(["clipPlace", "clipSides"]), clipSides && chrome.storage.local.set({ clipSides })), clipSides);
+    const side = async () => {
+      const p = await b.open(LAB);
+      await inState(p, "ear");
+      return (await glass(p)).side;
+    };
+    await sides(null);
+    await b.set({ clipShelf: true });
+    assert.equal(await side(), "left");
+    await sides({ left: 900, right: 200, side: "left" });
+    assert.equal(await side(), "right");
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipPlace: { side: "left", x: 0, y: 0.5 } }));
+    assert.equal(await side(), "left", "put there by hand");
+  },
+
+  "put away it is flat against its side before it is short, never a ball on its way": async (b) => {
+    await bare(b);
+    await add(b, "slow train");
+    await b.set({ clipShelf: true });
+    const p = await b.open(LAB);
+    await openIt(b, p);
+    await p.mouse.move(300, 300);
+    const seen = await b.own(p, "qs-clips", async (root) => {
+      const clip = root.querySelector(".clip");
+      root.querySelector(".clip-dock").click();
+      const all = [];
+      for (const end = performance.now() + 800; performance.now() < end; await new Promise(requestAnimationFrame)) all.push([clip.offsetWidth, clip.offsetHeight]);
+      return all;
+    });
+    const mid = seen.filter(([w, h]) => w < 120 && h > 70);
+    assert.ok(mid.length > 2, "it was seen on its way");
+    for (const [w, h] of mid) assert.ok(h > w * 1.6, `${w} by ${h}`);
+    assert.deepEqual(seen.at(-1), [19, 50]);
+  },
+
   "left alone for half an hour it sinks to its handle, and what comes wakes it": async (b) => {
     await bare(b);
     await add(b, "slow train");
@@ -627,7 +665,7 @@ export const clipboard = {
     await inState(q, "ear");
     await sleep(900);
     const handle = await glass(q);
-    assert.ok(handle.w < 12 && hill > 15, `${handle.w} of ${hill}`);
+    assert.ok(handle.w < 13 && hill > 15, `${handle.w} of ${hill}`);
     // The pointer comes close: it is there, and afterwards it is the hill again.
     await q.mouse.move(handle.cx - 12, handle.cy, { steps: 4 });
     await inState(q, "drop");
@@ -640,7 +678,7 @@ export const clipboard = {
     await q.reload();
     await inState(q, "ear");
     await sleep(900);
-    assert.ok((await glass(q)).w < 12, "asleep on a new page too");
+    assert.ok((await glass(q)).w < 13, "asleep on a new page too");
     await b.ctl.evaluate(() => chrome.storage.local.set({ clipUsed: Date.now() })); // as another page says it
     await until("the hill", async () => (await glass(q)).w === hill);
   },

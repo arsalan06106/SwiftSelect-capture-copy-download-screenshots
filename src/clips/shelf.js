@@ -13,7 +13,7 @@
  */
 import { bead, hueOf, white } from "../icons/index.js";
 import { signOf } from "./row.js";
-import { DOZE, DROP, GAP, IDLE, boxOf, nearSide, restPlace } from "./rules.js";
+import { DOZE, DROP, GAP, IDLE, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
@@ -67,7 +67,7 @@ export function createShelf({ settings, onGone, into = null }) {
   const bridge = make("i", "clip-bridge"); // between the drop and the edge: still on it
   const glass = make("div", "clip is-one");
   const goo = createGoo(glass); // its body, whatever it is at the moment
-  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${BOARD}<b class="clip-count"></b></span><span class="clip-news"></span>`);
+  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${BOARD}<b class="clip-count"></b></span><i class="clip-grip"></i><span class="clip-news"></span>`);
   drop.dataset.hue = "indigo";
   const card = createCard({
     settings,
@@ -108,7 +108,7 @@ export function createShelf({ settings, onGone, into = null }) {
   softKeys(root);
   (document.body || document.documentElement).append(host);
 
-  let place = { side: "right", x: 1, y: 0.5 };
+  let place = { side: "left", x: 0, y: 0.5, auto: true }; // `auto`: nobody put it there
   let byeAt = null; // where it says goodbye: where the trash blob was
   let state = "";
   let top = null; // of the open card: its head stays put while its length changes
@@ -126,6 +126,15 @@ export function createShelf({ settings, onGone, into = null }) {
   function be(next, { still = false } = {}) {
     if (gone) return;
     const first = !state;
+    // From the card straight into the side: see .is-sinking.
+    const sinks = next === "ear" && !still && (state === "open" || (state === "ear" && sinking));
+    if (!sinks || state === "open") {
+      clearTimeout(sinking);
+      sinking = 0;
+      glass.classList.toggle("is-sinking", sinks);
+      if (sinks) sinking = setTimeout(sunk, reducedMotion() ? 0 : 560);
+    }
+    if (next !== "ear") lure(0);
     if (next !== state) top = null;
     state = next;
     const where = next === "bye" && byeAt ? byeAt : place;
@@ -145,7 +154,7 @@ export function createShelf({ settings, onGone, into = null }) {
     setBox(box);
     const beside = where.side && next !== "bye" && boxOf("drop", where, room());
     goo.hang(beside && where.side, beside && beside.y + beside.height / 2);
-    goo.follow();
+    goo.follow({ still: still || first });
     bridge.hidden = next !== "drop" || !place.side;
     if (!bridge.hidden) Object.assign(bridge.style, { left: `${place.side === "left" ? 0 : room().width - GAP}px`, top: `${box.y}px`, width: `${GAP}px`, height: `${box.height}px` });
     if (next === "open") glass.style.setProperty("--card-h", `${box.height}px`);
@@ -157,6 +166,54 @@ export function createShelf({ settings, onGone, into = null }) {
     if (next !== "open") foresee("");
     if (first) dress();
   }
+
+  let sinking = 0;
+  function sunk() {
+    sinking = 0;
+    glass.classList.remove("is-sinking");
+  }
+
+  // ── Alive: at its side it feels the pointer coming, and leans over to it ──
+  let lured = 0;
+  function lure(near, dy = 0) {
+    if (!near && !lured) return;
+    lured = near;
+    glass.style.setProperty("--lure", near.toFixed(2));
+    glass.style.setProperty("--lean", `${(dy * near).toFixed(1)}px`);
+    goo.follow();
+  }
+  // How often the pointer is at which side, two numbers: where nobody has put
+  // the clipboard, it goes to the quieter one (quietSide()), on the next page.
+  let been = { left: 0, right: 0, side: "left" };
+  let beenAt = 0;
+  let beenNew = false;
+  const onPointer = (e) => {
+    const { width } = room();
+    if (e.timeStamp - beenAt > 250) {
+      beenAt = e.timeStamp;
+      const third = e.clientX < width / 3 ? "left" : e.clientX > (width * 2) / 3 ? "right" : "";
+      if (third) {
+        been[third]++;
+        beenNew = true;
+        // What was long ago counts less and less.
+        if (been.left + been.right > 4000) been = { ...been, left: been.left / 2, right: been.right / 2 };
+      }
+    }
+    if (state !== "ear" || sinking || e.buttons || reducedMotion()) return;
+    const far = place.side === "left" ? e.clientX : width - e.clientX;
+    const box = far < 130 && boxOf("ear", place, room());
+    const dy = box ? e.clientY - box.y - box.height / 2 : 0;
+    lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / 130) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
+  };
+  addEventListener("pointermove", onPointer, { capture: true, passive: true });
+  const onLeft = () => lure(0);
+  document.documentElement.addEventListener("pointerleave", onLeft);
+  function keepBeen() {
+    if (!beenNew || !stillHere()) return;
+    beenNew = false;
+    remember({ clipSides: been });
+  }
+  addEventListener("pagehide", keepBeen);
 
   function dress() {
     glass.dataset.look = currentToolbarLook();
@@ -386,7 +443,10 @@ export function createShelf({ settings, onGone, into = null }) {
       const wasOpen = state === "open";
       const next = restPlace(middle(), wasOpen ? { x: 0, y: 0 } : speed, room());
       keepPlace({ ...next, pinned: !!place.pinned && !next.side });
-      if (place.side) body.bump(1);
+      if (place.side) {
+        body.bump(1);
+        setTimeout(() => state === "ear" && goo.plop(), 210);
+      }
       top = start.top + last.y - from.y;
       be(wasOpen && !place.side ? "open" : atRest());
       foresee("");
@@ -591,9 +651,15 @@ export function createShelf({ settings, onGone, into = null }) {
     }, fell ? 480 : 1300);
   }
 
-  const ready = chrome.storage.local.get(["clipPlace", "clipAsked", "clipReadAsked", "clipUsed"]).then(async (was) => {
+  const ready = chrome.storage.local.get(["clipPlace", "clipSides", "clipAsked", "clipReadAsked", "clipUsed"]).then(async (was) => {
     if (gone) return;
+    if (was.clipSides) been = was.clipSides;
     if (was.clipPlace) place = was.clipPlace;
+    if (place.auto && !place.pinned) {
+      const side = quietSide(been);
+      if (side !== been.side) [been.side, beenNew] = [side, true];
+      place = { ...place, side, x: side === "left" ? 0 : 1 };
+    }
     if (was.clipUsed) touched = kept = was.clipUsed;
     else wake();
     watch();
@@ -628,6 +694,7 @@ export function createShelf({ settings, onGone, into = null }) {
   };
   chrome.storage.onChanged.addListener(onStore);
   const onSeen = () => {
+    if (document.visibilityState !== "visible") keepBeen();
     watch();
     if (state === "ear") be("ear", { still: true }); // asleep by now, or woken elsewhere
     if (document.visibilityState === "visible") refresh();
@@ -643,6 +710,10 @@ export function createShelf({ settings, onGone, into = null }) {
     menu.close();
     removeEventListener("pointerdown", onPage, true);
     removeEventListener("resize", onResize);
+    removeEventListener("pointermove", onPointer, true);
+    removeEventListener("pagehide", keepBeen);
+    document.documentElement.removeEventListener("pointerleave", onLeft);
+    keepBeen();
     removeEventListener("dragover", onCarry, true);
     document.removeEventListener("visibilitychange", onSeen);
     if (stillHere()) chrome.storage.onChanged.removeListener(onStore);

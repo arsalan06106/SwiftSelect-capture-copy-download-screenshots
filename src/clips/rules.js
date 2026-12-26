@@ -66,7 +66,7 @@ export function kindOfText(text) {
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const EAR = { width: 19, height: 50 };
-export const NAP = { width: 9, height: 30 };
+export const NAP = { width: 12, height: 58 };
 export const DROP = 54;
 export const CARD = { width: 368, height: 500 };
 const BYE = { width: 318, height: 66 };
@@ -76,7 +76,7 @@ export const GAP = 12;
  * Its box in a window of `room`. `place` is { side, x, y }: a side it is
  * tucked into ("left", "right" or ""), and the centre of the drop as shares
  * of the window, so it lies in the same spot in a window of another size.
- *   ear    its papers, looking out of the side; `asleep`, only its rim
+ *   ear    its papers, looking out of the side; `asleep`, a handle of glass
  *   drop   the round one, beside the edge or where it was put down
  *   open   the card, grown from there: as tall as what is in it (`tall`), and
  *          with its head where that was (`top`) once it is open
@@ -103,6 +103,18 @@ export function boxOf(state, { side = "right", x = 1, y = 0.5 } = {}, room, { ta
 
 /** The side it goes to: its own, or the nearer one if it lies free. */
 export const nearSide = ({ side, x = 1 }) => side || (x < 0.5 ? "left" : "right");
+
+/**
+ * The side for a clipboard nobody has put anywhere: the left one, unless the
+ * pointer is clearly more often there than at the right. `been`: how often it
+ * was seen in the left and the right third. Once it is at a side it takes a
+ * clear change to move it, so it does not go to and fro.
+ */
+export function quietSide({ left = 0, right = 0, side = "left" } = {}) {
+  if (left + right < 400) return side;
+  if (side === "left") return left > right * 1.6 ? "right" : "left";
+  return right > left * 1.2 ? "left" : "right";
+}
 
 /** Lying free and not used for this long, it goes to the nearest side. */
 export const IDLE = 3 * 60 * 1000;

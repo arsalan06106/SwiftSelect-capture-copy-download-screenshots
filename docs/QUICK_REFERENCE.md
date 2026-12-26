@@ -232,6 +232,7 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `uiColour` | string | `dynamic` | `dynamic` (a new palette per page and per toolbar opening), `calm` (one soft palette), `plain` (no colour) |
 | `settingsSchema` | number | `10` | Migration marker, written by the worker |
 | `clipPlace` | `{ side, x, y }` | none | Where the clipboard was left, as shares of the window |
+| `clipSides` | `{ left, right, side }` | none | How often the pointer was in the left and the right third of a page, two counts that never leave the computer: nobody put the clipboard anywhere (no `clipPlace`, or `auto` in it), so it lies at the quieter side, left to begin with |
 | `clipUsed` | time | none | When the clipboard was last used, on whatever page: after half an hour it sinks to its handle |
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |

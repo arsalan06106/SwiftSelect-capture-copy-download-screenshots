@@ -32,10 +32,10 @@ const bezier = (a, b, c, d, k) => [0, 1].map((i) => a[i] * (1 - k) ** 3 + 3 * b[
  * The outline, that goes on a little behind the side: `d` from the side to its
  * middle, `rx` and `ry` half its size, `r` its corners, `off` how far its
  * middle lies below the place where it hangs on the side. `swell`: px that the
- * side stands out to meet it. `x(u)` puts u px from the side on the canvas, `y`
+ * side stands out to meet it. `nap`: 1, it is the handle. `x(u)` puts u px from the side on the canvas, `y`
  * is where it hangs; `turn`, which way round an arc goes there.
  */
-export function outline({ d, rx, ry, r = Math.min(rx, ry), off = 0, swell = 0, x, y, turn }) {
+export function outline({ d, rx, ry, r = Math.min(rx, ry), off = 0, swell = 0, nap = 0, x, y, turn }) {
   const bump = (h, half) => (h < 0.4 ? "" : `M${n(x(-8))} ${n(y - half)}H${n(x(0))}C${n(x(0))} ${n(y - half * 0.45)} ${n(x(h))} ${n(y - half * 0.55)} ${n(x(h))} ${n(y)}C${n(x(h))} ${n(y + half * 0.55)} ${n(x(0))} ${n(y + half * 0.45)} ${n(x(0))} ${n(y + half)}H${n(x(-8))}Z`);
   if (!rx) return bump(swell * 2, 42);
   r = Math.min(r, rx, ry);
@@ -53,8 +53,10 @@ export function outline({ d, rx, ry, r = Math.min(rx, ry), off = 0, swell = 0, x
   const t = clamp((pull - REST) / (SNAP - REST));
   const tip = d + rx;
   // In the side: a bell, one soft curve with a broad tip and no corner in it.
-  const half = 26 + tip;
+  const half = Math.max(26 + tip, Math.max(ry - Math.abs(off), 0) + 14);
   const hill = (k) => [tip * (0.5 + 0.5 * Math.cos(Math.PI * (1 - k) ** 1.35)), (1 - k) * half];
+  // At its longest rest: a handle, straight along its front and with soft ends.
+  const tab = (k) => [tip * (0.5 + 0.5 * Math.cos(Math.PI * (1 - k) ** 2.5)), (1 - k) * (ry + 7)];
   // Drawn out: a body that hangs on a neck.
   const angle = (mix(96, 26, t) * Math.PI) / 180; // where they would meet on the drop, from its back
   const foot = mix(50, 21, t);
@@ -84,7 +86,8 @@ export function outline({ d, rx, ry, r = Math.min(rx, ry), off = 0, swell = 0, x
     const turned = s * s * (3 - 2 * s);
     return line.map((p, i) => {
       const h = hill(i / (line.length - 1));
-      return [mix(h[0], p[0], turned), mix(h[1], p[1], turned)];
+      const q = tab(i / (line.length - 1));
+      return [mix(mix(h[0], p[0], turned), q[0], nap), mix(mix(h[1], p[1], turned), q[1], nap)];
     });
   };
   const [up, down] = [side(ry - off), side(ry + off)];
@@ -136,6 +139,7 @@ export function createGoo(glass) {
   let hangs = null; // { side, y }: where the clipboard belongs, if it is at a side
   let swell = 0;
   let speed = 0;
+  let nap = 0;
   let frame = 0;
   let calm = 0;
   let was = "";
@@ -162,9 +166,9 @@ export function createGoo(glass) {
     const y = size.height / 2;
     const scale = box.width / (glass.offsetWidth || box.width);
     // How far it is out of the side: there is no glass while it lies in it.
-    const lies = glass.dataset.side && glass.dataset.state !== "bye" ? clamp(Math.max((d - 15) / 12, (rx - 14) / 16)) : 1;
-    el.style.setProperty("--out", n(small ? lies : 1));
-    const shape = { d, rx, ry, r: Math.min(rx, ry, CORNER * scale), off: cy - y0, swell: far ? 0 : swell, turn: left ? 1 : 0 };
+    const lies = glass.dataset.side && glass.dataset.state !== "bye" ? clamp(Math.max((d - 15) / 12, (rx - 14) / 16, (ry - 27) / 20, nap)) : 1;
+    el.style.setProperty("--out", n(small || rx < SMALL / 2 ? lies : 1));
+    const shape = { d, rx, ry, r: Math.min(rx, ry, CORNER * scale), off: cy - y0, swell: far ? 0 : swell, nap, turn: left ? 1 : 0 };
     const flat = (u) => (left ? u - far : size.width - u + far);
     const path = outline({ ...shape, x: flat, y });
     // Lit from its tip in the hill, from below once it is out.
@@ -183,7 +187,10 @@ export function createGoo(glass) {
       paths = [...rim.querySelectorAll("path"), ...outside];
     }
     for (const p of paths) p.setAttribute("d", path);
-    body.style.clipPath = rim.style.clipPath = `path("${path}")`;
+    body.style.clipPath = `path("${path}")`;
+    // The whole canvas, with two specks in its corners: were it only as large
+    // as the outline, a line of the rim would stay behind where that ended.
+    rim.style.clipPath = `path("${path}M0 0h.1v.1ZM${n(size.width)} ${n(size.height)}h-.1v-.1Z")`;
     body.style.setProperty("--lx", `${n(lx)}px`);
     body.style.setProperty("--ly", `${n(ly)}px`);
     // As it grows it is more and more the card.
@@ -206,8 +213,10 @@ export function createGoo(glass) {
       speed = (speed + (goal - swell) * 0.09) * 0.78;
       swell = Math.max(0, swell + speed);
     }
+    const rests = glass.classList.contains("is-asleep") ? 1 : 0;
+    nap = reducedMotion() || Math.abs(rests - nap) < 0.004 ? rests : nap + (rests - nap) * 0.17;
     const now = draw();
-    calm = now === before && Math.abs(goal - swell) < 0.05 && Math.abs(speed) < 0.05 ? calm + 1 : 0;
+    calm = now === before && nap === rests && Math.abs(goal - swell) < 0.05 && Math.abs(speed) < 0.05 ? calm + 1 : 0;
     settle(calm > 2);
     frame = calm < 20 && el.isConnected ? requestAnimationFrame(step) : 0;
   }
@@ -217,7 +226,8 @@ export function createGoo(glass) {
     for (const it of [glass, el]) it.classList.toggle("is-set", set);
   };
   /** Something moves: follow it until it lies still. */
-  function follow() {
+  function follow({ still = false } = {}) {
+    if (still) nap = glass.classList.contains("is-asleep") ? 1 : 0;
     draw();
     calm = 0;
     frame ||= requestAnimationFrame(step);
@@ -228,6 +238,11 @@ export function createGoo(glass) {
     /** Where on the side it belongs; without a side it lies free. */
     hang(side, y) {
       hangs = side ? { side, y } : null;
+    },
+    /** It landed there: the side gives, and is calm again. */
+    plop() {
+      if (hangs && !reducedMotion()) [near, speed] = [hangs, 2.6];
+      follow();
     },
     /** The side swells where it would stick; without one it sinks back. */
     near(side, y) {

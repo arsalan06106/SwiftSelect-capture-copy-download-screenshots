@@ -20,6 +20,13 @@ test("the card grows out of the side as one body, and lets go before it is whole
   for (let rx = 22; rx <= 184; rx += 3) assert.doesNotMatch(card(rx, 45 + rx), /NaN|Infinity/);
 });
 
+test("at its longest rest it is one handle, as wide as its box", () => {
+  const nap = at(6, { rx: 6, ry: 29, nap: 1 });
+  assert.equal(pieces(nap), 1);
+  assert.doesNotMatch(nap, /NaN|Infinity/);
+  assert.equal(Math.max(...[...nap.matchAll(/(-?[\d.]+) -?[\d.]+/g)].map((m) => +m[1])), 12);
+});
+
 test("its outline has a number everywhere, at any size", () => {
   for (let d = 0; d < 140; d += 3) for (const rx of [0, 7, 24, 37]) assert.doesNotMatch(outline({ d, rx, ry: rx, swell: 9, x: (u) => 260 - u, y: 115, turn: 0 }), /NaN|Infinity/);
 });

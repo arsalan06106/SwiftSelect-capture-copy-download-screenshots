@@ -236,9 +236,15 @@ svg {
 .clip[data-state="ear"] {
   border-radius: 12px;
 }
-.clip-board {
+.clip {
   --turn: -90deg;
   --in: 1;
+}
+.clip[data-dock="left"] {
+  --turn: 90deg;
+  --in: -1;
+}
+.clip-board {
   position: absolute;
   inset: 50% auto auto 50%;
   width: 42px;
@@ -250,10 +256,6 @@ svg {
   rotate: 0deg;
   scale: 0.63;
   transition: translate var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly);
-}
-.clip[data-dock="left"] .clip-board {
-  --turn: 90deg;
-  --in: -1;
 }
 .clip-board > path:not(.cb-lines) {
   stroke: rgb(255 255 255 / 0.5);
@@ -326,20 +328,72 @@ svg {
 .clip:not([data-state="ear"]) .clip-face:has(.clip-count:not(:empty)) .cb-lines {
   opacity: 0;
 }
-/* Asleep: it sinks into the side, and only its clip looks out, or a line of
-   each of its papers. */
+/* A pointer comes near: it leans over to it, and its papers fan out. */
+.clip[data-state="ear"]:not(.is-still, .is-sinking) {
+  translate: 0 var(--lean, 0);
+}
+.clip[data-state="ear"]:not(.is-asleep, .is-sinking) .clip-face {
+  translate: calc(var(--in) * var(--lure, 0) * -5px) 0;
+}
+.clip[data-state="ear"] :is(.cb-near, .cb-far) {
+  translate: 0 calc(var(--lure, 0) * -2.5px);
+}
+.clip[data-state="ear"] .cb-far {
+  translate: 0 calc(var(--lure, 0) * -5px);
+}
+:is(.cb-near, .cb-far) {
+  transition: d var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+
+/* From the card into the side. The glass is pressed flat against it first,
+   narrow while it is still long, and then closes round the papers, which lie
+   in their own place there from the start: never a large blob on its way. */
+.clip.is-sinking:not(#_) {
+  --slim: 330ms cubic-bezier(0.5, 0.04, 0.16, 1);
+  --shut: 420ms cubic-bezier(0.56, 0, 0.14, 1) 20ms;
+  transition: left var(--slim), width var(--slim), top var(--shut), height var(--shut);
+}
+.clip.is-sinking .clip-face {
+  inset: 0 -5.5px 0 auto;
+  margin: auto 0;
+  scale: 1;
+  transition: opacity 150ms 150ms;
+}
+.clip.is-sinking[data-dock="left"] .clip-face {
+  inset: 0 auto 0 -5.5px;
+}
+.clip.is-sinking .clip-board {
+  transition: none;
+  animation: clip-lands 620ms var(--ss-jelly) backwards;
+}
+.clip.is-sinking .clip-board * {
+  transition: none;
+}
+@keyframes clip-lands {
+  0%, 24% { translate: calc(var(--in) * 40px) 0; }
+}
+
+/* Asleep: the papers are in the side, and what is left is a handle of our
+   standard glass (goo.js draws it) with a line to take it by. */
 .clip.is-asleep:not(#_) .clip-board {
-  translate: calc(var(--in) * 23.5px) 0;
+  translate: calc(var(--in) * 46px) 0;
 }
-.clip.is-asleep .cb-grip:not(#_) {
-  translate: 0 -3.4px;
-  scale: 1 0.46;
+.clip-grip {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--clip-b);
+  box-shadow: 0 0 0 0.75px rgb(255 255 255 / 0.55);
+  opacity: 0;
+  scale: 1 0.3;
+  transition: opacity 160ms, scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-.clip.is-asleep .cb-near {
-  d: path("M10 39.8C5.6 39.8 2 36.2 2 31.8C2 23.13 2 14.47 2 5.8C2 1.4 5.6 -2.2 10 -2.2C11.83 -2.2 13.67 -2.2 15.5 -2.2C17.33 -2.2 19.17 -2.2 21 -2.2C22.83 -2.2 24.67 -2.2 26.5 -2.2C28.33 -2.2 30.17 -2.2 32 -2.2C36.4 -2.2 40 1.4 40 5.8C40 14.47 40 23.13 40 31.8C40 36.2 36.4 39.8 32 39.8Z");
-}
-.clip.is-asleep .cb-far {
-  d: path("M13 35.6C8.6 35.6 5 32 5 27.6C5 19.6 5 11.6 5 3.6C5 -0.8 8.6 -4.4 13 -4.4C14.33 -4.4 15.67 -4.4 17 -4.4C18.33 -4.4 19.67 -4.4 21 -4.4C22.33 -4.4 23.67 -4.4 25 -4.4C26.33 -4.4 27.67 -4.4 29 -4.4C33.4 -4.4 37 -0.8 37 3.6C37 11.6 37 19.6 37 27.6C37 32 33.4 35.6 29 35.6Z");
+.clip.is-asleep .clip-grip {
+  opacity: 0.8;
+  scale: 1 calc(1 + var(--lure, 0) * 0.35);
 }
 .clip.is-asleep .clip-drop::after {
   content: "";
@@ -369,7 +423,7 @@ svg {
   margin: auto;
   width: 30px;
   height: 30px;
-  transition: opacity 180ms, inset var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly);
+  transition: opacity 180ms, inset var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly);
 }
 .clip-count {
   position: absolute;

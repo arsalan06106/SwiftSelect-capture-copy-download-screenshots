@@ -344,6 +344,8 @@ SwiftSelect 4.2.0
 
 New
 • The clipboard waits at the edge of every page for everybody, and remembers what you copy, on your computer only. Switched it off before? It stays off
+• The clipboard waits on the left, or on the side your pointer visits less. Drag it to a side and it stays there
+• Left alone, the clipboard is a small handle of glass, and put away it flows into its side
 • After installing, the tour says hello and shows where to start
 • The film plays right in the tour, with its parts to jump to
 

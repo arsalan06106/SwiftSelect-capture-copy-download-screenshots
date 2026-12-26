@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boxOf, isSecret, kindOfText, looksLikePassword, nearSide, outdated, restPlace, shapeOfPicture, CARD, DAYS, DROP, EAR, GAP, MOST } from "./rules.js";
+import { boxOf, isSecret, kindOfText, looksLikePassword, nearSide, outdated, restPlace, shapeOfPicture, CARD, DAYS, DROP, EAR, GAP, MOST, quietSide } from "./rules.js";
 
 const room = { width: 1200, height: 800 };
 
@@ -78,4 +78,13 @@ test("a picture gets the room its shape needs", () => {
   assert.equal(shapeOfPicture({ width: 600, height: 1800, scale: 1 }), "tall");
   assert.equal(shapeOfPicture({ width: 64, height: 64 }), "small");
   assert.equal(shapeOfPicture({ width: 300, height: 200, scale: 2 }), "small");
+});
+
+test("nobody put it anywhere: it lies at the left, or where the pointer is less", () => {
+  assert.equal(quietSide(), "left");
+  assert.equal(quietSide({ left: 300, right: 10 }), "left", "too little seen yet");
+  assert.equal(quietSide({ left: 500, right: 400 }), "left", "not clear enough");
+  assert.equal(quietSide({ left: 900, right: 300 }), "right");
+  assert.equal(quietSide({ left: 500, right: 500, side: "right" }), "right", "it does not go to and fro");
+  assert.equal(quietSide({ left: 300, right: 900, side: "right" }), "left");
 });
