@@ -2,7 +2,6 @@
  * Saving from YouTube, for the open version of SwiftSelect only: `npm run package`
  * has it, `npm run package:store` puts youtube.off.js in the place of this file
  * and leaves youtubeHook.js out, so nothing of it is in what Chrome's store gets.
- * One letter in scripts/youtube.js decides it.
  *
  * YouTube names no file: the pieces are kept as its own player gets them, while
  * a second one, out of sight, goes through the film (youtubeHook.js). To

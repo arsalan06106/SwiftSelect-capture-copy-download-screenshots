@@ -20,15 +20,14 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { pickRules } from "./css-subset.js";
 import { STORE_SWAPS } from "./package-manifest.js";
-import { YOUTUBE_SAVING } from "./youtube.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
 const target = "chrome116";
-/** For Chrome's store (--store), or with the switch in youtube.js off, some files have an empty stand-in: package-manifest.js says which. */
+/** For Chrome's store (--store) some files have an empty stand-in: package-manifest.js says which. */
 const forStore = {
   name: "for-store",
-  setup: (b) => !YOUTUBE_SAVING && b.onLoad({ filter: /src[\\/]video[\\/]youtube\.js$/ }, ({ path: file }) => ({ contents: fs.readFileSync(path.join(root, STORE_SWAPS[path.relative(root, file).replaceAll("\\", "/")]), "utf8"), loader: "js" })),
+  setup: (b) => process.argv.includes("--store") && b.onLoad({ filter: /src[\\/]video[\\/]youtube\.js$/ }, ({ path: file }) => ({ contents: fs.readFileSync(path.join(root, STORE_SWAPS[path.relative(root, file).replaceAll("\\", "/")]), "utf8"), loader: "js" })),
 };
 const common = { absWorkingDir: root, bundle: true, minify: true, target, legalComments: "none", logLevel: "warning" };
 

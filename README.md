@@ -69,9 +69,7 @@ Needs Chrome 116 or newer. Recording needs Chrome 126.
 
 ### Saving from YouTube
 
-One letter in [`scripts/youtube.js`](scripts/youtube.js) decides it, and it is the only difference between the two versions: with `1` SwiftSelect saves videos from YouTube, with `0` it shows them and says that YouTube does not allow it. The open version is built with `1`, the one for the Chrome Web Store with `0`. To change it, clone this repository, run `npm install`, change the letter, run `npm run package` and load the folder `dist/unpacked`.
-
-YouTube's terms do not allow downloading without permission from YouTube or the owner of the video, and copyright law applies where you live. Use it for your own videos, or those you have permission for. That is your responsibility.
+Only the open version does it; the one in the Chrome Web Store does not contain it. YouTube's terms do not allow downloading without permission from YouTube or the owner of the video, and copyright law applies where you live. Use it for your own videos, or those you have permission for. That is your responsibility.
 
 ## Development
 

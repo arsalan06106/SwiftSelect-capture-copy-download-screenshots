@@ -13,7 +13,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { ALWAYS_SWAPS, CHROME_STORE_FILES, createZipBuffer, isOwnOnly, OWN_FILES, STORE_SWAPS, verifyPackageFiles } from "./package-manifest.js";
-import { YOUTUBE_SAVING } from "./youtube.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -26,10 +25,10 @@ function fmtBytes(bytes) {
 }
 
 const forStore = verifyOnly || process.argv.includes("--store");
-const without = forStore || !YOUTUBE_SAVING; // the only thing in which the two differ
-const swaps = without ? { ...ALWAYS_SWAPS, ...STORE_SWAPS } : ALWAYS_SWAPS;
-const report = verifyPackageFiles({ rootDir, files: without ? CHROME_STORE_FILES : OWN_FILES, swaps });
-if (without && !verifyOnly) for (const { path: f } of report.included) if (/\.js$/.test(f) && isOwnOnly(fs.readFileSync(path.join(rootDir, swaps[f] || f), "utf8"))) report.errors.push(`${f} has something that is only for one's own copy: build with --store`);
+// Saving from YouTube is the only thing in which the two differ.
+const swaps = forStore ? { ...ALWAYS_SWAPS, ...STORE_SWAPS } : ALWAYS_SWAPS;
+const report = verifyPackageFiles({ rootDir, files: forStore ? CHROME_STORE_FILES : OWN_FILES, swaps });
+if (forStore && !verifyOnly) for (const { path: f } of report.included) if (/\.js$/.test(f) && isOwnOnly(fs.readFileSync(path.join(rootDir, swaps[f] || f), "utf8"))) report.errors.push(`${f} has something that is only for one's own copy: build with --store`);
 report.ok = !report.errors.length;
 
 if (!report.ok) {
@@ -83,7 +82,6 @@ report.stats.totalUnpackedBytes = zipEntries.reduce((sum, e) => sum + e.data.len
 if (!forStore) {
   fs.writeFileSync(zipPath, createZipBuffer(zipEntries));
   console.log(`\nSwiftSelect v${report.version}, open version: dist/unpacked/ (${report.stats.includedCount} files, ${fmtBytes(report.stats.totalUnpackedBytes)})`);
-  console.log(`  Saving from YouTube: ${YOUTUBE_SAVING ? "on" : "off"} (scripts/youtube.js)`);
   console.log(`  ZIP for GitHub, never for Chrome's store: dist/${zipFilename}`);
   process.exit(0);
 }

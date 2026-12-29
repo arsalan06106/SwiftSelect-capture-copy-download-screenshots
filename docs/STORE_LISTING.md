@@ -393,7 +393,7 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
 | Where | the dashboard | GitHub Releases |
 
-`npm run release` makes both. The only difference is one letter in `scripts/youtube.js`: 1 in the open version, 0 in the store's, and with 0 the build leaves that code out. The README says so openly.
+`npm run release` makes both. Saving from YouTube is the only difference, and the README says so.
 
 # Release notes
 
