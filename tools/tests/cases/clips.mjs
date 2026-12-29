@@ -145,10 +145,37 @@ export const clipboard = {
     assert.equal((await says())[1], "write");
   },
 
-  "a new install remembers copies, who was here before keeps it off, and it keeps as many as is chosen": async (b) => {
+  "Nothing chosen yet: the clipboard is on the page; the open version remembers copies, the one in Chrome's store asks first": async (b) => {
+    await bare(b);
+    const from = await b.ctl.evaluate(async () => (await import("/src/edition.js")).REMEMBERS);
+    await b.ctl.evaluate(() => chrome.storage.local.remove(["clipShelf", "clipAll", "clipAsked", "clipReadAsked"]));
+    await sleep(600);
+    const p = await b.open(LAB);
+    await until("the clipboard on the page", () => b.own(p, "qs-clips", (root) => !!root.querySelector(".clip-ask")));
+    const copy = (text) => p.evaluate((text) => {
+      const el = document.body.appendChild(document.createElement("p"));
+      el.textContent = text;
+      getSelection().selectAllChildren(el);
+      document.execCommand("copy");
+    }, text);
+    await copy("Nine lanterns");
+    await sleep(900);
+    assert.deepEqual(await entries(b), from ? ["Nine lanterns"] : []);
+    if (from) return;
+    await b.run("lab", "clipboard");
+    await inState(p, "open");
+    await until("the question", () => b.own(p, "qs-clips", (root) => !root.querySelector(".clip-ask").hidden));
+    await sleep(700); // it has come to rest, as for a hand
+    await click(b, p, ".clip-yes");
+    await until("the setting", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("clipAll")).clipAll === true));
+    await copy("Ten lanterns");
+    await until("the text", async () => (await entries(b)).includes("Ten lanterns"));
+  },
+
+  "who switched it off keeps it off, and it keeps as many as is chosen": async (b) => {
     await bare(b);
     const said = (raw) => b.ctl.evaluate(async (raw) => { const { normalizeSettings } = await import("/src/settings.js"); const { clipShelf, clipAll, clipMost, clipDays } = normalizeSettings(raw); return [clipShelf, clipAll, clipMost, clipDays]; }, raw);
-    assert.deepEqual(await said({}), [true, true, 60, 7]);
+    assert.deepEqual(await said({}), [true, await b.ctl.evaluate(async () => (await import("/src/edition.js")).REMEMBERS), 60, 7]);
     assert.deepEqual(await said({ clipShelf: false }), [false, false, 60, 7]);
     assert.deepEqual(await said({ clipAll: false, clipMost: 200, clipDays: 0 }), [true, false, 200, 0]);
     await b.ctl.evaluate(async () => {

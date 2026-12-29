@@ -59,7 +59,7 @@ try {
   await b.close();
 
   fs.rmSync(live, { recursive: true });
-  fs.cpSync(path.join(EXT, "dist/unpacked"), live, { recursive: true });
+  fs.cpSync(process.env.PACKED || path.join(EXT, "dist/unpacked"), live, { recursive: true });
   // An update registers the worker anew. A folder swapped by hand does not,
   // so the old worker is forgotten here.
   fs.rmSync(path.join(profile, "Default/Service Worker"), { recursive: true, force: true });
@@ -73,7 +73,8 @@ try {
     const { settingsSchema, clipShelf, clipAll } = await chrome.storage.local.get(["settingsSchema", "clipShelf", "clipAll"]);
     return settingsSchema === 10 && (await chrome.scripting.getRegisteredContentScripts()).length && { clipShelf, clipAll };
   }));
-  assert.deepEqual(clipboard, { clipShelf: true, clipAll: true }, "it is there, and remembers copies");
+  const remembers = /REMEMBERS = true/.test(fs.readFileSync(path.join(live, "src/edition.js"), "utf8"));
+  assert.deepEqual(clipboard, { clipShelf: true, clipAll: remembers }, "it is there, and remembers copies as this version does");
   const q = await b.open("lab.example/words.html");
   await b.run("words", "visible");
   await until("a new capture", async () => (await list(b)).length === 3);

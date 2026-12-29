@@ -83,6 +83,7 @@ export const CHROME_STORE_FILES = [
   "src/video/watch.js",
   "src/video/saved.js",
   "src/video/worker.js",
+  "src/edition.js", // here too
   "src/video/youtube.js", // in Chrome's store its empty stand-in: STORE_SWAPS
   "src/smart/gifFind.js",
   "src/smart/gifName.js",
@@ -452,7 +453,7 @@ function listWorkspaceFiles(rootDir, rel = "") {
  * Audit the allowlisted Chrome Web Store file set against the workspace on disk.
  */
 /** What stands in the place of a file in the package for Chrome's store, and what is only in one's own copy. */
-export const STORE_SWAPS = { "src/video/youtube.js": "src/video/youtube.off.js" };
+export const STORE_SWAPS = { "src/video/youtube.js": "src/video/youtube.off.js", "src/edition.js": "src/edition.store.js" };
 /** Not launched yet, so in neither version. */
 export const ALWAYS_SWAPS = { "src/cloud/link.js": "src/cloud/link.off.js" };
 export const OWN_FILES = [...CHROME_STORE_FILES, "src/video/youtubeHook.js"];

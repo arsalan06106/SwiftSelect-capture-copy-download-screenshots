@@ -27,9 +27,13 @@ const target = "chrome116";
 /** For Chrome's store (--store) some files have an empty stand-in: package-manifest.js says which. */
 const forStore = {
   name: "for-store",
-  setup: (b) => process.argv.includes("--store") && b.onLoad({ filter: /src[\\/]video[\\/]youtube\.js$/ }, ({ path: file }) => ({ contents: fs.readFileSync(path.join(root, STORE_SWAPS[path.relative(root, file).replaceAll("\\", "/")]), "utf8"), loader: "js" })),
+  setup: (b) => process.argv.includes("--store") && b.onLoad({ filter: /src[\\/].*\.js$/ }, ({ path: file }) => {
+    const other = STORE_SWAPS[path.relative(root, file).replaceAll("\\", "/")];
+    return other && { contents: fs.readFileSync(path.join(root, other), "utf8"), loader: "js", resolveDir: path.dirname(file) };
+  }),
 };
 const common = { absWorkingDir: root, bundle: true, minify: true, target, legalComments: "none", logLevel: "warning" };
+const script = (o) => build({ ...common, ...o, plugins: [...(o.plugins || []), forStore] });
 
 /** The text of every module a bundle takes in: what may name a class. */
 async function sourcesOf(entry) {
@@ -61,13 +65,13 @@ const ownSheet = {
 };
 
 await Promise.all([
-  build({ ...common, entryPoints: ["src/contentScript.js"], format: "iife", loader: { ".css": "text" }, outfile: "contentScript.js" }),
-  build({ ...common, entryPoints: ["src/clips/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "clipPage.js" }),
-  build({ ...common, entryPoints: ["src/smart/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet, forStore], outfile: "smartPage.js" }),
-  build({ ...common, entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
+  script({ entryPoints: ["src/contentScript.js"], format: "iife", loader: { ".css": "text" }, outfile: "contentScript.js" }),
+  script({ entryPoints: ["src/clips/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "clipPage.js" }),
+  script({ entryPoints: ["src/smart/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "smartPage.js" }),
+  script({ entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
   // With Mediabunny (MPL-2.0, named in vendor/mediabunny/), which takes apart and puts together.
-  build({ ...common, entryPoints: ["src/video/engine.js"], format: "esm", plugins: [forStore], outfile: "videoEngine.js" }),
-  build({ ...common, entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
+  script({ entryPoints: ["src/video/engine.js"], format: "esm", outfile: "videoEngine.js" }),
+  script({ entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
 ]);
 
 const kb = (f) => `${(fs.statSync(at(f)).size / 1024).toFixed(0)} KB`;

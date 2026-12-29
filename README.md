@@ -57,6 +57,7 @@ SwiftSelect makes no network requests of its own. It fetches only what you ask f
 | :--- | :--- | :--- |
 | Everything above | Yes | Yes |
 | Saving videos from YouTube | No | [Yes](#saving-from-youtube) |
+| Clipboard remembers what you copy on pages | Once you say yes | From the start |
 | Updates | By itself | By hand |
 
 ## Install the open version

@@ -11,6 +11,7 @@ import { answerForFiles } from "./src/fileEntry.js";
 import { addCapture, addText, applyRetention, deleteCaptures, getCapture, getTextData, trashCaptures, updateText } from "./src/storage.js";
 import { buildFilename, getSettings, normalizeTheme, normalizeSettings, wantsDownload } from "./src/settings.js";
 import { peekList, peekChunk, peekMarks } from "./src/peekData.js";
+import { REMEMBERS } from "./src/edition.js";
 import { recordIssue } from "./src/issues.js";
 import { chooseInMenu, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSmart } from "./src/smart/worker.js";
 import { fetching, videoHandlers } from "./src/video/worker.js";
@@ -860,12 +861,13 @@ async function migrateSettings() {
   const schema = data.settingsSchema || 1;
   if (schema >= 10) return;
   const patch = { settingsSchema: 10 };
-  // 4.2: the clipboard is on every page for everybody, and remembers copies.
+  // 4.2: the clipboard is on every page for everybody, and remembers copies
+  // (in Chrome's store only after a yes).
   // Off stays off only for who switched it off, or said "Not now": both also
   // set clipAsked, 4.1's own "off" for older installs did not.
   if (data.settingsSchema) {
     if (data.clipShelf === undefined || !data.clipAsked) patch.clipShelf = true;
-    if (!data.clipAsked) patch.clipAll = true;
+    if (!data.clipAsked) patch.clipAll = REMEMBERS;
     else if (data.clipAll === undefined) patch.clipAll = false;
   }
   if (schema >= 7) return chrome.storage.local.set(patch);

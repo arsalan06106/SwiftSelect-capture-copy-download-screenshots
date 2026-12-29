@@ -84,7 +84,7 @@ Blurring and video speed are off until you turn them on.
 • Compare two captures and see what changed
 • Paste it from a small clipboard at the edge of the page
 
-The clipboard is on after installing. It shows your captures and also remembers text you copy on web pages, so you can paste it next to them. If you allow it to read your system clipboard, copies from other programs too. Passwords, keys and card numbers are left out, and nothing is kept from incognito windows. Close it, or switch off remembering, at any time.
+The clipboard is on after installing and holds your captures. If you say yes, it also remembers what you copy on web pages, so you can paste it next to them, and what you copy in other programs. Passwords, keys and card numbers are left out, and nothing is kept from incognito windows. Close it, or switch off remembering, at any time.
 
 ──────────── PRIVACY ────────────
 
@@ -176,9 +176,9 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 Shows the capture toolbar and the selection on the page when the user starts a capture, and lists the images, GIFs and videos of the page when the user opens the Media tab. All scripts are part of the package.
 
 Scripts that stay on pages, each with a switch in Settings:
-- The clipboard at the edge of the page, and remembering copied text (on by default).
+- The clipboard with the user's captures at the edge of the page (on by default).
 - A save key beside voice messages (on by default), only on Messenger, Facebook, Instagram and Telegram.
-- Blurring private details before a capture, setting the speed of a video and saving it, the save button on images, and counting or saving GIFs (all off by default).
+- Remembering copied text, blurring private details before a capture, setting the speed of a video and saving it, the save button on images, and counting or saving GIFs (all off by default).
 ```
 
 **tabs**
@@ -199,7 +199,7 @@ A service worker has no canvas, media recorder or clipboard. The offscreen docum
 
 **clipboardWrite**
 ```text
-Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is on by default, the first-run tour and the release notes say so, and it can be switched off in the clipboard's menu and in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
+Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is off until the user says yes on the clipboard or switches it on in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
 ```
 
 **sidePanel**
@@ -249,9 +249,9 @@ Finds the videos of a page, so the user can capture one as a file. A player asks
 The user can capture any page, so the extension must work on any page. activeTab alone is not enough: a full page is made of repeated snapshots, a capture can start from the gallery or side panel, and the page's images and videos are often on another host than the page.
 
 These also run on pages, and each can be switched off:
-- The clipboard at the edge of the page, and remembering copied text (on by default), kept on this device.
+- The clipboard with the user's captures at the edge of the page (on by default), kept on this device.
 - The save key for voice messages (on by default), on four chat sites only.
-- Blurring private details, video speed, the save button on images, and the GIF options (off by default).
+- Remembering copied text, blurring private details, video speed, the save button on images, and the GIF options (off by default).
 
 Media is fetched from its own site only when the user views it in the panel or saves it. Nothing from a page is sent to the developer. The only thing sent elsewhere is the address of one image to Google Lens, when the user presses "Look alike".
 ```
@@ -266,7 +266,7 @@ Nothing leaves the device, but Google counts information handled **only on the d
 | :--- | :---: | :--- |
 | Personally identifiable information | yes | New in 4.3. "Hide private details" looks for names, emails and numbers on the page, and keeps the names and codes it learned, and the words the user adds, in the settings |
 | Personal communications | yes | New in 4.3. Voice messages and whole chats, when the user saves or copies them |
-| Website content | yes | The screenshots, recordings (with the user's voice and camera picture if they turn those on), the words in a screenshot, and what the user copies on web pages (on by default, can be switched off) |
+| Website content | yes | The screenshots, recordings (with the user's voice and camera picture if they turn those on), the words in a screenshot, and what the user copies on web pages (only after a yes) |
 | Web history | yes | The title and address stored with each screenshot, and the site a copied text came from |
 | User activity | yes | Google counts the pointer's position here. Only two counts are kept, left and right, to place the clipboard |
 | Everything else | no | |
@@ -296,7 +296,7 @@ CAPTURE
 BEFORE AND AFTER
 6. In the same panel, Settings: "Hide private details" blurs them on the page before a capture. "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, or save it. Both are off at first.
 7. Click the icon, then Annotate, to mark up a capture.
-8. The clipboard at the edge of the page holds captures and copied text. Its menu closes it or stops remembering.
+8. The clipboard at the edge of the page holds the captures. It asks once whether it may also remember copied text; until then it does not.
 
 LIMITS
 9. On a YouTube video the save key says "YouTube does not allow it". The package has no code to download from YouTube.
@@ -314,9 +314,10 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | Made by | `npm run package:store` | `npm run package` |
 | File | `dist/swiftselect-v4.5.0-chrome-web-store.zip` | `dist/swiftselect-v4.5.0-open.zip` |
 | YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
+| The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
 
-`npm run release` makes both. Saving from YouTube is the only difference, and the README says so.
+`npm run release` makes both. These are the only differences (`STORE_SWAPS`), and the README says so.
 
 # Release notes
 

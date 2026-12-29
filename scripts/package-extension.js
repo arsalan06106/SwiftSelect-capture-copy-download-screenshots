@@ -25,7 +25,7 @@ function fmtBytes(bytes) {
 }
 
 const forStore = verifyOnly || process.argv.includes("--store");
-// Saving from YouTube is the only thing in which the two differ.
+// The two differ in STORE_SWAPS only.
 const swaps = forStore ? { ...ALWAYS_SWAPS, ...STORE_SWAPS } : ALWAYS_SWAPS;
 const report = verifyPackageFiles({ rootDir, files: forStore ? CHROME_STORE_FILES : OWN_FILES, swaps });
 if (forStore && !verifyOnly) for (const { path: f } of report.included) if (/\.js$/.test(f) && isOwnOnly(fs.readFileSync(path.join(rootDir, swaps[f] || f), "utf8"))) report.errors.push(`${f} has something that is only for one's own copy: build with --store`);

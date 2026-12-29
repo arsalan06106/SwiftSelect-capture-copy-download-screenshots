@@ -10,6 +10,7 @@ import { DEFAULT_FACE, normalizeFace } from "./record/blob.js";
 import { SHAPES, parseSize } from "./area.js";
 import { DEFAULT_BAR, normalizeBar } from "./barKeys.js";
 import { SMART, normalizeSmart } from "./smart/settings.js";
+import { REMEMBERS } from "./edition.js";
 
 export const DEFAULTS = Object.freeze({
   userTheme: "system", // system | light | dark
@@ -42,7 +43,7 @@ export const DEFAULTS = Object.freeze({
   magnifier: "off", // the lens beside the pointer, with the colour under it: on | off
   clipShelf: true, // the clipboard waits at the edge of every page
   clipClosed: false, // the person closed it: on no page until it is asked for
-  clipAll: true, // it also remembers what is copied on pages; the tour says so (older installs: background.js)
+  clipAll: REMEMBERS, // it also remembers what is copied on pages (older installs: background.js)
   clipOutside: true, // …and what is copied in other programs, once Chrome may read the clipboard
   clipMost: 60, // how many it keeps: 30 | 60 | 120 | 200
   clipDays: 7, // and for how long: 1 | 7 | 30 | 90 days, 0 = until they are cleared
@@ -140,7 +141,7 @@ export function normalizeSettings(raw = {}) {
     magnifier: raw.magnifier === "on" ? "on" : "off",
     clipShelf: raw.clipShelf !== false,
     clipClosed: raw.clipClosed === true,
-    clipAll: raw.clipShelf !== false && raw.clipAll !== false,
+    clipAll: raw.clipShelf !== false && (typeof raw.clipAll === "boolean" ? raw.clipAll : REMEMBERS),
     clipOutside: raw.clipOutside !== false,
     clipMost: CLIP_MOST_CHOICES.includes(Number(raw.clipMost)) ? Number(raw.clipMost) : DEFAULTS.clipMost,
     clipDays: CLIP_DAYS_CHOICES.includes(Number(raw.clipDays ?? NaN)) ? Number(raw.clipDays) : DEFAULTS.clipDays,
