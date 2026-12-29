@@ -74,7 +74,9 @@ export async function start({ w = 1120, h = 660, dpr = 2, args = [], packed = PA
       '--unsafely-treat-insecure-origin-as-secure=' + SITES.map((d) => 'http://' + d).join(','), ...args],
     defaultViewport: { width: w, height: h, deviceScaleFactor: dpr },
   });
+  fs.mkdirSync(OUT, { recursive: true });
   const downloads = fs.mkdtempSync(path.join(OUT, 'dl-'));
+  process.once('exit', () => fs.rmSync(downloads, { recursive: true, force: true })); // stopped early, it leaves nothing either
   const cdp = await browser.target().createCDPSession();
   await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   const worker = await browser.waitForTarget((t) => t.type() === 'service_worker');
