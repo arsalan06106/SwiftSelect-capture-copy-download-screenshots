@@ -14,8 +14,15 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 ## Before you upload
 
 1. Load `dist/store` in Chrome and try each capture once. On a YouTube video the save key must say that YouTube does not allow it.
-2. Commit and push, so the privacy policy address below works. Open it once to check.
-3. Paste the new single purpose, and the new texts for `scripting`, `sidePanel`, `downloads`, `declarativeNetRequestWithHostAccess` and the host permission: saving the images and videos of a page is new, and so is the permission `webRequest`. Also those for `tabCapture` and `offscreen` under [Permission justifications](#permission-justifications): recording is new, and reviewers look for it.
+2. Open the privacy policy address below once.
+3. Paste every text again: the title, the description, the single purpose and all permission boxes changed since 3.0.0.
+4. Fill in the data usage table and the test instructions, and put the new pictures in place of the old ones.
+
+## How to write here
+
+- One purpose, said first and the same everywhere: capture content from a page, and keep it.
+- Every other feature stands under what it does for a capture, before or after it.
+- What is on by default is said to be on, and what runs on pages is named. A reviewer checks both.
 
 ## Package tab
 
@@ -38,162 +45,65 @@ Screenshot any area or page, copy text, record the tab, save a page's images and
 ## Description
 
 ```text
-SwiftSelect is a fast, private way to capture the web and save its media. Drag across any area and let go: it is on your clipboard. Take a whole page, copy just the text, record the tab as a video, or save the images and videos on it. Mark it up in the Studio, keep everything in your own gallery, and have what you copied at hand on a clipboard at the edge of the page.
+Capture anything on a web page, and keep it. Drag across an area and let go: the picture is on your clipboard and in your own gallery, on your device.
 
 No account. No uploads. No watermark.
 
-What you can do
-• Capture an area, the window, a full page, or several areas as one picture
-• Copy the text of any part of a page
-• Record the tab, a window or the screen with sound, voice and camera, as MP4 or GIF
-• Save the images and GIFs of a page, one by one or as a ZIP, and its videos in the quality you choose
-• Mark it up in the Studio: arrows, steps, text, blur, backdrops
-• Keep every capture in a private gallery, with collections and search
-• Use a clipboard that keeps your pictures and text at hand while you browse
-• Convert batches of images to JPG, PNG, WebP or ICO
+──────────── CAPTURE ────────────
 
-New in 4.0
-• Record the tab, and cut the ends off.
-• A clipboard on the page, for what you pinned and copied.
-• Copy text, even where the page does not let you select it.
-• Several areas in one picture, and whole chats, tables and code boxes that scroll inside a page.
-• A toolbar of your own: drag its keys into the order you like, and pin it to take one capture after another.
-• Collections, compare, search by word, backup and restore in the gallery.
-• Hide private details in one click, and marks that stay changeable.
+▸ As a picture
+• An area, the visible page, or the full page from top to bottom
+• A chat, table or code box that scrolls inside the page
+• Several areas in one picture
+• Snap to an image or card, use a magnifier, or set an exact size
+• A 3 or 5 second delay for menus
 
-──────────────── CAPTURE ────────────────
+▸ As text
+Drag over any words to copy them, laid out as on the page. Tables paste into a spreadsheet as tables.
 
-▸ Drag, let go, copied
+▸ As a recording
+Record the tab, an area, a window or your screen as MP4 or GIF, with sound. Add your voice or camera if you want: both are off until you turn them on. Cut the recording afterwards.
 
-Click the toolbar icon and drag. Let go and the image is already on your clipboard.
+▸ As a file
+Capture the images, GIFs and videos on a page as the files they are, in the size you choose. On Messenger, Facebook, Instagram and Telegram, voice messages too. Protected videos (DRM) and videos on YouTube cannot be saved. Please save only what you have the right to use.
 
-• Turn on the magnifier to see the exact pixel, its position and its color.
-• Hold Ctrl (⌘ Cmd on macOS) to snap to images, video players, cards and other page elements.
-• Hold Shift for a square, Space to move the selection, or use the arrow keys for single pixels.
-• Hold Alt while letting go to adjust the area first.
-• Keep to 1:1, 4:3 or 16:9, or an exact size such as 1280 × 720.
-• Repeat Last Area takes the same area again, on this page or another.
+──────────── BEFORE A CAPTURE ────────────
 
-▸ More than one screen
+• Blur emails, phone numbers, card numbers and names on the page, so they are not in the picture or recording
+• Draw on the page
+• Set the speed of a video, or stop on the frame you want and save it as a picture
 
-• Full page: the whole page stitched top to bottom. Sticky headers and floating bars appear once.
-• Whole panel: everything in a chat, table or code box that scrolls inside the page.
-• Several areas: one picture from different parts of a page.
-• Full width: wide boards, tables and timelines that scroll sideways.
-• Delayed: a 3 or 5 second countdown for menus and hover states.
+Blurring and video speed are off until you turn them on.
 
-▸ Copy text
+──────────── AFTER A CAPTURE ────────────
 
-Drag over any words and they are on your clipboard, laid out as on the page, in any language. Tables paste into a spreadsheet as tables.
+• Mark it up: arrows, steps, text, shapes, blur, crop, and a backdrop
+• Cover private details with one click
+• Save as PNG, JPG, WebP, ICO or PDF, or convert many pictures at once, your own files too
+• Find it in your gallery by title, website or any word in the picture
+• Compare two captures and see what changed
+• Paste it from a small clipboard at the edge of the page
 
-▸ Record the tab or the screen
+The clipboard is on after installing. It shows your captures and also remembers text you copy on web pages, so you can paste it next to them. If you allow it to read your system clipboard, copies from other programs too. Passwords, keys and card numbers are left out, and nothing is kept from incognito windows. Close it, or switch off remembering, at any time.
 
-An MP4 of the whole tab, one area of it, a window or your whole screen, so you can move between tabs and programs while it films, with its sound and your voice if you like, and a ring at every click. Turn on the camera and you are on the page, live: drag yourself anywhere, in the shape and size you like. Draw on the page while you talk, with arrows, numbers, a spotlight, or a cover for what is private, and it fades by itself. You see the time and the keys, your video does not. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. Microphone and camera are off until you turn them on.
+──────────── PRIVACY ────────────
 
-▸ Get the page ready first
+What you capture stays on your device. Nothing is uploaded or collected, and there are no ads or tracking. SwiftSelect loads only what you ask for: the images and videos you view or save, from the site they are on, and the film on the tour page from YouTube when you press Play. "Look alike" opens Google Lens with the address of one image, only when you press it.
 
-• Hide private details on the page itself: emails, phone numbers, card numbers, names and logins are blurred before you capture, record or share it. Off until you turn it on.
-• Set the speed of a video, so that a recording of it is as fast or slow as you need, or stop on the frame you want and save it as a picture. A small badge on the video shows the speed. Off until you turn it on.
-• Draw on the live page, and capture or record it with your marks.
+Why it asks to read and change data on all websites: you can capture any page, so it must be able to work on any page. The clipboard at the edge of the page, and copying, use this too. Reading your system clipboard is a separate choice that Chrome asks you about.
 
-▸ Save the images of a page
-
-Open the Images tab of the side panel and the pictures of the page are there, each once and in the largest size the page offers. Icons and decoration are kept apart.
-
-• Filter by size, shape and kind of file, or search.
-• Find more: it scrolls to the end for you, and goes on to the next page.
-• Save some or all, one by one or as a ZIP, with the names and folders you like, as they are or as PNG, JPG or WebP.
-• Look closer: size, colors, and into your gallery or the Studio with one press.
-• GIFs have a tab of their own.
-
-▸ Save the videos of a page
-
-Start a video, open the Videos tab, choose a quality and save it as one MP4, or only its sound. The list keeps what you scroll past, and a history shows what you saved, and from where. It is put together on your computer. Save as many as you like, and go on browsing meanwhile. Protected videos (DRM) and videos on YouTube cannot be saved: SwiftSelect says so where the key would be.
-
-▸ Save GIFs and voice messages
-
-The GIFs of a page have a tab of their own. Point at a voice message in Messenger, Facebook, Instagram or Telegram, and a key beside it saves it, before it is lost in the chat.
-
-Please save only what you have the right to use.
-
-──────────────── ANNOTATE STUDIO ────────────────
-
-Mark up a capture before you share it, on the page you are on or inside the gallery.
-
-• Pen, highlighter, shapes, callouts, numbered steps, and arrows you can bend.
-• Magnifier for small things, and a measure in pixels that catches on edges.
-• Spotlight, blur and black-out.
-• Hide private details: emails, phone numbers, card and account numbers, IP addresses, keys and passwords are listed for you. One click covers them with plain color.
-• Text in four typefaces, with bold, italic and a colored background.
-• Marks line up with each other as you move them, and stay changeable when you open the capture again.
-• Crop freely or to 16:9, 4:3, 1:1, 3:2 or 9:16.
-• Layers: add images from your device, your gallery or the clipboard.
-• Design: a backdrop, padding and a window frame. Save your own look and use it again with one click.
-• Copy, save to the gallery, or download as PNG, JPG, WebP, ICO or a paged PDF.
-
-──────────────── GALLERY ────────────────
-
-Every capture, recording and copied text in one private place, on your device.
-
-• Collections, favourites, date groups, and a view for each website.
-• Search by title, address, type or size, or by any word in the capture.
-• Cut a recording: pull the ends, take a bit out of the middle, skip every silence, and save it as a video or a GIF.
-• Compare two captures: drag the line between before and after, with every change marked.
-• Select many to copy, download, convert or delete together.
-• Drag a capture straight out into another app, or drop your own images in.
-• Save as PDF with text you can select and links that work.
-• Trash keeps deleted captures recoverable. Backup and restore everything as one ZIP.
-
-──────────────── CLIPBOARD ────────────────
-
-A small clipboard at the edge of the page, with the last things you pinned and copied, pictures and text.
-
-• Click an entry to copy it. If you are typing in a field, it goes straight in.
-• Drag a picture from it into a page, pin it so it floats there, or mark it up.
-• Keep what you need often, and find the rest by typing.
-• Tuck it to a side, drag it anywhere, or pin it open on every page.
-• One press opens the gallery.
-• If you like, it remembers what you copy on web pages. Passwords, keys and card numbers are left out. You can switch this off at any time.
-
-──────────────── CONVERTER ────────────────
-
-Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resize, set the quality or a target size, and download them one by one or as a ZIP. Hidden metadata is removed.
-
-──────────────── YOUR WAY ────────────────
-
-• Copy, download or both, with a small notice that shows size and format.
-• PNG, JPG or WebP, and file names from the date, title or address.
-• A liquid glass toolbar that stays readable on any page and moves where you drag it. System, Light or Dark.
-• Arrange the toolbar: choose its keys and drag them into your order. Reset brings the first one back.
-• Pin the toolbar and it stays with its panel while you use the page.
-• Take the same spot twice, and one key takes it again.
-• The toolbar icon starts a capture at once, or opens a menu if you prefer.
-• Full keyboard control.
-
-Chrome does not let extensions capture its own pages or the Web Store. There SwiftSelect says so, and offers to capture your last regular tab instead.
-
-──────────────── SHORTCUTS ────────────────
+──────────── SHORTCUTS ────────────
 
 Alt + X    Area
-Alt + S    Visible area
+Alt + S    Visible page
 Alt + H    Full width
 Alt + Shift + F    Full page
 
-On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Copy Text, Record, Several Areas, Whole Panel, Repeat Last Area or a delayed capture, at chrome://extensions/shortcuts.
+On macOS: Control + X, S, H and F. Change them at chrome://extensions/shortcuts.
 
-──────────────── PRIVACY ────────────────
+Chrome does not let extensions capture its own pages or the Web Store.
 
-Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, and nothing you capture is uploaded or collected. SwiftSelect fetches only what you ask for: the images and videos of a page while their tabs are open and media you save, from the site they are on, and its film from YouTube when you press Play on the tour page. "Look alike" opens Google Lens with the address of one image, only when you press it. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
-
-──────────────── PERMISSIONS ────────────────
-
-• "Read and change all your data on all websites" lets SwiftSelect take a picture of whichever page you choose, and show its toolbar there. It runs on a page when you start a capture. Its clipboard waits at the edge of every page and remembers what you copy, on your computer only; you can switch that off at any time.
-• Downloads and clipboard: to save and copy your captures.
-• Reading the clipboard is optional. Chrome asks only if you want pictures and Copy buttons remembered on SwiftSelect's own clipboard.
-
-──────────────── HELP ────────────────
-
-Found a problem or have an idea? Use the Support tab on this page, or open an issue from the support link.
+Questions or ideas? Use the Support tab.
 ```
 
 ## Category and language
@@ -247,14 +157,9 @@ Remove the 3.0 screenshots first.
 ## Single purpose
 
 ```text
-Capture what is on a web page and keep it. The user takes the page, or a part of it, as a screenshot, a recording, its text, or its own media (images, GIFs, videos, voice messages).
+SwiftSelect captures content from the web page the user is viewing and keeps it on their device.
 
-Every feature is a step of that one task:
-Before: get the page ready. Hide private details so they are not in the capture, set the speed of a video for the recording or stop on a frame, draw on the page.
-Capture: area, window, full page, text, recording, or a media file of the page.
-After: mark up, convert, and keep it in a gallery and clipboard on the user's own device.
-
-Videos on YouTube and videos protected by DRM cannot be saved.
+The user chooses what to capture: an area or the whole page as a screenshot, the tab or screen as a recording, the words as text, or an image, GIF, video or voice message on the page as a file. Captures can be marked up, and are kept in a gallery and a clipboard to find and use again.
 ```
 
 ## Permission justifications
@@ -268,7 +173,12 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 
 **scripting**
 ```text
-Adds the capture toolbar and the selection overlay to the page when the user starts a capture. All scripts are part of the extension package. While "Clipboard on every page" is on (the default; it can be switched off), a small script shows the extension's own clipboard at the edge of each page. While the user has "Hide private details", "Video speed" or a GIF option on (all off by default), a script blurs those details on the page before it is captured, sets the speed of a video for a recording of it, or finds the page's GIFs. "Voice messages" (on by default, can be switched off) adds a save key beside voice messages, only on Facebook, Messenger, Instagram and Telegram. While the Images or Videos tab of the side panel is open, or when the save key on a video is pressed, a script lists the images or videos of the current page (also from the data the page holds, for the full size), so the user can choose which to save.
+Shows the capture toolbar and the selection on the page when the user starts a capture, and lists the images, GIFs and videos of the page when the user opens the Media tab. All scripts are part of the package.
+
+Scripts that stay on pages, each with a switch in Settings:
+- The clipboard at the edge of the page, and remembering copied text (on by default).
+- A save key beside voice messages (on by default), only on Messenger, Facebook, Instagram and Telegram.
+- Blurring private details before a capture, setting the speed of a video and saving it, the save button on images, and counting or saving GIFs (all off by default).
 ```
 
 **tabs**
@@ -294,7 +204,7 @@ Copies the finished screenshot to the clipboard, so the user can paste it. This 
 
 **sidePanel**
 ```text
-Shows the extension's own page beside the current tab when the user opens it from the toolbar, the menu of the icon, the right-click menu or a shortcut: capture buttons, the Gallery, the clipboard, the settings, images, videos and GIFs of the page, video speed and hiding of private details.
+Shows the capture tools beside the page, so the user can see the page while choosing what to capture: capture buttons, the page's images, videos and GIFs, the gallery, the clipboard and the settings. It opens only when the user asks for it.
 ```
 
 **clipboardRead** (optional)
@@ -331,12 +241,19 @@ Both rules apply only to requests made by this extension. No request of a web pa
 
 **webRequest**
 ```text
-Notices when a page loads a video or the list of a video stream, so that the Videos tab of the side panel, or the save key on the video, can offer it to the user. A player asks for that list only once, when the video begins, so it cannot be found later from the page. Only the address, type and size are noted, for each tab, in chrome.storage.session, and removed when the tab is closed. It is used for looking only: no request is read, changed, delayed or blocked, and nothing is sent anywhere. Videos protected by DRM and videos on YouTube are not offered for saving.
+Finds the videos of a page, so the user can capture one as a file. A player asks for the address of a video only once, when it starts, so it cannot be found in the page later. Only the address, type and size are noted, per tab, in chrome.storage.session, and they are removed when the tab is closed. Requests are only observed: none is changed, delayed or blocked, and nothing is sent anywhere. Videos protected by DRM and videos on YouTube cannot be saved.
 ```
 
 **Host permission: `<all_urls>`**
 ```text
-A capture tool must work on whichever page the user wants to capture. After the user starts a capture, access is used to show the toolbar and take the picture, also from the gallery or popup, and for the repeated snapshots of a full page, which activeTab alone does not allow. These also use it, and each can be switched off: "Clipboard on every page" and "Remember what you copy" (default on) show the clipboard and keep copied text on this device; "Hide private details" (default off) blurs emails, numbers and names before a capture; "Video speed" (default off) sets the pace of a video for a recording and offers to save it; the GIF options and "Save button on images" (default off) find and save the page's own media; "Voice messages" (default on) works on four chat sites. The page's images and videos are listed while their tabs are open, and fetched from their site when the user views or saves them. Nothing on a page is sent anywhere.
+The user can capture any page, so the extension must work on any page. activeTab alone is not enough: a full page is made of repeated snapshots, a capture can start from the gallery or side panel, and the page's images and videos are often on another host than the page.
+
+These also run on pages, and each can be switched off:
+- The clipboard at the edge of the page, and remembering copied text (on by default), kept on this device.
+- The save key for voice messages (on by default), on four chat sites only.
+- Blurring private details, video speed, the save button on images, and the GIF options (off by default).
+
+Media is fetched from its own site only when the user views it in the panel or saves it. Nothing from a page is sent to the developer. The only thing sent elsewhere is the address of one image to Google Lens, when the user presses "Look alike".
 ```
 
 **Remote code**: No, I am not using remote code. (The film on the tour page is an ordinary YouTube frame. It is a page of its own and cannot reach the extension.)
@@ -367,17 +284,23 @@ https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/bl
 Optional, but it helps the reviewer.
 
 ```text
-No account is needed. Everything works offline.
+No account is needed. Use any normal web page, not the Chrome Web Store or a chrome:// page.
 
-1. Open any normal web page (not the Chrome Web Store or a chrome:// page).
-2. Click the SwiftSelect icon and drag across the page. The picture is copied and saved, and a message shows its size.
-3. Click the icon again, then the third button in the toolbar, for a full-page capture.
-4. Click the icon again, then Annotate, to open the Studio.
-5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "Open gallery" opens the gallery.
-6. To save media: open the toolbar's panel with the arrow and choose Media. The images, videos and GIFs of the page are listed; each has a save key.
-7. On YouTube a video is listed, and its key says "YouTube does not allow it". Nothing is saved there.
-8. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, press Stop on the bar at the top of the page. The video is in the gallery.
-9. To record the screen: the same, but choose "Whole screen" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
+CAPTURE
+1. Click the SwiftSelect icon and drag across the page. The picture is copied and is in the gallery.
+2. Click the icon, then the Page key in the toolbar: the full page.
+3. Click the icon, then Text, and drag over some words: they are copied.
+4. Right-click the icon, choose Record, press Enter. Press Stop on the bar at the top. The video is in the gallery.
+5. Click the icon, then the arrow at the end of the toolbar, then Media: the page's images, videos and GIFs, each with a save key.
+
+BEFORE AND AFTER
+6. In the same panel, Settings: "Hide private details" blurs them on the page before a capture. "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, or save it. Both are off at first.
+7. Click the icon, then Annotate, to mark up a capture.
+8. The clipboard at the edge of the page holds captures and copied text. Its menu closes it or stops remembering.
+
+LIMITS
+9. On a YouTube video the save key says "YouTube does not allow it". The package has no code to download from YouTube.
+10. Videos with DRM are shown as protected and cannot be saved.
 ```
 
 # Promo video
