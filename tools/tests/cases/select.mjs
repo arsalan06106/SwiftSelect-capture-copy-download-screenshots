@@ -397,30 +397,72 @@ export const select = {
     await p.keyboard.press("Escape");
   },
 
-  "a pinned toolbar comes back after every capture, until it is let go": async (b) => {
+  "a pinned toolbar leaves the page alone, keeps its panel, and chooses an area by its Select key": async (b) => {
     const p = await open(b);
     const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);
-    const back = () => until("the toolbar again", () => bar((root) => !root.host.inert && !root.querySelector(".qs-hiding") && !root.querySelector(".qs-stay.is-away") && !!root.querySelector(".qs-guide-btn")).catch(() => false));
+    const back = () => until("the toolbar again, with its panel", () => bar((root) => !root.host.inert && !root.querySelector(".qs-hiding") && !root.querySelector(".qs-stay.is-away") && !!root.querySelector(".qs-grow-in")).catch(() => false));
     const gone = () => until("no toolbar", () => p.evaluate(() => !document.querySelector("#qs-guide-host")));
+    const atRest = () => p.evaluate(() => !document.querySelector("[data-qs-role=qs-ovl], #qs-cursor-style"));
+    const lit = () => bar((root) => [...root.querySelectorAll('.qs-guide-buttons > [data-mode][aria-pressed="true"]')].map((k) => k.dataset.action).join());
+    const tab = () => bar((root) => root.querySelector('.qs-panel-tab[aria-selected="true"]')?.dataset.tab);
+    assert.ok(await bar((root) => !root.querySelector(".qs-select")), "an open toolbar chooses by itself");
     await bar((root) => root.querySelector('[data-action="expand"]').click());
     await sleep(900);
+    await bar((root) => root.querySelector('[data-tab="settings"]').click());
     await bar((root) => root.querySelector(".qs-peek-stay").click());
     assert.equal(await bar((root) => root.querySelector(".qs-peek-stay").getAttribute("aria-pressed")), "true");
+    assert.ok(await atRest(), "no crosshair and nothing over the page");
+    assert.equal(await bar((root) => root.querySelector('[data-action="capture-visible"]').nextElementSibling.dataset.action), "select");
+    // The page is the person's: its presses and keys go through, and the panel stays.
+    await p.evaluate(() => { window.heard = []; for (const type of ["click", "keydown"]) document.addEventListener(type, (e) => window.heard.push(e.key || type)); });
+    await p.mouse.click(200, 500);
+    await p.keyboard.press("a");
+    await p.keyboard.press("Escape");
+    assert.deepEqual(await p.evaluate(() => window.heard), ["click", "a", "Escape"]);
+    await sleep(700);
+    assert.equal(await tab(), "settings", "still open");
     // One area after another, neither the toolbar nor the message in them.
     for (const to of [[350, 580], [330, 560]]) {
+      await b.tap(p, "[data-action=select]");
+      await until("the crosshair", async () => !(await atRest()));
+      assert.equal(await lit(), "select");
       await drag(p, [90, 440], to);
       const img = await b.look((await b.saved()).bytes, [[10, 10], [200, 100]]);
       assert.deepEqual([img.width, img.height], [to[0] - 90, to[1] - 440]);
       assert.ok(near(img.at[0], GREEN) && near(img.at[1], GREEN));
       await back();
+      assert.equal(await tab(), "settings", "on the tab it was on");
+      assert.ok(await atRest());
+      assert.equal(await lit(), "");
     }
+    // Put down again by its key, and by Escape; Text works the same way.
+    for (const off of [() => b.tap(p, "[data-action=select]"), () => p.keyboard.press("Escape")]) {
+      await b.tap(p, "[data-action=select]");
+      await until("the crosshair", async () => !(await atRest()));
+      await off();
+      await until("rest", atRest);
+      assert.equal(await tab(), "settings");
+    }
+    await bar((root) => root.querySelector('[data-action="capture-text"]').click());
+    await until("text", async () => (await lit()) === "capture-text");
+    await p.keyboard.press("Escape");
+    await until("rest", atRest);
+    await back();
     // The window as it is: nothing of ours is in it.
     await sleep(300);
     await bar((root) => root.querySelector('[data-action="capture-visible"]').click());
     const whole = await b.saved(/visible/);
     await back();
     const plain = await b.look(whole.bytes, [[700, 60], [640, 660]]);
-    await p.keyboard.press("Escape");
+    // Shut by hand it stays shut; the pin on the bar puts it all away.
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
+    await until("the bar alone", () => bar((root) => !root.querySelector(".qs-grow")));
+    await bar((root) => root.querySelector('[data-action="capture-visible"]').click());
+    await b.saved(/visible/);
+    await until("the toolbar again", () => bar((root) => !!root.querySelector(".qs-select")).catch(() => false));
+    await sleep(500);
+    assert.ok(await bar((root) => !root.querySelector(".qs-grow")), "without the panel");
+    await bar((root) => root.querySelector('[data-action="stay"]').click());
     await gone();
     await sleep(700);
     await gone();
@@ -442,14 +484,14 @@ export const select = {
       return [r.x + r.width / 2, r.y + r.height / 2];
     }, sel);
     const click = (sel) => bar((root, sel) => root.querySelector(sel).click(), sel);
-    const START = ["capture-visible", "capture-text", "capture-full", "annotate", "record"];
+    const START = ["capture-visible", "capture-full", "capture-text", "annotate", "images", "videos", "record"];
     // By accident: a drag that begins on a key moves the bar, no key.
     const [x, y] = await at('[data-action="annotate"]');
     await drag(p, [x, y], [x - 200, y + 60]);
     assert.deepEqual(await keys(), START);
     await click('[data-action="expand"]');
     await sleep(900);
-    assert.ok(await bar((root) => !root.querySelector('[data-key="convert"], [data-key="gallery"]') && !!root.querySelector(".qs-peek-open")), "the Converter's key and the Gallery's tab are there already");
+    assert.ok(await bar((root) => !root.querySelector('[data-key="side"], [data-key="gallery"]') && !!root.querySelector(".qs-peek-side")), "the side panel's key and the Gallery's tab are there already");
     await click('[data-do="arrange"]');
     await sleep(700);
     assert.ok(await bar((root) => !!root.querySelector('[data-key="convert"]') && !!root.querySelector('[data-key="gallery"]')), "now they can be put on the bar");
@@ -457,7 +499,7 @@ export const select = {
     const to = await at('[data-action="annotate"]');
     await drag(p, await at('[data-key="convert"]'), [to[0] - 12, to[1]], { steps: 12 });
     await sleep(500);
-    const now = ["capture-visible", "capture-text", "capture-full", "convert", "annotate", "record"];
+    const now = ["capture-visible", "capture-full", "capture-text", "convert", "annotate", "images", "videos", "record"];
     assert.deepEqual(await keys(), now);
     assert.deepEqual(await kept(), now);
     assert.ok(await bar((root) => !root.querySelector('[data-key="convert"]')), "it left the panel");
@@ -472,20 +514,21 @@ export const select = {
     await sleep(500);
     await p.mouse.click(...(await at('[data-action="capture-full"]')));
     await sleep(500);
-    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "convert", "record"]);
+    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "convert", "images", "videos", "record"]);
     assert.ok(await bar((root) => !!root.querySelector('[data-key="annotate"]') && !!root.querySelector('[data-key="capture-full"]')));
     assert.ok(await p.evaluate(() => !document.querySelector("#swiftselect-annotate-root")), "no key did its work");
     // Esc leaves arranging, then the panel; the next toolbar has the same keys.
     await p.keyboard.press("Escape");
     await sleep(600);
     assert.ok(await bar((root) => !!root.querySelector(".qs-peek-drawer") && !root.querySelector(".qs-arrange, .qs-move-mark")));
+    assert.equal(await bar((root) => root.activeElement?.dataset.do), "arrange", "the key that began it has the focus again");
     await p.keyboard.press("Escape");
     await sleep(600);
     await p.keyboard.press("Escape");
     await until("no toolbar", () => p.evaluate(() => !document.querySelector("#qs-guide-host")));
     await b.run("lab", "region");
     await b.toolbar(p);
-    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "convert", "record"]);
+    assert.deepEqual(await keys(), ["capture-visible", "capture-text", "convert", "images", "videos", "record"]);
     await click('[data-action="expand"]');
     await sleep(900);
     await click('[data-do="arrange"]');
@@ -520,7 +563,7 @@ export const select = {
       await p.keyboard.press("Escape");
       await sleep(400);
     };
-    const usual = ["capture-visible", "capture-text", "capture-full", "annotate", "record", "expand"];
+    const usual = ["capture-visible", "capture-full", "capture-text", "annotate", "images", "videos", "record", "expand"];
     await opens(usual);
     await b.ctl.evaluate(() => chrome.storage.local.set({ steps: Array(2).fill({ do: "picture", rect: { x: 90, y: 440, width: 260, height: 140 }, at: Date.now() }) }));
     await opens(["again", ...usual]);
@@ -572,9 +615,8 @@ export const select = {
     await bar((root) => root.querySelector('[data-action="expand"]').click());
     await sleep(900);
     await bar((root) => root.querySelector(".qs-peek-stay").click());
-    await p.keyboard.press("Escape"); // the panel first
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
     await sleep(700);
-    assert.ok(await there());
     await b.run("lab", "annotate");
     const studio = () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas"));
     await until("the Studio", studio, 12000);
@@ -584,14 +626,18 @@ export const select = {
     await until("the toolbar after it", there);
     await sleep(500);
     // Esc in the middle of an area is about the area.
+    await b.tap(p, "[data-action=select]");
     await drag(p, [90, 440], [350, 580], { release: false });
     await p.keyboard.press("Escape");
     await p.mouse.up();
     await b.status(p, /Canceled/);
     await until("the toolbar after that", there);
     await sleep(500);
-    await bar((root) => root.querySelector(".qs-stay").click());
-    assert.ok(await bar((root) => root.querySelector(".qs-stay").matches(".is-away")));
+    // Let go in its panel, it is an open toolbar like any other: a drag takes an area.
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(900);
+    await bar((root) => root.querySelector(".qs-peek-stay").click());
+    assert.ok(await bar((root) => root.querySelector(".qs-stay").matches(".is-away") && !root.querySelector(".qs-select")));
     await drag(p, [90, 440], [350, 580]);
     await b.saved();
     await sleep(900);

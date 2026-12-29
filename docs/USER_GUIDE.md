@@ -21,7 +21,7 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 | Area | <kbd>Alt</kbd>+<kbd>X</kbd>, then drag | The rectangle you drew |
 | Snap | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd>, point, click | The image, card or control under the pointer |
 | Repeat last area | Menus, or <kbd>R</kbd> | The same rectangle again, on this page or another |
-| Copy text | **Copy Text** in the toolbar, menus, or <kbd>W</kbd>, then drag | The words in the rectangle, on the clipboard, laid out as on the page |
+| Copy text | **Text** in the toolbar, menus, or <kbd>W</kbd>, then drag | The words in the rectangle, on the clipboard, laid out as on the page |
 | Several areas | The toolbar's Capture tab, or <kbd>M</kbd>. Drag each one, scroll in between, then <kbd>Enter</kbd> | One picture, the areas under one another |
 | Whole panel | Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> over a chat, table or code box, then **Whole panel**; or the Capture tab, or <kbd>P</kbd> | Everything in the panel, also what is scrolled out of sight |
 | Visible area | <kbd>Alt</kbd>+<kbd>S</kbd> | The page as you see it, without scrollbars |
@@ -44,10 +44,10 @@ Click the toolbar icon to open the capture toolbar, then drag, or press one of i
 - **The toolbar moves.** Drag it out of the way; it opens at the top right again next time. Double-click its empty glass to send it back.
 - **Several areas and Whole panel stay lit** in the Capture tab while they are on. Press again to go back to a single area.
 - **Full pages take a moment.** The SwiftSelect icon shows how far it is.
-- **The toolbar is yours to arrange.** Open its panel and press **Arrange**, the last one there. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. Visible Area and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
+- **The toolbar is yours to arrange.** Open its panel and press **Arrange** in the **Capture** tab. Drag a key up to the bar, along it, or back down into the panel, or press it to change sides. **Visible** and the arrow stay where they are, and there is room for eight. **Reset** brings back the first bar, **Done** or <kbd>Esc</kbd> ends it. At any other time a drag only moves the toolbar, never a key.
 - **The same spot again.** Take the same spot twice in a row, and the toolbar opens with a key for it in front: one press takes it again. It goes as soon as you do anything else, or after half an hour.
-- **The toolbar can be pinned.** For one capture after another, open its panel and press the pin. The toolbar still makes way for each capture and then comes back, ready for the next. A lit pin on the bar shows it: press that, or <kbd>Esc</kbd>, to let it go. It is for the page you are on, and ends when you leave it.
-- **The toolbar opens.** The arrow at its end unfolds more ways to capture, recent captures (click to copy, or drag one into the page) and quick settings.
+- **The toolbar can be pinned.** Open its panel and press the pin. It then stays on the page while you use it as always: no crosshair, and every click and key is the page's. Its panel stays open too, on the tab you left it on, until you fold it yourself. To choose an area press **Select**, the key that now stands beside **Visible**; press it again or <kbd>Esc</kbd> to go on with the page. The toolbar makes way for each capture and comes back. Press the pin on the bar to put it away. It is for the page you are on, and ends when you leave it.
+- **The toolbar opens.** The arrow at its end unfolds four tabs. **Capture**: more ways to capture, and how one is made and what becomes of it. **Gallery**: recent captures, to copy or drag into the page. **Media**: the images, videos and GIFs of the page. **Settings**: what works on web pages, each with its switch, and how it all looks.
 - **Images opened in their own tab** are captured without Chrome's gray margins.
 - **Protected pages.** Chrome does not let extensions capture its own pages or the Web Store. SwiftSelect says so and offers your last normal tab instead.
 
@@ -60,10 +60,10 @@ What you pin, and what you copy if you like, in one small place at the edge of t
 - **Put it to the side.** The key in its corner sends it to the edge. Point at the key, or drag the card towards a side, and a glow at the edge shows where it will stick.
 - **Close it.** Pick it up and a small bin rises at the bottom of the window. Drop it in and it is off every page; what is on it stays. **Close the clipboard** in its menu (the three dots) does the same. **Undo** brings it straight back; later, **Clipboard** in the quick menu or right-click menu does.
 - **Move it.** Drag it anywhere. Near a side it tucks in; elsewhere it stays a small drop.
-- **Use what is on it.** Click an entry to copy it. If you were typing in a field, text goes straight in. Drag an entry into a page, or point at it to pin a picture again, annotate it, keep it or remove it.
+- **Use what is on it.** Click an entry to copy it. If you were typing in a field, it goes straight in and the cursor stays there, so you can go on typing or press the next one. A picture goes in where the page takes pasted pictures, such as a chat or a mail. Drag an entry into a page, or point at it to pin a picture again, annotate it, keep it or remove it.
 - **Where pages do not allow it.** Chrome keeps extensions off its own pages. **Clipboard** in the SwiftSelect menu and in the Gallery's sidebar opens the same clipboard in a tab of its own.
 - **On every page.** It waits at the edge of every page. That is the left edge, or the right one if your pointer is mostly on the left; drag it to a side and it stays there. Switch **On every page** off in its own menu (the three dots) or in Settings, and it only comes where you pin something. If you had SwiftSelect before 4.1, it is there too since 4.2, and remembers what you copy, unless you had switched it off. Remember copies, Settings and Clear are in that menu too, and **Copies fly in**: switched off, what you copy no longer flies over the page and simply shows up on the clipboard.
-- **Your clipboard.** What you copy on web pages goes on it too, unless you switch **Remember copies** off in its menu. Settings says how many it keeps (30 to 200) and for how long (a day, up to until you clear it). For pictures, Chrome asks once if SwiftSelect may read the clipboard. Allow it, and pictures you copy with **Copy image** and what a website's own Copy button copies are there as well; without it, only text you select and copy. What you copy in other programs is left alone.
+- **Your clipboard.** What you copy on web pages goes on it too, unless you switch **Remember copies** off in its menu. Settings says how many it keeps (30 to 200) and for how long (a day, up to until you clear it). For pictures, Chrome asks once if SwiftSelect may read the clipboard. Allow it, and pictures you copy with **Copy image** and what a website's own Copy button copies are there as well. Without it, **Copy image** brings the picture from the page itself, and Copy buttons are not seen. What you copy in other programs is left alone.
 - **What is left out.** Passwords, keys, card and account numbers, as far as they can be recognized, and everything in incognito windows.
 - **How long.** The latest 60 entries, for a week. Those you keep stay until you remove them. Everything stays on this computer.
 - **Never in the picture.** It hides while you capture or record.
@@ -155,7 +155,7 @@ Long pages open at full width and scroll. Closing with unsaved marks asks for a 
 Captures are kept on this device only, and are removed if you uninstall SwiftSelect. Keep a backup of what matters.
 
 - **Find:** search by any word in the capture, or by title, address, type, format or size. In the preview, the words you searched for are marked, and a button copies all of its text.
-- **Texts:** what you copied with Copy Text is here too. Click one to read, change or copy it. Texts that look like a password, key or card number are not kept, nor anything from incognito windows.
+- **Texts:** what you copied is here too. Click one to read, change or copy it. Texts that look like a password, key or card number are not kept, nor anything from incognito windows.
 - **Back to the place:** the address in the preview opens the page at the words you captured, if they are still there.
 - **PDF:** the text of a capture saved as PDF can be selected and searched, and its links work.
 - **Views:** favourites, recent, each capture type, and date groups.
@@ -184,13 +184,55 @@ In the gallery, under Tools. Drop, paste or pick images, or select captures and 
 
 Convert to JPG, PNG, WebP or ICO, resize, and set a quality or a target file size. Sizes shown are the real results. Press a picture to see before and after over each other, with a line you drag between them. Download them one by one or as a ZIP, or save them to the gallery. Hidden metadata is removed, and nothing is uploaded.
 
+## On the page itself
+
+**Side panel.** Open the toolbar's menu and press **Side panel** beside the pin, on any of its tabs, or press the first key at the top of the menu of SwiftSelect's icon. Or let the icon itself open it: Settings, General, **Toolbar icon click**, Side panel. It stays beside whatever page you are on. At its foot are Capture, Gallery (press to copy, drag into the page), Clipboard, Media (images, videos and GIFs) and all of the settings in three groups (Captures, On web pages, SwiftSelect), each a tile that says what it is set to. Hide details, Videos and Voice messages open there with all they can do, a dial for the speed included; the arrow at the top goes back. The bar at the top of a tab chooses what is shown; press <kbd>/</kbd> to search the Gallery and the GIFs. The right-click menu opens it, too.
+
+**Hide private details.** Emails, phone and card numbers, codes, @names, login fields and logos beside hidden names are blurred while you use a page, for calls, streams and recordings. Add your own words, or select something and choose Always Hide in the right-click menu. Alt and a click hides or shows one box until you reload; "Point at a box to hide" keeps it hidden on that site. The icon says HIDE while it is on. It changes only what is on your screen, and it can miss something: look before you share.
+
+**Video speed.** Off until you turn it on, in the toolbar's panel: **Settings**, **Video speed and save**. **Options** under it opens all it can do. The badge on the video looks for a corner the site has nothing in; drag it anywhere. At rest it is only the number, hardly there. Point at it and it is clear and opens into its keys, which fold away when the pointer leaves, or after four seconds of rest. The player's own controls never open it. The light in its foot grows with the speed and is full at 2.5×. The next video starts at the last speed; one slower than normal stays on the page it was chosen on. Under the pointer it opens into its keys: slower and faster (hold them to keep going), save the video, save only its sound, save the frame, hide. The keys that save the video come once it is found and can be saved, with its quality and size beside them; press those for the other qualities. If you choose none, it takes the best up to 1080p and says at the end of the badge how far it is; a light runs through the badge with it. Press the key again to stop, or, with a live one, to stop and keep it. The sound is taken out as it is, as an M4A, without converting. For another quality, use **Videos** in the side panel. The wheel over it sets the speed, too. Click the number for 1.5×, again for 1.75×, again for 2×, once more for normal; a double click is normal speed at once. <kbd>←</kbd> and <kbd>→</kbd> go back and on ten seconds on the video you watch, wherever its player does not do that itself. <kbd>S</kbd> slower, <kbd>D</kbd> faster, <kbd>R</kbd> normal and back, <kbd>G</kbd> your own speed, <kbd>Z</kbd> and <kbd>X</kbd> back and on ten seconds, <kbd>M</kbd> marks a moment and <kbd>J</kbd> jumps to it, <kbd>V</kbd> hides the control and shows it again. Hidden with its own key, it says so first; the side panel (Settings, Videos) has a key to show it again as well. All keys, steps and sites can be changed in Settings.
+
+**Voice messages.** On Messenger, Facebook, Instagram and Telegram, point at a voice message and press the round key beside it.
+
+**One image at once.** Turn on **Save button on images** in the toolbar's panel, under **Settings**; it is off at first. Then point at an image: in a free corner of it is a small button. Press it, and the image goes to your Downloads in the largest size there is of it.
+
+**Images.** Press the picture key on the toolbar: its panel opens on **Media**, with **Images**, **Videos** and **GIFs**. **Sidebar** goes on with the same ones in the side panel, which stays while you use the page. Or right-click the page and choose Find All Images on This Page. There are the pictures of the page, each once and in the largest size the page offers. Icons, logos and decoration are kept apart: the filter key has **Show**, with **Graphics** for those and **All** for everything.
+
+- The key with the arrow finds more: it scrolls the page to its end, puts it back, and then reads the next page, if there is one.
+- Filter by size, shape and kind of file, or search by name and address.
+- Press a picture to choose it; hold <kbd>Shift</kbd> to choose all up to it. Then **Save** or **ZIP**.
+- The folder key says how they are saved: as they are or as PNG, JPG or WebP, under which names, in which folder, and whether each site gets its own.
+- Look closer (or double-click) for its size, its colors, its address as HTML, CSS or Markdown, and to copy it, add it to the Gallery or annotate it. <kbd>←</kbd> <kbd>→</kbd> go through them, <kbd>Esc</kbd> goes back. **Look alike** opens Google Lens with its address.
+
+Save only what you may use: an image on a page belongs to whoever made it.
+
+**Videos.** Press the film key on the toolbar, or right-click the page and choose Find the Videos on This Page. Start a video on the page and it is listed. A feed takes its videos away as you scroll; the list keeps them until you load another page in that tab.
+
+- On its picture stand the title, the site and how long it is; its quality and size are beside the keys. The green key saves it, the key with the note saves only the sound (M4A). Press the quality, such as **1080p**, for the others, and to copy its address. It goes to a folder Videos in your Downloads.
+- The key with the clock is the history: what you saved, by day, with its picture, quality, length, size and site. Press the picture for its page, the folder for the file. Taking one off the list leaves the file. Nothing is listed from an Incognito window.
+- You can close the panel or go to another page: it goes on. Save as many as you like; three are fetched at a time.
+- A live video is recorded from what the site still has of it until you press the red key, which keeps it.
+- In WhatsApp Web, open the status or the chat with the video and let it play: it is listed, too, though it has no address of its own. It is named by the time.
+- While one is being saved, a green line under its title fills up, with how much of it is there.
+- "Protected" means the site locks the video (DRM), as film services do. It cannot be saved. A video on YouTube is shown, but the version from Chrome's store does not save it: YouTube does not allow it. The open version from GitHub does.
+
+Save only what you may use.
+
+**GIFs.** Press **GIFs** in the same bar, beside Images and Videos: every GIF of the page is there. The key with the clock shows those you liked or saved. Search, choose, save one by one or as a ZIP, or paste an address.
+
+**The words of a page.** Press Text in the toolbar for the main text, the whole page or what is in view. "Save as" makes a text, Markdown or PDF file of it. On a chat (Gemini, ChatGPT, Claude and others built like them) **Main part** takes the whole talk with who said what: it scrolls up by itself to what is not loaded yet, and puts the page back where it was. <kbd>Esc</kbd> stops it with what it has.
+
+**Draw on the page.** Under the small arrow of the toolbar, or in the right-click menu: a pen, shapes and a board over any page. Nothing is saved unless you take a picture of it.
+
 ## Settings
+
+The list on the left follows where you are, and "Find a setting" searches all of it.
 
 In the gallery's sidebar, or right-click the toolbar icon. Changes save as you make them.
 
 | Group | Options |
 | :--- | :--- |
-| General | Theme (System, Light, Dark), color (Dynamic, Calm, Plain), and whether the icon starts a capture or opens the quick menu |
+| General | Theme (System, Light, Dark), color (Dynamic, Calm, Plain), and whether the icon starts a capture, opens the quick menu or opens the side panel |
 | Capture and export | Format, quality, copy, download, delay, full page pace, file names (`{title}` `{url}` `{type}` `{date}` `{time}`) |
 | Gallery and storage | Keep captures or not, keep their text or not (and delete what was kept), record the sound of a tab or not, show clicks in recordings or not, the clipboard on every page or not and whether it remembers what you copy, when old ones move to Trash, how long Trash keeps them, backup and restore, storage used, and **Clear all**, which moves everything to Trash |
 | Shortcuts | The shortcuts Chrome registered, and switches for single-key shortcuts |

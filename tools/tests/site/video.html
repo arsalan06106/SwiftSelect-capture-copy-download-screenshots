@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/icons/icon48.png" />
+    <title>A page with a video</title>
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui; background: #fff; }
+      main { width: 640px; margin: 30px auto; }
+      video { width: 640px; height: 360px; background: #111; border-radius: 12px; }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script>
+      // ?play=… the list or file, one after another; a list is played as players do: through memory, its address nowhere on the page.
+      for (const url of new URLSearchParams(location.search).getAll("play")) {
+        const box = document.querySelector("main").appendChild(document.createElement("article"));
+        const video = box.appendChild(Object.assign(document.createElement("video"), { controls: true, muted: true, poster: "/img/fjord.jpg" }));
+        // As chats hold them: in memory; in memory with its address taken back; from the site's own service worker.
+        if (/^(?:memory|gone):/.test(url)) {
+          fetch(url.replace(/^\w+:/, "")).then((r) => r.blob()).then((raw) => {
+            const blob = new Blob([raw], { type: "video/mp4" });
+            video.src = URL.createObjectURL(blob);
+            if (!url.startsWith("gone:")) return;
+            video["__reactFiber$x"] = { memoizedProps: { media: { mediaBlob: { _blob: blob } } } };
+            video.onloadeddata = () => URL.revokeObjectURL(video.src);
+          });
+        } else if (url.startsWith("worker:")) {
+          navigator.serviceWorker.register("/video-sw.js").then(() => navigator.serviceWorker.ready).then(() => (navigator.serviceWorker.controller ? (video.src = "/stream/video?key=1") : navigator.serviceWorker.addEventListener("controllerchange", () => (video.src = "/stream/video?key=1"), { once: true })));
+        } else if (url.startsWith("meta:")) {
+          // As Facebook: nearest an address where nothing is, further up the list itself, as text; it plays from memory.
+          const base = new URL("/video/meta/", location);
+          const text = `<?xml version="1.0"?><MPD type="static" mediaPresentationDuration="PT8.0S"><Period><AdaptationSet contentType="video"><Representation id="1" bandwidth="290000" width="640" height="360" codecs="avc1.64001e" mimeType="video/mp4"><BaseURL>${base}see.mp4</BaseURL><SegmentBase indexRange="0-9"/></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation id="2" bandwidth="48000" codecs="mp4a.40.2" mimeType="audio/mp4"><BaseURL>${base}hear.mp4</BaseURL></Representation></AdaptationSet></Period></MPD>`;
+          const upper = { memoizedProps: { implementations: [{ data: { manifest: text } }] } };
+          video["__reactFiber$x"] = { memoizedProps: { videoFBID: "1536636381659400", manifest: null, manifestUrl: "http://lab.example/dash_mpd_debug.mpd?v=1" }, return: { memoizedProps: {}, return: upper } };
+          document.head.append(Object.assign(document.createElement("script"), { type: "application/json", textContent: JSON.stringify({ manifestUrl: "http://lab.example/dash_mpd_debug.mpd?v=1" }) }));
+          const source = new MediaSource();
+          video.src = URL.createObjectURL(source);
+          source.onsourceopen = async () => {
+            const [see] = [source.addSourceBuffer('video/mp4; codecs="avc1.64001e"')];
+            see.onupdateend = () => source.readyState === "open" && source.endOfStream();
+            see.appendBuffer(await (await fetch("/video/meta/see.mp4")).arrayBuffer());
+          };
+        } else if (/\.mp4/.test(url)) video.src = url;
+        else {
+          video.src = URL.createObjectURL(new MediaSource());
+          fetch(url).then((r) => r.text()).then((t) => /STREAM-INF/.test(t) && fetch(new URL(t.split("\n").find((l) => /^\w.*m3u8$/.test(l)), new URL(url, location))));
+        }
+        if (new URLSearchParams(location.search).has("feed")) {
+          // As feeds do: whose it is, a sentence in a part without a name, the poster an image beside it; and once left, all of it is gone.
+          document.title = "(1) Lab";
+          document.body.style.paddingBottom = "700px";
+          const n = document.querySelectorAll("article").length;
+          video.poster = "";
+          video.preload = "none";
+          Object.assign(box.style, { position: "relative", height: "900px" });
+          box.insertAdjacentHTML("afterbegin", `<h3><a href="/someone">Someone ${n}</a></h3><div role="button"><span dir="auto">Follow this person now</span></div><div dir="auto">The caption of number ${n}… See more</div>`);
+          box.insertAdjacentHTML("beforeend", `<img src="/img/fjord.jpg?poster=${n}" style="position:absolute;left:0;top:${video.offsetTop}px;width:640px;height:360px">`);
+          new IntersectionObserver(([seen], me) => { if (box.dataset.was && !seen.isIntersecting) { video.src = ""; box.replaceChildren(); me.disconnect(); } else if (seen.isIntersecting) box.dataset.was = 1; }).observe(box);
+          continue;
+        }
+        box.append(Object.assign(document.createElement("h2"), { textContent: "A walk by the water" }));
+      }
+    </script>
+  </body>
+</html>

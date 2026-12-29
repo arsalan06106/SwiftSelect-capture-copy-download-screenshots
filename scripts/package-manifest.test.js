@@ -6,6 +6,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 import {
   CHROME_STORE_FILES,
+  isOwnOnly,
+  ALWAYS_SWAPS,
+  STORE_SWAPS,
   explainExclusion,
   extractHtmlAssetRefs,
   extractJsModuleRefs,
@@ -136,15 +139,21 @@ test("createZipBuffer produces a valid PKZIP archive with intact CRC32 and DEFLA
 
 test("real SwiftSelect workspace passes Chrome Web Store package verification cleanly", () => {
   const rootDir = path.resolve(import.meta.dirname, "..");
-  const report = verifyPackageFiles({ rootDir, files: CHROME_STORE_FILES });
+  const report = verifyPackageFiles({ rootDir, files: CHROME_STORE_FILES, swaps: { ...ALWAYS_SWAPS, ...STORE_SWAPS } });
   assert.equal(report.ok, true, `Unexpected package verification errors: ${report.errors.join("; ")}`);
   assert.ok(report.included.some((f) => f.path === "manifest.json"));
   assert.ok(report.included.some((f) => f.path === "vendor/mazanoke/upng.js"));
   assert.equal(report.included.some((f) => f.path.startsWith("src/editor/")), false);
-  assert.ok(report.stats.totalUnpackedBytes < 2_750_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
+  assert.ok(report.stats.totalUnpackedBytes < 4_300_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
   assert.equal(report.included.some((f) => f.path === "server.js"), false);
   assert.equal(report.included.some((f) => f.path === "chrome-shim.js"), false);
   assert.equal(report.included.some((f) => f.path.startsWith("tools/")), false);
   assert.match(explainExclusion("server.js"), /preview server/i);
   assert.match(explainExclusion("src/capture/region.js"), /bundled/i);
+});
+
+test("what is only for one's own copy is not in the store's files", () => {
+  const rootDir = path.resolve(import.meta.dirname, "..");
+  assert.ok(!CHROME_STORE_FILES.includes("src/video/youtubeHook.js"));
+  for (const f of CHROME_STORE_FILES.filter((f) => /^src\/.*\.js$|^background\.js$/.test(f))) assert.ok(!isOwnOnly(fs.readFileSync(path.join(rootDir, ({ ...ALWAYS_SWAPS, ...STORE_SWAPS })[f] || f), "utf8")), f);
 });

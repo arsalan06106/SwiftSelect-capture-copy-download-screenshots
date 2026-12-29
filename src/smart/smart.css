@@ -1,0 +1,481 @@
+/* What the smart features put on a page: the speed badge on a video
+   (speed.js), the key that saves a voice message (saveKey.js) and the pill of
+   pointing at a box (pick.js). Each lives in a shadow root of its own with
+   nothing but this sheet: our standard glass, and the jelly it moves like. */
+@import "../../design/tokens.css";
+@import "../../design/glass.css";
+@import "../../design/icons.css";
+
+:host {
+  all: initial;
+}
+[hidden]:not(#_) {
+  display: none;
+}
+
+/* ── The speed on a video ── */
+/* Our dark glass, on it the sign of speed, its hand where the speed is, and
+   the number. Left alone the sign folds away and the number stays. Under the
+   pointer it runs out into a bar with the Gallery's own keys (.ss-tray-key in
+   design/glass.css). At rest there is less colour in the glass, never less
+   blur: glass that is faded lets the film through sharp. */
+.speed {
+  position: fixed;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  --in: 0.22em; /* these two are in speed.js as well */
+  --sign: 2.5em;
+  --tray-key: 2.3em;
+  --much: calc(var(--rest) * 100%);
+  --bead: calc(var(--tray-key) - 3px);
+  height: calc(var(--sign) + 2 * var(--in));
+  padding: 0 var(--in);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  font: 700 var(--size)/1 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  transform-origin: 0 50%;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), left var(--ss-dur-4) var(--ss-flow), right var(--ss-dur-4) var(--ss-flow), top var(--ss-dur-4) var(--ss-flow);
+}
+.speed::before,
+.speed::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 99em;
+}
+/* The light in its foot, in the colour of its sign: the faster, the more
+   (--hand is where its hand stands, 0 at normal speed, 79 at 2.5×, where the glow is full). */
+.speed::after {
+  background: radial-gradient(82% 125% at 50% 118%, rgb(255 138 46), rgb(255 112 30 / 0.5) 48%, transparent);
+  opacity: calc(clamp(0.08, 0.3 + var(--hand, 0) * 0.0089, 1) * var(--ink, 1));
+  transition: opacity 420ms var(--ss-flow);
+  pointer-events: none;
+}
+.speed::before {
+  background-color: color-mix(in srgb, var(--ss-lg-dark-panel) var(--much), transparent);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+  transition: background-color 220ms, opacity 220ms;
+}
+.speed.is-still {
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.speed.is-right {
+  flex-direction: row-reverse;
+  transform-origin: 100% 50%;
+}
+.speed:is(.is-open, .is-told) {
+  --much: 100%;
+}
+.speed > b {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--sign);
+  font-weight: inherit;
+  opacity: var(--ink);
+  transition: opacity 220ms;
+}
+.speed:is(.is-open, .is-told) > b {
+  opacity: 1;
+}
+/* At rest it is its number and nothing else, smaller and fainter, and can
+   still be read. A new speed makes it clear for a moment, no more. */
+.speed.is-asleep:not(.is-open, .is-going) {
+  scale: 0.84;
+  transition: scale 700ms var(--ss-flow);
+}
+.speed.is-asleep:not(.is-open, .is-going)::before {
+  transition: background-color 700ms;
+}
+.speed.is-asleep:not(.is-open, .is-going, .is-told) > b {
+  opacity: calc(var(--ink) * 0.86);
+  transition: opacity 700ms;
+}
+/* And after a while without any use it all but goes, until it is used again
+   or has a new speed to say. Its glass may go as well, blur and all. */
+.speed.is-faint:not(.is-open, .is-going, .is-told)::before {
+  opacity: 0.3;
+}
+.speed.is-faint:not(.is-open, .is-going, .is-told)::after {
+  opacity: 0;
+}
+.speed.is-faint:not(.is-open, .is-going, .is-told) > b {
+  opacity: 0.42;
+  transition: opacity 1400ms;
+}
+.speed.is-faint::before,
+.speed.is-faint::after {
+  transition: opacity 1400ms;
+}
+.speed:active:not(:has(button:active)) {
+  cursor: grabbing;
+}
+.speed > b > .ssi-bead {
+  --bead: var(--sign);
+  flex: none;
+  transition: margin 420ms var(--ss-flow), scale 420ms var(--ss-flow), opacity 200ms;
+}
+/* The drawing larger in its drop than elsewhere: it is read from afar. */
+.speed > b > .ssi-bead > .ssi:not(#_):not(#__) {
+  width: 66%;
+  height: 66%;
+}
+.speed.is-asleep:not(.is-open, .is-going) > b > .ssi-bead {
+  margin-left: calc(-1 * var(--sign));
+  opacity: 0;
+  scale: 0.5;
+}
+.ssi[data-i="speed"] .i-hand { transform-box: view-box; transform-origin: 12px 14.9px; transform: rotate(calc(var(--hand, 38) * 0.62deg)); transition: transform var(--ss-dur-jelly) var(--ss-jelly); }
+.speed output {
+  box-sizing: border-box;
+  padding: 0 0.5em 0 0.42em;
+  font-size: 1.24em;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  transition: padding 420ms var(--ss-flow);
+}
+.speed.is-asleep:not(.is-open, .is-going) output {
+  padding: 0 0.6em;
+}
+.speed output::after {
+  content: "×";
+  margin-left: 0.05em;
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.8;
+}
+/* Open, the number keeps its room: a key must not slip from under the pointer
+   as 1.1 becomes 1.15. */
+.speed.is-open output {
+  min-width: 3.5em;
+}
+/* While it is saved: how far it is, at the end, also at rest. No key slips from under the pointer for it. */
+.speed small {
+  display: none;
+  min-width: 2.6em;
+  padding: 0 0.9em 0 0.5em;
+  font-size: 1em;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: clip;
+  box-sizing: border-box;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.speed.is-saving:not(.is-going) small {
+  display: block;
+}
+.speed.is-asleep:not(.is-open) small {
+  padding-left: 0;
+}
+/* The light of a download in its glass: as long as what has come, brightest at
+   its head. saveVideo.js lets it beat with every piece that arrives. */
+.speed > u {
+  --light: 118 104 255;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  border-radius: 99em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms;
+}
+.speed.is-saving > u {
+  opacity: 1;
+}
+.speed[data-mood="done"] > u {
+  --light: 46 204 128;
+}
+.speed[data-mood="sorry"] > u {
+  --light: 255 132 72;
+}
+.speed > u > i {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(2.6em 90% at calc(100% - 1.3em) 50%, rgb(255 255 255 / 0.42), transparent),
+    linear-gradient(90deg, rgb(var(--light) / 0.34), rgb(var(--light) / 0.86));
+  mask: linear-gradient(90deg, #000 calc(100% - 1.6em), transparent);
+  translate: calc((var(--part, 0) - 1) * 100%);
+  transition: translate 1s var(--ss-flow);
+}
+/* Full, it has no head any more. */
+.speed:is([data-mood="done"], [data-mood="sorry"]) > u > i {
+  background: linear-gradient(90deg, rgb(var(--light) / 0.4), rgb(var(--light) / 0.8));
+  mask: none;
+}
+/* It looks for the video, or waits: a light that goes to and fro. */
+.speed[data-mood="seeks"] > u > i {
+  transition: none;
+  animation: seeks 1.5s ease-in-out infinite alternate;
+}
+@keyframes seeks {
+  from { translate: -82%; }
+  to { translate: -8%; }
+}
+.speed button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Just hidden: it says how it comes back, then goes. */
+.speed em {
+  display: none;
+  padding: 0 1.1em 0 0.7em;
+  font-style: normal;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.speed.is-going {
+  --much: 100%;
+  cursor: pointer;
+}
+.speed.is-going em {
+  display: block;
+}
+.speed.is-going > span,
+.speed.is-going output {
+  display: none;
+}
+.speed.is-going > b {
+  opacity: 1;
+}
+.speed > span {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 420ms var(--ss-flow);
+}
+.speed.is-open > span {
+  grid-template-columns: 1fr;
+}
+.speed > span > i {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px; /* room for a key that swells */
+  font-style: normal;
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.speed.is-open > span > i {
+  opacity: 1;
+}
+/* Its quality and how large it will be, between the two keys that save it; pressed, the others. */
+.speed var {
+  font-style: normal;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.speed .speed-size,
+.speed-ways > button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.speed .speed-size[hidden],
+.speed-ways[hidden] {
+  display: none;
+}
+.speed .speed-size {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  height: 2em;
+  padding: 0 0.35em 0 0.5em;
+  border-radius: 99em;
+}
+.speed .speed-size:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: var(--ss-pane-dark-fill-hot);
+}
+.speed .speed-size > .ssi {
+  --ink: #fff;
+  width: 1em;
+  height: 1em;
+}
+.speed .speed-size > .ssi:not(#_) :is(.i1s, .i1o) {
+  stroke: #fff;
+}
+.speed .speed-size:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.speed .speed-size:disabled > .ssi {
+  display: none;
+}
+.speed-ways {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.4em);
+  right: 0;
+  box-sizing: border-box;
+  min-width: 11.5em;
+  padding: 0.4em;
+  border-radius: 1.5em;
+  background: var(--ss-pane-dark-sheet);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+.speed:not(.is-right) > .speed-ways {
+  right: auto;
+  left: 9em;
+}
+.speed-ways.is-up {
+  top: auto;
+  bottom: calc(100% + 0.4em);
+}
+/* The way from the badge to it is part of it. */
+.speed-ways::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.6em 0;
+}
+.speed-ways > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4em;
+  width: 100%;
+  height: 2.3em;
+  padding: 0 0.95em;
+  border-radius: 1.15em;
+  font-weight: 650;
+}
+.speed-ways > button > var {
+  font-weight: 560;
+  opacity: 0.8;
+}
+.speed-ways > button:is(:hover, :focus-visible) {
+  background: var(--ss-pane-dark-fill-hot);
+}
+.speed-ways > button[aria-checked="true"] {
+  background: var(--ss-lg-dark-panel);
+  box-shadow: var(--ss-lg-dark-rim);
+}
+/* First the speed, then what is kept of it. */
+.speed [data-does="slower"] {
+  margin-left: 0.2em;
+}
+.speed :is([data-does="save"], [data-does="picture"]) {
+  margin-left: 0.5em;
+}
+.speed [data-does="badge"] {
+  margin-right: 0.24em;
+}
+.speed :is(button, b):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -1px;
+  border-radius: 99em;
+}
+/* ── The key beside a voice message ── */
+.save {
+  --tray-key: 38px;
+  pointer-events: auto;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 160ms;
+}
+.save.is-away {
+  opacity: 0;
+  scale: 0.5;
+  pointer-events: none;
+}
+/* On an image it rests as the badge on a video does: its white sign on our dark
+   glass, with the light in its foot. Under the pointer its colour comes. */
+.save.is-quiet {
+  --tray-key: 34px;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--ss-lg-dark-panel);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+.save.is-quiet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(82% 100% at 50% 116%, rgb(46 204 128), rgb(30 184 112 / 0.5) 52%, transparent);
+  pointer-events: none;
+}
+.save.is-quiet > .ssi-bead {
+  transition: background-color 180ms, box-shadow 180ms;
+}
+.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) > .ssi-bead:not(#_) {
+  background: none;
+  box-shadow: none;
+}
+.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) .ssi :is(.i2, .i2s) {
+  --ib: rgb(24 30 40 / 0.7);
+}
+
+/* ── Pointing at a box ── */
+.box {
+  position: fixed;
+  border-radius: 12px;
+  pointer-events: none;
+  background: rgb(88 100 255 / 0.14);
+  box-shadow: inset 0 0 0 2px rgb(88 100 255 / 0.9), 0 6px 20px rgb(30 34 90 / 0.24);
+  transition: all 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pill {
+  all: unset;
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  translate: -50% 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 46px;
+  padding: 0 12px 0 21px;
+  border-radius: 99px;
+  cursor: pointer;
+  font: 600 14px/1 Inter, system-ui, sans-serif;
+  color: #141522;
+  background: var(--ss-lg-light-panel);
+  backdrop-filter: var(--ss-lg-light-frost-panel);
+  box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift);
+  animation: smart-in 460ms var(--ss-jelly);
+}
+.pill > i {
+  padding: 6px 9px;
+  border-radius: 9px;
+  font: 600 11.5px/1 ui-monospace, monospace;
+  background: var(--ss-pane-light-fill);
+  box-shadow: var(--ss-pane-light-edge);
+}
+@keyframes smart-in {
+  from { scale: 0.7 0.5; opacity: 0; }
+}
+@media (prefers-color-scheme: dark) {
+  .pill {
+    color: #f4f5fb;
+    background: var(--ss-lg-dark-panel);
+    backdrop-filter: var(--ss-lg-dark-frost-panel);
+    box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+  }
+  .pill > i {
+    background: var(--ss-pane-dark-fill);
+    box-shadow: var(--ss-pane-dark-edge);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill { animation: none; }
+  .save.is-busy > svg { animation-duration: 3s; }
+  .speed:not(#_), .speed:not(#_) :is(span, u, i, b, output, .ssi-bead, .i-hand, button), .save { transition: none; animation: none; }
+}

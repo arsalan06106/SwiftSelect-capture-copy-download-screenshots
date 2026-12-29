@@ -4,12 +4,14 @@
  *   1. Very long full-page captures, read from the tab's video stream.
  *   2. Writing an image or text to the clipboard when the page itself may not.
  *   3. Recording a tab (src/record/recorder.js).
+ *   4. Fetching videos and putting them together (src/video/engine.js).
  *
  * It only knows chrome.runtime, so the service worker relays what it asks of
  * the page being captured ("offscreen-to-page").
  */
 import { sendMessage, canvasToBlob, toPng } from "./src/shared.js";
 import { planCapture, createStitcher } from "./src/capture/stitch.js";
+import { tidyHtml } from "./src/rich/form.js";
 import { handleRecorder, handleStage } from "./src/record/recorder.js";
 
 // A multiple of 3, so every slice is whole base64 on its own.
@@ -169,9 +171,16 @@ async function copyPicture(png) {
 // A page that is recorded, or about to be, holds a line to the recorder.
 chrome.runtime.onConnect.addListener((port) => port.name === "stage" && handleStage(port));
 
+let engine = null;
+
 const HANDLERS = {
   "offscreen-capture": capturePage,
   "offscreen-record": handleRecorder,
+  /** The engine is large: it is loaded with the first video. */
+  "offscreen-video": async (m) => {
+    if (!["start", "picture"].includes(m.does) && !engine) return { success: true, jobs: [] };
+    return (await (engine ||= import("./videoEngine.js"))).handleVideo(m);
+  },
 
   async "offscreen-read"({ index }) {
     if (!finished) return { success: false, error: "The finished picture is gone" };
@@ -181,25 +190,40 @@ const HANDLERS = {
     return { success: true, dataUrl, total };
   },
 
-  /** What is on the clipboard: a picture, or else its text. */
-  async "offscreen-paste"() {
+  /**
+   * What is on the clipboard: its text, with its form, or a picture. A `mark`
+   * tells it from another; whoever has seen that one (`known`) is only told so.
+   */
+  async "offscreen-paste"({ known = "" } = {}) {
     const field = document.createElement("div");
     field.contentEditable = "true";
     document.body.append(field);
     let picture = null;
     let text = "";
+    let html = "";
     field.addEventListener("paste", (e) => {
       e.preventDefault();
-      picture = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"))?.getAsFile() || null;
+      const { items } = e.clipboardData;
       text = e.clipboardData.getData("text/plain");
+      html = e.clipboardData.getData("text/html");
+      // A spreadsheet puts a picture of its cells beside them: that is a text.
+      // A picture brings words, too, now and then: its own tag, or its address.
+      const image = [...items].find((i) => i.type.startsWith("image/"));
+      const words = html ? new DOMParser().parseFromString(html, "text/html").body.textContent : text;
+      if (image && (!text.trim() || !words.trim() || /^\s*<img\b[^>]*>\s*$/i.test(text))) picture = image.getAsFile();
     });
     field.focus();
     const ok = document.execCommand("paste");
     field.remove();
-    return { success: ok, text, ...(picture && { size: picture.size, dataUrl: await toDataUrl(picture) }) };
+    const bytes = picture ? new Uint8Array(await picture.arrayBuffer()) : new TextEncoder().encode(text);
+    if (!ok || !bytes.length) return { success: ok, text };
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 12);
+    const mark = `${picture ? "p" : "t"}${bytes.length}:${[...sum].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+    if (mark === known) return { success: true, mark, same: true };
+    return { success: true, mark, text: picture ? "" : text, html: picture ? "" : tidyHtml(html), ...(picture && { size: picture.size, dataUrl: await toDataUrl(picture) }) };
   },
 
-  async "offscreen-clipboard"({ dataUrl, text }) {
+  async "offscreen-clipboard"({ dataUrl, text, html }) {
     if (text) {
       // This page never has the focus the clipboard API asks for; the old
       // command only needs a selection.
@@ -207,6 +231,13 @@ const HANDLERS = {
       field.value = text;
       document.body.append(field);
       field.select();
+      if (html) {
+        field.addEventListener("copy", (e) => {
+          e.preventDefault();
+          e.clipboardData.setData("text/plain", text);
+          e.clipboardData.setData("text/html", html);
+        });
+      }
       const ok = document.execCommand("copy");
       field.remove();
       return { success: ok };

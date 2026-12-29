@@ -10,10 +10,9 @@
    ========================================================================== */
 
 /* ── 1. Coloured glass ────────────────────────────────────────────────────
-   The bars' glass, dyed: the page comes through it, light gathers at both
-   ends, and its edge catches the light in the colour of the glass. Never a
-   white shine: on a coloured body that looks like plastic. Under the pointer
-   nothing moves in it and nothing gets paler: only its shade gets deeper.
+   The bars' glass, dyed and set to jelly. Never a hard white shine: on a
+   coloured body that looks like plastic. Under the pointer nothing moves in it and
+   nothing gets paler: only its shade gets deeper.
    Beads and icons are solid. Read as
      background: var(--tint-fill); box-shadow: var(--tint-edge);
      backdrop-filter: var(--tint-frost); color: var(--tint-ink) */
@@ -27,21 +26,29 @@
   --tint-bead-edge:
     inset 0 0 0 0.5px color-mix(in oklab, var(--ib) 55%, transparent),
     inset 0 -2.5px 3px -2px color-mix(in oklab, var(--ib) 78%, #06071a);
-  --tint-near: color-mix(in oklab, color-mix(in oklab, var(--ia) 74%, var(--ib)) 86%, transparent);
-  --tint-core: color-mix(in oklab, var(--ib) 84%, transparent);
-  --tint-body: linear-gradient(112deg, var(--tint-near), var(--tint-core) 21%, var(--tint-core) 31%, var(--tint-near) 50%, var(--tint-core) 71%, var(--tint-core) 81%, var(--tint-near));
-  --tint-fill: var(--tint-body) 0 0 / 200% 100%;
-  --tint-lit: color-mix(in oklab, var(--ia) 50%, #fff);
+  /* The body of a key is jelly, as our clear glass is glass. Light goes in at
+     the top as a soft bloom, is lost in its deep waist and comes together
+     again in its foot: that half glow is what makes it soft and wet. It is
+     thick at its shoulders (a shade inside the top) and thin at its foot (a
+     lit skin). All of it is soft: never a drawn line along its top or bottom,
+     and no light of its colour on the ground under it. */
+  --tint-near: color-mix(in oklab, var(--ia) 70%, #fff);
+  --tint-core: color-mix(in oklab, var(--ib) 90%, transparent);
+  --tint-foot: color-mix(in oklab, var(--ia) 86%, transparent);
+  --tint-wall: color-mix(in oklab, var(--ib) 78%, #0a0a34);
+  --tint-bloom: rgb(255 255 255 / 0.32);
+  --tint-body:
+    radial-gradient(56% 32% at 50% 17%, var(--tint-bloom), color-mix(in srgb, var(--tint-bloom) 36%, transparent) 60%, transparent),
+    radial-gradient(76% 58% at 50% 104%, var(--tint-near), color-mix(in oklab, var(--ia) 72%, transparent) 48%, transparent),
+    linear-gradient(var(--tint-core), color-mix(in oklab, var(--ib) 86%, var(--ia)) 60%, var(--tint-foot));
+  --tint-fill: var(--tint-body);
   --tint-rim:
-    inset 0 0 0 1px color-mix(in oklab, var(--ia) 48%, transparent),
-    inset 1.8px 3px 0 -2px var(--tint-lit),
-    inset -2px -2px 0 -2px var(--tint-lit),
-    inset -3px -8px 2px -6px color-mix(in oklab, var(--tint-lit) 55%, transparent),
-    inset 0 3px 5px -2px color-mix(in oklab, var(--ib) 80%, #06071a),
-    inset 2px -7px 2px -4px color-mix(in oklab, var(--ib) 50%, transparent);
-  /* Copy's own shade, in its colour. The one everybody liked: leave it be. */
-  --tint-edge: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 28%, transparent), 0 6px 13px -6px color-mix(in oklab, var(--ib) 58%, transparent);
-  --tint-edge-hot: var(--tint-rim), 0 1px 4px color-mix(in oklab, var(--ib) 34%, transparent), 0 9px 18px -7px color-mix(in oklab, var(--ib) 78%, transparent);
+    inset 0 0 0 0.5px color-mix(in oklab, var(--tint-wall) 40%, transparent),
+    inset 0 3px 7px -2px color-mix(in oklab, var(--tint-wall) 78%, transparent),
+    inset 0 0 6px 0.5px color-mix(in oklab, var(--tint-wall) 40%, transparent),
+    inset 0 -3px 6px -2px color-mix(in oklab, var(--ia) 48%, #fff);
+  --tint-edge: var(--tint-rim), 0 1px 2px rgb(16 20 50 / 0.2), 0 5px 10px -5px rgb(16 20 50 / 0.38);
+  --tint-edge-hot: var(--tint-rim), 0 1px 3px rgb(16 20 50 / 0.22), 0 9px 16px -7px rgb(16 20 50 / 0.5);
   --tint-frost: blur(9px) saturate(210%);
   /* Lit from within: clear glass that is chosen or in use. Its colour gathers
      at its foot and falls on the ground. No line round it, and no box. */
@@ -56,8 +63,9 @@
 }
 :is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size) {
   /* On dark the glass is deep and what is behind it comes through: never lay
-     anything pale under it. Only its edge is brighter. */
-  --tint-lit: color-mix(in oklab, var(--ia) 78%, #fff);
+     anything pale under it. */
+  --tint-near: color-mix(in oklab, var(--ia) 86%, #fff);
+  --tint-bloom: rgb(255 255 255 / 0.26);
   --lit-fill:
     radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ia) 74%, transparent), transparent),
     radial-gradient(80% 60% at 50% -10%, color-mix(in oklab, var(--ia) 40%, rgb(255 255 255 / 0.4)), transparent),
@@ -198,10 +206,10 @@
   box-shadow: var(--ss-lg-dark-rim), 0 1px 4px rgb(0 0 0 / 0.3), 0 8px 18px -6px rgb(0 0 0 / 0.6);
 }
 /* Words and rings on the glass itself need a little more of it behind them. */
-.ss-tray:is(.ss-tray-key, .card-length, .ss-kind) {
+.ss-tray:is(.ss-tray-key, .card-length, .gif-size, .ss-kind) {
   background-color: rgb(255 255 255 / 0.46);
 }
-:is(html[data-theme="dark"], .qs-theme-glass-dark) .ss-tray:is(.ss-tray-key, .card-length, .ss-kind) {
+:is(html[data-theme="dark"], .qs-theme-glass-dark) .ss-tray:is(.ss-tray-key, .card-length, .gif-size, .ss-kind) {
   background-color: rgb(30 32 46 / 0.52);
 }
 .ss-tray-key {
@@ -360,4 +368,18 @@
   padding: 0 8px;
   font-weight: 750;
   letter-spacing: 0.03em;
+}
+/* The format as a sign: a small plate in its colour, solid like a bead. */
+.ss-file-tag {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 13px;
+  padding: 0 5px;
+  border-radius: 4.5px;
+  font: 800 8px/13px var(--ss-font);
+  letter-spacing: 0.02em;
+  color: #fff;
+  -webkit-text-fill-color: currentColor;
+  background: linear-gradient(153deg, color-mix(in oklab, var(--ia) 62%, var(--ib)), color-mix(in oklab, var(--ib) 94%, #1a0a30) 88%);
 }

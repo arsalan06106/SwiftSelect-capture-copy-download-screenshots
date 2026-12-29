@@ -491,6 +491,14 @@ async function onDo(what, more) {
   settle();
 }
 
+/** The page is being filmed: its own bar has the brushes. False when it is not. */
+export function drawInFilm() {
+  if (!stage || !["recording", "paused"].includes(stage.state)) return false;
+  stage.hidden = false;
+  draw(!stage.ink?.using());
+  return true;
+}
+
 async function draw(on) {
   const mine = stage;
   if (on && !mine.ink) {

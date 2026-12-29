@@ -7,7 +7,9 @@
  *                         status message use (inlined in contentScript.js)
  *   contentScript.js      what is injected into a page
  *   clipPage.js           the clipboard at the edge of a page, by itself
+ *   smartPage.js          hiding details, video speed, voice messages on a page
  *   unified-editor.js     the Studio, fetched when it is opened
+ *   videoEngine.js        fetches videos and puts them together (offscreen.js)
  *   annotatePage.js       redirect for old annotate.html links
  *
  *   npm run build
@@ -17,10 +19,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { pickRules } from "./css-subset.js";
+import { STORE_SWAPS } from "./package-manifest.js";
+import { YOUTUBE_SAVING } from "./youtube.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
 const target = "chrome116";
+/** For Chrome's store (--store), or with the switch in youtube.js off, some files have an empty stand-in: package-manifest.js says which. */
+const forStore = {
+  name: "for-store",
+  setup: (b) => !YOUTUBE_SAVING && b.onLoad({ filter: /src[\\/]video[\\/]youtube\.js$/ }, ({ path: file }) => ({ contents: fs.readFileSync(path.join(root, STORE_SWAPS[path.relative(root, file).replaceAll("\\", "/")]), "utf8"), loader: "js" })),
+};
 const common = { absWorkingDir: root, bundle: true, minify: true, target, legalComments: "none", logLevel: "warning" };
 
 /** The text of every module a bundle takes in: what may name a class. */
@@ -40,23 +49,27 @@ const coreCss = pickRules(allCss, ofPage, { always, never: /^qs-(annotate-|crop-
 fs.writeFileSync(at("studio.css"), studioCss);
 fs.writeFileSync(at("src/styles.core.min.css"), coreCss);
 
-/** The clipboard brings its own small sheet, with only the tokens it reads. */
+/** The clipboard and the smart features bring their own small sheets, with only the tokens they read. */
 const ownSheet = {
   name: "own-sheet",
   setup: (b) =>
-    b.onLoad({ filter: /shelf\.css$/ }, async ({ path: file }) => {
+    b.onLoad({ filter: /(?:shelf|smart)\.css$/ }, async ({ path: file }) => {
       const sheet = await build({ ...common, entryPoints: [file], write: false });
       const text = sheet.outputFiles[0].text;
-      return { contents: pickRules(text, `${await sourcesOf("src/clips/page.js")}\n${text.slice(text.indexOf(".clip{"))}`, { always }), loader: "text" };
+      const [entry, first] = file.endsWith("shelf.css") ? ["src/clips/page.js", ".clip{"] : ["src/smart/page.js", ".speed{"];
+      return { contents: pickRules(text, `${await sourcesOf(entry)}\n${text.slice(text.indexOf(first))}`, { always }), loader: "text" };
     }),
 };
 
 await Promise.all([
   build({ ...common, entryPoints: ["src/contentScript.js"], format: "iife", loader: { ".css": "text" }, outfile: "contentScript.js" }),
   build({ ...common, entryPoints: ["src/clips/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "clipPage.js" }),
+  build({ ...common, entryPoints: ["src/smart/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet, forStore], outfile: "smartPage.js" }),
   build({ ...common, entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
+  // With Mediabunny (MPL-2.0, named in vendor/mediabunny/), which takes apart and puts together.
+  build({ ...common, entryPoints: ["src/video/engine.js"], format: "esm", plugins: [forStore], outfile: "videoEngine.js" }),
   build({ ...common, entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
 ]);
 
 const kb = (f) => `${(fs.statSync(at(f)).size / 1024).toFixed(0)} KB`;
-for (const f of ["contentScript.js", "clipPage.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);
+for (const f of ["contentScript.js", "clipPage.js", "smartPage.js", "videoEngine.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);

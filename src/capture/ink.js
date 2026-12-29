@@ -9,6 +9,7 @@
  *   ink.use(on)          the pointer draws, or belongs to the page again
  *   ink.set({ tool, color, width, fade })
  *   ink.undo(), ink.clear(), ink.now(), ink.remove()
+ *   ink.board("light" | "dark" | "")   an empty board over the page, or none
  *
  * `fade`: what was drawn goes away by itself, so nobody has to tidy up. What
  * hides something never does.
@@ -16,7 +17,7 @@
 import { makeShadowOverlay } from "../overlay.js";
 import { cursor } from "../cursors.js";
 import { drawSingleLayer, drawSpotlightOverlay } from "../editor/renderer.js";
-import { TEXT_FONTS, getLayerBounds } from "../editor/model.js";
+import { TEXT_FONTS, getLayerBounds, hitTestLayers } from "../editor/model.js";
 import { toTop } from "../top.js";
 
 export const TOOLS = [
@@ -30,10 +31,17 @@ export const TOOLS = [
   { id: "spotlight", name: "Spotlight", key: "L", icon: "spotlight", says: "all but this goes dark" },
   { id: "blur", name: "Hide", key: "B", icon: "blur", says: "nobody can read what is under it" },
 ];
+/** On the page without a recorder there is room for two more (drawBar.js). */
+export const MORE_TOOLS = [
+  { id: "laser", name: "Laser", key: "E", icon: "laser", says: "points, and leaves nothing" },
+  { id: "erase", name: "Eraser", key: "X", icon: "eraser", says: "wipe over a mark" },
+];
 const LASTS = 3600; // ms a mark stays before it fades
 const FADES = 700;
+const TRAIL = 900; // ms the laser's light stays behind it
+const BOARDS = { light: "#fbfbfd", dark: "#1b2230" };
 
-export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () => {} } = {}) {
+export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () => {}, onStroke = () => {}, more = [] } = {}) {
   const { host, el } = makeShadowOverlay("qs-ink");
   const canvas = el.appendChild(document.createElement("canvas"));
   // What hides something lies on the page itself: scrolled, it goes along in
@@ -50,6 +58,9 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
   let frame = 0;
   let timer = 0;
   let aside = null; // where a mark is drawn that fades
+  let light = []; // the laser: { x, y, t, on }
+  let board = null;
+  const tools = [...TOOLS, ...more];
 
   // ── What a mark holds on to ──
   function under(x, y) {
@@ -129,12 +140,54 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
       ctx.drawImage(aside, 0, 0);
       ctx.globalAlpha = 1;
     }
+    if (light.length) shine(px, now);
     clearTimeout(timer);
     const next = Math.min(...marks.filter((m) => m.done && m.fades).map((m) => m.done + LASTS - now));
     if (next <= 0) soon();
     else if (next < Infinity) timer = setTimeout(soon, next);
   }
   const soon = () => void (frame ||= requestAnimationFrame(paint));
+
+  /** The laser: a point of light, and where it was pulled with the button down. */
+  function shine(px, now) {
+    const last = light.at(-1);
+    light = light.filter((p) => p === last || now - p.t < (p.on ? TRAIL : 170));
+    ctx.setTransform(px, 0, 0, px, 0, 0);
+    ctx.lineCap = "round";
+    for (const [wide, colour, strength] of [[how.width * 2.6, how.color, 0.22], [how.width * 1.3, how.color, 0.85], [how.width * 0.5, "#fff", 0.95]]) {
+      ctx.strokeStyle = ctx.fillStyle = colour;
+      for (let i = 1; i < light.length; i++) {
+        const [a, b] = [light[i - 1], light[i]];
+        if (b.first) continue;
+        const left = 1 - (now - b.t) / (b.on ? TRAIL : 170);
+        if (left <= 0) continue;
+        ctx.globalAlpha = strength * left;
+        ctx.lineWidth = wide * (0.35 + 0.65 * left);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = strength;
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, wide * 0.82, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (light.length > 1) soon();
+  }
+  function aim(e, first = false) {
+    const pressed = (e.buttons & 1) === 1;
+    for (const { clientX: x, clientY: y } of e.getCoalescedEvents?.() || [e]) light.push({ x, y, t: performance.now(), on: pressed, first });
+    soon();
+  }
+  /** The mark under the pointer, or none. */
+  function markAt(x, y) {
+    return marks.findLast((m) => {
+      const { x: dx, y: dy } = shiftOf(m);
+      return hitTestLayers({ layers: [m.layer] }, x - dx, y - dy, 9);
+    });
+  }
 
   // ── Marks ──
   function remove(mark) {
@@ -206,13 +259,32 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
     if (e.button) return;
     e.preventDefault();
     if (typing) return typing.end(true);
+    if (how.tool === "laser") {
+      canvas.setPointerCapture(e.pointerId);
+      return aim(e, true);
+    }
+    if (how.tool === "erase") {
+      canvas.setPointerCapture(e.pointerId);
+      const mark = markAt(e.clientX, e.clientY);
+      if (mark) remove(mark), soon();
+      return;
+    }
     from = { x: e.clientX, y: e.clientY };
     drawing = begin(from.x, from.y) || null;
     if (!drawing) return;
     canvas.setPointerCapture(e.pointerId);
+    onStroke(true);
     soon();
   });
+  canvas.addEventListener("pointerleave", () => ((light = []), soon()));
+  canvas.addEventListener("wheel", (e) => board && e.preventDefault(), { passive: false });
   canvas.addEventListener("pointermove", (e) => {
+    if (how.tool === "laser" && using) return aim(e);
+    if (how.tool === "erase" && e.buttons & 1) {
+      const mark = markAt(e.clientX, e.clientY);
+      if (mark) remove(mark), soon();
+      return;
+    }
     if (!drawing) return;
     pull(drawing, from, e);
     soon();
@@ -221,6 +293,7 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
     const mark = drawing;
     drawing = null;
     if (!mark) return;
+    onStroke(false);
     if (!isNothing(mark)) return add(mark);
     mark.veil?.remove();
     soon();
@@ -267,7 +340,7 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
     }
     if (e.type !== "keydown") return;
     const undoes = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z";
-    const tool = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLS.find((t) => t.key === e.key.toUpperCase());
+    const tool = !e.ctrlKey && !e.metaKey && !e.altKey && tools.find((t) => t.key === e.key.toUpperCase());
     if (e.key === "Escape") onEnd();
     else if (undoes) undo();
     else if (tool) set({ tool: tool.id });
@@ -279,6 +352,7 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
   function set(part) {
     typing?.end(true);
     how = { ...how, ...part };
+    light = [];
     // What is there already goes by the new rule as well.
     if ("fade" in part) for (const m of marks) if (m.layer.type !== "blur") Object.assign(m, { fades: how.fade, done: performance.now() });
     point();
@@ -294,12 +368,13 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
   const now = () => ({ ...how, count: marks.length });
   function point() {
     const { tool, color: colour, width } = how;
-    canvas.style.cursor = !using ? "" : tool === "pen" ? cursor("brush", { colour, ring: width }) : tool === "highlighter" ? cursor("marker", { colour, ring: width * 4.2 }) : tool === "text" ? cursor("text") : cursor("cross");
+    canvas.style.cursor = !using ? "" : tool === "pen" ? cursor("brush", { colour, ring: width }) : tool === "highlighter" ? cursor("marker", { colour, ring: width * 4.2 }) : tool === "text" ? cursor("text") : tool === "laser" ? "none" : tool === "erase" ? cursor("grab") : cursor("cross");
   }
   function use(on) {
     typing?.end(true);
     letGo();
     using = on;
+    light = [];
     el.classList.toggle("is-on", on);
     point();
     soon();
@@ -319,6 +394,15 @@ export function openInk({ onChange = () => {}, onTouch = () => {}, onEnd = () =>
     undo,
     clear,
     now,
+    board(which) {
+      board?.remove();
+      board = null;
+      if (!BOARDS[which]) return;
+      board = document.createElement("i");
+      board.className = "qs-ink-board";
+      board.style.background = BOARDS[which];
+      el.prepend(board);
+    },
     using: () => using,
     remove() {
       watch("removeEventListener");

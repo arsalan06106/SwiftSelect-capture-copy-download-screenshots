@@ -67,7 +67,7 @@ export function bindSettings(root, { read = {}, write = {}, render, saved } = {}
     save({ [key]: typeof settings[key] === "number" ? Number(b.dataset.value) : b.dataset.value });
   };
 
-  for (const b of root.querySelectorAll("[data-says]")) attachTooltip(b, b.dataset.name, b.dataset.says, "", 500);
+  for (const b of root.querySelectorAll("[data-says]")) attachTooltip(b, b.dataset.name, b.dataset.says, "", 800);
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !settings) return;

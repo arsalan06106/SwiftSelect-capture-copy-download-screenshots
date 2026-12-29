@@ -8,6 +8,7 @@ import { openAnnotationEditor } from "./annotate.js";
 import { pinPicture } from "../pin.js";
 import { canvasToBlob, remember } from "../shared.js";
 import { learnHabit, noteStep } from "../habit.js";
+import { drawPointer, pointerNow } from "./pointer.js";
 import { takeSnapshot, decodeImage, snapshotScale } from "./snapshot.js";
 import { cropToCanvas, fitScale } from "./stitch.js";
 import { readWindow, firstLine } from "./pageText.js";
@@ -26,8 +27,9 @@ const ui = () => window.SwiftSelect.ui;
  * decoded, which stays open): { canvas, words, k }. The words
  * are a function, for deliver() to call while the picture is encoded: they
  * must not hold it up. Without `read` they are read from the page as it is.
+ * The pointer goes in as well, for whoever wants that.
  */
-async function cutOut(source, rect, read = () => readWindow(rect)) {
+async function cutOut(source, rect, read = () => readWindow(rect), pointer = pointerNow()) {
   const image = typeof source === "string" ? await decodeImage(source) : source;
   const k = snapshotScale(image);
   const x = Math.max(0, Math.round(rect.x * k));
@@ -39,6 +41,7 @@ async function cutOut(source, rect, read = () => readWindow(rect)) {
     height: Math.min(image.height - y, Math.round(rect.height * k)),
   });
   if (image !== source) image.close?.();
+  if (pointer && getOutputSettingsSync().capturePointer) drawPointer(canvas.getContext("2d"), { ...pointer, x: pointer.x - x / k, y: pointer.y - y / k }, k);
   return { canvas, words: () => cutWords(read(), rect, k), k };
 }
 
@@ -127,14 +130,15 @@ export async function captureArea(area, into = "", replaces = null) {
     let image = await ui().getFrozenImage();
     let frame = await ui().getFrozenFrame();
     const words = image && ui().getFrozenWords();
+    const pointer = image ? ui().getFrozenPointer() : pointerNow();
     if (!image) {
       await ui().hideUiForCapture();
       image = frame = await takeSnapshot();
     }
-    const cut = await cutOut(image, rect, words ? () => words : undefined);
+    const cut = await cutOut(image, rect, words ? () => words : undefined, pointer);
     takenFrom(rect);
     if (into) await handOver(cut, rect, into, replaces);
-    else await deliver({ ...cut, type: "region", again: again({ frame, words }), replaces });
+    else await deliver({ ...cut, type: "region", again: again({ frame, words, pointer }), replaces });
     remember({ [LAST_AREA]: rect });
     // A second try at an area is still the same step.
     if (!replaces) noteStep(into || "picture", rect);
@@ -173,7 +177,7 @@ export async function takePiece(area) {
     ui().showUiAgain();
   }
   if (!frame) throw new Error("The page could not be photographed");
-  const { canvas, words, k } = await cutOut(frame, rect, () => ui().getFrozenWords() || []);
+  const { canvas, words, k } = await cutOut(frame, rect, () => ui().getFrozenWords() || [], ui().getFrozenPointer());
   return { canvas, words: words(), k };
 }
 

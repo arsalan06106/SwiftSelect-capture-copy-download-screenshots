@@ -6,7 +6,11 @@
  * Gallery shows them behind a small icon in its top bar, each with a dismiss
  * button. Stored in chrome.storage.local so every context sees them.
  *
- *   { id, at, kind: "error" | "warn", title, detail, source, count }
+ *   { id, at, kind: "error" | "warn" | "info", title, detail, raw, source, count }
+ *
+ *   error   something in SwiftSelect went wrong: worth a report (gallery/report.js)
+ *   warn    something was not done, and why: the disk is full
+ *   info    how it is with Chrome or this page; nobody did anything wrong
  */
 export const ISSUES_KEY = "issues";
 const MAX = 30;
@@ -36,7 +40,7 @@ export function listIssues() {
 }
 
 /** Record one notice. The same title within a minute is folded into a count. */
-export async function recordIssue({ kind = "error", title = "Something went wrong", detail = "", source = "" } = {}) {
+export async function recordIssue({ kind = "error", title = "Something went wrong", detail = "", raw = "", source = "" } = {}) {
   const list = await read();
   const now = Date.now();
   const same = list.find((i) => i.title === title && i.detail === detail && now - i.at < 60000);
@@ -47,9 +51,10 @@ export async function recordIssue({ kind = "error", title = "Something went wron
     list.unshift({
       id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       at: now,
-      kind: kind === "warn" ? "warn" : "error",
+      kind: ["warn", "info"].includes(kind) ? kind : "error",
       title: String(title).slice(0, 140),
       detail: String(detail || "").slice(0, 400),
+      raw: raw === detail ? "" : String(raw || "").slice(0, 600),
       source: String(source || "").slice(0, 60),
       count: 1,
     });

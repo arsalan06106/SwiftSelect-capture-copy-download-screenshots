@@ -2,12 +2,14 @@
  * Capture tab of the toolbar's panel: the ways to capture that have no key
  * of their own on the bar, and how the next selection behaves.
  */
-import { bead, hueOf, icon as sign } from "./icons/index.js";
+import { bead, hueOf } from "./icons/index.js";
 import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { onBar, pressKey } from "./toolbar.js";
 import { startArranging } from "./arrange.js";
+import { rangeFill } from "./shared.js";
 import { SHAPES, parseSize } from "./area.js";
+import { destinationFromToggles, wantsCopy, wantsDownload } from "./settings.js";
 import { lensWanted } from "./magnifier.js";
 import { bindSettings, choices, flips, row } from "./panelKit.js";
 
@@ -25,9 +27,9 @@ const ORDER = [...BAR_KEYS.filter((k) => !DEFAULT_BAR.includes(k.id)), ...BAR_KE
  */
 export function layTools(tools, { also = "" } = {}) {
   const bar = onBar();
-  // The panel's own Converter key and Gallery tab are right above: here those
-  // two only lie to be put on the bar, or when a small bar has no room.
-  const shown = ({ id }) => !["convert", "gallery"].includes(id) || !!tools.closest(".qs-arrange") || getOutputSettingsSync().barKeys.includes(id);
+  // The side panel has its key in the head, the Gallery and the media have their tabs: here
+  // those only lie to be put on the bar, or when a small bar has no room.
+  const shown = ({ id }) => !["side", "gallery", "images", "videos", "gifs"].includes(id) || !!tools.closest(".qs-arrange") || getOutputSettingsSync().barKeys.includes(id);
   const wanted = ORDER.filter((k) => k.id === also || (!bar.includes(k.id) && shown(k)));
   const there = new Map([...tools.querySelectorAll("[data-key]")].map((t) => [t.dataset.key, t]));
   if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return;
@@ -47,18 +49,40 @@ export function layTools(tools, { also = "" } = {}) {
     tools.append(tile);
   }
   for (const gone of there.values()) gone.remove();
-  // Always the last, and no tile like the others: it takes no picture, it is
-  // where the bar is set up. A bare sign, and a way in.
-  if (!tools.querySelector('[data-do="arrange"]')) {
-    tools.insertAdjacentHTML("beforeend", `<button type="button" class="qs-pn-tool" data-do="arrange" data-hue="slate">${sign("sliders").replace(/data-hue="\w+"/, `data-hue="slate"`)}<span><b>Arrange</b><small>Bar settings</small></span>${sign("next")}</button>`);
+  // Always the last: what puts these on the bar.
+  let end = tools.querySelector(".qs-pn-end");
+  if (!end) {
+    end = document.createElement("button");
+    end.type = "button";
+    end.className = "qs-pn-tool qs-pn-end";
+    Object.assign(end.dataset, { do: "arrange", hue: "slate" });
+    end.innerHTML = `${bead("sliders")}<span><b>Arrange</b><small>This toolbar</small></span>`;
   }
-  tools.append(tools.querySelector('[data-do="arrange"]'));
+  tools.append(end);
+  evenOut(tools);
 }
+
+/** Rows of four or three, as even as they get: no hole, and no tile larger than the others. */
+function evenOut(tools) {
+  const all = [...tools.children].filter((t) => !(t.matches(".qs-pn-end") && tools.closest(".qs-arrange")));
+  const rows = Math.ceil(all.length / 4);
+  const few = Math.floor(all.length / rows);
+  const longer = all.length % rows; // so many rows have one more
+  all.forEach((tile, i) => tile.style.setProperty("--span", String(12 / (i < longer * (few + 1) ? few + 1 : few))));
+}
+
+const deliver = (copy, download) => ({ outputDestination: destinationFromToggles(copy, download) });
 
 export function mountCaptureTab(root) {
   root.innerHTML = `
     <div class="qs-pn-tools"></div>
     <div class="qs-pn-sheet">
+      ${flips("After capture", [
+        ["copy", "copy", "Copy", "Copy", "It is on the clipboard at once."],
+        ["download", "download", "Save file", "Save file", "It goes to your Downloads."],
+        ["saveToGallery", "gallery", "Gallery", "Gallery", "It is kept in the Gallery."],
+      ])}
+      ${row("File", "", `${choices("outputFormat", "Kind of file", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]])}<div class="qs-pn-range qs-pn-quality"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div>`, { cls: "qs-pn-file" })}
       ${row("Shape", "", choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label])))}
       <div class="qs-pn-row qs-pn-size" hidden>
         <div class="qs-pn-fields">
@@ -71,7 +95,9 @@ export function mountCaptureTab(root) {
       ${flips("Selecting", [
         ["adjustFirst", "adjust", "Adjust first", "Adjust first", "Let go, fine-tune the area, then take it."],
         ["magnifier", "magnifier", "Magnifier", "Magnifier", "Exact pixels and their color by the pointer."],
+        ["capturePointer", "cursor", "Pointer", "The pointer in the picture", "The mouse pointer is in it, where it was on the page."],
       ])}
+      ${row("Full page", "", choices("captureSpeed", "Pace of a full page", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]]))}
       ${flips("Recording", [
         ["recordSound", "sound", "Sound", "Tab sound", "What the tab plays goes into the video."],
         ["recordVoice", "mic", "Voice", "Your voice", "The microphone goes into it, once you allow it."],
@@ -81,12 +107,26 @@ export function mountCaptureTab(root) {
     </div>`;
 
   layTools(root.querySelector(".qs-pn-tools"));
+  const range = root.querySelector("[data-range]");
   const size = root.querySelector(".qs-pn-size");
   const inputs = [...size.querySelectorAll("input")];
   const { save, settings } = bindSettings(root, {
-    read: { magnifier: (s) => lensWanted(s.magnifier) },
-    write: { magnifier: (s) => ({ magnifier: lensWanted(s.magnifier) ? "off" : "on" }) },
+    read: {
+      magnifier: (s) => lensWanted(s.magnifier),
+      copy: (s) => wantsCopy(s.outputDestination), download: (s) => wantsDownload(s.outputDestination),
+    },
+    write: {
+      magnifier: (s) => ({ magnifier: lensWanted(s.magnifier) ? "off" : "on" }),
+      copy: (s) => deliver(!wantsCopy(s.outputDestination), wantsDownload(s.outputDestination)),
+      download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
+    },
     render(now) {
+      const lossless = now.outputFormat === "png"; // it has no quality to choose
+      range.parentElement.classList.toggle("is-off", lossless);
+      range.disabled = lossless;
+      if (!range.matches(":active")) range.value = String(Math.round(now.outputQuality * 100));
+      range.nextElementSibling.textContent = lossless ? "Lossless" : `${range.value}%`;
+      rangeFill(range);
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
       inputs.forEach((input, i) => {
@@ -96,6 +136,11 @@ export function mountCaptureTab(root) {
     },
   });
 
+  range.addEventListener("input", () => {
+    range.nextElementSibling.textContent = `${range.value}%`;
+    rangeFill(range);
+  });
+  range.addEventListener("change", () => save({ outputQuality: Number(range.value) / 100 }));
   root.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     const { key, do: what, size: wanted } = btn?.dataset || {};

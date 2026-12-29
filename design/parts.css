@@ -240,9 +240,21 @@ html[data-theme="dark"]:root {
   min-height: 0 !important;
   min-width: calc((var(--key) + 10px) * 1.45) !important;
 }
-/* The sign of a tab (tabSign() in src/icons/index.js). */
+/* Whatever stands on a key stands in its middle, a word, a sign or both: as
+   much room before it as after it. A surface says how much (--side), never one
+   end by itself. `node tools/tests/surfaces.mjs centre` measures it. */
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways):not(#_):not(#__):not(#___):not(#____) > button {
+  justify-content: center !important;
+  text-align: center;
+}
+:is(.seg, .cv-opt-seg, .qs-seg, .qs-pn-seg, .qs-panel-tabs, .qs-pop-seg, .qs-pop-opts, .qs-pop-presets, .qs-crop-ratios, .qs-record-pick, .clip-tabs, .ss-read-ways):not(#_):not(#__):not(#___):not(#____) > button:has(> :is(.ss-tab-sign, .ssi-bead)) {
+  padding-inline: var(--side, 11px) !important;
+}
+/* The sign of a tab (tabSign() in src/icons/index.js). Its one cell is as
+   large as the sign: the bead, larger and unseen, would push it aside. */
 .ss-tab-sign {
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
   flex: none;
   width: calc(var(--bead, 28px) * var(--sign, 0.76));

@@ -10,6 +10,16 @@
   var root = document.documentElement;
   var media = window.matchMedia("(prefers-color-scheme: dark)");
   var pref = "system";
+  // The menu of the icon is laid out right from its first frame (pages.css):
+  // Chrome makes its window as large as what is in it.
+  var view = new URLSearchParams(location.search).get("view");
+  if (view) root.dataset.view = view;
+  // As tall as it was last time, from the first frame: what arrives a moment
+  // later (the recent pictures) does not make the window jump.
+  try {
+    var was = localStorage.getItem("popupHeight:" + (view || "page"));
+    if (was) root.style.setProperty("--popup-was", was + "px");
+  } catch (e) {}
 
   // System (follow the OS) unless the user picked Light or Dark in Settings.
   function normalize(value) {

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Field notes from the north</title>
+    <link rel="icon" href="/icons/app32.png" sizes="32x32" />
+    <link rel="next" href="/media-2.html" />
+    <style>
+      body { margin: 0; font: 16px/1.6 system-ui; color: #223; background: #f6f4ef; }
+      header, footer { display: flex; gap: 14px; align-items: center; padding: 12px 24px; background: #fff; }
+      main { max-width: 820px; margin: 0 auto; padding: 24px; }
+      main img { max-width: 100%; border-radius: 10px; }
+      .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .hero { height: 300px; background: url("/img/pavilion.jpg?hero=1") center / cover; border-radius: 10px; }
+      .face { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="#c2452d" aria-label="Mark"><circle cx="12" cy="12" r="10" /></svg>
+      <b>Field notes</b><img class="face" src="/img/ceramics.jpg?face=1" alt="You" />
+    </header>
+    <main>
+      <h1>Field notes from the north</h1>
+      <div class="hero" role="img" aria-label="The pavilion at noon"></div>
+      <p>Three days on the water, and one in the workshop.</p>
+      <img id="fjord" src="/img/fjord.jpg?w=400" srcset="/img/fjord.jpg?w=400 400w, /img/fjord.jpg?w=1600 1600w" sizes="400px" alt="The fjord early in the morning" />
+      <div class="row">
+        <a href="/img/ceramics.jpg"><img src="/img/ceramics.jpg?w=200" alt="Bowls on a shelf" /></a>
+        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="/img/pavilion.jpg?lazy=1" alt="The pavilion from the south" width="260" height="160" />
+        <img src="/icons/app128.png" alt="An app" />
+      </div>
+      <img src="/pixel.gif?who=1" width="1" height="1" alt="" />
+      <div style="height: 1800px"></div>
+      <div id="more"></div>
+    </main>
+    <footer><img class="face" src="/img/fjord.jpg?face=2" alt="" /> Made by hand</footer>
+    <script type="application/json">{"photos":["http:\/\/lab.example\/img\/fjord.jpg?w=2400"]}</script>
+    <script>
+      // More of it once one comes near the end, as feeds do.
+      new IntersectionObserver((seen, o) => {
+        if (!seen[0].isIntersecting) return;
+        o.disconnect();
+        setTimeout(() => (document.querySelector("#more").innerHTML = '<img src="/img/ceramics.jpg?later=1" alt="Clay, later that day" width="600">'), 120);
+      }).observe(document.querySelector("#more"));
+    </script>
+  </body>
+</html>

@@ -5,29 +5,44 @@
  * window.SwiftSelect holds the modules that need each other at run time. It
  * lives in the extension's isolated world; the page cannot see it.
  */
+import { heardMedia } from "./panelMedia.js";
 import * as theme from "./theme.js";
 import * as ui from "./ui.js";
 import * as events from "./events.js";
 import { run } from "./run.js";
 import { setStaying } from "./stay.js";
+import { drawOnPage, stopDrawing } from "./capture/drawBar.js";
 import { handleStreamRequest } from "./capture/fullpage.js";
 import { filming, sayRecorded } from "./capture/record.js";
 import { useClip } from "./clips/use.js";
+import { shelveText } from "./clips/send.js";
+import { writeTextToClipboard } from "./capture/utils.js";
+import { readHtml } from "./rich/read.js";
+import { toMarkdown } from "./rich/write.js";
 import { stillHere, whenGone } from "./shared.js";
 import { bead } from "./icons/index.js";
 
 const HANDLERS = {
   "ss-ping": () => ({ pong: true }),
   "ss-run": async ({ mode }) => ({ success: await run(mode, { delay: true }) }),
+  "ss-draw": () => drawOnPage({ quiet: true }),
   "ss-recorded": (saved) => sayRecorded(saved),
   "ss-filming": filming,
   "ss-clip": useClip,
+  // Chosen text with its form, as Markdown (the right-click menu)
+  "ss-smart-markdown": async ({ html, text }) => {
+    const made = toMarkdown(readHtml(html, { base: location.href })) || text;
+    const ok = await writeTextToClipboard(made);
+    if (ok) shelveText(made);
+    ui.setStatus(ok ? "Copied as Markdown" : "The clipboard refused the text", 3500, ok ? "success" : "error", false, { icon: "markdown" });
+  },
+  "ss-media": heardMedia,
   "ss-stream": ({ action, data }) => handleStreamRequest(action, data),
 };
 
 const FRESH = "swiftselect-fresh";
 /** What a version before that one can have left; pictures pinned to the page stay. */
-const LEFT = ["guide", "ovl", "status", "countdown-card", "record", "film", "dock", "face", "ink", "veils"].map((role) => `[data-qs-role="qs-${role}"]`).join();
+const LEFT = ["guide", "ovl", "status", "countdown-card", "record", "film", "dock", "face", "ink", "veils", "draw"].map((role) => `[data-qs-role="qs-${role}"]`).join();
 
 if (window === window.top && !window.__swiftSelect) {
   window.__swiftSelect = true;
@@ -38,6 +53,7 @@ if (window === window.top && !window.__swiftSelect) {
   document.addEventListener(FRESH, () => {
     if (stillHere()) return;
     setStaying(false);
+    stopDrawing();
     events.cleanup();
     ui.cleanup();
     ui.removeStatus();

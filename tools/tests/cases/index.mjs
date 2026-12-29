@@ -4,12 +4,18 @@ import { studio } from "./studio.mjs";
 import { marks } from "./marks.mjs";
 import { pinning } from "./pin.mjs";
 import { clipboard } from "./clips.mjs";
+import { catching } from "./catching.mjs";
 import { drags } from "./drags.mjs";
 import { select } from "./select.mjs";
 import { text } from "./text.mjs";
+import { bar } from "./bar.mjs";
 import { hiding } from "./private.mjs";
 import { pages } from "./pages.mjs";
 import { covered } from "./covered.mjs";
+import { smart } from "./smart.mjs";
+import { media } from "./media.mjs";
+import { video } from "./video.mjs";
+import { youtube } from "./youtube.mjs";
 import { gallery } from "./gallery.mjs";
 import { welcome } from "./welcome.mjs";
 import { trouble } from "./trouble.mjs";
@@ -20,10 +26,16 @@ export const groups = [
   { name: "long", cases: long },
   { name: "select", cases: select },
   { name: "text", cases: text },
+  { name: "bar", cases: bar },
+  { name: "smart", cases: smart },
+  { name: "media", cases: media },
+  { name: "video", cases: video },
+  youtube,
   { name: "studio", cases: studio },
   { name: "marks", cases: marks },
   { name: "pin", cases: pinning },
   { name: "clipboard", cases: clipboard },
+  { name: "catching", cases: catching },
   { name: "drags", cases: drags },
   { name: "private", cases: hiding },
   { name: "pages", cases: pages },

@@ -12,12 +12,13 @@
         <span class="logo" data-logo aria-hidden="true"></span>
         <b>SwiftSelect</b>
         <div class="popup-head-tools">
+          <button type="button" class="btn btn-icon popup-tool" id="open-side" aria-label="Side panel" data-tip="Side Panel" data-tip-pos="bottom"><i data-icon="sidePanel" data-bead></i></button>
           <button type="button" class="btn btn-icon popup-tool" id="open-studio" aria-label="Annotate Studio" data-tip="Annotate Studio" data-tip-pos="bottom"><i data-icon="annotated" data-bead></i></button>
           <button type="button" class="btn btn-icon popup-tool" id="open-convert" aria-label="Batch Converter" data-tip="Batch Converter" data-tip-pos="bottom"><i data-icon="convert" data-bead></i></button>
         </div>
       </header>
 
-      <section class="ss-notice" id="notice" role="alert" hidden>
+      <section class="ss-notice" id="notice" role="status" hidden>
         <div class="ss-notice-head">
           <span class="ss-notice-glyph" id="notice-glyph"></span>
           <div class="ss-notice-heading">
@@ -26,61 +27,78 @@
           </div>
         </div>
         <p class="ss-notice-body" id="notice-body"></p>
+        <h2 class="popup-tabs-head" id="notice-head" hidden></h2>
         <div class="ss-notice-actions" id="notice-actions"></div>
       </section>
 
       <nav class="actions glass" id="actions" aria-label="Capture">
-        <button type="button" class="action" data-tone="blue" data-mode="region" style="--i: 0">
+        <button type="button" class="action" data-tone="blue" data-mode="region">
           <i data-icon="region" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
-        <button type="button" class="action" data-tone="cyan" data-mode="visible" style="--i: 1">
+        <button type="button" class="action" data-tone="cyan" data-mode="visible">
           <i data-icon="visible" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
-        <button type="button" class="action" data-tone="violet" data-mode="full" style="--i: 2">
+        <button type="button" class="action" data-tone="violet" data-mode="full">
           <i data-icon="fullpage" data-bead></i>
           <span class="action-text"></span>
           <span class="action-keys"></span>
         </button>
         <div class="divider"></div>
         <div class="action-pairs">
-          <button type="button" class="action" data-tone="blue" data-mode="text" style="--i: 3">
+          <button type="button" class="action" data-tone="blue" data-mode="text">
             <i data-icon="words" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="green" data-mode="last" style="--i: 4">
-            <i data-icon="repeat" data-bead></i>
+          <button type="button" class="action" data-tone="amber" data-mode="article">
+            <i data-icon="article" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="orchid" data-mode="several" style="--i: 5">
+          <button type="button" class="action" data-tone="orchid" data-mode="several">
             <i data-icon="several" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="violet" data-mode="panel" style="--i: 6">
+          <button type="button" class="action" data-tone="violet" data-mode="panel">
             <i data-icon="panel" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="amber" data-mode="horizontal" style="--i: 7">
+          <button type="button" class="action" data-tone="amber" data-mode="horizontal">
             <i data-icon="horizontal" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="pink" data-mode="timer" style="--i: 8">
+          <button type="button" class="action" data-tone="pink" data-mode="timer">
             <i data-icon="timer" data-bead></i>
             <span class="action-text" id="timer-label"></span>
+          </button>
+          <button type="button" class="action" data-tone="green" data-mode="last">
+            <i data-icon="repeat" data-bead></i>
+            <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="coral" data-mode="record">
+            <i data-icon="record" data-bead></i>
+            <span class="action-text"></span>
           </button>
         </div>
         <div class="divider"></div>
         <div class="action-pairs">
-          <button type="button" class="action" data-tone="teal" data-mode="annotate" style="--i: 9">
+          <button type="button" class="action" data-tone="teal" data-mode="annotate">
             <i data-icon="annotated" data-bead></i>
             <span class="action-text"></span>
           </button>
-          <button type="button" class="action" data-tone="coral" data-mode="record" style="--i: 10">
-            <i data-icon="record" data-bead></i>
+          <button type="button" class="action" data-tone="teal" data-mode="draw">
+            <i data-icon="brush" data-bead></i>
             <span class="action-text"></span>
+          </button>
+          <button type="button" class="action" data-tone="teal" id="open-media">
+            <i data-icon="addImage" data-bead></i>
+            <span class="action-text">Images</span>
+          </button>
+          <button type="button" class="action" data-tone="teal" id="open-videos">
+            <i data-icon="video" data-bead></i>
+            <span class="action-text">Videos</span>
           </button>
         </div>
       </nav>

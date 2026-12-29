@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BUILT = new Set(["contentScript.js", "clipPage.js", "unified-editor.js", "annotatePage.js"]);
+const BUILT = new Set(["contentScript.js", "clipPage.js", "smartPage.js", "unified-editor.js", "annotatePage.js"]);
 const scripts = (dir) =>
   fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => {
     const rel = path.join(dir, e.name);

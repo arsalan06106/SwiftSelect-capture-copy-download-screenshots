@@ -295,3 +295,71 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* ── With its form: headings, lists, tables as they are ───────────────── */
+.ss-read-form {
+  height: auto;
+  max-height: min(520px, 100dvh - 210px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.ss-read-form > :first-child { margin-top: 0; }
+.ss-read-form > :last-child { margin-bottom: 0; }
+.ss-read-form :is(p, ul, ol, pre, blockquote, table, figure) { margin: 0 0 0.8em; }
+.ss-read-form :is(h1, h2, h3, h4, h5, h6) { margin: 1.15em 0 0.45em; font-weight: 680; line-height: 1.25; letter-spacing: -0.012em; color: inherit; }
+.ss-read-form h1 { font-size: 1.5em; }
+.ss-read-form h2 { font-size: 1.27em; }
+.ss-read-form h3 { font-size: 1.12em; }
+.ss-read-form :is(h4, h5, h6) { font-size: 1em; }
+.ss-read-form :is(ul, ol) { padding-inline-start: 1.5em; }
+.ss-read-form li { margin: 0.2em 0; }
+.ss-read-form li > :is(ul, ol) { margin: 0.2em 0; }
+.ss-read-form ul { list-style: disc; }
+.ss-read-form ol { list-style: decimal; }
+.ss-read-form li::marker { color: var(--read-soft); }
+.ss-read-form a { color: var(--read-b); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.ss-read-form blockquote { padding-inline-start: 14px; border-inline-start: 3px solid color-mix(in srgb, var(--read-b) 45%, transparent); color: var(--read-soft); }
+.ss-read-form :is(code, pre) { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+.ss-read-form :not(pre) > code { padding: 0.1em 0.35em; border-radius: 6px; background: var(--read-well); }
+.ss-read-form pre { padding: 12px 14px; overflow: auto; border-radius: 14px; background: var(--read-well); white-space: pre; }
+.ss-read-form hr { height: 1px; margin: 1.1em 0; border: 0; background: var(--read-hair); }
+.ss-read-form table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.94em; }
+.ss-read-form :is(td, th) { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--read-hair); text-align: start; vertical-align: top; }
+.ss-read-form img { max-width: 100%; height: auto; border-radius: 10px; }
+
+/* What it can be saved as: a row of keys that opens over the foot. */
+.ss-read-files {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ss-read-file {
+  --bead: 32px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 99px;
+  font: 500 13px/1.2 var(--ss-font, system-ui, sans-serif);
+  text-align: start;
+  color: var(--read-ink);
+  background: var(--read-key);
+  box-shadow: var(--read-key-edge);
+  cursor: pointer;
+}
+.ss-read-file:hover { background: var(--read-key-hot); box-shadow: var(--read-key-edge-hot); }
+.ss-read-file:focus-visible { outline: 2px solid var(--read-b); outline-offset: 2px; }
+.ss-read-file.is-busy { opacity: 0.6; }
+.ss-read-file > span:not(.ss-done) { display: grid; min-width: 0; }
+.ss-read-file b { font-weight: 620; }
+.ss-read-file small { overflow: hidden; font-size: 11.5px; color: var(--read-soft); white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 560px) {
+  .ss-read-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

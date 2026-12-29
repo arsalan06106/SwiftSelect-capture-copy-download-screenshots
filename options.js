@@ -16,6 +16,7 @@ import {
 } from "./src/settings.js";
 import { getStats, formatBytes, onGalleryChange, emptyTrash, countTexts, clearTexts } from "./src/storage.js";
 import { hydrateIcons, mountPill, formatNumber, formatRelative, confirmDialog, toast } from "./src/pageKit.js";
+import { mountPlaces } from "./src/settingsPlaces.js";
 import { label } from "./src/labels.js";
 import { keysToHtml, rangeFill, placePopover } from "./src/shared.js";
 
@@ -305,6 +306,7 @@ export async function mountSettings() {
     return;
   }
   mounted = true;
+  mountPlaces();
   hydrateIcons();
   if ($("version")) $("version").textContent = `v${chrome.runtime.getManifest().version}`;
 

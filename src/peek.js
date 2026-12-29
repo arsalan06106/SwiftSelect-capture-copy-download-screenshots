@@ -13,10 +13,13 @@
  *   Gallery   the newest captures: drag one into the page (a file drop, as
  *             if from the desktop), click to copy, download, convert or
  *             annotate.
- *   Settings  the settings people change most (src/panelSettings.js).
+ *   Media     the images, videos and GIFs of this page, as in the side panel
+ *             (src/panelMedia.js).
+ *   Settings  what works on the pages, and how it all looks
+ *             (src/panelSettings.js).
  *
- * Each tab has a small button that opens its full page in a new tab. The pin
- * beside it keeps the toolbar for one capture after another (stay.js). The
+ * Beside the tabs are the side panel and the pin, which
+ * keeps the toolbar for one capture after another (stay.js). The
  * panel closes on Esc, the chevron, a press outside the toolbar, or when a
  * capture starts. Gallery images come from the service worker (see
  * src/peekData.js): small previews up front, full files fetched in the
@@ -29,12 +32,13 @@ import { writeImageBlobToClipboard } from "./capture/utils.js";
 import { downloadBlob } from "./capture/download.js";
 import { openAnnotationEditor, readKept } from "./capture/annotate.js";
 import { mountCaptureTab } from "./panelCapture.js";
+import { mediaKind, mountMediaTab, showMedia } from "./panelMedia.js";
 import { mountSettingsTab } from "./panelSettings.js";
 import { pinPicture } from "./pin.js";
-import { staying, setStaying } from "./stay.js";
+import { pinToolbar, staying, unpinToolbar } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
-import { bead, tabSign, hueOf, kindMark } from "./icons/index.js";
+import { bead, icon, tabSign, hueOf, kindMark } from "./icons/index.js";
 import { FLOW, reducedMotion, glide } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
@@ -56,6 +60,7 @@ const s = {
   open: false,
   closing: false,
   detached: false,
+  kept: false, // the person left it open: beside a pinned toolbar it comes back
   dragging: false,
   up: false,
   items: [],
@@ -180,18 +185,23 @@ function iconBtn(act, label, name) {
 }
 
 /** Leave the page for one of the extension's own pages. */
-export function leaveFor(type) {
+export function leaveFor(type, more = {}) {
+  send({ type, ...more }); // first: the side panel needs the press still warm
+  if (staying()) return window.SwiftSelect.events.rest(); // pinned, it stays as it is
   closePeek({ immediate: true });
   window.SwiftSelect.events.cleanup();
   ui().cleanup();
-  send({ type });
 }
 
+/** The tabs: their names and signs. */
 const TABS = {
-  capture: { label: "Capture", open: "Converter", name: "Open the Batch Converter in a new tab", message: "open-convert", icon: "convert" },
-  gallery: { label: "Gallery", open: "See all", name: "Open the Gallery", message: "open-gallery", icon: "external" },
-  settings: { label: "Settings", open: "See all", name: "All settings", message: "open-settings", icon: "external" },
+  capture: ["Capture", "camera"],
+  gallery: ["Gallery", "gallery"],
+  media: ["Media", "addImage"],
+  settings: ["Settings", "settings"],
 };
+/** The side panel; from the media it goes on with the same ones there. */
+const toSide = () => leaveFor("open-side-panel", s.tab === "media" ? { view: `media:${mediaKind()}` } : {});
 
 /**
  * Open the panel on a tab (or switch tabs when it is already open).
@@ -212,7 +222,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   teardown(true);
   s.generation++;
   const gen = s.generation;
-  s.open = true;
+  s.open = s.kept = true;
   s.closing = false;
   s.detached = false;
   s.anchor = anchor;
@@ -226,7 +236,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   // Grow downward, or upward when the toolbar sits in the lower part of the
   // page (pin its bottom edge so the buttons stay where the pointer is).
   const r = guide.getBoundingClientRect();
-  const drawerH = 452; // the tallest tab, with a little air
+  const drawerH = 560; // the tallest tab, with a little air
   s.up = r.bottom + drawerH > window.innerHeight - 12 && r.top > drawerH;
   // Whatever does not fit in a low window is scrolled to, never cut off.
   guide.style.setProperty("--pn-room", `${Math.round((s.up ? r.top : window.innerHeight - r.bottom) - 84)}px`);
@@ -252,33 +262,41 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   s.tray = tray;
   const inner = el("div", "qs-peek-inner");
 
-  // Head: tabs on the left, "open in a tab" on the right.
+  // Head: the tabs, the side panel and the pin.
   const head = el("div", "qs-peek-head");
   const tabs = el("div", "qs-panel-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [key, cfg] of Object.entries(TABS)) {
+  for (const [key, [name, sign]] of Object.entries(TABS)) {
     const b = el("button", "qs-panel-tab");
     b.type = "button";
     b.dataset.tab = key;
     b.setAttribute("role", "tab");
-    b.innerHTML = `${tabSign(key === "capture" ? "camera" : key)}<span>${cfg.label}</span>`;
+    b.innerHTML = `${tabSign(sign)}<span>${name}</span>`;
+    b.setAttribute("aria-label", name);
+    attachTooltip(b, name, "", "", () => (b.lastElementChild.offsetWidth ? { own: 1e9 } : 700));
     b.addEventListener("click", () => showTab(key));
     tabs.appendChild(b);
   }
-  const openBtn = el("button", "qs-peek-open");
-  openBtn.type = "button";
-  openBtn.addEventListener("click", () => {
-    const cfg = TABS[s.tab];
-    leaveFor(cfg.message);
-  });
+  // It has its place here on every tab, as the pin has.
+  const beside = el("button", "qs-peek-open qs-peek-side", `${bead("sidePanel")}<span>Sidebar</span>`);
+  beside.type = "button";
+  beside.dataset.hue = hueOf("sidePanel");
+  beside.setAttribute("aria-label", "Open the side panel");
+  attachTooltip(beside, "Side Panel", () => (s.tab === "media" ? "The same images and videos, beside the page." : "SwiftSelect beside the page: Gallery, clipboard, media and settings."), "", 700);
+  beside.addEventListener("click", toSide);
   const stay = el("button", "qs-peek-open qs-peek-stay", bead("pin"));
   stay.type = "button";
   stay.dataset.hue = hueOf("pin");
   stay.setAttribute("aria-label", "Pin the toolbar");
   stay.setAttribute("aria-pressed", String(staying()));
-  attachTooltip(stay, "Pin the toolbar", "It comes back after every capture, until you let it go.", "", 350);
-  stay.addEventListener("click", () => setStaying(!staying()));
-  head.append(tabs, openBtn, stay);
+  attachTooltip(stay, "Pin the toolbar", "It stays here with this panel while you use the page, and comes back after every capture.", "", 700);
+  stay.addEventListener("click", () => {
+    if (staying()) return unpinToolbar();
+    s.detached = false; // it is pinned now: the panel shuts by itself, the bar stays
+    s.guide.classList.remove("qs-grow-detached");
+    pinToolbar();
+  });
+  head.append(tabs, beside, stay);
 
   // Panes: built once per opening, kept while switching tabs.
   const body = el("div", "qs-panel-body");
@@ -297,8 +315,10 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   settings.dataset.tab = "settings";
   const capture = el("div", "qs-pane qs-pane-settings");
   capture.dataset.tab = "capture";
-  body.append(capture, gallery, settings);
-  s.panes = { capture, gallery, settings, body, tabs, openBtn, mounted: new Set() };
+  const media = el("div", "qs-pane qs-pane-media");
+  media.dataset.tab = "media";
+  body.append(capture, gallery, media, settings);
+  s.panes = { capture, gallery, media, settings, body, tabs, head, mounted: new Set() };
 
   inner.append(head, body);
   tray.appendChild(inner);
@@ -309,7 +329,10 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   wireTray(tray, strip);
   showTab(want, { instant: true });
   // The bar narrows while the tiles fuse; keep the tab highlight on its tab.
-  watchSize(() => placeTabPill({ still: true }), tabs);
+  watchSize(() => {
+    fitTabs();
+    placeTabPill({ still: true });
+  }, head);
 
   // Unfold on the next frame so the folded state is painted first.
   requestAnimationFrame(() =>
@@ -323,6 +346,18 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   if (gen !== s.generation) return;
   renderItems(resp);
   if (resp?.success && resp.items?.length) prefetch(gen);
+}
+
+/** Beside a pinned toolbar the panel is as the person left it. */
+export function openKept() {
+  if (staying() && s.kept && !isPeekOpen()) openPeek(ui().guideEl?.querySelector(".qs-expand-btn"));
+}
+
+/** The media of this page in the panel, of one kind ("image", "video", "gif"). Asked for again, it shuts. */
+export function openMedia(kind, anchor = s.anchor) {
+  if (isPeekOpen() && s.tab === "media" && mediaKind() === kind) return closePeek({ finish: s.detached, byHand: true });
+  showMedia(kind);
+  openPeek(anchor, "media");
 }
 
 /** Switch tabs; the panel eases to the new pane's height. */
@@ -339,10 +374,8 @@ function showTab(tab, { instant = false } = {}) {
     b.setAttribute("aria-selected", String(on));
     b.tabIndex = on ? 0 : -1;
   }
+  fitTabs();
   placeTabPill();
-  p.openBtn.innerHTML = `${bead(TABS[tab].icon)}<span>${TABS[tab].open}</span>`;
-  p.openBtn.dataset.opens = tab;
-  p.openBtn.setAttribute("aria-label", TABS[tab].name);
 
   if (!p.mounted.has(tab)) {
     p.mounted.add(tab);
@@ -350,6 +383,7 @@ function showTab(tab, { instant = false } = {}) {
       mountCaptureTab(p.capture);
       ui().showMode(window.SwiftSelect.events.purpose);
     }
+    if (tab === "media") mountMediaTab(p.media, { close: () => closePeek({ finish: s.detached, byHand: true }), away: detach, side: toSide });
     if (tab === "settings") mountSettingsTab(p.settings);
   }
 
@@ -370,6 +404,27 @@ function showTab(tab, { instant = false } = {}) {
     ],
     { duration: 380, easing: FLOW },
   );
+}
+
+/**
+ * The panel is as wide as the keys on the bar make it: the tabs say all their
+ * names, or the open one's, or none. Only beside all of them does the side
+ * panel say its own, on the tab whose view goes on there.
+ */
+function fitTabs() {
+  const { tabs, head } = s.panes || {};
+  if (!tabs?.offsetWidth) return;
+  const over = () => {
+    const all = [...tabs.children].filter((b) => b.matches(".qs-panel-tab"));
+    const { paddingRight } = getComputedStyle(tabs);
+    const last = all.at(-1);
+    return last.offsetLeft + last.offsetWidth > tabs.clientWidth - parseFloat(paddingRight) + 1 || all.some((b) => b.scrollWidth > b.clientWidth + 1);
+  };
+  head.classList.remove("is-few", "is-none");
+  head.classList.toggle("is-named", s.tab === "media");
+  if (over()) head.classList.remove("is-named");
+  if (over()) head.classList.add("is-few");
+  if (over()) head.classList.add("is-none");
 }
 
 function placeTabPill(how) {
@@ -395,7 +450,7 @@ function renderItems(resp) {
       p.textContent = "Try again in a moment, or open the Gallery.";
     } else if (resp.enabled === false) {
       t.textContent = "Your gallery is empty, and saving is off";
-      p.textContent = "Turn on “Keep in Gallery” in the Settings tab and every capture will wait here.";
+      p.textContent = "Turn on “Gallery” after capture in the Capture tab and every capture will wait here.";
     } else {
       t.textContent = "No captures yet";
       p.textContent = "Take one with the buttons above. It will wait here, ready to drag into any page.";
@@ -405,7 +460,7 @@ function renderItems(resp) {
     if (resp?.success && resp.enabled === false) {
       const go = el("button", "qs-peek-cta", "Turn it on");
       go.type = "button";
-      go.addEventListener("click", () => showTab("settings"));
+      go.addEventListener("click", () => showTab("capture"));
       empty.appendChild(go);
     }
     strip.appendChild(empty);
@@ -414,15 +469,14 @@ function renderItems(resp) {
 
   s.panes.gallery.classList.remove("is-empty");
   s.items.forEach((item, i) => strip.appendChild(buildCard(item, i)));
-  if (resp.more) {
-    const more = el("button", "qs-peek-more", `<span class="qs-peek-more-ic">${bead("arrow")}</span><b>See all</b><span>in the Gallery</span>`);
-    more.type = "button";
-    more.style.setProperty("--i", String(s.items.length));
-    more.addEventListener("click", () => {
-      leaveFor("open-gallery");
-    });
-    strip.appendChild(more);
-  }
+  // Its own page, always at the end of them.
+  const more = el("button", "qs-peek-more", `<span class="qs-peek-more-ic">${bead("arrow")}</span><b>Open gallery</b><span>All captures</span>`);
+  more.type = "button";
+  more.style.setProperty("--i", String(s.items.length));
+  more.addEventListener("click", () => {
+    leaveFor("open-gallery");
+  });
+  strip.appendChild(more);
   requestAnimationFrame(markStripEdges);
 }
 
@@ -530,6 +584,8 @@ function flash(card, text, kind = "ok") {
  * at hand.
  */
 function detach() {
+  // Pinned, the page is theirs already.
+  if (staying()) return void setTimeout(() => window.SwiftSelect.events.selecting() && window.SwiftSelect.events.rest());
   if (s.detached || !s.open) return;
   s.detached = true;
   s.guide?.classList.add("qs-grow-detached");
@@ -711,17 +767,19 @@ function wireTray(tray, strip) {
 
   s.onKey = (e) => {
     if (e.key !== "Escape" || !s.open) return;
+    // Beside a pinned toolbar Escape is the page's, unless one is in the panel.
+    if (staying() && (window.SwiftSelect.events.selecting() || !(e.composedPath().includes(s.guide) || s.guide.matches(":hover")))) return;
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
-    closePeek({ finish: s.detached });
+    closePeek({ finish: s.detached, byHand: true });
   };
   window.addEventListener("keydown", s.onKey, true);
 
   // A press anywhere else puts the tray away (selection starts, or the
   // person clicks into the page to paste).
   s.onOutside = (e) => {
-    if (!s.open || s.dragging) return;
+    if (!s.open || s.dragging || staying()) return;
     const path = e.composedPath?.() || [];
     if (path.includes(s.guide) || (s.host && path.includes(s.host))) return;
     closePeek({ finish: s.detached });
@@ -732,13 +790,14 @@ function wireTray(tray, strip) {
 /**
  * Fold the drawer away. `finish` also puts the toolbar away: used once the
  * person has taken something out of the drawer, since capture mode has
- * already ended by then.
+ * already ended by then. `byHand`: the person shut it, so it stays shut.
  */
-export function closePeek({ immediate = false, finish = false } = {}) {
+export function closePeek({ immediate = false, finish = false, byHand = false } = {}) {
   if (!s.open || s.closing) return;
   // Arranging is left first, the panel after that.
   if (stepBack({ all: immediate }) && !immediate) return;
   s.closing = true;
+  if (byHand) s.kept = false;
   ui()?.setTooltipGuard?.(null);
   const guide = s.guide;
   const done = () => {

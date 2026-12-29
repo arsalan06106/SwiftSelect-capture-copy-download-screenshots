@@ -3,8 +3,8 @@
      1. The pane      4. Kinds, collections, sites
      2. The rows      5. The foot: tools, Trash, Settings, room
      3. Library       6. Narrow and low windows
-   What is used most is largest. Library is four tiles; the kinds are small
-   and stand in two columns; the lists under them are quiet. What is open is
+   What is used most is largest. Library is four tiles by what a thing is;
+   favorites and dates are smaller; the kinds are small keys; the lists under them are quiet. What is open is
    lit in its own colour by the one drop that runs through all of it
    (.ss-pill in design/parts.css).
    ========================================================================== */
@@ -200,18 +200,80 @@
   color: var(--text);
 }
 
-/* ── 4. Kinds, collections, sites ─────────────────────────────────────── */
-.nav-kinds {
+/* Favorites and the two halves of time: smaller, on one rail like the tools. */
+.nav-marks {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: inherit;
-  gap: inherit;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 6px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--part-rail);
+  box-shadow: var(--part-rail-edge);
 }
-.nav-kinds > .nav-item:not([hidden]) {
+.nav:has(.nav-mark[aria-current="true"]) > .ss-pill {
+  --pill-r: 18px;
+}
+.nav-mark:not(#_):not(#__) {
+  --bead: 22px;
+  display: grid;
+  grid-template: "bead count" auto "name name" auto / auto auto;
+  place-content: center;
+  place-items: center;
+  gap: 4px 5px;
+  height: 52px;
+  padding: 0 2px;
+  border-radius: 18px;
+}
+.nav-mark > .ssi-bead { grid-area: bead; }
+.nav-mark > span {
+  grid-area: name;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.1;
+}
+.nav-mark > .nav-count { grid-area: count; }
+/* No number: its sign stands in the middle. */
+.nav-mark:has(> .nav-count:empty):not(#_):not(#__) {
+  grid-template: "bead" auto "name" auto / auto;
+}
+
+/* ── 4. Kinds, collections, sites ─────────────────────────────────────── */
+/* Kinds: small keys, each as wide as its words, and every row filled. */
+.nav-kinds {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.nav-kinds > .nav-item:not([hidden]):not(#_) {
+  --bead: 22px;
+  flex: 1 1 auto;
   gap: 6px;
-  padding: 0 6px 0 4px;
-  font-size: 13px;
+  height: 34px;
+  padding: 0 10px 0 6px;
+  border-radius: 17px;
+  font-size: 12.5px;
   letter-spacing: -0.006em;
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.nav-kinds > .nav-item:not([hidden]):not(#_):hover {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.nav-kinds > .nav-item[aria-current="true"]:not(#_):not(#__) {
+  background: none;
+  box-shadow: none;
+}
+/* A site by its own icon, on a clear drop. */
+.nav-site {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--bead);
+  height: var(--bead);
 }
 .nav-kinds:not(:has(> .nav-item:not([hidden]))),
 .nav-label:has(+ .nav-kinds):not(:has(+ .nav-kinds > .nav-item:not([hidden]))) {
@@ -331,6 +393,7 @@
   .nav-tile > .nav-count:empty { display: block; width: 0; margin-left: -12px; }
   .nav-tile > .nav-count { font-size: 14px; }
   .nav-item:not(.nav-tile, .nav-tool) { height: 32px; }
+  .nav-mark:not(#_):not(#__) { height: 48px; }
   .nav-tool:not(#_):not(#__) { height: 54px; gap: 3px; --bead: 26px; }
   .nav-label { padding-top: 10px; }
   .brand { padding-bottom: 10px; }
@@ -364,6 +427,7 @@
   }
   .nav,
   .nav-tiles,
+  .nav-marks,
   .nav-tools {
     display: flex;
     align-items: center;
@@ -375,7 +439,7 @@
     box-shadow: none;
   }
   #nav-foot { padding: 0; }
-  .nav-item:is(*, .nav-tile, .nav-tool):not(#_):not(#__):not(#___) {
+  .nav-item:is(*, .nav-tile, .nav-mark, .nav-tool):not(#_):not(#__):not(#___) {
     --bead: 26px;
     display: flex;
     flex-direction: row;
@@ -396,5 +460,5 @@
 }
 @media (max-width: 640px) {
   .sidebar { gap: 6px; padding: 6px 8px; }
-  .nav, .nav-tiles, .nav-tools { gap: 2px; }
+  .nav, .nav-tiles, .nav-marks, .nav-tools { gap: 2px; }
 }

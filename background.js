@@ -12,13 +12,18 @@ import { addCapture, addText, applyRetention, deleteCaptures, getCapture, getTex
 import { buildFilename, getSettings, normalizeTheme, normalizeSettings, wantsDownload } from "./src/settings.js";
 import { peekList, peekChunk, peekMarks } from "./src/peekData.js";
 import { recordIssue } from "./src/issues.js";
+import { chooseInMenu, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSmart } from "./src/smart/worker.js";
+import { fetching, videoHandlers } from "./src/video/worker.js";
+import { watchVideos } from "./src/video/watch.js";
+import { rememberIcon } from "./src/siteIcons.js";
+import { whyClosed } from "./src/usableTabs.js";
 import { sanitizeDownloadFilename } from "./src/downloadFile.js";
 import { isRestrictedUrl } from "./src/shared.js";
 import { anyParts } from "./src/record/parts.js";
 import { shortClock } from "./src/record/video.js";
 import { isSecret } from "./src/clips/rules.js";
 import { tidyClips } from "./src/clips/store.js";
-import { CLIP_HANDLERS, syncShelf, takeCopied, takePicture } from "./src/clips/worker.js";
+import { CLIP_HANDLERS, syncShelf, takeCopied, takeOutside, takePicture, takeWaiting, whatWaits } from "./src/clips/worker.js";
 import { endWork, showWork } from "./src/workIcon.js";
 import { ACTIONS, MENU_CHOICES, MODES, actionForCommand } from "./src/actions.js";
 
@@ -46,8 +51,9 @@ const idList = (ids) => (Array.isArray(ids) ? ids : [ids]).map(Number).filter((n
 const withIds = (view, ids) => (idList(ids) ? `#${view}/${idList(ids)}` : `#${view}`);
 
 // ─── Toolbar icon ────────────────────────────────────────────────────
-// A click starts a selection, or opens the quick menu if that was chosen in
-// Settings. Pages Chrome protects always get the menu: it explains why.
+// A click starts a selection, or opens the quick menu or the side panel if that
+// was chosen in Settings. Pages Chrome protects get the menu, which explains
+// why; the side panel opens there too.
 // While a tab is recorded, every click opens the recording's controls: they
 // are part of Chrome's own window, so they are never in the recording.
 
@@ -67,10 +73,12 @@ async function dressIcon(tab) {
     chrome.action.setBadgeText({ tabId, text: null }).catch(quiet); // the time, the same on every tab
     return;
   }
-  let popup = (await getSettings()).actionClick === "menu" ? POPUP : "";
+  const { actionClick, hideLive, hideOff } = await getSettings();
+  let popup = actionClick === "menu" ? POPUP : "";
   let title = "SwiftSelect: click to capture";
   let text = "";
-  if (isRestrictedUrl(url)) {
+  if (actionClick === "side") title = "SwiftSelect: click for the side panel"; // it is beside any page, a protected one too
+  else if (isRestrictedUrl(url)) {
     popup = `${POPUP}?view=restricted`;
     title = "SwiftSelect: Chrome protects this page";
   } else if (!(await canReadFile(url))) {
@@ -79,6 +87,11 @@ async function dressIcon(tab) {
     text = "FILE";
     chrome.action.setBadgeBackgroundColor({ tabId, color: "#FBBC04" }).catch(quiet);
   }
+  if (!text && !isRestrictedUrl(url) && hideLive && !hideOff.some((h) => url.includes(`//${h}`) || url.includes(`//www.${h}`))) {
+    text = "HIDE"; // seen at a glance before a screen is shared
+    title += "\nPrivate details are hidden";
+    chrome.action.setBadgeBackgroundColor({ tabId, color: "#5B5CF0" }).catch(quiet);
+  }
   chrome.action.setPopup({ tabId, popup }).catch(quiet);
   chrome.action.setTitle({ tabId, title }).catch(quiet);
   chrome.action.setBadgeText({ tabId, text }).catch(quiet);
@@ -86,6 +99,10 @@ async function dressIcon(tab) {
 
 async function dressAllIcons() {
   const { actionClick } = await getSettings();
+  // Chrome opens it by itself then: it wants the press, and that is over once a setting has been read.
+  // While something is recorded the icon is for its controls.
+  const { recording } = await chrome.storage.session.get("recording");
+  await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: actionClick === "side" && !recording }).catch(quiet);
   await chrome.action.setPopup({ popup: actionClick === "menu" ? POPUP : "" }).catch(quiet);
   for (const tab of await chrome.tabs.query({})) dressIcon(tab);
 }
@@ -128,9 +145,25 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   // Titles and favicons also land here; only a new page matters.
   if (change.url || change.status === "loading") dressIcon(tab);
   if (change.status === "loading") endWork(tabId);
-  if (change.status === "complete") filmOn(tabId);
+  if (change.status === "complete") {
+    filmOn(tabId);
+    drawOn(tab);
+  }
   if (tab.active && change.status === "complete") rememberTab(tab);
 });
+
+/** The brushes stay with a tab from page to page until they are put away. */
+async function drawOn(tab) {
+  const { drawTabs = [] } = await chrome.storage.session.get("drawTabs");
+  if (!drawTabs.includes(tab.id) || isRestrictedUrl(tab.url || "")) return;
+  try {
+    const here = await chrome.tabs.sendMessage(tab.id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
+    if (!here?.pong) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["contentScript.js"] });
+    await chrome.tabs.sendMessage(tab.id, { type: "ss-draw" }, { frameId: 0 });
+  } catch (err) {
+    console.debug("SwiftSelect: no brushes on this page", err);
+  }
+}
 
 // ─── Starting a capture on a page ────────────────────────────────────
 
@@ -161,12 +194,9 @@ async function start(tab, mode) {
     await ask({ type: "ss-run", mode }).catch(quiet);
   } catch (err) {
     console.warn("SwiftSelect: this page cannot be captured:", err?.message || err);
-    recordIssue({
-      kind: "warn",
-      title: "This page could not be captured",
-      detail: "Chrome did not let SwiftSelect run here. Some built-in pages and pages managed by your organisation are off limits.",
-      source: url,
-    }).catch(quiet);
+    // A page that has not loaded, or is closed to extensions, is no error: the
+    // popup says so, and offers the pages that can be captured.
+    if (whyClosed(err) === "other") recordIssue({ title: "SwiftSelect could not start on a page", detail: String(err?.message || err), source: url }).catch(quiet);
     // An error page, a reader, a page the organisation keeps closed: say it
     // here as well. The next page that loads gets its icon dressed anew.
     await chrome.action.setPopup({ tabId: tab.id, popup: `${POPUP}?view=refused` }).catch(quiet);
@@ -177,15 +207,31 @@ async function start(tab, mode) {
 /** The popup, opened on its explanation of why this page is off limits. */
 async function showNotice(tab) {
   await dressIcon(tab);
+  const own = (await getSettings()).actionClick === "side"; // then the icon has no popup of its own here
   try {
+    if (own) await chrome.action.setPopup({ tabId: tab.id, popup: `${POPUP}?view=${isRestrictedUrl(tab.url || "") ? "restricted" : "file-access"}` });
     await chrome.action.openPopup({ windowId: tab.windowId });
   } catch {
     openGallery("#settings");
   }
+  if (own) setTimeout(() => dressIcon(tab), 1000);
+}
+
+/** The page's own script of SwiftSelect, if it is not there yet. */
+async function bring(tab) {
+  const here = await chrome.tabs.sendMessage(tab.id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
+  if (!here?.pong) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["contentScript.js"] });
 }
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === "pause-recording") return pauseOrGoOn();
+  // Chrome opens it only right after the press: before anything is waited for.
+  if (command === "open-side-panel" || command === "find-images") {
+    chrome.sidePanel.open({ windowId: tab?.windowId ?? chrome.windows.WINDOW_ID_CURRENT }).catch(quiet);
+    if (command === "find-images") chrome.storage.session.set({ sideView: "media:image" });
+    return;
+  }
+  if (command === "hide-private") return chrome.storage.local.set({ hideLive: !(await getSettings()).hideLive });
   const target = tab?.id ? tab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   start(target, actionForCommand(command)?.mode);
 });
@@ -231,8 +277,8 @@ async function withOffscreen(work) {
       offscreenOpening ||= chrome.offscreen
         .createDocument({
           url: "offscreen.html",
-          reasons: ["USER_MEDIA", "DISPLAY_MEDIA", "CLIPBOARD"],
-          justification: "Reads the tab's own picture for very long full-page captures and recordings, records the screen or window the person chooses, with their voice and camera if they turn those on, and reads and writes the clipboard.",
+          reasons: ["USER_MEDIA", "DISPLAY_MEDIA", "CLIPBOARD", "BLOBS"],
+          justification: "Reads the tab's own picture for very long full-page captures and recordings, records the screen or window the person chooses, with their voice and camera if they turn those on, reads and writes the clipboard, and puts the pieces of a video the person saves together into one file.",
         })
         .finally(() => (offscreenOpening = null));
       await offscreenOpening;
@@ -245,10 +291,12 @@ async function withOffscreen(work) {
     clearTimeout(offscreenTimer);
     offscreenTimer = setTimeout(async () => {
       const { state, looking } = await recorderState();
-      if (!offscreenUsers && state === "idle" && !looking) chrome.offscreen.closeDocument().catch(quiet);
+      if (!offscreenUsers && state === "idle" && !looking && !(await fetching())) chrome.offscreen.closeDocument().catch(quiet);
     }, 20000);
   }
 }
+
+const readClipboard = (how) => withOffscreen(() => chrome.runtime.sendMessage({ ...how, type: "offscreen-paste" }));
 
 // ─── Recording ───────────────────────────────────────────────────────
 // The offscreen document records (src/record/recorder.js) and says every
@@ -330,6 +378,38 @@ async function showRecording({ state, tabId, seconds, page, wide, left, anew, fa
   if (!recording) dressAllIcons();
 }
 
+/** What we hold as a file, into Downloads. Resolves once Chrome has all of it. */
+async function saveFile(url, filename, { whole = false } = {}) {
+  const name = wantName(url, filename, { whole });
+  const downloadId = await chrome.downloads.download({ url, filename: name, conflictAction: "uniquify", saveAs: false });
+  const ended = await new Promise((done) => {
+    const look = async () => {
+      const [item] = await chrome.downloads.search({ id: downloadId });
+      if (item && item.state === "in_progress") return;
+      chrome.downloads.onChanged.removeListener(look);
+      done(item?.state);
+    };
+    chrome.downloads.onChanged.addListener(look);
+    look();
+  });
+  return { success: ended === "complete", filename: name, id: downloadId };
+}
+
+/** Begins to download a file from its site: its number, or 0 when nothing comes. */
+async function startFile(url, filename) {
+  const id = await chrome.downloads.download({ url, filename: wantName(url, filename, { whole: true }), conflictAction: "uniquify", saveAs: false }).catch(() => 0);
+  for (let i = 0; id && i < 40; i++) {
+    const [item] = await chrome.downloads.search({ id });
+    if (item?.state === "complete" || item?.bytesReceived > 0) return id;
+    if (!item || item.state === "interrupted") {
+      chrome.downloads.erase({ id }).catch(quiet);
+      return 0;
+    }
+    await sleep(150);
+  }
+  return id;
+}
+
 /** A recording as a file in Downloads. Resolves once it is there. */
 async function saveRecording(id) {
   const record = await getCapture(id);
@@ -338,20 +418,9 @@ async function saveRecording(id) {
   const filename = buildFilename(filenameTemplate, { title: record.title, url: record.url, type: record.type, ext: record.format, date: new Date(record.createdAt) });
   return withOffscreen(async () => {
     const { url } = await askRecorder("link", { id });
-    const name = wantName(url, filename);
-    const downloadId = await chrome.downloads.download({ url, filename: name, conflictAction: "uniquify", saveAs: false });
-    const ended = await new Promise((done) => {
-      const look = async () => {
-        const [item] = await chrome.downloads.search({ id: downloadId });
-        if (item && item.state === "in_progress") return;
-        chrome.downloads.onChanged.removeListener(look);
-        done(item?.state);
-      };
-      chrome.downloads.onChanged.addListener(look);
-      look();
-    });
+    const { filename: name, success } = await saveFile(url, filename);
     await askRecorder("unlink").catch(quiet);
-    if (ended !== "complete") throw new Error("The download did not finish");
+    if (!success) throw new Error("The download did not finish");
     return { success: true, filename: name };
   });
 }
@@ -422,18 +491,24 @@ async function recoverRecording() {
 // moment, so the names we want are kept until it asks.
 
 const wantedNames = new Map(); // url -> { filename, until }
+/** Chrome tells only the beginning of a long data URL. */
+const keyOf = (url = "") => (url.startsWith("data:") ? url.slice(0, 900) : url);
 
-function wantName(url, filename) {
+/** `whole`: the name is ours and may have folders in it. */
+function wantName(url, filename, { whole = false } = {}) {
   const now = Date.now();
   for (const [key, v] of wantedNames) if (v.until < now) wantedNames.delete(key);
-  const safe = sanitizeDownloadFilename(filename, "png");
-  wantedNames.set(url, { filename: safe, until: now + 120000 });
+  const safe = whole ? filename : sanitizeDownloadFilename(filename, "png");
+  wantedNames.set(keyOf(url), { filename: safe, until: now + 120000 });
   return safe;
 }
 
+watchVideos();
+saveWith((url, filename) => chrome.downloads.download({ url, filename: wantName(url, filename, { whole: true }), conflictAction: "uniquify", saveAs: false }));
+
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   if (item.byExtensionId && item.byExtensionId !== chrome.runtime.id) return;
-  const url = [item.url, item.finalUrl].find((u) => wantedNames.has(u));
+  const url = [item.url, item.finalUrl].map(keyOf).find((u) => wantedNames.has(u));
   if (!url) return;
   const { filename } = wantedNames.get(url);
   wantedNames.delete(url);
@@ -460,6 +535,7 @@ async function storeCapture(dataUrl, meta = {}, sender) {
   // unless it was starred meanwhile.
   if (Number(meta.replaces) > 0 && !(await getCapture(Number(meta.replaces)))?.favorite) await trashCaptures([meta.replaces]);
   scheduleRetention(4000);
+  rememberIcon(sender?.tab);
   return { success: true, id: record.id };
 }
 
@@ -529,6 +605,8 @@ const HANDLERS = {
     // back, and the clipboard needs that. Then let the tab paint.
     (async () => {
       if (!tab.active) await chrome.tabs.update(tab.id, { active: true }).catch(quiet);
+      const window = await chrome.windows.get(tab.windowId).catch(quiet);
+      if (window && !window.focused) await chrome.windows.update(tab.windowId, { focused: true }).catch(quiet);
       await sleep(180);
       start(tab, mode);
     })();
@@ -603,6 +681,7 @@ const HANDLERS = {
     await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [frameId] }, world: "MAIN", func: answerForFiles });
     return { success: true };
   },
+  ...videoHandlers({ withOffscreen, saveFile: (url, name) => saveFile(url, name, { whole: true }), startFile, lendAddress }),
   "save-recording": ({ id }) => saveRecording(id),
   "recover-recording": recoverRecording,
 
@@ -612,7 +691,7 @@ const HANDLERS = {
   "write-image-to-clipboard": ({ dataUrl }) =>
     withOffscreen(() => chrome.runtime.sendMessage({ type: "offscreen-clipboard", dataUrl })),
 
-  "write-text-to-clipboard": ({ text }) => withOffscreen(() => chrome.runtime.sendMessage({ type: "offscreen-clipboard", text })),
+  "write-text-to-clipboard": ({ text, html }) => withOffscreen(() => chrome.runtime.sendMessage({ type: "offscreen-clipboard", text, html })),
 
   // A long capture: how far along it is, and null when it is over
   "capture-work": ({ working, share = null }, sender) => {
@@ -647,18 +726,30 @@ const HANDLERS = {
    * left alone when it holds a password or a key, or comes from an incognito
    * window.
    */
-  "text-save": async ({ id = 0, text = "", title, url, byItself = false }, { tab }) => {
+  "text-save": async ({ id = 0, text = "", html = "", title, url, byItself = false }, { tab }) => {
     if (byItself && (tab?.incognito || isSecret(text))) return { success: false };
-    if (Number(id) > 0 && (await updateText(id, text))) return { success: true, id: Number(id) };
-    const made = await addText({ text, title: title || tab?.title, url: url || tab?.url });
+    if (Number(id) > 0 && (await updateText(id, text, html))) return { success: true, id: Number(id) };
+    const made = await addText({ text, html, title: title || tab?.title, url: url || tab?.url });
     scheduleRetention(4000);
+    rememberIcon(tab);
     return { success: true, id: made };
+  },
+  "draw-stays": async ({ on }, { tab }) => {
+    if (!tab?.id) return;
+    const { drawTabs = [] } = await chrome.storage.session.get("drawTabs");
+    await chrome.storage.session.set({ drawTabs: [...drawTabs.filter((id) => id !== tab.id), ...(on ? [tab.id] : [])].slice(-20) });
   },
   "record-issue": async ({ issue = {} }, sender) => {
     await recordIssue({ ...issue, source: issue.source || sender?.tab?.url || "" });
   },
 
   // The clipboard
+  ...SMART_HANDLERS,
+  // Chrome opens it only right after a press, so nothing is waited for first.
+  "open-side-panel": (message, { tab }) => {
+    chrome.sidePanel.open(tab?.id ? { tabId: tab.id } : { windowId: message.windowId }).catch(quiet);
+    if (message.view) chrome.storage.session.set({ sideView: message.view });
+  },
   ...CLIP_HANDLERS,
   "clips-into": (message, sender) =>
     CLIP_HANDLERS["clips-into"](message, sender, {
@@ -666,7 +757,10 @@ const HANDLERS = {
       openStudio: async ({ capture, blob, title, scale }) => openGallery(withIds("annotate", capture || (await addCapture({ blob, title, scale, type: "annotate-draft" })))),
     }),
   "clips-add-picture": (message, sender) => storeSlice(takePicture, message, sender),
-  "clips-copied": (message, sender) => takeCopied(message, sender, () => withOffscreen(() => chrome.runtime.sendMessage({ type: "offscreen-paste" }))),
+  "clips-copied": (message, sender) => takeCopied(message, sender, readClipboard),
+  "clips-outside": (message, sender) => takeOutside(message, sender, readClipboard),
+  "clips-waiting": (message, sender) => whatWaits(message, sender, readClipboard),
+  "clips-paste": (message, sender) => takeWaiting(message, sender, readClipboard),
 
   // Pages
   "open-gallery": ({ id }) => openGallery(Number(id) > 0 ? `#capture/${Number(id)}` : "#all"),
@@ -701,11 +795,16 @@ async function buildMenus() {
   await chrome.contextMenus.removeAll();
   const add = (item) => chrome.contextMenus.create({ contexts: EVERYWHERE, ...item }, () => void chrome.runtime.lastError);
 
+  for (const item of PLACE_MENU) add(item);
   for (const { mode, command, menu, pageOnly } of ACTIONS) {
     // The shortcut as it is set now: people change them in Chrome.
     const keys = commands.find((c) => c.name === command)?.shortcut;
     add({ id: `run:${mode}`, title: keys ? `${menu} (${keys})` : menu, contexts: pageOnly ? ["page"] : EVERYWHERE });
   }
+  add({ id: "sep-0", type: "separator" });
+  add({ id: "side", title: "Open the Side Panel" });
+  add({ id: "flip:hideLive", title: "Hide Private Details", type: "checkbox", checked: settings.hideLive });
+  add({ id: "flip:videoSpeed", title: "Video Speed Keys", type: "checkbox", checked: settings.videoSpeed });
   add({ id: "sep-1", type: "separator" });
   for (const { key, title, options } of MENU_CHOICES) {
     add({ id: `set:${key}`, title });
@@ -721,6 +820,19 @@ async function buildMenus() {
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const [kind, name, value] = String(info.menuItemId).split(":");
+  if (kind === "side") {
+    chrome.sidePanel.open({ windowId: tab.windowId }).catch(quiet);
+    if (name) chrome.storage.session.set({ sideView: `${name}:${value}` });
+    return;
+  }
+  if (kind === "flip") return chrome.storage.local.set({ [name]: info.checked });
+  if (kind === "smart") {
+    if (name === "markdown") await bring(tab);
+    return chooseInMenu(name, info, tab, { openGallery, kept: rememberIcon }).catch((err) => {
+      console.warn("SwiftSelect: not done from the menu:", err?.message || err);
+      recordIssue({ kind: "warn", title: "That could not be read from the page", detail: "The site keeps it to itself. A capture of it works.", raw: String(err?.message || err), source: tab?.url || "" }).catch(quiet);
+    });
+  }
   if (kind === "run") start(tab || (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0], name);
   else if (kind === "set") chrome.storage.local.set({ [name]: value });
   else if (kind === "open") openGallery(name);
@@ -733,7 +845,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const now = normalizeSettings({ [key]: changes[key].newValue })[key];
     for (const [value] of options) chrome.contextMenus.update(`set:${key}:${value}`, { checked: value === now }).catch(quiet);
   }
-  if (changes.actionClick) dressAllIcons();
+  for (const key of ["hideLive", "videoSpeed"]) if (changes[key]) chrome.contextMenus.update(`flip:${key}`, { checked: !!changes[key].newValue }).catch(quiet);
+  if (changes.actionClick || changes.hideLive) dressAllIcons();
   if (changes.recordVoice?.newValue) allow("microphone", "recordVoice").catch(quiet);
   if (changes.recordCamera?.newValue) allow("camera", "recordCamera").catch(quiet);
   if (changes.retentionDays || changes.trashDays || changes.clipMost || changes.clipDays) scheduleRetention(300);
@@ -775,6 +888,7 @@ async function settleIn() {
   scheduleRetention();
   recoverRecording().catch(quiet);
   syncShelf({ now: true }).catch(quiet);
+  syncSmart({ now: true }).catch(quiet);
 }
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {

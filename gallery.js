@@ -37,18 +37,21 @@ import { imageToPdf } from "./src/pdf.js";
 import { foldText, searchTerms, findWords, packText, toPlainText, mainWords, countWords, placeOf } from "./src/words.js";
 import { openTextWindow } from "./src/textWindow.js";
 import { openFeedback } from "./src/gallery/feedback.js";
-import { factsHtml } from "./src/gallery/facts.js";
-import { showNote } from "./src/gallery/noteCard.js";
+import { factsHtml, factsLine } from "./src/gallery/facts.js";
+import { showError, showNote } from "./src/gallery/noteCard.js";
 import { fileLabels } from "./src/labels.js";
 import { LINKS } from "./src/links.js";
 import { downloadBlobFile } from "./src/downloadFile.js";
+import { showWhole } from "./src/gallery/whole.js";
 import { createCardWindow } from "./src/gallery/cardWindow.js";
 import { clock, isRecording } from "./src/record/video.js";
 import { closePlayer, fullScreen, isPlayerOpen, openPlayer, playerKey } from "./src/gallery/player.js";
 import { createCollections, collectionOf, inCollectionView } from "./src/gallery/collections.js";
 import { openCompare, isCompareOpen } from "./src/gallery/compare.js";
+import { mountCaptureMenu } from "./src/gallery/captureMenu.js";
+import { reportLinks, siteOfIssue } from "./src/gallery/report.js";
 import { listIssues, dismissIssue, clearIssues, ISSUES_KEY } from "./src/issues.js";
-import { TYPE_LABEL, placePopover } from "./src/shared.js";
+import { TYPE_LABEL, keysToHtml, placePopover } from "./src/shared.js";
 import { keyDone } from "./src/doneKey.js";
 import { bead, hueOf, kindIcon, kindMark } from "./src/icons/index.js";
 import { logo } from "./src/icons/logo.js";
@@ -80,6 +83,7 @@ const isPicture = (r) => !!r && !isRecording(r) && !isText(r);
 // Each type has its own colour of glass; the sidebar tiles match.
 const FILTER_TITLE = {
   all: "All Captures",
+  images: "Images",
   favorites: "Favorites",
   recent: "Recent",
   earlier: "Earlier",
@@ -88,8 +92,8 @@ const FILTER_TITLE = {
   fullpage: "Full Page Captures",
   horizontal: "Full Width Captures",
   panel: "Panel Captures",
-  recording: "Recordings",
-  text: "Texts",
+  recording: "Videos",
+  text: "Text",
   annotated: "Annotated",
   converted: "Converted",
   trash: "Trash",
@@ -137,6 +141,7 @@ const grid = $("grid");
 const search = $("search");
 const lightbox = $("lightbox");
 
+let captureMenu = null;
 let syncNavPill = () => {};
 let syncViewPill = () => {};
 let syncSizePill = () => {};
@@ -152,6 +157,7 @@ function matchesFilter(r, filter) {
   if (filter === "trash") return !!r.deletedAt;
   if (r.deletedAt) return false;
   if (filter === "all") return true;
+  if (filter === "images") return isPicture(r);
   if (filter === "favorites") return !!r.favorite;
   if (filter === "recent") return isRecent(r);
   if (filter === "earlier") return !isRecent(r);
@@ -275,6 +281,17 @@ function thumbUrl(r) {
   return url;
 }
 
+/** The file itself in place of its small picture. */
+async function wholeUrl(r) {
+  const blob = r.blob || (await getCapture(r.id))?.blob;
+  if (!blob) return null;
+  const old = thumbUrls.get(r.id);
+  const url = URL.createObjectURL(blob);
+  thumbUrls.set(r.id, url);
+  if (old) setTimeout(() => URL.revokeObjectURL(old), 5000);
+  return url;
+}
+
 // ─── Rendering ───────────────────────────────────────────────────────
 
 function trayKey(action, label, name, extra = "") {
@@ -314,6 +331,7 @@ function buildCard(r, index) {
     sheet.textContent = r.excerpt;
     thumb.append(sheet);
     card.classList.add("is-text");
+    card.classList.toggle("is-short", (r.excerpt || "").length < 90);
   } else {
     const img = document.createElement("img");
     img.decoding = "async";
@@ -321,6 +339,7 @@ function buildCard(r, index) {
     img.draggable = false;
     img.src = thumbUrl(r);
     thumb.appendChild(img);
+    showWhole(thumb, r, img.src, 3 / 4, () => wholeUrl(r));
   }
   const film = isRecording(r);
   if (film) {
@@ -454,7 +473,7 @@ const cards = createCardWindow({
 });
 
 function renderCounts() {
-  const counts = { all: 0, favorites: 0, recent: 0, earlier: 0, trash: 0 };
+  const counts = { all: 0, images: 0, favorites: 0, recent: 0, earlier: 0, trash: 0 };
   let liveBytes = 0;
   let trashBytes = 0;
   for (const r of state.records) {
@@ -465,6 +484,7 @@ function renderCounts() {
       continue;
     }
     counts.all += 1;
+    if (isPicture(r)) counts.images += 1;
     liveBytes += size;
     if (r.favorite) counts.favorites += 1;
     if (isRecent(r)) counts.recent += 1;
@@ -876,17 +896,6 @@ async function toggleFavorite(ids, value) {
   }
 }
 
-async function runCapture(mode) {
-  const resp = await send({ type: "run-capture", mode });
-  if (!resp?.success) {
-    toast(
-      resp?.error === "no-target"
-        ? "Open a web page in this window first, then capture it"
-        : "Could not start a capture on that tab",
-      { error: true, duration: 4200 },
-    );
-  }
-}
 
 // ─── Selection ───────────────────────────────────────────────────────
 
@@ -1300,8 +1309,12 @@ async function showText(r) {
 
 // ─── Texts ───────────────────────────────────────────────────────────
 
+/** A text on the clipboard, with its form when it has one. */
+const writeText = (text, html = "") =>
+  (html ? navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]) : navigator.clipboard.writeText(text)).then(() => true, () => false);
+
 /** Read a kept text, or the words of a picture, and go on with it. */
-async function openText(r, { left = "" } = {}) {
+async function openText(r, { left = "", form = "" } = {}) {
   let ways = [];
   let text = left;
   const own = isText(r);
@@ -1325,6 +1338,8 @@ async function openText(r, { left = "" } = {}) {
   } catch {}
   openTextWindow(document.body, {
     text,
+    html: left ? form : own ? r.html || "" : "",
+    source: r.url,
     ways,
     title: displayTitle(r),
     about: [host, formatRelative(r.createdAt)].filter(Boolean).join(" · "),
@@ -1332,18 +1347,18 @@ async function openText(r, { left = "" } = {}) {
     look: currentToolbarLook(),
     kept: own,
     loose: !!left,
-    copy: (what) => navigator.clipboard.writeText(what).then(() => true, () => false),
-    download: async (what) => downloadBlobFile(new Blob([what], { type: "text/plain" }), filenameFor({ ...r, type: "text", format: "txt" })),
-    async keep(what) {
+    copy: (what, form) => writeText(what, form),
+    download: async (file, ext) => downloadBlobFile(file, filenameFor({ ...r, type: "text", format: ext })),
+    async keep(what, form) {
       try {
-        if (!id || !(await updateText(id, what))) id = await addText({ text: what, title: r.title, url: r.url });
+        if (!id || !(await updateText(id, what, form))) id = await addText({ text: what, html: form, title: r.title, url: r.url });
         return true;
       } catch (err) {
         console.warn("SwiftSelect: the text could not be kept", err);
         return false;
       }
     },
-    onLeft: (left) => toast("Closed with your changes", { type: "info", icon: "words", action: "Open again", duration: 8000, onAction: () => openText(r, { left }) }),
+    onLeft: (left, form) => toast("Closed with your changes", { type: "info", icon: "words", action: "Open again", duration: 8000, onAction: () => openText(r, { left, form }) }),
   });
 }
 
@@ -1547,9 +1562,15 @@ async function mountTool(filter, section = "") {
     // Scroll only the settings pane. scrollIntoView would also scroll every
     // ancestor, nudging the whole window (sidebar included) out of place.
     const target = section && document.getElementById(section);
-    let top = 0;
-    for (let el = target; el && el !== view; el = el.offsetParent) top += el.offsetTop;
-    view.scrollTo({ top: target ? Math.max(0, top - 8) : 0, behavior: target ? "smooth" : "auto" });
+    const go = () => {
+      let top = 0;
+      for (let el = target; el && el !== view; el = el.offsetParent) top += el.offsetTop;
+      view.scrollTo({ top: target ? Math.max(0, top - 8) : 0, behavior: target ? "smooth" : "auto" });
+      return top;
+    };
+    const at = go();
+    // What fills itself on the way (shortcuts, tags) moves the place.
+    if (target) setTimeout(() => target.offsetTop && Math.abs(target.getBoundingClientRect().top - view.getBoundingClientRect().top - 8) > 40 && !view.matches(":hover:active") && go() !== at, 700);
   } else if (filter === "convert") {
     converterModule ||= await import("./convert.js");
     await converterModule.mountConverter();
@@ -1993,7 +2014,7 @@ async function init() {
 
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   document.querySelector(".search-hint").innerHTML =
-    `<kbd class="kbd">${isMac ? "⌘K" : "Ctrl K"}</kbd>`;
+    keysToHtml(isMac ? "⌘+K" : "Ctrl+K");
 
   const navPills = ["nav", "nav-foot"].map((id) => mountPill($(id), '.nav-item[aria-current="true"]'));
   syncNavPill = () => navPills.forEach((sync) => sync());
@@ -2075,9 +2096,12 @@ async function init() {
   });
   syncSearchClear();
 
-  document.querySelectorAll("[data-capture]").forEach((b) => {
-    b.addEventListener("click", () => runCapture(b.dataset.capture));
+  const files = $("add-files");
+  files.addEventListener("change", () => {
+    if (files.files.length) importFiles([...files.files]);
+    files.value = "";
   });
+  captureMenu = mountCaptureMenu($("open-capture"), { add: () => files.click() });
   $("open-settings").addEventListener("click", () => setFilter("settings"));
   window.addEventListener("hashchange", routeFromHash);
 
@@ -2093,7 +2117,7 @@ async function init() {
     } else if (mode === "reload") {
       location.reload();
     } else {
-      runCapture("region");
+      captureMenu.open($("empty-cta"));
     }
   });
 
@@ -2160,9 +2184,8 @@ async function renderIssues({ fresh = false } = {}) {
     closeIssues();
     return;
   }
-  const errors = list.filter((i) => i.kind === "error").length;
   $("issues-count").textContent = formatNumber(list.length);
-  wrap.dataset.kind = errors ? "error" : "warn";
+  wrap.dataset.kind = ["error", "warn", "info"].find((kind) => list.some((i) => i.kind === kind));
   if (fresh) {
     wrap.classList.remove("is-new");
     void wrap.offsetWidth;
@@ -2174,19 +2197,17 @@ async function renderIssues({ fresh = false } = {}) {
       const li = document.createElement("li");
       li.className = `issue is-${i.kind}`;
       li.dataset.id = i.id;
-      li.innerHTML = `${bead(i.kind === "error" ? "alert" : "warn", "", i.kind === "error" ? "red" : "amber")}
-        <div class="issue-text"><b></b><p></p><small></small></div>
+      const [sign, hue] = { error: ["bug", "red"], warn: ["warn", "amber"], info: ["info", "blue"] }[i.kind] || ["info", "blue"];
+      li.innerHTML = `${bead(sign, "", hue)}
+        <div class="issue-text"><b></b><p></p><small></small>${i.kind === "error" ? `<div class="issue-report"><span>Already written, you only send it. A few seconds, and it can be fixed for good.</span><button type="button" data-report="github">${icon("github")}GitHub</button><button type="button" data-report="mail">${icon("mail")}Email</button></div>` : ""}</div>
         <button type="button" class="issue-dismiss" aria-label="Dismiss" data-tip="Dismiss">${icon("close")}</button>`;
       li.querySelector("b").textContent = i.count > 1 ? `${i.title} (×${i.count})` : i.title;
       li.querySelector("p").textContent = i.detail || "";
-      let where = "";
-      try {
-        where = i.source ? new URL(i.source).hostname : "";
-      } catch {}
-      li.querySelector("small").textContent = [formatRelative(i.at), where].filter(Boolean).join(" · ");
+      li.querySelector("small").textContent = [formatRelative(i.at), siteOfIssue(i)].filter(Boolean).join(" · ");
       return li;
     }),
   );
+  if (!document.hidden && !document.querySelector("dialog[open]")) showError(list).catch((err) => console.debug("SwiftSelect: nothing said", err));
 }
 
 // Drops under its topbar key with a tail pointing at it (src/shared.js
@@ -2226,6 +2247,12 @@ function wireIssues() {
     $("issues")?.classList.remove("is-new");
   });
   $("issues-list").addEventListener("click", async (e) => {
+    const way = e.target.closest("[data-report]")?.dataset.report;
+    if (way) {
+      const issue = (await listIssues()).find((i) => i.id === e.target.closest(".issue").dataset.id);
+      if (issue) chrome.tabs.create({ url: reportLinks(issue, factsLine())[way] });
+      return;
+    }
     const b = e.target.closest(".issue-dismiss");
     if (!b) return;
     const li = b.closest(".issue");
@@ -2259,6 +2286,8 @@ const HELP = {
   feedback: () => openFeedback({ dark: document.documentElement.dataset.theme === "dark", look: currentToolbarLook() }),
   guide: () => chrome.tabs.create({ url: LINKS.guide }),
   review: () => chrome.tabs.create({ url: LINKS.reviews }),
+  shortcuts: () => (location.hash = "#settings/shortcuts"),
+  privacy: () => chrome.tabs.create({ url: LINKS.privacy }),
 };
 
 /** Something to say by itself, once: only in a Gallery that is just being looked at. */
@@ -2358,10 +2387,14 @@ async function importFiles(files) {
 
 function wireImport() {
   // The Batch Converter takes its own drops and pastes while it is showing.
-  const isFileDrag = (e) => !dragIds && !isToolView() && [...(e.dataTransfer?.types || [])].includes("Files");
+  const isFileDrag = (e) => !dragIds && !isToolView() && !isAnnotateOpen() && [...(e.dataTransfer?.types || [])].includes("Files");
   let depth = 0;
+  // Dropped on the Studio, the drop never gets here: so it also ends with the
+  // drag itself, wherever that was, and when nothing is dragged any more.
+  let quiet = 0;
   const end = () => {
     depth = 0;
+    clearTimeout(quiet);
     document.body.classList.remove("is-importing");
   };
 
@@ -2378,6 +2411,8 @@ function wireImport() {
     if (!isFileDrag(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
+    clearTimeout(quiet);
+    quiet = setTimeout(end, 700);
   });
   document.addEventListener("drop", (e) => {
     if (!isFileDrag(e)) return;
@@ -2385,6 +2420,7 @@ function wireImport() {
     end();
     importFiles(e.dataTransfer.files);
   });
+  for (const over of ["drop", "dragend"]) window.addEventListener(over, end, true);
   window.addEventListener("blur", end);
 
   document.addEventListener("paste", (e) => {

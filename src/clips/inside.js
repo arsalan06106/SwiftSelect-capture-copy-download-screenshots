@@ -6,25 +6,29 @@
  */
 import { bead } from "../icons/index.js";
 import { createCard } from "./card.js";
+import { readDrop } from "./catch.js";
+import { takeIn } from "./takeIn.js";
+import { canTake } from "./rules.js";
 import { createMenu } from "./menu.js";
 import { button, make } from "./parts.js";
 import { getSettings, setSettings } from "../settings.js";
 import { sendMessage } from "../shared.js";
-import { softKeys } from "../jelly.js";
+import { glide, softKeys } from "../jelly.js";
+import { roomForNames } from "../roomForNames.js";
 
 /**
  * Fills `parent`. `tools` are more keys for its head: [{ label, icon, onClick }];
  * `back` puts the menu back it was opened from; `left` is told when an entry
- * has been opened elsewhere. It moves nothing by itself: where it is made out of
+ * has been opened elsewhere; `bare`: what it is put in is the glass already. It moves nothing by itself: where it is made out of
  * sight, it is there in one piece when it is shown.
  */
-export async function mountClipboard(parent, { tools = [], back = null, left = () => {} } = {}) {
+export async function mountClipboard(parent, { tools = [], back = null, left = () => {}, bare = false } = {}) {
   let settings = await getSettings();
   const host = make("div", "clips-inside");
   const root = host.attachShadow({ mode: "open" });
   const looks = Object.assign(document.createElement("link"), { rel: "stylesheet", href: chrome.runtime.getURL("src/clips/shelf.css") });
   const dressed = new Promise((resolve) => (looks.onload = looks.onerror = resolve));
-  const glass = make("div", "clip is-inside is-still");
+  const glass = make("div", `clip is-inside is-still${bare ? " is-bare" : ""}`);
   glass.dataset.state = "open";
   glass.dataset.dock = "right";
   root.append(looks, glass);
@@ -41,6 +45,10 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
       left();
     },
   });
+  if (bare) {
+    const tabs = root.querySelector(".clip-tabs") || card.el?.querySelector(".clip-tabs");
+    if (tabs) roomForNames(tabs, () => glide(tabs, tabs.querySelector('[aria-selected="true"]')));
+  }
   if (back) {
     const key = button("clip-round clip-back", "Back", bead("prev"));
     key.addEventListener("click", back);
@@ -56,19 +64,38 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
   card.tools.append(more);
   const menu = createMenu(more, {
     settings: () => settings,
+    change: setSettings,
     clear: () => sendMessage({ type: "clips-clear" }),
     open: async () => {
       await sendMessage({ type: "open-settings", hash: "clip-shelf" });
       left();
     },
     flip(what) {
-      if (what === "clipFly") return setSettings({ clipFly: !settings.clipFly });
+      if (what === "clipFly" || what === "clipOutside") return setSettings({ [what]: !settings[what] });
       if (what === "clipAll") return settings.clipAll ? setSettings({ clipAll: false, clipAsked: true }) : card.allow();
       setSettings(settings.clipShelf ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true });
     },
   });
   glass.append(card.el, menu.el);
   softKeys(root);
+  // Something dragged onto it, from this window or another
+  let away = 0;
+  glass.addEventListener("dragover", (e) => {
+    if (!canTake({ types: e.dataTransfer.types, items: e.dataTransfer.items }) || card.dragging()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "copy";
+    glass.classList.add("is-awaiting", "is-ready");
+    clearTimeout(away);
+    away = setTimeout(() => glass.classList.remove("is-awaiting", "is-ready"), 220);
+  });
+  glass.addEventListener("drop", async (e) => {
+    if (card.dragging()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const how = await takeIn(readDrop(e.dataTransfer));
+    if (!how.ok) card.say(how.why);
+  });
   root.addEventListener("keydown", (e) => {
     if (card.onKey(e)) e.stopPropagation();
     else if (e.key === "Escape" && back && !menu.isOpen()) {
@@ -87,9 +114,11 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
   await card.refresh();
   tell();
   card.draw();
+  card.seeWaiting();
+  addEventListener("focus", card.seeWaiting); // it is a window beside others
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
-    if (changes.clipShelf || changes.clipAll || changes.clipFly) {
+    if (Object.keys(changes).some((key) => /^clip(?:Shelf|All|Fly|Outside|Most|Days)$/.test(key))) {
       settings = await getSettings();
       menu.tell();
       card.drawAsk();

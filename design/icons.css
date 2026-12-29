@@ -207,10 +207,12 @@
 }
 .ssi:is([data-i="recent"], [data-i="timer"]) .i-hand { transform-box: view-box; transform-origin: 12px 12.2px; transition-duration: var(--ss-dur-6); }
 .ssi[data-i="timer"] .i-hand { transform-origin: 12px 13.3px; }
+/* Its hand stands where the speed is. */
+.ssi[data-i="speed"] .i-hand { transform-box: view-box; transform-origin: 12px 14.9px; transform: rotate(calc(var(--hand, 38) * 0.62deg)); transition: transform var(--ss-dur-jelly) var(--ss-jelly); }
 .ssi:is([data-i="repeat"], [data-i="restore"], [data-i="reload"]) .i-spin { transform-box: view-box; transform-origin: 12px 12.4px; transition-duration: var(--ss-dur-6); }
 .ssi[data-i="settings"] .i-gear { transition-duration: var(--ss-dur-6); }
 .ssi[data-i="trash"] .i-lid { transform-origin: 8% 100%; }
-.ssi[data-i="earlier"] .i-lid { transform-origin: 0% 100%; }
+.ssi:is([data-i="earlier"], [data-i="video"]) .i-lid { transform-origin: 0% 100%; }
 .ssi :is(.i-pen, .i-tip) { transform-origin: 0% 100%; }
 .ssi[data-i="cursor"] .i-tip { transform-origin: 0% 0%; }
 .ssi:is([data-i="all"], [data-i="folder"]) .i-front { transform-origin: 50% 100%; }
@@ -280,10 +282,27 @@
   .ssi:is([data-i="gallery"], [data-i="addImage"]) .i-sun { transform: translate(0.8px, -1.3px) scale(1.24); }
   .ssi:is([data-i="gallery"], [data-i="addImage"]) .i-hills { transform: translateY(0.8px) scaleX(1.06); }
   .ssi[data-i="addImage"] .i-x { transform: rotate(90deg) scale(1.1); }
-  .ssi[data-i="clipboard"] .i-clip { transform: translateY(-1.3px) scaleX(1.1); }
+  .ssi:is([data-i="clipboard"], [data-i="paste"]) .i-clip { transform: translateY(-1.3px) scaleX(1.1); }
+  .ssi[data-i="paste"] .i-arrow { transform: translateY(1.6px); }
   .ssi[data-i="clipboard"] .i-sheet { transform: rotate(-4deg); }
   .ssi[data-i="magnifier"] .i-glass,
   .ssi[data-i="search"] .i-glass { transform: rotate(-14deg) scale(1.08); }
+  .ssi[data-i="article"] .i-a { transform: scale(1.12); }
+  .ssi:is([data-i="article"], [data-i="board"], [data-i="textMain"], [data-i="textView"]) .i-lines { transform-origin: 0% 50%; animation: i-ink 520ms var(--ss-spring) backwards; }
+  .ssi[data-i="sidePanel"] .i-side { transform: translateX(1.3px); }
+  .ssi[data-i="voice"] :is(.i-a, .i-b, .i-c, .i-d) { animation: i-squash 620ms ease-in-out; }
+  .ssi[data-i="voice"] .i-b { animation-delay: 60ms; }
+  .ssi[data-i="voice"] .i-c { animation-delay: 120ms; }
+  .ssi[data-i="voice"] .i-d { animation-delay: 180ms; }
+  .ssi:is([data-i="gif"], [data-i="markdown"]) .i-a { animation: i-squash 620ms ease-in-out; }
+  .ssi[data-i="laser"] .i-dot { animation: i-pulse 760ms ease-in-out; }
+  .ssi[data-i="laser"] .i-beam { transform: translate(1.2px, -1.2px); }
+  .ssi[data-i="eraser"] .i-wipe { animation: i-look 760ms ease-in-out; }
+  .ssi[data-i="smart"] .i-star { transform: scale(1.12); }
+  .ssi[data-i="smart"] .i-a { animation: i-pulse 900ms ease-in-out; }
+  .ssi[data-i="hide"] :is(.i-a, .i-b, .i-c) { animation: i-squash 620ms ease-in-out both; }
+  .ssi[data-i="hide"] .i-b { animation-delay: 80ms; }
+  .ssi[data-i="hide"] .i-c { animation-delay: 160ms; }
 
   /* Library */
   .ssi:is([data-i="all"], [data-i="folder"]) .i-front { transform: skewX(-9deg) scaleY(0.86); }
@@ -329,7 +348,7 @@
   .ssi[data-i="sound"] .i-a { animation: i-wave 620ms ease-in-out; }
   .ssi[data-i="sound"] .i-b { animation: i-wave 620ms ease-in-out 110ms; }
   .ssi[data-i="play"] .i-play { transform: translateX(0.8px) scale(1.08); }
-  .ssi[data-i="video"] .i-play { transform: scale(1.28); }
+  .ssi[data-i="video"] .i-lid { transform: rotate(-9deg); }
   .ssi[data-i="pause"] .i-a { transform: scaleY(0.84); }
   .ssi[data-i="pause"] .i-b { transform: scaleY(1.06); }
 

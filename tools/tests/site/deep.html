@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A chat with pictures in it</title>
+    <style>
+      body { margin: 0; font: 15px/1.5 system-ui; background: #fff; }
+      main { width: 460px; margin: 30px auto; display: grid; gap: 14px; justify-items: end; }
+      .emoji { display: inline-block; width: 20px; height: 20px; background-position: -40px -20px; }
+      #wall { position: fixed; inset: 0; z-index: -1; opacity: 0.08; background: url("/img/pavilion.jpg?wall=1"); }
+      main img { border-radius: 16px; object-fit: cover; }
+    </style>
+  </head>
+  <body>
+    <div id="wall"></div>
+    <main>
+      <p>See you there <span class="emoji" style="background-image: url('/img/ceramics.jpg?sheet=0')"></span></p>
+      <!-- 1: cut to a square and signed; whole, under the same name, only in the store the page is drawn from -->
+      <img id="cut" src="/deep/550012345_1945406129963075_7972917374333365418_n.jpg?stp=c0.126&oh=00_AQaXe" width="160" height="160" alt="" />
+      <!-- 2: whole under another name, beside it in what the message was given -->
+      <div id="message"><img id="sent" src="/deep/p7.jpg?oh=1" width="200" alt="" /></div>
+      <!-- 3: in memory, small in the chat and whole in the viewer -->
+      <img id="small" width="160" alt="" />
+      <img id="whole" width="430" alt="" />
+      <!-- another one that is like it in shape, and must stay -->
+      <img id="other" width="430" alt="" />
+    </main>
+    <script>
+      const part = (el, props, up) => (el.__reactFiber$lab = { memoizedProps: { src: el.src }, memoizedState: null, return: { memoizedProps: props, memoizedState: null, return: up } });
+      const at = location.origin + "/deep/";
+      const records = { 1: { __id: 1, uri: at + "whole/550012345_1945406129963075_7972917374333365418_n.jpg?stp=dst&oh=00_AQYOf", width: 800, height: 598 }, 2: { __id: 2, uri: at + "whole/999912345_1111111111111111_2222222222222222222_n.jpg", width: 900, height: 900 } };
+      const root = { memoizedProps: { value: { environment: { getStore: () => ({ getSource: () => ({ toJSON: () => records }) }) } } }, memoizedState: null, return: null };
+      part(cut, {}, root);
+      part(sent, { attachment: { previewUrl: sent.src, previewWidth: 200, previewHeight: 149, largePreviewUrl: at + "whole/kept-as-sent.jpg", senderAvatarUrl: at + "p7.jpg?avatar" } }, root);
+
+      // Ten more, all named in one list that stands above them, as in a long chat.
+      const list = Array.from({ length: 10 }, (_, i) => ({ id: i, attachment: { preview: { uri: `${at}p7.jpg?row=${i}` }, viewer: { image: { uri: `${at}whole/kept-as-sent.jpg?row=${i}` } } }, sender: { profileUrl: `${at}p7.jpg?face=${i}` } }));
+      const chat = { memoizedProps: { messages: list }, memoizedState: null, return: root };
+      for (const m of list) {
+        const img = Object.assign(new Image(200), { src: m.attachment.preview.uri, alt: "" });
+        document.querySelector("main").append(img);
+        part(img, { index: m.id }, chat);
+      }
+
+      // Loaded ahead, and never seen: what emojis are cut from.
+      for (let i = 1; i < 14; i++) new Image().src = `/deep/p7.jpg?sheet=${i}`;
+
+      const draw = (w, h, turned) => {
+        const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+        const g = c.getContext("2d");
+        g.scale(w / 1200, h / 800);
+        const sky = g.createLinearGradient(0, 0, turned ? 1200 : 0, 800);
+        sky.addColorStop(0, "#274b7a");
+        sky.addColorStop(1, "#f2c48d");
+        g.fillStyle = sky;
+        g.fillRect(0, 0, 1200, 800);
+        g.fillStyle = "#31261f";
+        g.beginPath();
+        g.arc(turned ? 300 : 820, 560, 210, 0, 7);
+        g.fill();
+        return new Promise((done) => c.toBlob((b) => done(URL.createObjectURL(b)), "image/jpeg", 0.85));
+      };
+      (async () => {
+        small.src = await draw(300, 200);
+        whole.src = await draw(1500, 1000);
+        other.src = await draw(1200, 800, true);
+      })();
+    </script>
+  </body>
+</html>

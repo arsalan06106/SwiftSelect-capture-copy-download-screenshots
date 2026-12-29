@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boxOf, isSecret, kindOfText, looksLikePassword, nearSide, outdated, restPlace, shapeOfPicture, CARD, DAYS, DROP, EAR, GAP, MOST, quietSide } from "./rules.js";
+import { boxOf, canTake, CARD, DAYS, DROP, EAR, freeSpot, GAP, isSecret, kindOfFile, kindOfText, looksLikePassword, MOST, nearSide, outdated, placeName, pull, quietSide, restPlace, shapeOfPicture } from "./rules.js";
 
 const room = { width: 1200, height: 800 };
 
@@ -87,4 +87,45 @@ test("nobody put it anywhere: it lies at the left, or where the pointer is less"
   assert.equal(quietSide({ left: 900, right: 300 }), "right");
   assert.equal(quietSide({ left: 500, right: 500, side: "right" }), "right", "it does not go to and fro");
   assert.equal(quietSide({ left: 300, right: 900, side: "right" }), "left");
+});
+
+test("where it came from fits on the entry and can be read", () => {
+  assert.equal(placeName("example.com"), "example.com");
+  assert.equal(placeName("aboceojignbeaclebdpjjgkocmdldoec", "aboceojignbeaclebdpjjgkocmdldoec"), "SwiftSelect");
+  assert.equal(placeName("aboceojignbeaclebdpjjgkocmdldoec", "x"), "An extension");
+  assert.equal(placeName("very-long-tenant-name.eu-west-1.console.aws.amazon.com"), "…console.aws.amazon.com");
+  assert.ok(placeName(`${"a".repeat(60)}.com`).length <= 28);
+  assert.equal(placeName(""), "");
+});
+
+test("only pictures and texts are taken", () => {
+  assert.equal(kindOfFile({ type: "image/png", name: "a.png" }), "picture");
+  assert.equal(kindOfFile({ type: "text/markdown", name: "a.md" }), "text");
+  assert.equal(kindOfFile({ type: "", name: "notes.md" }), "text");
+  assert.equal(kindOfFile({ type: "application/zip", name: "a.zip" }), "");
+  assert.equal(kindOfFile({ type: "video/mp4", name: "a.mp4" }), "");
+  assert.ok(canTake({ types: ["text/plain"] }));
+  assert.ok(canTake({ types: ["Files"], items: [{ kind: "file", type: "image/webp" }] }));
+  assert.ok(!canTake({ types: ["Files"], items: [{ kind: "file", type: "application/zip" }] }));
+  assert.ok(!canTake({ types: ["application/x-own"] }));
+});
+
+test("a drag draws the glass by its way and its nearness", () => {
+  const to = { x: 100, y: 0 };
+  const coming = pull({ far: 100, speed: { x: 1, y: 0 }, to });
+  const passing = pull({ far: 100, speed: { x: 0, y: 1 }, to });
+  const leaving = pull({ far: 100, speed: { x: -1, y: 0 }, to });
+  const still = pull({ far: 100, to });
+  assert.ok(coming > still && still > passing && passing > leaving, `${coming} ${still} ${passing} ${leaving}`);
+  assert.equal(leaving, 0);
+  assert.equal(pull({ far: 400, speed: { x: 1, y: 0 }, to }), 0);
+  assert.equal(pull({ far: 0 }), 1);
+});
+
+test("it keeps clear of what lies at the side already", () => {
+  assert.equal(freeSpot(300, [], 50), 300);
+  assert.equal(freeSpot(300, [[280, 340]], 50), 247);
+  assert.equal(freeSpot(330, [[280, 340]], 50), 373);
+  assert.equal(freeSpot(300, [[250, 340], [130, 249]], 50, { to: 380 }), 97);
+  assert.equal(freeSpot(300, [[0, 800]], 50, { to: 800 }), 300);
 });

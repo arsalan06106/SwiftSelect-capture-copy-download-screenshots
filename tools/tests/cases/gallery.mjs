@@ -37,6 +37,60 @@ const said = (p, match) => until(`the message ${match}`, () => p.evaluate((m) =>
 const centre = (p, sel, i = 0) => p.evaluate((sel, i) => { const r = document.querySelectorAll(sel)[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel, i);
 
 export const gallery = {
+  "A wide capture is shown whole, one kept with a cut small picture as well": async (b) => {
+    await b.ctl.evaluate(async () => {
+      const store = await import("/src/storage.js");
+      const draw = (w, h) => {
+        const c = new OffscreenCanvas(w, h);
+        const g = c.getContext("2d");
+        g.fillStyle = "#c33";
+        g.fillRect(0, 0, w, h);
+        return c.convertToBlob({ type: "image/png" });
+      };
+      const blob = await draw(900, 200);
+      await store.addCapture({ blob, width: 900, height: 200, type: "region", title: "Wide" });
+      await store.addCapture({ blob, width: 900, height: 200, type: "region", title: "Wide of old", thumb: await draw(480, 200) });
+    });
+    const p = await b.browser.newPage();
+    await p.goto(`chrome-extension://${b.id}/gallery.html`);
+    await until("both whole", async () => {
+      const all = await p.$$eval(".card-thumb.is-whole > img", (list) => list.map((i) => i.complete && i.naturalWidth / i.naturalHeight));
+      return all.length === 2 && all.every((r) => Math.abs(r - 4.5) < 0.1);
+    }, 6000);
+    await p.close();
+  },
+
+  "a picture dropped on the Studio does not leave the drop sign on the Gallery": async (b) => {
+    const p = await b.page("gallery.html");
+    await sleep(600);
+    const veil = () => p.evaluate(() => document.body.classList.contains("is-importing"));
+    const drags = (type) => p.evaluate((type) => {
+      const data = new DataTransfer();
+      data.items.add(new File(["x"], "a.png", { type: "image/png" }));
+      document.body.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }));
+    }, type);
+    await drags("dragenter");
+    await drags("dragover");
+    assert.equal(await veil(), true);
+    // Something above takes the drop, and nothing more is heard of the drag.
+    await until("it to be gone by itself", async () => !(await veil()), 3000);
+  },
+
+  "Settings: the list, the search and the smart features": async (b) => {
+    const p = await b.page("gallery.html#settings");
+    await until("the list", () => p.evaluate(() => document.querySelectorAll("#set-places button").length === 12));
+    await p.type("#set-search", "pointer");
+    await until("one group", () => p.evaluate(() => [...document.querySelectorAll(".settings-shell > .group")].filter((g) => g.checkVisibility()).map((g) => g.id).join() === "set-capture"));
+    await p.click('[data-set="capturePointer"]');
+    await until("it to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("capturePointer")).capturePointer === true));
+    await p.evaluate(() => { const s = document.querySelector("#set-search"); s.value = ""; s.dispatchEvent(new Event("input")); });
+    // A new key for "faster"; whoever had it has none.
+    await b.set({ videoSpeed: true });
+    await p.evaluate(() => document.querySelector('[data-chord="faster"]').click());
+    await p.keyboard.press("s");
+    await until("the new key", () => b.ctl.evaluate(async () => { const { speedKeys: k } = await chrome.storage.local.get("speedKeys"); return k?.faster === "s" && k.slower === ""; }));
+  },
+
   "captures are dragged onto a collection, and it can go again": async (b) => {
     await fill(b, 4);
     const p = await b.page("gallery.html");

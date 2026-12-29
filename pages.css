@@ -18,6 +18,8 @@
 @import url("design/text.css");
 @import url("design/about.css");
 @import url("design/sidebar.css");
+@import url("design/smart.css");
+@import url("design/cards.css");
 
 /* Type: San Francisco on Macs (the system font, first in the stack). It
    cannot be redistributed, so everywhere else Inter (SIL OFL 1.1) ships with
@@ -489,20 +491,20 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   white-space: normal;
 }
 
-@media (max-width: 1400px) {
-  .capture-group .btn > span { display: none; }
-  .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
-  .capture-group .btn { width: 40px; padding: 0; }
+@media (max-width: 1140px) {
+  #open-capture > span { display: none; }
+  #open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
+  #open-capture { width: 40px; padding: 0; }
 }
-@media (max-width: 1460px) {
-  .topbar:has(#issues:not([hidden])) .capture-group .btn > span { display: none; }
-  .topbar:has(#issues:not([hidden])) .capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
-  .topbar:has(#issues:not([hidden])) .capture-group .btn { width: 40px; padding: 0; }
+@media (max-width: 1240px) {
+  .topbar:has(#issues:not([hidden])) #open-capture > span { display: none; }
+  .topbar:has(#issues:not([hidden])) #open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
+  .topbar:has(#issues:not([hidden])) #open-capture { width: 40px; padding: 0; }
 }
 
 /* 4. ICONS live in src/icons/ (drawings) and design/icons.css (looks, motion).
    How large a bead is where it stands: */
-.capture-group .btn,
+#open-capture,
 .group-title { --bead: 26px; }
 
 .popup-foot .btn, .popup-tool, .topbar .btn-icon { --bead: 28px; }
@@ -652,13 +654,14 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   padding: 0 92px 0 42px;
 }
 
+/* The keys that lead here, as two small caps of glass. */
 .search-hint {
   position: absolute;
   top: 50%;
-  right: 10px;
+  right: 9px;
   transform: translateY(-50%);
   display: flex;
-  gap: 4px;
+  gap: 3px;
   pointer-events: none;
   transition: opacity var(--ss-dur-1) var(--ss-ease-standard);
 }
@@ -666,10 +669,6 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 .search .input:focus ~ .search-hint,
 .search .input:not(:placeholder-shown) ~ .search-hint {
   opacity: 0;
-}
-
-.capture-group {
-  display: flex;
 }
 
 .topbar .btn {
@@ -1763,8 +1762,6 @@ html:has(body.popup) {
   padding: 0 10px 0 11px;
 
   text-align: left;
-  animation: rise-in var(--ss-dur-5) var(--ss-spring) backwards;
-  animation-delay: calc(var(--i, 0) * 22ms);
   transition: scale var(--ss-dur-jelly) var(--ss-jelly),
     background-color var(--ss-dur-1) var(--ss-ease-standard),
     box-shadow var(--ss-dur-2) var(--ss-ease-standard),
@@ -1801,8 +1798,6 @@ html:has(body.popup) {
 .recent {
   margin-top: 9px;
   padding: 9px 10px 10px;
-
-  animation: rise-in var(--ss-dur-5) var(--ss-spring) 94ms backwards;
 }
 
 .recent-head {
@@ -2093,15 +2088,6 @@ body.annotate-page {
 /* Sidebar: an iOS-style tile per view */
 
 /* Quick capture buttons in the gallery top bar */
-.capture-group .btn[data-capture="visible"] {
-  --tone-a: #4fd8e8;
-  --tone-b: #0f8fe0;
-}
-.capture-group .btn[data-capture="full"] {
-  --tone-a: #b18aff;
-  --tone-b: #6a45f0;
-}
-
 /* Popup footer */
 .popup-foot #open-gallery {
   --tone-a: #b18aff;
@@ -2327,7 +2313,7 @@ body.annotate-page {
   display: none;
 }
 
-body.is-settings .topbar :is(.search, .capture-group, #view-toggle, #size-toggle, #open-settings) {
+body.is-settings .topbar :is(.search, #open-capture, #view-toggle, #size-toggle, #open-settings) {
   display: none;
 }
 
@@ -3874,6 +3860,9 @@ html[data-tint="none"] :is(.chip.is-on, .cv-presets .chip.is-on) {
 .issues[data-kind="warn"] .issues-count {
   background: #e09300;
 }
+.issues[data-kind="info"] .issues-count {
+  background: #2f7bf6;
+}
 .issues-pop {
   --g: var(--h2a);
   --g2: var(--h2b);
@@ -3983,6 +3972,73 @@ html[data-theme="dark"] .issue {
   font-size: 11.5px;
   color: var(--text-3);
 }
+/* An error of ours: the report is written, one press opens it. */
+.issue-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.issue-report > span {
+  flex: 1 0 100%;
+  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.issue-report > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+}
+.issue-report > button:hover {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+.issue-report .icon {
+  width: 15px;
+  height: 15px;
+}
+.note-card .note-what:not(#_) {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* What to capture: the open pages, and what works from anywhere. */
+.capture-pop:not(#_) {
+  width: min(330px, calc(100vw - 28px));
+  gap: 6px;
+}
+.capture-pop-head {
+  padding: 6px 10px 2px;
+  font-size: 12.5px;
+  font-weight: 620;
+  color: var(--text-2);
+}
+.capture-pop-list {
+  display: grid;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.capture-pop-more {
+  display: grid;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+
 .issue-dismiss {
   flex-shrink: 0;
   display: grid;
@@ -4003,7 +4059,7 @@ html[data-theme="dark"] .issue {
 
 /* ── Batch Converter as a view of the Gallery ─────────────────────────── */
 
-body.is-tool .topbar :is(.search, .capture-group, #view-toggle, #size-toggle, #open-settings) {
+body.is-tool .topbar :is(.search, #open-capture, #view-toggle, #size-toggle, #open-settings) {
   display: none;
 }
 body.is-tool .topbar-title {
@@ -4387,12 +4443,7 @@ html[data-vt="up"]::view-transition-new(stage) {
   flex: 1 1 0;
   min-width: 0;
 }
-@container (max-width: 300px) {
-  .search-hint .kbd:first-child {
-    display: none;
-  }
-}
-@container (max-width: 236px) {
+@container (max-width: 214px) {
   .search-hint {
     display: none;
   }
@@ -5242,7 +5293,7 @@ body.popup .action-keys .kbd {
 }
 
 /* Wells and groups that hold keys */
-:is(.seg, .capture-group):not(#_) {
+.seg:not(#_) {
   border-radius: var(--ss-r-well);
 }
 
@@ -5591,13 +5642,23 @@ html[data-theme="dark"] .input:not(#_) {
 
 /* Panels arrive in a short cascade the first time a page paints */
 
-.popup-shell > :is(.popup-head, .actions, .recent, .popup-foot) {
-  animation: rise-in var(--ss-dur-5) var(--ss-spring) backwards;
+/* The popup comes as one piece, once all of it is there (popup.js), and does
+   not move: Chrome opens its window, and a second movement in it is one too
+   many for something opened many times a day. */
+.popup-shell { opacity: 0; }
+.popup-shell.is-ready {
+  opacity: 1;
+  transition: opacity 110ms linear;
 }
-.popup-shell > .popup-head { animation-delay: 0ms; }
-.popup-shell > .actions { animation-delay: 50ms; }
-.popup-shell > .recent { animation-delay: 100ms; }
-.popup-shell > .popup-foot { animation-delay: 140ms; }
+/* On a closed page the list of captures is never laid out, not even unseen:
+   the window would open for it and then shrink. */
+html[data-view]:not([data-view="recording"]) #actions,
+html[data-view="recording"] #actions { display: none; }
+.popup-shell:not(.is-ready) { min-height: var(--popup-was, 0px); }
+html[data-view]:not([data-view="recording"], [data-view="file-access"]) .popup-shell:not(.is-ready) { min-height: var(--popup-was, 520px); }
+@media (prefers-reduced-motion: reduce) {
+  .popup-shell.is-ready { transition: none; }
+}
 .sidebar.glass,
 .topbar.glass {
   animation: rise-in var(--ss-dur-5) var(--ss-spring) backwards;
@@ -5917,7 +5978,7 @@ html[data-look] {
   font-weight: var(--ss-ctl-fw) !important;
 }
 /* Bar keys, fields and selects: lg */
-:is(.topbar, .bulk-bar, .lightbox-bar, .capture-group) :is(.btn:not(.btn-icon), .bulk-btn:not(.bulk-btn-text)):not(#_):not(#__) {
+:is(.topbar, .bulk-bar, .lightbox-bar) :is(.btn:not(.btn-icon), .bulk-btn:not(.bulk-btn-text)):not(#_):not(#__) {
   height: var(--ss-ctl-lg) !important;
   min-height: var(--ss-ctl-lg) !important;
   padding: 0 var(--ss-ctl-px-lg) !important;
@@ -5936,7 +5997,7 @@ html[data-look] {
 }
 
 /* Rows of separate keys breathe */
-:is(.capture-group, .notice-actions, .modal-actions):not(#_) {
+:is(.notice-actions, .modal-actions):not(#_) {
   gap: var(--ss-row-gap) !important;
 }
 
@@ -6127,8 +6188,8 @@ html[data-theme="dark"]:root {
   --amber-b: #ff8a1f;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
+  gap: 12px;
+  padding: 15px 16px;
   border-radius: var(--ss-r-surface, 24px);
   color: var(--text);
   background:
@@ -6140,16 +6201,20 @@ html[data-theme="dark"]:root {
     var(--ss-lg-light-rim),
     0 0 0 0.5px color-mix(in srgb, var(--amber-b) 26%, transparent),
     var(--ss-lg-light-lift);
-  animation: rise-in var(--ss-dur-5) var(--ss-spring) backwards;
 }
 
+/* To know, not to worry about. */
+.ss-notice[data-tone="iris"] {
+  --amber-a: #a9b4ff;
+  --amber-b: #6a68f2;
+}
 .ss-notice-head {
   display: flex;
   align-items: center;
   gap: 13px;
 }
 .ss-notice-glyph {
-  --bead: 44px;
+  --bead: 38px;
 }
 .ss-notice-heading {
   min-width: 0;
@@ -6174,6 +6239,81 @@ html[data-theme="dark"]:root {
   line-height: 1.5;
   color: var(--text-2);
 }
+.popup-tabs-head {
+  margin: 2px 2px -4px;
+  font-size: 12px;
+  font-weight: 620;
+  color: var(--text-2);
+}
+/* The open pages: rows of one kind, never more than fit (popup.js). */
+.popup-pages { display: grid; gap: 8px; }
+.popup-find {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 99px;
+  background: var(--part-well);
+  box-shadow: var(--part-well-edge);
+  cursor: text;
+}
+.popup-find:focus-within { outline: 2px solid var(--accent); }
+.popup-find > .ssi { --ink: var(--text-3); flex: none; width: 15px; height: 15px; }
+.popup-find > input {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font: 500 13px/1 var(--ss-font);
+  color: var(--text);
+}
+.popup-find > input::placeholder { color: var(--text-3); }
+.popup-tabs {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: calc(var(--rows, 0) * 46px - 2px);
+  margin: 0 -8px;
+}
+.popup-tabs > p { margin: 14px 12px; font-size: 13px; color: var(--text-3); }
+.popup-tab {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px 0 8px;
+  border-radius: 16px;
+  text-align: start;
+}
+.popup-tab:is(:hover, :focus-visible) {
+  background-color: var(--tint-hover);
+  box-shadow: var(--reflex-control);
+  outline: none;
+}
+.popup-tab-ic {
+  --bead: 28px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.popup-tab > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.popup-tab > .ssi { --ink: var(--text-2); flex: none; width: 13px; height: 13px; opacity: 0; transition: opacity 120ms; }
+.popup-tab:is(:hover, :focus-visible) > .ssi { opacity: 1; }
+.popup-tab :is(b, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.popup-tab b { font-size: 13px; font-weight: 560; line-height: 1.3; }
+.popup-tab small { font-size: 11.5px; line-height: 1.3; color: var(--text-3); }
+/* A site's own icon, on a small clear drop. */
+:is(.popup-tab-ic, .ss-notice-main-ic, .nav-site).has-site {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: inset 0 0 0 0.5px rgb(20 24 50 / 0.1), 0 1px 3px rgb(20 24 50 / 0.16);
+}
+.has-site > img { width: 62%; height: 62%; border-radius: 4px; object-fit: contain; }
 .ss-notice-actions {
   display: flex;
   flex-direction: column;
@@ -6192,8 +6332,8 @@ html[data-theme="dark"]:root {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 58px;
-  padding: 8px 10px 8px 8px;
+  min-height: 48px;
+  padding: 6px 8px 6px 7px;
   border: 0;
   border-radius: 999px;
   text-align: left;
@@ -6228,7 +6368,10 @@ html[data-theme="dark"] .ss-notice-main {
   --way-edge-hot: var(--ss-pane-dark-edge-hot);
 }
 .ss-notice-main-ic {
-  --bead: 42px;
+  --bead: 34px;
+  flex: none;
+  width: var(--bead);
+  height: var(--bead);
 }
 .ss-notice-main-text {
   display: flex;
@@ -6238,7 +6381,7 @@ html[data-theme="dark"] .ss-notice-main {
   flex: 1;
 }
 .ss-notice-main-text b {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 650;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -6246,7 +6389,7 @@ html[data-theme="dark"] .ss-notice-main {
   text-overflow: ellipsis;
 }
 .ss-notice-main-text small {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   opacity: 0.72;
   white-space: nowrap;
@@ -6254,11 +6397,11 @@ html[data-theme="dark"] .ss-notice-main {
   text-overflow: ellipsis;
 }
 .ss-notice-main-go {
-  flex: 0 0 34px;
+  flex: 0 0 30px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.28);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 0.5px rgb(255 255 255 / 0.3);
@@ -6284,7 +6427,6 @@ html[data-theme="dark"] .ss-notice {
     var(--ss-lg-dark-lift);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ss-notice { animation: none; }
 }
 
 /* ── Popup head ────────────────────────────────────────────────────────────
@@ -6326,14 +6468,14 @@ body.is-annotate > .app {
 /* The gallery's Region key is the primary capture, but its glyph sat bare
    while Visible and Full page wear a colour tile. It gets the same tile,
    in the accent, so the three read as one set. */
-.capture-group .btn.btn-primary:not(#_):not(#__) {
+#open-capture.btn.btn-primary:not(#_):not(#__) {
   padding-left: 6px !important;
   gap: 8px;
 }
 
 /* Once the field is too narrow for its key hints they are hidden, so the
    room kept for them goes back to the placeholder ("Search captu…"). */
-@container (max-width: 236px) {
+@container (max-width: 214px) {
   .search .input:not(#_) {
     padding-right: 14px;
   }
@@ -7608,7 +7750,8 @@ body.clips-window {
   position: fixed;
   inset: 0 auto auto 0;
   width: 368px;
-  visibility: hidden;
+  opacity: 0; /* visibility would let through what is set visible in it: its tabs were seen */
+  pointer-events: none;
 }
 body.popup.has-clips .popup-shell {
   width: 384px; /* the card is as wide as at the edge of a page: 368 */
@@ -7635,18 +7778,18 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   padding: 0 15px 0 6px !important;
 }
 /* Quick capture: the words go when the bar is short of room */
-.capture-group .btn-primary > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 0 0 5px; }
-.capture-group .btn:not(#_):not(#__):not(#___):not(#____) {
+#open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 0 0 5px; }
+#open-capture:not(#_):not(#__):not(#___):not(#____) {
   padding: 0 6px !important;
   gap: 0 !important;
 }
-.capture-group .btn > span { padding: 0 8px; }
+#open-capture > span { padding: 0 8px; }
 
 /* The main key has one colour everywhere: the iris of "Copy" in the text window. */
 .btn-primary:not([data-hue]) { --ia: #97a6ff; --ib: #5a59f0; }
 /* And one size, that of Copy. Only in the bar for a quick capture it shares its glass with others. */
 :is(.btn-primary, .btn-danger-solid):not(#_):not(#__):not(#___):not(#____):not(#_____) { letter-spacing: normal; }
-:is(.btn-primary, .btn-danger-solid):not(.capture-group *, #_):not(#__):not(#___):not(#____):not(#_____) {
+:is(.btn-primary, .btn-danger-solid):not(#open-capture, #_):not(#__):not(#___):not(#____):not(#_____) {
   gap: 8px !important;
   height: 40px !important;
   min-height: 40px !important;
@@ -7654,7 +7797,7 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   border-radius: 99px;
   font-size: 13.5px;
 }
-:is(.btn-primary, .btn-danger-solid):has(> .ssi:first-child):not(.capture-group *, #_):not(#__):not(#___):not(#____):not(#_____) { padding-left: 13px !important; }
+:is(.btn-primary, .btn-danger-solid):has(> .ssi:first-child):not(#open-capture, #_):not(#__):not(#___):not(#____):not(#_____) { padding-left: 13px !important; }
 .btn-danger-solid:not([data-hue]) { --ia: #ff928f; --ib: #e63844; }
 /* The filled keys are made in design/glass.css. */
 :is(.btn-primary, .btn-danger-solid) > .ssi.icon:not(#_):not(#__):not(#___) {
@@ -7734,3 +7877,13 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   background: var(--tint-fill);
   box-shadow: var(--tint-edge-hot);
 }
+
+/* The menu of the icon with everything in it: Chrome gives it 600 pixels, and
+   past that it scrolls. */
+body.popup .actions .action:not(#_):not(#__):not(#___) {
+  min-height: 0;
+  height: 36px;
+  padding-block: 0;
+}
+body.popup .actions .divider:not(#_) { margin-block: 4px; }
+body.popup .recent-item:not(#_) { height: 42px; aspect-ratio: auto; }

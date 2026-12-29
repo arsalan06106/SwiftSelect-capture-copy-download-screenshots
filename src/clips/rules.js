@@ -62,6 +62,69 @@ export function kindOfText(text) {
   return "words";
 }
 
+/** An extension's address is its id, thirty-two letters nobody can read. */
+const EXTENSION = /^[a-p]{32}$/;
+/** Where a clip came from, in words that fit on it. `own` is SwiftSelect's id. */
+export function placeName(host, own = "") {
+  const name = String(host || "").trim();
+  if (EXTENSION.test(name)) return name === own ? "SwiftSelect" : "An extension";
+  if (name.length <= 28) return name;
+  // The end of an address says whose it is: its beginning makes way.
+  const parts = name.split(".");
+  while (parts.length > 2 && parts.join(".").length > 27) parts.shift();
+  const end = parts.join(".");
+  return end.length <= 27 ? `…${end}` : `…${end.slice(-26)}`;
+}
+
+/** Pictures and texts are kept, nothing else. What is dragged says so by its types. */
+const TEXT_FILE = /^text\/|^application\/(?:json|xml|javascript|x-yaml|yaml|x-sh|sql|toml|rtf)|\+(?:xml|json)$/i;
+const TEXT_NAME = /\.(?:txt|md|markdown|csv|tsv|json|xml|ya?ml|log|ini|toml|html?|css|jsx?|tsx?|mjs|py|rb|go|rs|java|kt|c|h|cpp|cs|php|sh|sql|srt|vtt)$/i;
+export const LARGEST_TEXT_FILE = 2 * 1024 * 1024;
+export function kindOfFile({ type = "", name = "" } = {}) {
+  if (/^image\//i.test(type)) return "picture";
+  return TEXT_FILE.test(type) || (!type && TEXT_NAME.test(name)) || TEXT_NAME.test(name) ? "text" : "";
+}
+/** `items`: [{ kind, type }] of a drag, `types` its list. While it is on its way only these are known. */
+export function canTake({ types = [], items = [] } = {}) {
+  const has = (t) => [...types].includes(t);
+  if (has("text/plain") || has("text/html") || has("text/uri-list")) return true;
+  if (!has("Files")) return false;
+  const files = [...items].filter((i) => i.kind === "file");
+  // A file without a type may be a text: its name is known only once it is let go.
+  return !files.length || files.some((f) => !f.type || kindOfFile(f));
+}
+
+/**
+ * How much something that is dragged seems to want to come here, 0 to 1.
+ * `far` is how far it is from the glass (0: on it), `speed` its way in px/ms,
+ * `to` the way there. Coming nearer counts for most, passing by for little,
+ * going away for nothing; held still near it is a question, not an answer.
+ */
+export function pull({ far, speed = { x: 0, y: 0 }, to = { x: 0, y: 0 }, reach = 240 }) {
+  if (far <= 0) return 1;
+  if (far >= reach) return 0;
+  const near = (1 - far / reach) ** 1.25;
+  const fast = Math.hypot(speed.x, speed.y);
+  const way = Math.hypot(to.x, to.y);
+  if (fast < 0.04 || !way) return near * 0.75;
+  const toward = (speed.x * to.x + speed.y * to.y) / (fast * way);
+  if (toward <= 0) return near * 0.35 * (1 + toward);
+  return Math.min(1, near * (0.55 + 0.75 * toward));
+}
+
+/**
+ * A free spot along the side: `want` is where its middle should be, `taken`
+ * the stretches others lie on ([from, to]), `tall` how much it needs. The
+ * nearest free one, or where it wanted to be when there is none.
+ */
+export function freeSpot(want, taken, tall, { from = 0, to = Infinity, air = 8 } = {}) {
+  const half = tall / 2 + air;
+  const free = (y) => y - half >= from && y + half <= to && !taken.some(([a, b]) => y + half > a && y - half < b);
+  if (free(want)) return want;
+  const spots = taken.flatMap(([a, b]) => [a - half, b + half]).filter(free);
+  return spots.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+}
+
 // ─── The glass ───────────────────────────────────────────────────────
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

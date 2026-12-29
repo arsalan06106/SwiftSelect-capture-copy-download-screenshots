@@ -72,14 +72,16 @@ function showCustomTooltip(btn, title, desc = "", key = "", host = null) {
   revealTip(menuTooltipEl, parent, btn.getBoundingClientRect());
 }
 
-export function attachTooltip(btn, title, desc, key, delayMs = 700, host = null) {
+/** `delayMs` may be a function; { own } waits that long even right after another tooltip. */
+export function attachTooltip(btn, title, desc, key, delayMs = 1000, host = null) {
   if (!btn) return;
   btn.addEventListener("pointerenter", () => {
     if (tooltipTimer) clearTimeout(tooltipTimer);
+    const wait = typeof delayMs === "function" ? delayMs() : delayMs;
     tooltipTimer = setTimeout(() => {
       tooltipTimer = null;
-      showCustomTooltip(btn, title, typeof desc === "function" ? desc() : desc, key, host);
-    }, tipClock.delay(delayMs));
+      showCustomTooltip(btn, typeof title === "function" ? title() : title, typeof desc === "function" ? desc() : desc, key, host);
+    }, wait.own || tipClock.delay(wait));
   });
   btn.addEventListener("pointerleave", () => hideCustomTooltip(false));
   btn.addEventListener("pointerdown", () => hideCustomTooltip(true));

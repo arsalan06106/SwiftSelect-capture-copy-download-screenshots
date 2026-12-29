@@ -59,6 +59,37 @@ export const covered = {
     assert.ok(await p.evaluate(() => document.querySelector("[data-qs-role=qs-status]").parentNode === document.body));
   },
 
+  "what a page opens later, or its own rules, do not cover the clipboard": async (b) => {
+    await b.set({ clipShelf: true });
+    const p = await b.open(PAGE);
+    await until("the clipboard", () => p.evaluate(() => document.querySelector('[data-qs-role="qs-clips"]')?.matches(":popover-open")));
+    await sleep(900);
+    const onTop = () => p.evaluate(() => {
+      const host = document.querySelector('[data-qs-role="qs-clips"]');
+      const r = host.shadowRoot.querySelector(".clip-drop").getBoundingClientRect();
+      const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+      return document.elementFromPoint(x, r.top + r.height / 2) === host;
+    });
+    assert.ok(await onTop(), "at first");
+    const bar = (where) => p.evaluate((where) => {
+      const d = document.createElement("div");
+      d.popover = "manual";
+      d.style.cssText = "position:fixed;inset:0;width:auto;height:auto;margin:0;border:0;background:#223";
+      if (where === "shadow") document.body.appendChild(document.createElement("div")).attachShadow({ mode: "closed" }).append(d);
+      else document.body.append(d);
+      d.showPopover();
+    }, where);
+    await bar("page");
+    await until("it over a bar of the page", onTop, 1500);
+    await bar("shadow");
+    await until("it over one inside a shadow", onTop, 3000);
+    await p.evaluate(() => document.querySelector('[data-qs-role="qs-clips"]').hidePopover());
+    await until("it back after the page shut it", onTop, 3000);
+    await p.addStyleTag({ content: "body > div { position: relative !important; z-index: 1 !important; transform: translateX(-90px) !important }" });
+    await sleep(1200);
+    assert.ok(await onTop(), "the page's rules move it");
+  },
+
   "the Studio opens over a dialog": async (b) => {
     const p = await b.open(PAGE);
     await p.evaluate(() => ask.showModal());

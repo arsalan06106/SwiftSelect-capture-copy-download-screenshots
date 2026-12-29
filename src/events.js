@@ -17,8 +17,8 @@ import { shelveText } from "./clips/send.js";
 import { drawArea, gripAt, moveArea, parseSize, placeArea, pullArea, ratioOf } from "./area.js";
 import { modeForKey } from "./actions.js";
 import { run, studioOpen } from "./run.js";
-import { setStaying } from "./stay.js";
-import { closePeek, isPeekOpen, leaveFor } from "./peek.js";
+import { staying } from "./stay.js";
+import { closePeek, isPeekOpen, leaveFor, openKept } from "./peek.js";
 import { hideShelf } from "./clips/stage.js";
 import { tie, inWindow } from "./tie.js";
 import { cursor } from "./cursors.js";
@@ -29,7 +29,7 @@ export let isShiftPressed = false;
 /**
  * What the pointer is for: "picture", "text", "several" (areas that become
  * one picture), "panel" (all of a scrolling panel) or "film" (an area to be
- * recorded).
+ * recorded). "rest": for the page, beside a pinned toolbar.
  */
 export let purpose = "picture";
 
@@ -613,11 +613,10 @@ function onKeyDown(e) {
   if (studioOpen()) return;
   if (e.key === "Escape") {
     stop(e);
+    // Beside a pinned toolbar it ends the choosing, and nothing else.
+    if (staying() && !dragging && !adjusting && !pieces.length) return rest();
     // Escape puts the open panel away first; the toolbar stays.
-    if (isPeekOpen()) return closePeek();
-    // On a toolbar that waits it means the toolbar, a pinned one too. In the
-    // middle of an area it means the area.
-    if (!dragging && !adjusting && !pieces.length) setStaying(false);
+    if (isPeekOpen()) return closePeek({ byHand: true });
     cancel();
     return;
   }
@@ -779,6 +778,20 @@ export function addListeners(wanted = "picture") {
 export function removeListeners() {
   active = false;
   for (const [type, fn] of LISTENERS) window.removeEventListener(type, fn, true);
+}
+
+/** Is an area being chosen? */
+export const selecting = () => active;
+
+/** Nothing is chosen any more, the page is the person's; the toolbar stays, and its panel. */
+export function rest() {
+  cleanup();
+  purpose = "rest";
+  ui().removeCrosshairCursor();
+  ui().closeOverlay();
+  ui().showToolbar(); // it may have made way already
+  ui().showMode(purpose);
+  openKept();
 }
 
 export function cleanup() {

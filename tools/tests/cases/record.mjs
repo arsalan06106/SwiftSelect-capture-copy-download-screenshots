@@ -144,7 +144,7 @@ export const recording = {
     const window = b.browser.waitForTarget((t) => t.url().endsWith("/microphone.html"), { timeout: 5000 });
     await b.tap(p, "[data-with=recordVoice]", "qs-record");
     const ask = await (await window).asPage();
-    await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off"));
+    await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off").catch(() => false)); // it may still be on its way
     await until("it to be off again", async () => (await voice()) === "false");
     await may(b, "microphone", "granted");
     await until("the yes", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("recordVoice")).recordVoice === true));
@@ -179,7 +179,7 @@ export const recording = {
     const window = b.browser.waitForTarget((t) => t.url().endsWith("/microphone.html?for=camera"), { timeout: 5000 });
     await b.tap(p, "[data-with=recordCamera]", "qs-record");
     const ask = await (await window).asPage();
-    await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off").catch(() => false));
+    await until("what stands in the way", () => ask.$eval("#title", (t) => t.textContent === "Chrome keeps it off").catch(() => false)); // it may still be on its way
     await until("it to be off again", async () => (await bar())[0] === "false");
     await may(b, "camera", "granted");
     await until("yourself", () => ask.$eval("#sign video", (v) => v.videoWidth > 0).catch(() => false));

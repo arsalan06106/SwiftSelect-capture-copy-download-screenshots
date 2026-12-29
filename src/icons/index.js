@@ -56,3 +56,10 @@ export function play(el, ms = 900) {
   el.classList.add("is-playing");
   setTimeout(() => el.classList.remove("is-playing"), ms);
 }
+
+/**
+ * Where the hand of the speed's sign stands (--hand): up at 1×, a third of a
+ * turn on at 4×. Twice as fast is as far from normal as half as fast.
+ */
+export const speedTurn = (speed) => Math.max(-120, Math.min(120, Math.log2(speed || 1) * 60));
+export const pointAt = (el, speed) => el.style.setProperty("--hand", speedTurn(speed).toFixed(1));

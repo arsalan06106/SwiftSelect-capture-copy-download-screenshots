@@ -637,3 +637,13 @@ export function wireRangeFill(root = document) {
   }
   return fillAll;
 }
+
+/**
+ * Until what was just hidden is off the screen, too. Chrome photographs the
+ * last picture it has shown, and that one is up to three frames behind the
+ * page where much of it is glass: after two, the bar was in one of five.
+ */
+export async function painted(frames = 4) {
+  for (let i = 0; i < frames; i++) await new Promise((r) => requestAnimationFrame(r));
+  await new Promise((r) => setTimeout(r));
+}

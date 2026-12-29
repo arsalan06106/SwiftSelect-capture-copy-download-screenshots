@@ -500,6 +500,89 @@ svg {
   width: 100%;
   height: 100%;
 }
+/* In the side panel it is a page among the others: no pane inside the pane,
+   and its name as large as theirs. */
+.clip.is-bare:not(#_) {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* One line at the top, as everywhere in the panel: the kinds, the search and
+   what more there is. The Gallery has a tab of its own there. */
+.is-bare .clip-head:not(#_) {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  padding: 0;
+}
+.is-bare :is(.clip-head > :not(.clip-tools), .clip-tabs > [data-tab="gallery"]):not(#_) {
+  display: none;
+}
+.is-bare .clip-ways {
+  margin: 12px 66px 6px 12px;
+}
+.is-bare :is(.clip-seek, .clip-more):not(#_) {
+  --bead: 28px;
+  width: 46px;
+  height: 46px;
+}
+.is-bare .clip-tabs > button:not(#_) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Every kind is a bead here, as on the other tabs. */
+.is-bare .clip-tabs:not(#_) {
+  --bead: 26px;
+}
+.is-bare .ss-tab-sign:not(#_) {
+  --bead: 26px;
+  width: 26px;
+  height: 26px;
+}
+.is-bare [aria-selected="true"] > .ss-tab-sign:not(#_) {
+  margin-left: 7px;
+}
+.is-bare .ss-tab-sign > .ssi:not(#_):not(#__) {
+  opacity: 0;
+}
+.is-bare .ss-tab-sign > .ssi-bead:not(#_) {
+  opacity: 1;
+  scale: 1;
+}
+.is-bare .clip-tabs > [aria-selected="true"]:not(#_) {
+  flex: 0 0 auto;
+  gap: 7px;
+  font-size: 13.5px;
+}
+.is-bare .clip-tabs > [aria-selected="true"]:not(#_) > span {
+  display: block;
+  padding-right: 15px;
+}
+/* Where all of them fit, each says its name. */
+.is-bare .is-named > button:not(#_):not([data-tab="gallery"]) {
+  flex: 1 0 auto;
+  gap: 7px;
+  font-size: 13.5px;
+}
+.is-bare .is-named > button:not(#_):not([data-tab="gallery"]) > span {
+  display: block;
+  padding-right: 13px;
+}
+.is-bare .is-named > button > .ss-tab-sign:not(#_) {
+  margin-left: 7px;
+}
+.is-bare .is-named.is-tight > button:not(#_):not(#__):not([data-tab="gallery"]) {
+  gap: 5px;
+}
+.is-bare .is-tight > button > .ss-tab-sign:not(#_):not(#__) {
+  margin-left: 4px;
+}
+.is-bare .is-tight > button:not(#_):not(#__):not([data-tab="gallery"]) > span {
+  padding-right: 8px;
+}
 .is-inside > .clip-card {
   position: relative;
   width: 100%;
@@ -660,9 +743,9 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
+  --side: 0px;
   height: 36px;
   min-width: 62px;
-  padding: 0;
   border-radius: 99px;
   font-size: 12.5px;
   font-weight: 620;
@@ -681,8 +764,11 @@ svg {
 .clip-tabs > [data-tab="gallery"] {
   flex: 1;
   gap: 6px;
-  padding: 0 14px 0 6px;
   font-size: 13.5px;
+}
+@media (max-width: 340px) {
+  .is-inside .clip-tabs > button { min-width: 44px; }
+  .is-inside .clip-tabs > [data-tab="gallery"] > span { display: none; }
 }
 .clip-seek:not(#_) {
   --bead: 32px;
@@ -808,21 +894,36 @@ svg {
   gap: 4px;
   margin-left: auto;
   padding-top: 4px;
+  min-width: 0;
   max-width: 100%;
-  overflow: hidden;
   font-size: 11px;
   line-height: 1.5;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
   color: var(--soft);
   transition: opacity 140ms;
+}
+/* Where it came from may be long: it never leaves its entry. */
+.clip-info > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .clip-info svg {
   flex: none;
   width: 12px;
   height: 12px;
   color: #f0a017;
+}
+/* A text with a form of its own shows it: what is bold, slanted or code. */
+.is-rich p {
+  white-space: pre-wrap;
+}
+.is-rich p strong {
+  font-weight: 700;
+}
+.is-rich p code {
+  font: 500 11.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 .clip-row[data-kind="code"] p {
   font: 500 11.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -843,7 +944,8 @@ svg {
 }
 /* Beneath the words, in line with them */
 .is-long .clip-info {
-  flex: 1 0 100%;
+  flex: 1 0 calc(100% - 35px);
+  max-width: calc(100% - 35px);
   margin-left: 35px;
   padding: 0 0 1px;
 }
@@ -1278,6 +1380,128 @@ svg {
   font-size: 13.5px;
 }
 
+/* ── On the computer's clipboard, and not in here yet ── */
+.clip-waits {
+  --face: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 5px 12px 2px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 99px;
+  background: var(--pane), color-mix(in srgb, var(--clip-a) 24%, transparent);
+  box-shadow: var(--pane-edge);
+}
+.clip-waits-face {
+  --bead: var(--face);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+}
+.clip-waits-face canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.clip-waits p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+}
+.clip-waits b {
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.clip-waits p span {
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--soft);
+}
+.clip-waits-key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 15px 0 11px;
+  border-radius: 99px;
+  font-size: 13px;
+}
+.clip-waits-key > .ssi {
+  width: 17px;
+  height: 17px;
+}
+
+/* ── Something is dragged here ── */
+/* Pinned, or in a window of its own: all of it can be dropped on. Its entries
+   step back, the more so the nearer it is, and say nothing but that. */
+.is-awaiting[data-state="open"] .clip-card > :is(.clip-list, .clip-ways, .clip-waits, .clip-ask) {
+  opacity: calc(0.62 - 0.44 * var(--want, 1));
+}
+.clip-card > :is(.clip-list, .clip-ways, .clip-waits, .clip-ask) {
+  transition: opacity 200ms;
+}
+.clip-card {
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.is-ready[data-state="open"] .clip-card {
+  scale: 1.02;
+}
+/* The drop swells towards what comes, and its clipboard opens its clip. */
+.is-awaiting[data-state="drop"] .clip-board {
+  scale: calc(0.63 + 0.11 * var(--want, 0));
+  rotate: calc(-7deg * var(--want, 0));
+}
+.is-awaiting[data-state="drop"] .cb-clip {
+  translate: 0 calc(-3px * var(--want, 0));
+}
+/* What it cannot take */
+.clip-no-thanks {
+  --bead: 22px;
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: -18px;
+  padding: 0 15px 0 7px;
+  border-radius: 99px;
+  font: 620 12.5px/1 var(--ss-font, system-ui, sans-serif);
+  white-space: nowrap;
+  color: var(--ss-tip-light-text);
+  background: var(--ss-tip-light-bg);
+  backdrop-filter: var(--ss-tip-light-frost);
+  box-shadow: var(--ss-lg-light-rim), var(--ss-lg-light-lift);
+  pointer-events: none;
+}
+.clip-card > .clip-no-thanks {
+  position: absolute;
+  top: 84px;
+  right: 0;
+  left: 0;
+  width: max-content;
+  margin-inline: auto;
+}
+.qs-theme-glass-dark ~ .clip-no-thanks,
+.qs-theme-glass-dark .clip-no-thanks {
+  color: var(--ss-tip-dark-text);
+  background: var(--ss-tip-dark-bg);
+  backdrop-filter: var(--ss-tip-dark-frost);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+
 /* ── Closed ── */
 .clip-bye {
   position: absolute;
@@ -1319,7 +1543,8 @@ svg {
   position: fixed;
   inset: auto;
   visibility: hidden; /* until it has its place (menu.js) */
-  width: 214px;
+  width: 272px;
+  max-height: calc(100vh - 16px);
   margin: 0;
   padding: 6px;
   border: 0;
@@ -1345,6 +1570,34 @@ svg {
 .clip-menu > button:is(:hover, :focus-visible):not(:disabled) {
   background: var(--pane-hot);
   box-shadow: var(--pane-edge);
+}
+/* A few answers to choose from, under what they are about */
+.clip-choice {
+  padding: 5px 8px 7px;
+}
+.clip-choice > b {
+  display: block;
+  margin: 0 0 6px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.clip-choice > .ss-read-ways {
+  --key: 26px;
+  display: flex;
+  border-radius: 99px;
+}
+.clip-choice .ss-read-ways:not(#_):not(#__):not(#___):not(#____) > button {
+  flex: 1;
+  min-width: 0 !important;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--soft);
+}
+.clip-choice .ss-read-ways:not(#_):not(#__):not(#___):not(#____) > button:is([aria-checked="true"], :hover) {
+  color: var(--ink);
 }
 .clip-menu > button:disabled {
   opacity: 0.45;

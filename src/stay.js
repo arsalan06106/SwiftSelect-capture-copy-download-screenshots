@@ -1,6 +1,9 @@
 /**
- * The capture toolbar, pinned. It makes way for every capture as always, and
- * comes back when that one is done, until it is let go or the page is left.
+ * The capture toolbar, pinned. It lies on the page and does nothing there: no
+ * crosshair, no frozen page, every press and key is the page's own. A key on it
+ * starts something (Select, beside Visible, an area); it makes way for that,
+ * and comes back when it is done, with its panel open if that was open, until
+ * it is let go or the page is left.
  *
  * A capture has many ends (a message, the Studio closed again, a selection
  * called off), so none of them has to know about this: ui.cleanup() is what
@@ -23,6 +26,20 @@ export function setStaying(on) {
   ui().showStaying();
 }
 
+/** Pinned, whatever was being chosen is put down: the page is free. */
+export function pinToolbar() {
+  setStaying(true);
+  window.SwiftSelect.events.rest();
+}
+
+/** Let go on its panel it is an open toolbar like any other, ready for an area; `away`: it leaves with that. */
+export function unpinToolbar({ away = false } = {}) {
+  setStaying(false);
+  if (away) return ui().putToolbarAway();
+  ui().ensureUi();
+  window.SwiftSelect.events.addListeners();
+}
+
 /** The toolbar went away: bring it back once what it went for is over. */
 export function comeBack() {
   clearInterval(watching);
@@ -35,9 +52,7 @@ export function comeBack() {
     if (document.hidden || onStage()) return;
     if (!over && ui().timesSaid() === said) return;
     clearInterval(watching);
-    // With no picture of the page: it is taken when it is wanted, for the
-    // toolbar may stand there for a long time, and a message is in view now.
-    ui().ensureUi({ kept: { frame: null, words: null } });
-    window.SwiftSelect.events.addListeners();
+    ui().showToolbar();
+    window.SwiftSelect.events.rest();
   }, 120);
 }

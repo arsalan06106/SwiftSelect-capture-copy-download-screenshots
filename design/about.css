@@ -11,6 +11,19 @@
 }
 .ss-fact > .ssi-bead { --bead: 18px; }
 .ss-fact > .ss-logo { width: 19px; height: 19px; }
+/* The mark of a browser or a system, in its own colours on a white disc. */
+.ss-brand:not(#_) {
+  display: grid;
+  place-items: center;
+  color: #16181f;
+  background: #fff;
+  box-shadow: inset 0 0 0 0.5px rgb(20 24 50 / 0.12), 0 1px 2px rgb(20 24 50 / 0.18);
+}
+.ss-brand > svg {
+  display: block;
+  width: 72%;
+  height: 72%;
+}
 
 /* ── About ────────────────────────────────────────────────────────────── */
 .cv-info-pop {
@@ -36,55 +49,95 @@
   visibility: visible;
   pointer-events: auto;
 }
+/* Read over anything that lies behind it, so its glass is fuller than a menu's. */
+.cv-info-pop.has-tail:not(#_):not(#__):not(#___) {
+  background-color: rgb(250 251 255 / 0.7) !important;
+}
+html[data-theme="dark"] .cv-info-pop.has-tail:not(#_):not(#__):not(#___) {
+  background-color: rgb(26 28 38 / 0.74) !important;
+}
 .ab-top {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
+  padding: 0 4px;
 }
 .ab-logo {
   flex: none;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
 }
 .ab-name {
   display: block;
-  margin-bottom: 7px;
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 680;
-  letter-spacing: -0.028em;
-  line-height: 1.1;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
+.ab-line {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.cv-info-pop > .ss-facts {
+  margin: 14px 4px 0;
+}
+/* Four drops and what they are: the ways to help. */
 .ab-keys {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 16px 0 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 14px;
+  padding: 5px;
+  border-radius: 28px;
+  background: var(--part-rail);
+  box-shadow: var(--part-rail-edge);
 }
 .ab-key {
-  --bead: 30px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  height: 46px;
-  padding: 0 12px 0 8px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.008em;
-  white-space: nowrap;
+  --bead: 38px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  height: 78px;
+  border-radius: 23px;
+  font-size: 12.5px;
+  font-weight: 590;
   color: var(--text);
-  text-decoration: none;
-  background: var(--key-fill);
-  box-shadow: var(--key-edge);
   cursor: pointer;
-  transition: box-shadow var(--ss-dur-2) var(--ss-ease-standard);
 }
-.ab-key.is-wide { grid-column: 1 / -1; }
 .ab-key:hover {
   background: var(--key-fill-hot);
   box-shadow: var(--key-edge-hot);
 }
+.ab-key:hover > .ssi-bead { scale: 1.07; }
+.ab-rows {
+  display: grid;
+  margin: 8px 0 10px;
+}
+.ab-row {
+  --bead: 26px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 42px;
+  padding: 0 14px 0 9px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 560;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+}
+.ab-row > span { flex: 1; }
+.ab-row > .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-3);
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.ab-row:hover { background: var(--tint-hover); }
+.ab-row:hover > .icon { translate: 3px 0; }
 .ab-maker {
   display: flex;
   align-items: center;
@@ -146,7 +199,7 @@ html[data-theme="dark"] .ab-face {
   width: 16px;
   height: 16px;
 }
-:is(.ab-key, .ab-links a):focus-visible {
+:is(.ab-key, .ab-row, .ab-links a):focus-visible {
   outline: 2px solid var(--c-action);
   outline-offset: 2px;
 }
@@ -163,7 +216,6 @@ html[data-theme="dark"] .ab-face {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px 0 5px;
   font-size: 13.5px;
   line-height: 1;
 }

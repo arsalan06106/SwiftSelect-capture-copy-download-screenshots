@@ -15,7 +15,9 @@
 export const ACTIONS = Object.freeze([
   { mode: "region", command: "activate-selection", menu: "Select Area" },
   { mode: "last", command: "capture-last-region", menu: "Repeat Last Area", short: "Repeat Last", keys: ["r"] },
-  { mode: "text", command: "copy-text", menu: "Copy Text", keys: ["w"] },
+  { mode: "text", command: "copy-text", menu: "Copy Text in an Area", short: "Text in Area", keys: ["w"] },
+  { mode: "article", command: "copy-article", menu: "Copy the Main Text", short: "Main Text", keys: ["e"] },
+  { mode: "page", command: "", menu: "Copy the Whole Page", short: "Whole Page" },
   { mode: "several", command: "capture-several", menu: "Several Areas", keys: ["m"] },
   { mode: "panel", command: "capture-panel", menu: "Whole Panel", keys: ["p"] },
   { mode: "visible", command: "capture-visible-download", menu: "Visible Area", keys: ["v", "s"], alt: "s" },
@@ -25,6 +27,7 @@ export const ACTIONS = Object.freeze([
   { mode: "record", command: "record-tab", menu: "Record", short: "Record", keys: ["o"] },
   { mode: "clipboard", command: "open-clipboard", menu: "Clipboard", keys: ["b"] },
   { mode: "annotate", command: "", menu: "Annotate This Page", short: "Annotate", keys: ["a"], pageOnly: true },
+  { mode: "draw", command: "draw-on-page", menu: "Draw on the Page", short: "Draw", keys: ["d"], pageOnly: true },
 ]);
 
 export const MODES = Object.freeze(ACTIONS.map((a) => a.mode));
@@ -54,7 +57,7 @@ export const MENU_CHOICES = Object.freeze([
   },
   {
     key: "outputDestination",
-    title: "After Capture",
+    title: "Auto After Capture",
     options: [
       ["both", "Copy and Save"],
       ["clipboard", "Copy Only"],

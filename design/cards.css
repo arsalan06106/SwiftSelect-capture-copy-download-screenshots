@@ -1,0 +1,281 @@
+/* ==========================================================================
+   A capture as a card, on the Gallery's own page as in the side panel
+   (.sg-card in smart.css): the picture to its edges, and in its foot half a
+   light in the colour of its kind, as the speed control and the clipboard
+   have it, under its name. No box around a box. The list view keeps its rows.
+   ========================================================================== */
+:root {
+  --foot-ink: #14162a;
+  --foot-shade: rgb(255 255 255 / 0.7);
+  --foot-body: rgb(255 255 255 / 0.82) 34%, rgb(255 255 255 / 0.94);
+  --foot-frost: var(--ss-lg-light-frost-panel);
+  --foot-lit: 52%;
+}
+html[data-theme="dark"] {
+  --foot-ink: #fff;
+  --foot-shade: rgb(0 0 0 / 0.55);
+  --foot-body: rgb(13 14 28 / 0.6) 42%, rgb(13 14 28 / 0.86);
+  --foot-frost: var(--ss-lg-dark-frost-panel);
+  --foot-lit: 68%;
+}
+:is(.grid:not(.is-list) > .card > .card-meta, .sg-name)::before,
+:is(.grid:not(.is-list) > .card > .card-meta, .sg-name)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 0 0 24px 24px;
+  pointer-events: none;
+}
+:is(.grid:not(.is-list) > .card > .card-meta, .sg-name)::before {
+  background: linear-gradient(transparent, var(--foot-body));
+  backdrop-filter: var(--foot-frost);
+  mask: linear-gradient(transparent, #000 32%);
+}
+:is(.grid:not(.is-list) > .card > .card-meta, .sg-name)::after {
+  background: radial-gradient(78% 96% at 50% 112%, color-mix(in oklab, var(--ia) var(--foot-lit), transparent), color-mix(in oklab, var(--ib) 34%, transparent) 46%, transparent);
+  opacity: 0.8;
+  transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
+}
+.grid:not(.is-list) > .card:is(:hover, :focus-within) > .card-meta::after {
+  opacity: 1;
+}
+.grid:not(.is-list) > .card.glass[data-tone]:not(#_) {
+  --foot: 82px;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  box-shadow: none;
+}
+.grid:not(.is-list) > .card.glass[data-tone]:not(#_)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: var(--ss-pane-light-edge);
+  pointer-events: none;
+}
+html[data-theme="dark"] .grid:not(.is-list) > .card.glass[data-tone]:not(#_)::before {
+  box-shadow: var(--ss-pane-dark-edge);
+}
+.grid:not(.is-list) > .card.is-selected:not(#_)::before {
+  box-shadow: inset 0 0 0 3px var(--accent) !important;
+}
+.grid:not(.is-list) .card-thumb:not(#_) {
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+  box-shadow: none;
+}
+.grid:not(.is-list) .card-thumb > img {
+  object-position: 0 0; /* a page begins there */
+}
+.grid:not(.is-list) > .card[data-tone] > .card-meta:not(#_) {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 5px;
+  height: var(--foot);
+  margin: 0;
+  padding: 0 14px 14px;
+  box-sizing: border-box;
+  border-radius: 0;
+  color: var(--foot-ink);
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 3px var(--foot-shade);
+  pointer-events: none;
+}
+.grid:not(.is-list) .card-meta > .card-title-row > .card-title {
+  pointer-events: auto; /* a double click renames it */
+}
+.grid:not(.is-list) .card-meta :is(.card-title, .card-when, .card-sub):not(#_) {
+  color: inherit;
+}
+.grid:not(.is-list) .card-meta :is(.card-when, .card-sub):not(#_) {
+  opacity: 0.86;
+}
+/* What the file is, in plain words: no row of pills. */
+.grid:not(.is-list) .card-sub.has-labels:not(#_) {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0 0 0 27px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.grid:not(.is-list) .card-sub > .ss-label:not(#_):not(#__) {
+  height: auto;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0 !important;
+  font: inherit;
+  letter-spacing: 0;
+  color: inherit;
+  background: none;
+  box-shadow: none;
+  text-shadow: inherit;
+}
+.grid:not(.is-list) .card-sub > .ss-label:not(#_):not(#__)::before {
+  content: none;
+}
+.grid:not(.is-list) .card-sub > .ss-label + .ss-label:not(#_):not(#__):not(#___)::before {
+  content: "·";
+  position: static;
+  padding: 0;
+  mask: none;
+  margin: 0 5px;
+  background: none;
+  box-shadow: none;
+}
+/* The keys lie over the name, not on it. */
+.grid:not(.is-list) > .card .card-actions:not(#_) {
+  bottom: calc(var(--foot) - 14px);
+}
+/* Its kind stands small before them, as in the panel. */
+.grid:not(.is-list) > .card .ss-kind:not(#_):not(#__) {
+  --bead: 21px;
+  z-index: 3;
+  left: 13px;
+  bottom: 11px;
+  height: 21px;
+  padding: 0;
+  opacity: 1;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.grid:not(.is-list) > .card .ss-kind:not(#_) > b {
+  display: none;
+}
+.grid:not(.is-list) > .card .card-length:not(#_) {
+  top: 9px;
+  bottom: auto;
+}
+.grid:not(.is-list) > .card:is(:hover, :focus-within, .is-favorite) .card-length:not(#_) {
+  opacity: 0;
+}
+/* Words have their own ground, and their name its colour. */
+.grid:not(.is-list) > .card.is-text > .card-meta:not(#_) {
+  color: var(--text);
+  text-shadow: none;
+}
+.grid:not(.is-list) > .card.is-text > .card-meta::before {
+  display: none;
+}
+/* The light rises further behind words than behind a picture. */
+.card.is-text .card-thumb::after,
+.sg-card.is-text::before {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: radial-gradient(90% 100% at 50% 108%, color-mix(in oklab, var(--ia) 26%, transparent), transparent);
+  pointer-events: none;
+}
+.grid.is-list .card.is-text .card-thumb::after {
+  display: none;
+}
+.grid:not(.is-list) > .card.is-text .card-thumb:not(#_) {
+  display: grid;
+  align-content: start;
+}
+.grid:not(.is-list) .card-words:not(#_) {
+  height: auto;
+  max-height: var(--words, 148px);
+  padding-bottom: 22px;
+  box-sizing: border-box;
+  mask: linear-gradient(#000 calc(100% - 34px), transparent calc(100% - 4px)); /* only what is too long fades */
+}
+.grid[data-size="s"]:not(.is-list) > .card.glass[data-tone]:not(#_) {
+  --foot: 66px;
+  border-radius: 20px;
+}
+:is(.grid[data-size="s"]:not(.is-list) > .card > .card-meta, .sg-name)::before,
+:is(.grid[data-size="s"]:not(.is-list) > .card > .card-meta, .sg-name)::after {
+  border-radius: 0 0 20px 20px;
+}
+.grid[data-size="s"]:not(.is-list) > .card[data-tone] > .card-meta:not(#_) {
+  padding: 0 12px 10px;
+}
+.grid[data-size="s"]:not(.is-list) > .card .ss-kind:not(#_):not(#__) {
+  --bead: 18px;
+  left: 11px;
+  bottom: 8px;
+  height: 18px;
+}
+.grid[data-size="s"]:not(.is-list) .card-words:not(#_) {
+  --words: 100px;
+}
+.grid[data-size="l"]:not(.is-list) .card-words:not(#_) {
+  --words: 262px;
+}
+/* Never cut at its sides (src/gallery/whole.js): what the picture leaves free
+   is the same picture, soft. */
+.grid:not(.is-list) .card-thumb.is-whole {
+  position: relative;
+  overflow: hidden;
+}
+:is(.grid:not(.is-list) .card-thumb, .sg-card).is-whole::before {
+  content: "";
+  position: absolute;
+  inset: -36px;
+  background: var(--pic) center / 100% 100%;
+  filter: blur(30px) saturate(1.2);
+}
+.grid:not(.is-list) .card-thumb.is-whole > img:not(#_),
+.sg-card.is-whole > img:not(#_) {
+  position: relative;
+  object-fit: contain;
+  object-position: top;
+  aspect-ratio: auto;
+  height: auto;
+}
+.sg-card.is-whole > img:not(#_) {
+  aspect-ratio: 1 / var(--tall, 0.6);
+}
+.grid:not(.is-list) .card-thumb.is-low > img:not(#_) {
+  position: absolute;
+  inset: 0 0 calc(var(--foot) - 16px);
+  width: 100%;
+  max-width: var(--w);
+  height: calc(100% - var(--foot) + 16px);
+  margin-inline: auto;
+  object-position: center;
+}
+.sg-card.is-low > img:not(#_) {
+  box-sizing: border-box;
+  padding: 0 max(0px, (100% - var(--w)) / 2) calc(var(--strip) - 6px);
+  object-position: center;
+}
+/* A text is a clear sheet, not a coloured one: its sign has the colour. */
+html .grid:not(.is-list) > .card.is-text .card-thumb:not(#_):not(#__) {
+  background: linear-gradient(rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.7));
+}
+html[data-theme="dark"] .grid:not(.is-list) > .card.is-text .card-thumb:not(#_):not(#__) {
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.055));
+}
+.grid:not(.is-list) .card.is-text .card-words:not(#_) {
+  font-size: 13.5px;
+}
+.grid:not(.is-list) .card.is-text.is-short .card-words:not(#_) {
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+.grid[data-size="s"]:not(.is-list) .card.is-text .card-words:not(#_) {
+  font-size: 11.5px;
+}
+.grid[data-size="s"]:not(.is-list) .card.is-text.is-short .card-words:not(#_) {
+  font-size: 14px;
+}

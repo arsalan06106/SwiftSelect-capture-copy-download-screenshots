@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SwiftSelect - Capture, Copy & Download Screenshots",
-  "version": "4.2.0",
-  "description": "Screenshot any area or full page, copy text, record the tab. Mark it up and keep it all in a private gallery and clipboard.",
+  "name": "SwiftSelect - Capture, Copy & Download Media",
+  "version": "4.5.0",
+  "description": "Screenshot any area or page, copy text, record the tab, save a page's images and videos. Mark it up, keep it in a private gallery.",
   "permissions": [
     "scripting",
     "activeTab",
@@ -14,7 +14,9 @@
     "unlimitedStorage",
     "contextMenus",
     "downloads",
-    "declarativeNetRequestWithHostAccess"
+    "declarativeNetRequestWithHostAccess",
+    "webRequest",
+    "sidePanel"
   ],
   "optional_permissions": [
     "clipboardRead"
@@ -35,6 +37,9 @@
       "48": "icons/app48.png",
       "128": "icons/app128.png"
     }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
   },
   "icons": {
     "16": "icons/app16.png",
@@ -59,6 +64,9 @@
     },
     "copy-text": {
       "description": "Copy the text in an area"
+    },
+    "copy-article": {
+      "description": "Copy the main text of the page"
     },
     "capture-several": {
       "description": "Capture several areas as one picture"
@@ -93,11 +101,23 @@
     "record-tab": {
       "description": "Record, or stop recording"
     },
+    "draw-on-page": {
+      "description": "Draw on the page, or put the brush down"
+    },
     "pause-recording": {
       "description": "Pause a recording, or go on"
     },
     "open-clipboard": {
       "description": "Open the clipboard on this page"
+    },
+    "hide-private": {
+      "description": "Hide private details on pages, or show them"
+    },
+    "find-images": {
+      "description": "Find all images on the page"
+    },
+    "open-side-panel": {
+      "description": "Open the side panel"
     }
   },
   "web_accessible_resources": [
@@ -105,7 +125,8 @@
       "resources": [
         "unified-editor.js",
         "studio.css",
-        "fonts/*"
+        "fonts/*",
+        "media.html"
       ],
       "matches": [
         "<all_urls>"

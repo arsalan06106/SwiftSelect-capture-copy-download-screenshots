@@ -27,10 +27,10 @@ const STRICT = {
   'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'",
   'permissions-policy': 'clipboard-read=(), clipboard-write=(), picture-in-picture=()',
 };
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.mjs': 'text/javascript' };
+const TYPES = { '.mp4': 'video/mp4', '.m3u8': 'application/vnd.apple.mpegurl', '.mpd': 'application/dash+xml', '.ts': 'video/mp2t', '.m4s': 'video/iso.segment', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 
 function resolve(url) {
-  const u = decodeURIComponent(url.split('?')[0]);
+  const u = decodeURIComponent(url.split('?')[0]).replace(/\.enc$/, '.mp4'); // as a chat fetches it: by its address, no video
   if (/^\/(fonts|icons|design)\//.test(u)) return path.join(EXT, u);
   if (/^\/(out|world|templates)\//.test(u)) return path.join(HERE, u); // what the store pictures are made of
   if (u.startsWith('/img/')) return path.join(HERE, '../store-assets-v2/images', PHOTOS[u.slice(5)] || '-');
@@ -39,11 +39,23 @@ function resolve(url) {
 }
 
 export async function serve() {
+  let liveSince = 0;
   const srv = http.createServer((q, r) => {
+    // Only for its own pages, as some picture hosts are.
+    // A live list: a piece more every second, and no end.
+    if (q.url.startsWith('/video/live.m3u8')) {
+      liveSince ||= Date.now();
+      const many = Math.min(4, 1 + Math.floor((Date.now() - liveSince) / 1000));
+      return r.writeHead(200, { 'content-type': TYPES['.m3u8'], 'cache-control': 'no-store' }).end(`#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-MAP:URI="sep/init_hi.mp4"\n${Array.from({ length: many }, (_, i) => `#EXTINF:2.0,\nsep/shi_${i}.m4s\n`).join('')}`);
+    }
+    if (q.url.includes('guarded=1') && !/^http:\/\/lab\.example\//.test(q.headers.referer || '')) return r.writeHead(403).end();
     const f = resolve(q.url);
     if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
-    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', ...(q.headers.host?.startsWith('strict.') && STRICT) });
-    fs.createReadStream(f).pipe(r);
+    const { size } = fs.statSync(f);
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || '') || [];
+    const part = from !== undefined && { start: +from, end: Math.min(size - 1, to ? +to : size) };
+    r.writeHead(part ? 206 : 200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'accept-ranges': 'bytes', 'content-length': part ? part.end - part.start + 1 : size, ...(part && { 'content-range': `bytes ${part.start}-${part.end}/${size}` }), ...(q.headers.host?.startsWith('strict.') && STRICT) });
+    fs.createReadStream(f, part || {}).pipe(r);
   });
   await new Promise((res) => srv.listen(0, res));
   return { url: `http://localhost:${srv.address().port}/`, close: () => srv.close() };

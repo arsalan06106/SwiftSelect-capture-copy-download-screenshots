@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The long way down</title><link rel="stylesheet" href="/base.css">
+<style>
+body{background:#03050e;color:#fff;width:1280px}
+main{position:relative;width:1280px;height:10240px;overflow:hidden}
+main>img{position:absolute;left:0;width:1280px;height:1024.5px}
+.t{position:absolute;width:560px}.t b{display:block;font-size:88px;line-height:.94;letter-spacing:-.06em;font-weight:740}.t span{display:block;font-size:21px;line-height:1.45;margin-top:16px;opacity:.86;max-width:430px;letter-spacing:-.01em}
+.t.r{left:auto;right:84px;text-align:right}.t.r span{margin-left:auto}.l{left:84px}
+.hero{left:84px;top:180px;width:900px}.hero b{font-size:148px}
+.ink{color:#132a52}
+.rule{position:absolute;left:0;right:0;border-top:1.5px solid #ffffff38;font-size:15px;font-weight:600;padding:9px 28px;opacity:.9;font-variant-numeric:tabular-nums}
+</style></head><body><main id="m"></main><script>
+const m=document.getElementById('m');let h='';for(let i=0;i<10;i++)h+=`<img src="/art/dive${i}.jpg" style="top:${i*1024}px" alt="">`;
+const T=[['hero',180,'The long<br>way down','From the edge of space to the floor of the sea, on one page. Keep scrolling.'],
+['l',1500,'The sky glows','Northern lights hang about 100 kilometres up, in air too thin to breathe.'],
+['r',2560,'Thin air','Most aircraft turn back around here.'],
+['l',3380,'First clouds','Ice, mostly. They look soft from below.'],
+['l ink',4060,'Rock and snow','The highest summit stands 8,849 metres above the sea.'],
+['r',5230,'Zero','The surface. Take a breath.'],
+['l',6240,'Blue only','By 200 metres the reds are gone, and most of the light with them.'],
+['r',6980,'Lit from within','Down here, light is something you make yourself.'],
+['l',8420,'Someone is home','That lamp is not an invitation.'],
+['r',9010,'The floor','Water as hot as an oven, and still full of life.']];
+for(const [c,y,b,s] of T)h+=`<div class="t ${c}" style="top:${y}px"><b>${b}</b><span>${s}</span></div>`;
+for(const [y,s] of [[1420,'100 km'],[2490,'12 km'],[3310,'10 km'],[4010,'8,849 m'],[5128,'0 m'],[6170,'200 m below'],[6900,'1,000 m below'],[8340,'4,000 m below'],[8930,'Sea floor']])h+=`<div class="rule" style="top:${y}px">${s}</div>`;
+m.innerHTML=h;</script></body></html>

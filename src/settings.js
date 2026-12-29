@@ -9,6 +9,7 @@
 import { DEFAULT_FACE, normalizeFace } from "./record/blob.js";
 import { SHAPES, parseSize } from "./area.js";
 import { DEFAULT_BAR, normalizeBar } from "./barKeys.js";
+import { SMART, normalizeSmart } from "./smart/settings.js";
 
 export const DEFAULTS = Object.freeze({
   userTheme: "system", // system | light | dark
@@ -21,7 +22,7 @@ export const DEFAULTS = Object.freeze({
   captureDelay: 0, // seconds: 0 | 3 | 5
   captureSpeed: "optimal", // full-page pacing: fast | optimal | lazy (see CAPTURE_PACE)
   filenameTemplate: "{title} - {type} - {date}-{time}",
-  actionClick: "region", // region | menu
+  actionClick: "region", // region | menu | side
   toolbarShortcuts: false, // single-key shortcuts while the capture toolbar is open
   editorShortcuts: false, // tool keys and Ctrl+C/S/G/D in the annotation editor (undo/redo always work)
   retentionDays: 90, // gallery auto-delete: 0 = keep forever, else 7 | 30 | 90
@@ -31,6 +32,7 @@ export const DEFAULTS = Object.freeze({
   recordCamera: false, // the person is in it, in a small round picture; only once Chrome allowed the camera (microphone.html)
   recordFace: DEFAULT_FACE, // where that is, how large and in what shape (record/blob.js)
   recordDock: { x: 0.5, y: 0 }, // where the keys lie on the page meanwhile, from 0 to 1
+  pageInk: { tool: "pen", color: "#FF3333", width: 5, fade: false }, // the same without a recorder (src/capture/drawBar.js)
   recordInk: { tool: "pen", color: "#FF3333", width: 5, fade: true }, // drawing on the page meanwhile; `fade`: it goes away by itself
   recordCount: 3, // seconds counted down before it begins: 0 | 3 | 5
   recordSmooth: false, // 60 pictures a second in place of 30
@@ -41,13 +43,16 @@ export const DEFAULTS = Object.freeze({
   clipShelf: true, // the clipboard waits at the edge of every page
   clipClosed: false, // the person closed it: on no page until it is asked for
   clipAll: true, // it also remembers what is copied on pages; the tour says so (older installs: background.js)
+  clipOutside: true, // …and what is copied in other programs, once Chrome may read the clipboard
   clipMost: 60, // how many it keeps: 30 | 60 | 120 | 200
   clipDays: 7, // and for how long: 1 | 7 | 30 | 90 days, 0 = until they are cleared
   clipFly: true, // what is copied flies over the page into it; off, it is just there
   adjustFirst: false, // letting go leaves handles; Enter captures
+  capturePointer: false, // the mouse pointer is in a picture, where it was on the page (capture/pointer.js)
   areaShape: "free", // what a drag is held to: free | 1:1 | 4:3 | 16:9 | exact (see area.js)
   areaSize: "1280x720", // for exact, in the file's pixels
   barKeys: DEFAULT_BAR, // the capture toolbar's keys, in their order (see barKeys.js)
+  ...SMART, // hiding details, video speed, voice messages, GIFs (smart/settings.js)
 });
 
 /**
@@ -98,6 +103,13 @@ export function normalizeTheme(value) {
   return value === "light" || value === "dark" ? value : "system";
 }
 
+const inkOf = (raw, tools, fades) => ({
+  tool: tools.includes(raw?.tool) ? raw.tool : "pen",
+  color: /^#[0-9a-f]{6}$/i.test(raw?.color) ? raw.color : "#FF3333",
+  width: [3, 5, 9].includes(raw?.width) ? raw.width : 5,
+  fade: typeof raw?.fade === "boolean" ? raw.fade : fades,
+});
+
 export function normalizeSettings(raw = {}) {
   const format = FORMATS[raw.outputFormat] ? raw.outputFormat : DEFAULTS.outputFormat;
   const q = Number(raw.outputQuality);
@@ -122,28 +134,26 @@ export function normalizeSettings(raw = {}) {
     captureDelay: delay,
     captureSpeed: CAPTURE_SPEEDS.includes(raw.captureSpeed) ? raw.captureSpeed : DEFAULTS.captureSpeed,
     filenameTemplate: template,
-    actionClick: raw.actionClick === "menu" ? "menu" : "region",
+    actionClick: ["menu", "side"].includes(raw.actionClick) ? raw.actionClick : "region",
     toolbarShortcuts: raw.toolbarShortcuts === true,
     editorShortcuts: raw.editorShortcuts === true,
     magnifier: raw.magnifier === "on" ? "on" : "off",
     clipShelf: raw.clipShelf !== false,
     clipClosed: raw.clipClosed === true,
     clipAll: raw.clipShelf !== false && raw.clipAll !== false,
+    clipOutside: raw.clipOutside !== false,
     clipMost: CLIP_MOST_CHOICES.includes(Number(raw.clipMost)) ? Number(raw.clipMost) : DEFAULTS.clipMost,
     clipDays: CLIP_DAYS_CHOICES.includes(Number(raw.clipDays ?? NaN)) ? Number(raw.clipDays) : DEFAULTS.clipDays,
     clipFly: raw.clipFly !== false,
     adjustFirst: raw.adjustFirst === true,
+    capturePointer: raw.capturePointer === true,
     recordSound: raw.recordSound !== false,
     recordVoice: raw.recordVoice === true,
     recordCamera: raw.recordCamera === true,
     recordFace: normalizeFace(raw.recordFace),
     recordDock: { x: within(raw.recordDock?.x, 0.5), y: within(raw.recordDock?.y, 0) },
-    recordInk: {
-      tool: INK_TOOLS.includes(raw.recordInk?.tool) ? raw.recordInk.tool : "pen",
-      color: /^#[0-9a-f]{6}$/i.test(raw.recordInk?.color) ? raw.recordInk.color : "#FF3333",
-      width: [3, 5, 9].includes(raw.recordInk?.width) ? raw.recordInk.width : 5,
-      fade: raw.recordInk?.fade !== false,
-    },
+    recordInk: inkOf(raw.recordInk, INK_TOOLS, true),
+    pageInk: inkOf(raw.pageInk, [...INK_TOOLS, "laser", "erase"], false),
     recordCount: COUNT_CHOICES.includes(raw.recordCount) ? raw.recordCount : DEFAULTS.recordCount,
     recordSmooth: raw.recordSmooth === true,
     recordClicks: raw.recordClicks !== false,
@@ -154,6 +164,7 @@ export function normalizeSettings(raw = {}) {
     retentionDays: RETENTION_CHOICES.includes(Number(raw.retentionDays)) ? Number(raw.retentionDays) : 90,
     trashDays: TRASH_CHOICES.includes(Number(raw.trashDays)) ? Number(raw.trashDays) : 30,
     uiColour: COLOURS.includes(raw.uiColour) ? raw.uiColour : DEFAULTS.uiColour,
+    ...normalizeSmart(raw),
   };
 }
 

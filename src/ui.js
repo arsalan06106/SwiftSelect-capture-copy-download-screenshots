@@ -11,7 +11,7 @@
  */
 import { hideShelf } from "./clips/stage.js";
 import { applyElementTheme, currentUserTheme } from "./theme.js";
-import { sendMessage } from "./shared.js";
+import { painted, sendMessage } from "./shared.js";
 import { wobble } from "./jelly.js";
 import { bead } from "./icons/index.js";
 import { studioOpen } from "./run.js";
@@ -19,6 +19,7 @@ import { closeHow } from "./capture/recordBar.js";
 import { makeShadowOverlay, openOverlay, closeOverlay, overlayHost, setCrosshairCursor, removeCrosshairCursor } from "./overlay.js";
 import { showToolbar, removeToolbar, guideHost } from "./toolbar.js";
 import { comeBack } from "./stay.js";
+import { toTop } from "./top.js";
 import { dropTooltip } from "./tooltip.js";
 import { hideStatusNow, removeStatus, setStatus } from "./status.js";
 
@@ -37,8 +38,12 @@ export function ensureUi({ kept = null, toolbar = true } = {}) {
   if (studioOpen()) return;
   closeHow();
   setCrosshairCursor();
-  openOverlay({ kept });
+  // Where the toolbar stands already (pinned), it would be in a picture taken
+  // now: that is taken when it is wanted, with ours out of the way.
+  const stands = !!guideHost?.isConnected;
+  openOverlay({ kept: kept || (stands ? { frame: null, words: null } : null) });
   if (toolbar) showToolbar();
+  if (stands) toTop(guideHost);
 }
 
 // ─── Countdown ───────────────────────────────────────────────────────
@@ -121,7 +126,7 @@ export async function hideUiForCapture() {
   for (const host of [guideHost, overlayHost]) if (host) host.style.display = "none";
   hideStatusNow();
   hideShelf();
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await painted();
 }
 
 /** Bring the overlay back after a snapshot taken half way through. */

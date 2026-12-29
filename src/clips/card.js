@@ -5,18 +5,22 @@
  * window of its own (inside.js).
  *
  * A press on an entry copies it, and writes a text into the field that was
- * being typed in. Entries can be dragged out, too.
+ * being typed in, a picture where the page takes one. The field keeps the
+ * focus all the while. Entries can be dragged out, too.
  */
 import { bead, tabSign, icon, ink } from "../icons/index.js";
 import { readPicture } from "./read.js";
-import { button, make } from "./parts.js";
+import { button, make, paint } from "./parts.js";
 import { makeRow, noteOn, tellRow } from "./row.js";
-import { markOurs } from "./ours.js";
+import { isOurs, markOurs } from "./ours.js";
 import { blobToDataUrl } from "../capture/utils.js";
 import { setSettings } from "../settings.js";
 import { remember, sendMessage, toPng } from "../shared.js";
 import { flip } from "../motion.js";
 import { clock } from "../record/video.js";
+import { readDrop } from "./catch.js";
+import { takeIn } from "./takeIn.js";
+import { takenFrom } from "./taken.js";
 import { glide, jellyIn, jellyOut } from "../jelly.js";
 
 const TABS = [["all", "All", "all"], ["picture", "Pictures", "camera"], ["text", "Text", "words"], ["gallery", "Gallery", "gallery"]]; // id, name, sign
@@ -37,28 +41,43 @@ function writingSpot() {
   return { el, range: !isField && chosen.rangeCount ? chosen.getRangeAt(0).cloneRange() : null };
 }
 
-function writeInto(spot, text) {
-  if (!spot?.el.isConnected) return false;
+function goTo(spot) {
   spot.el.focus({ preventScroll: true });
-  if (spot.range) {
-    getSelection().removeAllRanges();
-    getSelection().addRange(spot.range);
-  }
+  if (!spot.range) return;
+  getSelection().removeAllRanges();
+  getSelection().addRange(spot.range);
+}
+
+/** A picture goes where a page takes one that is pasted: a chat, a mail, an editor. */
+function pictureInto(spot, file) {
+  if (!spot?.el.isConnected) return false;
+  goTo(spot);
+  const data = new DataTransfer();
+  data.items.add(file);
+  return !spot.el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true }));
+}
+
+function writeInto(spot, text, html = "") {
+  if (!spot?.el.isConnected) return false;
+  goTo(spot);
   // Editors that keep a text of their own lose the lines of what is typed into
   // them all at once. They take a paste, as they do from the keys.
-  if (text.includes("\n") && spot.el.isContentEditable) {
+  // So does the form a text has.
+  if ((html || text.includes("\n")) && spot.el.isContentEditable) {
     const data = new DataTransfer();
     data.setData("text/plain", text);
+    if (html) data.setData("text/html", html);
     if (!spot.el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true }))) return true;
   }
   // The old command, because it goes on the page's undo and tells the page.
+  if (html && spot.el.isContentEditable && spot.el.contentEditable !== "plaintext-only") return document.execCommand("insertHTML", false, html);
   return document.execCommand("insertText", false, text);
 }
 
 /**
  * `root` is what holds the focus (a shadow root), `changed` is told when the
  * card has got another length, `into(clip, how)` opens an entry elsewhere,
- * `can` says which of "pin", "annotate" and "text" are possible there, and
+ * `can` says which of "pin", "annotate" and "text" are possible there,
  * `left` is told when it led away, to the Gallery.
  */
 export function createCard({ settings, root, changed = () => {}, into, can, left = () => {} }) {
@@ -87,7 +106,10 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
   shots.hidden = true;
   const ask = make("div", "clip-ask");
   ask.hidden = true;
-  el.append(head, ways, list, shots, ask);
+  // What lies on the computer's own clipboard and is not in here yet
+  const waits = make("div", "clip-waits", `<span class="clip-waits-face"></span><p><b>On your clipboard</b><span></span></p><button type="button" class="clip-waits-key ss-tinted" data-hue="iris">${ink("paste")}Paste</button>`);
+  waits.hidden = true;
+  el.append(head, ways, waits, list, shots, ask);
 
   let clips = [];
   let tab = "all";
@@ -225,21 +247,27 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
     return files.get(clip.id);
   };
 
-  /** All of a text: a long one is listed with its beginning only. */
-  const wholeText = async (clip) => (clip.length > clip.text.length ? (await sendMessage({ type: "clips-text", id: clip.id })).text : clip.text);
+  /** All of a text, and its form: a long one is listed with its beginning only. */
+  const whole = async (clip) => (clip.length > clip.text.length || (clip.rich && !clip.html) ? sendMessage({ type: "clips-text", id: clip.id }) : { text: clip.text, html: clip.html || "" });
 
-  async function take(row) {
+  /** With its form, for whatever can take that; `plain`, only the words. */
+  async function take(row, { plain = false } = {}) {
     const { clip } = row;
     markOurs();
     if (clip.kind === "text") {
-      const text = await wholeText(clip);
-      const written = writeInto(spot, text);
-      let copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
-      if (!copied) copied = (await sendMessage({ type: "write-text-to-clipboard", text })).success;
-      noteOn(row, written ? "Pasted" : copied ? "Copied" : "The clipboard refused", written || copied);
+      const got = await whole(clip);
+      const { text } = got;
+      const html = plain ? "" : got.html;
+      const written = writeInto(spot, text, html);
+      const formed = () => new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) });
+      let copied = await (html ? navigator.clipboard?.write([formed()]) : navigator.clipboard?.writeText(text))?.then(() => true, () => false);
+      if (!copied) copied = (await sendMessage({ type: "write-text-to-clipboard", text, html })).success;
+      markOurs();
+      noteOn(row, written ? "Pasted" : copied ? (plain && clip.rich ? "Copied plain" : "Copied") : "The clipboard refused", written || copied);
       return;
     }
     row.classList.add("is-busy");
+    const at = spot;
     try {
       const png = want(clip).then(toPng);
       try {
@@ -250,7 +278,8 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
         if (!(await sendMessage({ type: "write-image-to-clipboard", dataUrl })).success) throw new Error("refused");
       }
       markOurs();
-      noteOn(row, "Copied");
+      const file = at && (await want(clip));
+      noteOn(row, file && pictureInto(at, file) ? "Pasted" : "Copied");
     } catch {
       noteOn(row, "Could not copy", false);
     }
@@ -260,7 +289,7 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
   const doing = {
     take,
     want,
-    words: wholeText,
+    words: whole,
     file: (id) => files.get(id)?.ready,
     can,
     into: (row, how) => into(row.clip, how),
@@ -319,7 +348,66 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
     if (focus?.isConnected && root.activeElement !== focus) focus.focus({ preventScroll: true }); // moved, it lost it
     drawAsk();
     changed();
+    if (!waits.hidden) seeWaiting(); // it may have just come in
     if (known) for (const row of fresh) jellyIn(row, { from: "0.8 0.4" });
+  }
+
+  // ── On the computer's own clipboard, and not in here ──
+  let looked = 0;
+  async function seeWaiting() {
+    const mine = ++looked;
+    // Our own copy is still on its way in here: it is no news.
+    if (isOurs()) await new Promise((done) => setTimeout(done, 2600));
+    if (mine !== looked) return;
+    const { waits: what } = (await sendMessage({ type: "clips-waiting" })) || {};
+    if (mine !== looked) return;
+    const was = waits.hidden;
+    waits.hidden = !what;
+    if (!what) return void (!was && changed());
+    const face = waits.querySelector(".clip-waits-face");
+    if (what.kind === "picture") {
+      const canvas = make("canvas");
+      face.replaceChildren(canvas);
+      paint(canvas, what.thumb);
+    } else face.innerHTML = bead("paste");
+    waits.querySelector("p span").textContent = what.kind === "picture" ? `Picture, ${what.width.toLocaleString()} × ${what.height.toLocaleString()}` : what.text;
+    changed();
+    if (was) jellyIn(waits, { from: "0.86 0.6", duration: 520 });
+  }
+  waits.querySelector("button").addEventListener("click", async () => {
+    takenFrom(waits.querySelector(".clip-waits-face").getBoundingClientRect());
+    const got = await sendMessage({ type: "clips-paste" });
+    if (!got?.success) say(got?.why || "Could not take it");
+    await jellyOut(waits, { to: "0.86 0.4" });
+    waits.hidden = true;
+    for (const a of waits.getAnimations()) a.cancel();
+    changed();
+  });
+  // Ctrl+V anywhere on the card
+  el.addEventListener("paste", async (e) => {
+    if (e.composedPath()[0]?.matches?.("input")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const how = await takeIn(readDrop(e.clipboardData));
+    if (!how.ok) say(how.why);
+    else if (!waits.hidden) seeWaiting();
+  });
+
+  /** Why something is not kept. */
+  const no = make("div", "clip-no-thanks", `${bead("close", "", "red")}<b></b>`);
+  no.setAttribute("role", "status");
+  no.hidden = true;
+  el.append(no);
+  let saying = 0;
+  function say(why) {
+    clearTimeout(saying);
+    no.querySelector("b").textContent = why;
+    no.hidden = false;
+    jellyIn(no, { from: "0.7 0.6", duration: 520 });
+    saying = setTimeout(async () => {
+      await jellyOut(no, { to: "0.8 0.7" });
+      no.hidden = true;
+    }, 2200);
   }
 
   // ── What it may do, asked once ──
@@ -369,12 +457,45 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
       showTab(tab);
     },
     drawAsk,
+    seeWaiting,
+    say,
+    /** One of its own entries is on its way somewhere. */
+    dragging: () => !!el.querySelector(".is-dragged"),
     allow,
     asking(kept) {
       may = { ...may, ...kept };
     },
     /** A press in here is about to take the focus from the page. */
-    noteSpot: () => (spot = writingSpot() || (spot?.el.isConnected && root.activeElement ? spot : null)),
+    noteSpot() {
+      const now = writingSpot();
+      spot = now && now.el.getRootNode() !== root ? now : spot?.el.isConnected && root.activeElement ? spot : null; // in our own search field it is still the page's
+    },
+    writing: () => writingSpot()?.el || null,
+    /**
+     * …and does not: whoever types goes on typing. An entry has to feel the
+     * press, or it could not be dragged; there the focus is given back at once,
+     * and the page, which may shut what it has open, hears nothing of it.
+     */
+    keepTyping(e) {
+      if (!spot?.el.isConnected || e.button || e.target.closest("input, textarea, select")) return;
+      if (!e.target.closest('[draggable="true"]')) return e.preventDefault();
+      const at = spot;
+      const hush = (f) => f.stopImmediatePropagation();
+      const all = ["blur", "focusout", "focus", "focusin"];
+      for (const type of all) addEventListener(type, hush, true);
+      // Right after the press, or at the latest as it is let go: a page that is
+      // busy hears messages late, when the person may write elsewhere already.
+      const { port1, port2 } = new MessageChannel();
+      const back = () => {
+        port1.close();
+        removeEventListener("pointerup", back, true);
+        if (at.el.isConnected && writingSpot()?.el !== at.el) goTo(at);
+        for (const type of all) removeEventListener(type, hush, true);
+      };
+      port1.onmessage = back;
+      addEventListener("pointerup", back, true);
+      port2.postMessage(0);
+    },
     swellIn: () => shown().slice(0, 9).forEach((row, i) => jellyIn(row, { from: "0.86 0.7", shift: "0 14px", delay: 50 + i * 32 })),
     remove: (row) => doing.remove(row),
     first: () => list.querySelector(".clip-take"),

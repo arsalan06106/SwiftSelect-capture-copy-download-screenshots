@@ -65,9 +65,9 @@ export function logoWaits(on) {
  * function to call after another one is.
  */
 export function mountPill(row, chosen) {
-  const sync = () => glide(row, row.querySelector(chosen));
+  const sync = (how) => glide(row, row.querySelector(chosen), how);
   sync();
-  document.fonts?.ready?.then(sync);
+  document.fonts?.ready?.then(() => sync());
   return sync;
 }
 
@@ -452,6 +452,18 @@ export function formatRelative(ts, now = Date.now()) {
   const days = Math.floor(hours / 24);
   if (days < 7) return rtf.format(-days, "day");
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(ts));
+}
+
+/** A site's own icon in place of the globe in `seat`, once it has loaded; without one the globe stays. */
+export function siteIcon(seat, src) {
+  if (!seat || !/^(https?|data):/.test(src || "")) return;
+  const img = new Image(20, 20);
+  img.alt = "";
+  img.onload = () => {
+    seat.classList.add("has-site");
+    seat.replaceChildren(img);
+  };
+  img.src = src;
 }
 
 export function send(message) {

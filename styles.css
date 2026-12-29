@@ -1635,39 +1635,6 @@
     box-shadow var(--ss-dur-1) var(--ss-ease-standard) !important;
 }
 
-/* Hover light: a soft wash from above and a brighter top lip, no pointer
-   tracking. Fades over 220 ms so the surface settles after the icon moves. */
-.qs-theme-glass .qs-guide-btn:not(.qs-theme-toggle)::after,
-.qs-annotate-toolbar .qs-guide-btn::after,
-.qs-annotate-toolbar .qs-stroke-tune-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  opacity: 0;
-  transition: opacity var(--ss-dur-3) var(--ss-ease-standard);
-}
-
-.qs-theme-glass .qs-guide-btn:not(.qs-theme-toggle):hover::after,
-.qs-annotate-toolbar .qs-guide-btn:hover::after,
-.qs-annotate-toolbar .qs-stroke-tune-btn:hover::after {
-  opacity: 1;
-}
-
-.qs-theme-glass-dark .qs-guide-btn:not(.qs-theme-toggle)::after,
-.qs-theme-glass-dark.qs-annotate-toolbar .qs-guide-btn::after {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.qs-theme-glass-dark .qs-guide-btn:not(.qs-theme-toggle):hover::after,
-.qs-theme-glass-dark.qs-annotate-toolbar .qs-guide-btn:hover::after {
-  opacity: 1;
-}
-
 .qs-annotate-toolbar .qs-stroke-tune-btn {
   position: relative;
 }
@@ -3722,7 +3689,7 @@
    Tokens use :where() so the light set has no weight and any dark marker
    (.qs-theme-glass-dark, or the editor root's data-tone) always wins.
    ========================================================================== */
-:where(.qs-guide, .qs-status, .qs-hud, .qs-pin, .qs-countdown-card, .qs-record, .qs-dock, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip, #swiftselect-annotate-root) {
+:where(.qs-guide, .qs-status, .qs-hud, .qs-pin, .qs-countdown-card, .qs-record, .qs-dock, .qs-draw, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip, #swiftselect-annotate-root) {
   /* The one clear glass (design/tokens.css, --ss-lg-*), for whatever floats
      on a page. What holds rows of words (--lg-dense) has a little more body. */
   --lg-body: var(--ss-lg-light-panel);
@@ -3739,7 +3706,7 @@
     inset 0 -2px 4px -2px rgba(20, 24, 50, 0.08),
     0 1px 2px rgba(20, 24, 50, 0.1);
 }
-:where(.qs-guide, .qs-status, .qs-hud, .qs-pin, .qs-countdown-card, .qs-record, .qs-dock, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip).qs-theme-glass-dark,
+:where(.qs-guide, .qs-status, .qs-hud, .qs-pin, .qs-countdown-card, .qs-record, .qs-dock, .qs-draw, .qs-stroke-popover, .qs-dl-popover, .qs-custom-tooltip).qs-theme-glass-dark,
 :where(#swiftselect-annotate-root)[data-tone="dark"] {
   /* Dark liquid glass, the same recipe as the extension pages: translucent
      graphite with the toolbar look's accent mixed into the glass, a dimmed
@@ -4211,20 +4178,6 @@
   stroke: currentColor;
 }
 
-#swiftselect-annotate-root .qs-empty-blank {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 2px;
-  font-size: 11.5px;
-  opacity: 0.88;
-}
-#swiftselect-annotate-root .qs-empty-blank span {
-  opacity: 0.72;
-  margin-right: 2px;
-}
 #swiftselect-annotate-root .qs-stage-title-input {
   all: unset;
   display: block;
@@ -4243,57 +4196,154 @@
   border-bottom: 1.5px solid var(--tba2);
 }
 
-/* Empty State Card (when launched from Gallery sidebar without image) */
+/* Before there is a picture: a well to drop one in, three ways to bring one,
+   and blank sheets (src/editor/startCard.js). */
 #swiftselect-annotate-root .qs-empty-card {
-  width: min(480px, calc(100% - 32px));
-  padding: 32px 26px;
-
+  display: grid;
+  gap: 12px;
+  width: min(500px, calc(100% - 32px));
+  padding: 16px;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
   color: var(--lg-ink);
   background-color: var(--lg-dense);
   background-image: var(--lg-wash);
-
   backdrop-filter: var(--lg-blur);
   box-shadow: var(--lg-edge);
   pointer-events: auto;
 }
-#swiftselect-annotate-root .qs-empty-icon {
-  width: 54px;
-  height: 54px;
-
+#swiftselect-annotate-root .qs-empty-card[hidden] {
+  display: none;
+}
+#swiftselect-annotate-root .qs-start-drop {
+  --bead: 58px;
   display: grid;
+  justify-items: center;
+  padding: 26px 16px 24px;
+  border-radius: 26px;
+  background: var(--tint-well);
+  box-shadow: inset 0 1px 6px rgb(16 20 40 / 0.1);
+}
+#swiftselect-annotate-root .qs-start-drop h2 {
+  margin: 13px 0 0;
+  font-size: 20px;
+  font-weight: 660;
+  letter-spacing: -0.025em;
+}
+#swiftselect-annotate-root .qs-start-drop p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 7px 0 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+#swiftselect-annotate-root .qs-start-drop kbd {
+  display: inline-grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(155deg, var(--tba1), var(--tba2));
+  min-width: 24px;
+  height: 23px;
+  padding: 0 7px;
+  border-radius: 8px;
+  font: 600 11.5px/1 var(--mono, ui-monospace, monospace);
+  color: var(--text);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
 }
-#swiftselect-annotate-root .qs-empty-icon svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
+#swiftselect-annotate-root .qs-start-drop kbd:first-of-type {
+  margin-left: 3px;
 }
-#swiftselect-annotate-root .qs-empty-card h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+#swiftselect-annotate-root .qs-start-ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
-#swiftselect-annotate-root .qs-empty-card p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
-  opacity: 0.72;
-  max-width: 370px;
+#swiftselect-annotate-root .qs-start-ways > button {
+  --bead: 40px;
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 112px;
+  border-radius: 26px;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), box-shadow var(--ss-dur-2) var(--ss-ease-standard);
 }
-#swiftselect-annotate-root .qs-empty-actions {
+#swiftselect-annotate-root .qs-start-ways > button > .ssi-bead {
+  width: 40px;
+  height: 40px;
+}
+#swiftselect-annotate-root .qs-start-ways b {
+  margin-top: 9px;
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+#swiftselect-annotate-root .qs-start-ways small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+#swiftselect-annotate-root :is(.qs-start-ways, .qs-start-blank) > button:hover {
+  background: var(--key-fill-hot);
+  box-shadow: var(--key-edge-hot);
+}
+#swiftselect-annotate-root .qs-start-ways > button:hover { scale: 1.025; }
+#swiftselect-annotate-root :is(.qs-start-ways, .qs-start-blank) > button:active { scale: 0.96; }
+#swiftselect-annotate-root :is(.qs-start-ways, .qs-start-blank) > button:focus-visible {
+  outline: 2px solid var(--c-action);
+  outline-offset: 2px;
+}
+/* The picture that was copied stands where the sign was. */
+#swiftselect-annotate-root .qs-start-ways img {
+  box-sizing: border-box;
+  width: 74px;
+  height: 46px;
+  margin-top: -3px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 1px 2px rgb(16 20 40 / 0.16), 0 6px 14px -4px rgb(16 20 40 / 0.36);
+}
+#swiftselect-annotate-root .qs-start-ways .has-picture > .ssi-bead {
+  display: none;
+}
+#swiftselect-annotate-root .qs-start-blank {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 7px;
+  padding: 2px 0;
+  font-size: 12.5px;
+}
+#swiftselect-annotate-root .qs-start-blank > span {
+  margin-right: 3px;
+  color: var(--text-2);
+}
+#swiftselect-annotate-root .qs-start-blank > button {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border-radius: 999px;
+  font-weight: 580;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--key-fill);
+  box-shadow: var(--key-edge);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+#swiftselect-annotate-root .qs-start-blank i {
+  border: 1.6px solid currentColor;
+  border-radius: 3.5px;
+  opacity: 0.6;
 }
 
 /* Swift Gallery Picker Modal */
@@ -4464,9 +4514,6 @@
 }
 
 /* Icon tiles inside keys */
-#swiftselect-annotate-root :is( .qs-empty-icon):not(#_) {
-  border-radius: var(--ss-r-tile) !important;
-}
 :is(.qs-status .qs-status-icon):not(#_) {
   border-radius: var(--ss-r-tile-lg) !important;
 }
@@ -5355,6 +5402,11 @@
    used to drop in a single frame at teardown), the corners and the tiles
    folding back out. The contents fade first so the glass folds empty.
    ========================================================================== */
+.qs-guide {
+  /* It gathers way before it runs: one that is nearly open after a few frames
+     looks as if it jumped. */
+  --fold: 460ms cubic-bezier(0.36, 0.34, 0, 1);
+}
 .qs-grow .qs-peek-drawer:not(#_) {
   min-width: 0;
 }
@@ -5363,22 +5415,22 @@
 }
 .qs-peek-drawer:not(#_) {
   transition:
-    grid-template-rows var(--ss-dur-4) var(--ss-flow),
-    min-width var(--ss-dur-4) var(--ss-flow),
-    opacity 240ms ease 60ms,
-    margin var(--ss-dur-4) var(--ss-flow) !important;
+    grid-template-rows var(--fold),
+    min-width var(--fold),
+    opacity 260ms ease 30ms,
+    margin var(--fold) !important;
 }
 .qs-grow-out > .qs-peek-drawer:not(#_) {
   transition:
-    grid-template-rows var(--ss-dur-4) var(--ss-flow),
-    min-width var(--ss-dur-4) var(--ss-flow),
+    grid-template-rows var(--fold),
+    min-width var(--fold),
     opacity 150ms ease,
-    margin var(--ss-dur-4) var(--ss-flow) !important;
+    margin var(--fold) !important;
 }
 .qs-guide.qs-grow.qs-grow-out:not(#_),
 .qs-guide.qs-grow.qs-grow-out > .qs-glass-surface:not(#_) {
   transition:
-    border-radius var(--ss-dur-4) var(--ss-flow),
+    border-radius var(--fold),
     background-color 360ms cubic-bezier(0.4, 0, 0.2, 1),
     opacity 160ms ease !important;
 }
@@ -5387,10 +5439,10 @@
    Settings tiles dropped out in one frame. */
 .qs-grow-in .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, .qs-wide):not(#_) {
   transition:
-    max-width var(--ss-dur-4) var(--ss-flow),
-    min-width var(--ss-dur-4) var(--ss-flow),
-    flex-grow var(--ss-dur-4) var(--ss-flow),
-    margin var(--ss-dur-4) var(--ss-flow),
+    max-width var(--fold),
+    min-width var(--fold),
+    flex-grow var(--fold),
+    margin var(--fold),
     opacity 160ms ease,
     transform var(--ss-dur-jelly) var(--ss-jelly),
     background-color 160ms ease,
@@ -5398,10 +5450,10 @@
 }
 .qs-grow-out .qs-guide-buttons > .qs-guide-btn:is(.qs-fuse, .qs-wide):not(#_) {
   transition:
-    max-width var(--ss-dur-4) var(--ss-flow),
-    min-width var(--ss-dur-4) var(--ss-flow),
-    flex-grow var(--ss-dur-4) var(--ss-flow),
-    margin var(--ss-dur-4) var(--ss-flow),
+    max-width var(--fold),
+    min-width var(--fold),
+    flex-grow var(--fold),
+    margin var(--fold),
     opacity 240ms ease 120ms,
     transform 400ms var(--ss-spring) !important;
 }
@@ -5416,10 +5468,10 @@
 .qs-grow .qs-peek-inner:not(#_) {
   padding-top: 0;
   padding-bottom: 0;
-  transition: padding var(--ss-dur-4) var(--ss-flow);
+  transition: padding var(--fold);
 }
 .qs-grow-out .qs-peek-inner:not(#_) {
-  transition: padding var(--ss-dur-4) var(--ss-flow);
+  transition: padding var(--fold);
 }
 
 /* ==========================================================================
@@ -5759,13 +5811,6 @@
   color: var(--ss-chosen-ink) !important;
 }
 /* Switches that are on: a knob track in coloured glass */
-
-/* The empty studio's first step and the gallery picker's main key */
-#swiftselect-annotate-root :is(.qs-empty-card) :is(.qs-studio-btn.is-primary):not(#_):not(#__):not(#___) {
-  color: var(--ss-chosen-ink) !important;
-  background: var(--ss-chosen-fill) !important;
-  box-shadow: var(--ss-chosen-edge) !important;
-}
 
 /* ── The toolbar's action tiles: vivid glass, not muted discs ──────────── */
 
@@ -6598,16 +6643,14 @@
    the keys beside it, and its bead as far from it on every side. */
 :where(.qs-peek-drawer) .qs-panel-tab:not(#_) {
   height: 36px;
-  padding: 0 12px 0 8px;
-  gap: 9px;
+  gap: 8px;
   font-size: 14px;
 }
 .qs-peek-head:not(#_):not(#__) {
   display: grid;
-  /* The head's own key is as wide as what is in it, and the tabs have the
-     rest. (In a column narrower than itself its bead ran over the edge.) */
-  grid-template-columns: minmax(0, 1fr) max-content 44px;
-  gap: 12px;
+  /* The tabs, and three round keys: the tab's own, the side panel, the pin. */
+  grid-template-columns: minmax(0, 1fr) 44px auto 44px;
+  gap: 8px;
 }
 .qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
   display: flex;
@@ -6619,21 +6662,30 @@
 }
 .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   justify-content: center;
+  width: 44px;
   height: 44px;
-  padding: 0 16px 0 8px !important;
-  gap: 10px;
-  font-size: 14px !important;
+  padding: 0 !important;
   background: var(--pane-fill) !important;
   box-shadow: var(--pane-edge) !important;
+}
+/* The side panel says its name; the settings, whose sign everybody knows, are their sign. */
+.qs-peek-head > .qs-peek-side:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  gap: 8px;
+  width: auto;
+  padding: 0 15px 0 8px !important;
+  font-size: 14px !important; /* as the tabs beside it */
 }
 .qs-peek-head > .qs-peek-open:hover:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   background: var(--pane-fill-hot) !important;
   box-shadow: var(--pane-edge-hot) !important;
 }
 
-.qs-peek-head > .qs-peek-stay:not(#_):not(#__):not(#___):not(#____):not(#_____) {
-  width: 44px;
-  padding: 0 !important;
+.qs-peek-head > .qs-peek-open > .ssi:not(#_) {
+  width: 21px;
+  height: 21px;
+}
+.qs-peek-head > .qs-panel-tabs:not(#_):not(#__) {
+  margin-right: 4px;
 }
 .qs-peek-head > .qs-peek-stay[aria-pressed="true"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   background: var(--lit-fill) !important;
@@ -6691,8 +6743,8 @@
 /* ── Ways to capture ── */
 .qs-pn-tools:not(#_) {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px 8px;
 }
 /* The same pieces of glass as the bar's own keys: the tile, then its name */
 .qs-pn-tool:not(#_) {
@@ -6701,10 +6753,11 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  grid-column: span var(--span, 3);
   min-width: 0;
-  height: 52px;
-  padding: 0 12px 0 8px;
+  height: 48px;
+  padding: 0 10px 0 7px;
   border-radius: 99px;
   text-align: left;
   color: var(--pk-text);
@@ -6721,24 +6774,7 @@
   box-shadow: var(--pane-edge-hot);
 }
 .qs-pn-tool > .ssi-bead:not(#_) {
-  --bead: 36px;
-}
-/* Not a way to capture but a setting: it lies on the panel without a tile. */
-.qs-pn-tool[data-do]:not(#_):not(:hover) {
-  background: none;
-  box-shadow: none;
-}
-.qs-pn-tool[data-do] > .ssi:not(#_) {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  margin: 0 3px 0 7px;
-}
-.qs-pn-tool[data-do] > .ssi:last-child:not(#_) {
-  width: 14px;
-  height: 14px;
-  margin: 0 2px 0 auto;
-  opacity: 0.7;
+  --bead: 34px;
 }
 .qs-pn-tool > span:not(#_) {
   display: grid;
@@ -6746,14 +6782,15 @@
   min-width: 0;
 }
 .qs-pn-tool b:not(#_) {
-  font-size: 14px;
+  font-size: 13px;
+  white-space: nowrap;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.005em;
 }
 .qs-pn-tool small:not(#_) {
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
@@ -6782,8 +6819,8 @@
 .qs-pn-tool[aria-pressed]:not(#_)::after {
   content: "";
   position: absolute;
-  top: 11px;
-  right: 15px;
+  top: 9px;
+  right: 14px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -6875,27 +6912,373 @@
   gap: 8px;
 }
 
-/* Settings: what has few choices stands two in a row. */
-.qs-pn-pairs:not(#_) {
+/* What is off keeps its shape and gives up its colour. */
+.qs-sm-kind[aria-checked="false"] > .ssi-bead:not(#_) {
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+.qs-sm-head:not(#_) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 38px;
+}
+.qs-sm-head > div:not(#_) {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.qs-sm-head b:not(#_) {
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--pk-text);
+}
+.qs-sm-head p:not(#_) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--pk-soft);
+}
+.qs-sm-head kbd:not(#_) {
+  all: unset;
+  margin-right: 1px;
+  font-weight: 680;
+  text-transform: uppercase;
+  color: var(--pk-text);
+}
+/* The list: two columns, names on one edge, what they can be on the other */
+.qs-sm-lines:not(#_) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
+  gap: 0 32px;
 }
-.qs-pn-pairs > .qs-pn-row:not(#_) {
-  border-top: 0;
-  gap: 8px;
+.qs-sm-line:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 42px;
+  font: 540 13px/1.2 var(--ss-font);
+  color: var(--pk-text);
 }
-.qs-pn-pairs > .qs-pn-row:is(:has(.qs-pn-flips), .qs-pn-quality):not(#_) {
-  grid-column: 1 / -1;
+.qs-sm-line:is(button):not(#_) {
+  cursor: pointer;
 }
-.qs-pn-pairs .qs-pn-seg > button:not(#_) {
+.qs-sm-line > span:not(#_) {
+  white-space: nowrap;
+}
+.qs-sm-line:focus-visible:not(#_) {
+  border-radius: 12px;
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 2px;
+}
+.qs-sm-step:not(#_) {
+  display: flex;
+  align-items: center;
+}
+.qs-sm-step > output:not(#_) {
+  width: 52px;
+  font-size: 13px;
+  font-weight: 640;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+:is(.qs-sm-step > button, .qs-sm-go):not(#_) {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--pk-text);
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+:is(.qs-sm-step > button:hover, .qs-sm-line:hover > .qs-sm-go):not(#_) {
+  background: var(--pane-fill-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+:is(.qs-sm-step > button:active, .qs-sm-line:active > .qs-sm-go):not(#_) {
+  scale: 0.9;
+}
+.qs-sm-step > button:disabled:not(#_) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.qs-sm-step > button:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+}
+:is(.qs-sm-step, .qs-sm-go) .ssi:not(#_) {
+  --ink: var(--pk-text);
+  width: 15px;
+  height: 15px;
+}
+.qs-sm-line > .qs-pn-seg > button:not(#_):not(#__) {
+  padding: 0 14px;
+}
+.qs-sm-sheet:not(#_) {
+  overflow: clip;
+  padding: 0 16px;
+}
+.qs-sm-pane:not(#_):not([hidden]) {
+  display: grid;
+  gap: 12px;
+  padding: 13px 0 14px;
+}
+.qs-sm-set:not(#_):not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.qs-sm-pane.is-off > .qs-sm-set:not(#_) {
+  filter: saturate(0.15);
+  opacity: 0.82;
+}
+.qs-sm-kinds:not(#_) {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0 -8px;
+}
+.qs-sm-kind:not(#_) {
+  all: unset;
+  --bead: 34px;
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
   min-width: 0;
+  padding: 8px 2px 9px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--pk-text);
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-sm-kind[aria-checked="false"]:not(#_) {
+  color: var(--pk-soft);
+}
+.qs-sm-kind:hover:not(#_) {
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+}
+.qs-sm-kind:active:not(#_) {
+  scale: 0.94;
+}
+.qs-sm-kind:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+}
+.qs-sm-field:not(#_) {
+  display: grid;
+  gap: 7px;
+}
+.qs-sm-pane .qs-pn-seg > button:not(#_) {
+  flex: 1;
   padding: 0 8px;
   font-size: 12.5px;
 }
-/* A PNG has no quality to choose. */
-.qs-pn-quality.is-off:not(#_) {
+/* The speed: a body of jelly in a well. It is as long as the speed is high,
+   and says it at its end. */
+.qs-sm-dial:not(#_) {
+  --end: 88px;
+}
+.qs-sm-track:not(#_) {
+  position: relative;
+  height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: var(--part-well);
+  box-shadow: var(--part-well-edge);
+}
+.qs-sm-jelly:not(#_) {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: calc(var(--end) + (100% - 8px - var(--end)) * var(--at, 0));
+  border-radius: 99px;
+  background: var(--tint-fill);
+  box-shadow: var(--tint-edge);
+  transition: width 420ms var(--ss-jelly);
+}
+.qs-sm-track:has(input:active) > .qs-sm-jelly:not(#_) {
+  transition-duration: 90ms;
+}
+.qs-sm-jelly > b:not(#_) {
+  width: var(--end);
+  font-size: 21px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.qs-sm-of:not(#_) {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  line-height: 56px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--pk-soft);
+  pointer-events: none;
+}
+/* Long, the jelly covers that side: then it is said on it. */
+.is-far .qs-sm-of:not(#_) {
+  right: auto;
+  left: 22px;
+  color: rgb(255 255 255 / 0.86);
+}
+/* The shared slider, unseen: its handle is the end of the jelly. */
+.qs-sm-track > .ss-range:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  --ss-slider-height: 56px;
+  --ss-slider-track: 56px;
+  --ss-slider-knob-size: var(--end);
+  position: absolute;
+  inset: 0 4px;
+  width: calc(100% - 8px);
+  opacity: 0;
+  cursor: grab;
+}
+.qs-sm-track > .ss-range:active:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  cursor: grabbing;
+}
+.qs-sm-track:has(input:focus-visible):not(#_) {
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 2px;
+}
+.qs-sm-ticks:not(#_) {
+  position: relative;
+  height: 26px;
+}
+.qs-sm-ticks > button:not(#_) {
+  all: unset;
+  position: absolute;
+  left: calc(4px + var(--end) / 2 + (100% - 8px - var(--end)) * var(--at));
+  bottom: 0;
+  padding: 3px 9px;
+  border-radius: 99px;
+  translate: -50% 0;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--pk-soft);
+  cursor: pointer;
+}
+.qs-sm-ticks > button:is(:hover, [aria-pressed="true"]):not(#_) {
+  color: var(--pk-text);
+}
+.qs-sm-ticks > button[aria-pressed="true"]:not(#_) {
+  font-weight: 680;
+}
+.qs-sm-ticks > button:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+}
+@media (max-width: 580px) {
+  .qs-sm-kinds:not(#_) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .qs-sm-lines:not(#_) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qs-pn-seg > button[aria-pressed="true"]:not(#_) {
+  background: var(--part-here);
+  box-shadow: var(--part-here-edge);
+  font-weight: 650;
+}
+.qs-pn-word:not(#_) {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 200px;
+  height: 38px;
+  padding: 0 4px 0 15px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: var(--part-well);
+  box-shadow: var(--part-well-edge);
+}
+.qs-pn-word > input:not(#_) {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font: 500 13px/1 var(--ss-font);
+  color: var(--pk-text);
+  cursor: text;
+}
+.qs-pn-word > input:not(#_)::placeholder {
+  color: var(--pk-soft);
+}
+.qs-pn-word > button:not(#_) {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--part-here);
+  box-shadow: var(--part-here-edge);
+  cursor: pointer;
+}
+.qs-pn-word:focus-within:not(#_) {
+  outline: 2px solid var(--pn-accent);
+}
+.qs-pn-word .ssi:not(#_) {
+  width: 17px;
+  height: 17px;
+}
+.qs-pn-words:not(#_):empty {
   display: none;
+}
+.qs-pn-words:not(#_) {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.qs-pn-words > button:not(#_) {
+  all: unset;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px 0 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--pk-text);
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+}
+.qs-pn-words .ssi:not(#_) {
+  width: 11px;
+  height: 11px;
+  opacity: 0.6;
+}
+
+/* A PNG has no quality to choose. */
+.qs-pn-quality.is-off:not(#_) > input {
+  opacity: 0.4;
 }
 
 /* Quality */
@@ -6979,9 +7362,11 @@
   .qs-pn-tools:not(#_) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .qs-pn-tool:not(#_) {
+    grid-column: auto;
+  }
   .qs-peek-head:not(#_):not(#__) {
-    grid-template-columns: minmax(0, 1fr) auto 44px;
-    gap: 8px;
+    gap: 5px;
   }
   .qs-pn-row:not(#_) {
     flex-wrap: wrap;
@@ -7012,8 +7397,7 @@
     margin-left: -8px !important;
   }
 }
-/* Smaller still: the head's own key is its picture, so the tabs keep their
-   names; in the smallest the tabs are names alone. */
+/* Smaller still: smaller keys in the head. */
 @media (max-width: 480px) {
   .qs-guide-buttons {
     --bar-gap: 6px;
@@ -7021,21 +7405,12 @@
   .qs-grow-in .qs-guide-buttons > .qs-guide-btn.qs-fuse:not(#_):not(#__):not(#___) {
     margin-left: -6px !important;
   }
+  .qs-peek-head:not(#_):not(#__) {
+    grid-template-columns: minmax(0, 1fr) 38px auto 38px;
+  }
   .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
-    width: 44px;
-    padding: 0 !important;
-  }
-  .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___) > span {
-    display: none !important;
-  }
-}
-@media (max-width: 480px) {
-  .qs-peek-head > .qs-panel-tabs > .qs-panel-tab > .ss-tab-sign:not(#_):not(#__) {
-    display: none;
-  }
-  .qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__):not(#___) {
-    justify-content: center !important;
-    padding: 0 6px;
+    width: 38px;
+    height: 38px;
   }
 }
 
@@ -7053,7 +7428,74 @@
 .qs-guide-buttons > .qs-guide-btn.qs-fuse.qs-wide:not(#_):not(#__) {
   max-width: 200px;
 }
-.qs-guide-buttons > .qs-icon-btn > span:not(.ssi-bead):not(#_):not(#__),
+/* A key without a word opens to its name when the pointer rests on it
+   (toolbar.js, tellNames). The picture stays where it is. */
+.qs-guide-buttons > .qs-guide-btn.qs-icon-btn.qs-bar-key:not(#_):not(#__):not(#___) {
+  overflow: hidden;
+  transition: width 340ms var(--ss-flow), min-width 340ms var(--ss-flow), padding 340ms var(--ss-flow), background-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease, scale var(--ss-dur-jelly) var(--ss-jelly) !important;
+}
+.qs-guide-buttons > .qs-icon-btn > .qs-key-name:not(#_):not(#__) {
+  position: absolute;
+  left: 46px;
+  opacity: 0;
+  white-space: nowrap;
+  translate: -8px 0;
+  transition: opacity 120ms ease, translate 340ms var(--ss-flow);
+  pointer-events: none;
+}
+.qs-guide-buttons > .qs-guide-btn.qs-icon-btn.is-told:not(#_):not(#__):not(#___) {
+  width: calc(48px + var(--told)) !important;
+  min-width: calc(48px + var(--told)) !important;
+  padding: 0 var(--told) 0 0 !important;
+}
+.qs-guide-buttons > .is-told > .qs-key-name:not(#_):not(#__) {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 200ms ease 90ms, translate 340ms var(--ss-flow);
+}
+@media (max-width: 640px) {
+  .qs-guide-buttons > .qs-icon-btn > .qs-key-name:not(#_):not(#__) { left: 39px; }
+  .qs-guide-buttons > .qs-guide-btn.qs-icon-btn.is-told:not(#_):not(#__):not(#___) {
+    width: calc(40px + var(--told)) !important;
+    min-width: calc(40px + var(--told)) !important;
+  }
+}
+/* The page's images and its videos, or two ways to draw: one pair. */
+.qs-guide-buttons > .is-paired:not(#_):not(#__):not(#___) {
+  border-radius: 24px 9px 9px 24px !important;
+}
+.qs-guide-buttons > .is-paired + .qs-guide-btn:not(#_):not(#__):not(#___) {
+  margin-left: calc(3px - var(--bar-gap, 10px)) !important;
+  border-radius: 9px 24px 24px 9px !important;
+}
+.qs-arrange .qs-select:not(#_):not(#__):not(#___) {
+  display: none;
+}
+/* Text and its ways: one long key in four parts. The first is lit; the others
+   are made of the same amber, clearer. */
+.is-text .qs-guide-buttons > [data-action="capture-text"]:not(#_):not(#__):not(#___) {
+  z-index: 1;
+  border-radius: 24px 10px 10px 24px !important;
+}
+.qs-guide-buttons > .qs-text-way:not(#_):not(#__):not(#___):not(#____) {
+  gap: 7px;
+  margin-left: calc(3px - var(--bar-gap, 10px)) !important;
+  padding: 0 15px 0 12px !important;
+  border-radius: 10px !important;
+  background: radial-gradient(100% 80% at 50% 118%, color-mix(in oklab, var(--ib) 34%, transparent), transparent), color-mix(in oklab, var(--ia) 20%, transparent) !important;
+  box-shadow: var(--pane-edge) !important;
+}
+.qs-guide-buttons > .qs-text-way:hover:not(#_):not(#__):not(#___):not(#____) {
+  background: radial-gradient(100% 90% at 50% 112%, color-mix(in oklab, var(--ib) 52%, transparent), transparent), color-mix(in oklab, var(--ia) 30%, transparent) !important;
+}
+.qs-guide-buttons > .qs-text-way:not(:has(+ .qs-text-way)):not(#_):not(#__):not(#___):not(#____) {
+  border-radius: 10px 24px 24px 10px !important;
+}
+.qs-text-way > .ssi:not(#_) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
 .qs-guide-buttons.is-tight > .qs-guide-btn > span:not(.ssi-bead):not(#_):not(#__),
 .qs-guide-buttons > .is-over:not(#_):not(#__):not(#___) {
   display: none !important;
@@ -7148,7 +7590,7 @@
   text-wrap: pretty;
   color: var(--pk-text);
 }
-.qs-arrange :is(.qs-pn-sheet:not(.qs-pn-arrange), .qs-pn-tool[data-do]):not(#_):not(#__) {
+.qs-arrange :is(.qs-pn-sheet:not(.qs-pn-arrange), .qs-pn-end):not(#_):not(#__) {
   display: none;
 }
 .qs-arrange .qs-peek-head:not(#_):not(#__) {
@@ -7226,7 +7668,7 @@
 }
 
 /* ── The bar's own keys while they are what the pointer is for ── */
-.qs-guide-buttons > .qs-guide-btn[aria-pressed="true"]:not(#_):not(#__) {
+.qs-guide-buttons > .qs-guide-btn[aria-pressed="true"]:not(#_):not(#__):not(#___):not(#____) {
   background: var(--lit-fill) !important;
   box-shadow: var(--lit-edge) !important;
 }
@@ -7935,6 +8377,94 @@
   pointer-events: auto;
   white-space: pre;
 }
+.qs-ink-board {
+  position: fixed;
+  inset: 0;
+}
+
+/* The bar for drawing on a live page (src/capture/drawBar.js): the Studio's
+   tools on the bars' own glass. */
+.qs-draw {
+  all: initial;
+  visibility: inherit; /* its host is hidden while a picture is taken */
+  position: fixed;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 7px 8px;
+  border-radius: 28px;
+  color: var(--lg-ink);
+  font: 600 13px/1.1 var(--ss-font, system-ui, sans-serif);
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  transition: opacity 160ms;
+}
+.qs-theme-glass.qs-draw:not(#_) {
+  background: var(--lg-wash), var(--lg-body);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge);
+}
+.qs-draw.is-held { cursor: grabbing; }
+/* A stroke goes on under it. */
+.qs-draw.is-passed { opacity: 0.28; pointer-events: none; }
+.qs-draw [hidden] { display: none !important; }
+.qs-draw button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.qs-draw button:focus-visible { outline: 2px solid #4a86ff; outline-offset: 1px; }
+.qs-draw button:disabled { opacity: 0.4; cursor: default; }
+.qs-draw-row,
+.qs-draw-tray {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qs-draw-row { flex-wrap: wrap; justify-content: center; }
+.qs-draw-grip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 40px;
+  opacity: 0.6;
+}
+.qs-draw-grip > svg { width: 18px; height: 18px; }
+.qs-draw .ss-tools:not(#_):not(#__) { --tool: 38px; gap: 3px; }
+.qs-draw-gap {
+  width: 1px;
+  height: 22px;
+  margin: 0 3px;
+  background: currentColor;
+  opacity: 0.14;
+}
+.qs-draw [data-do="paint"]:not(#_):not(#__):not(#___) { --gem-w: 30px; margin: 0 3px; }
+.qs-draw [data-do="fold"] > .ssi { rotate: 180deg; }
+.qs-draw.is-low { display: flex; flex-direction: column-reverse; }
+.qs-draw-tray {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 6px 2px 10px;
+}
+.is-low > .qs-draw-tray { padding: 2px 6px 9px 10px; }
+.qs-draw-colours { display: flex; gap: 7px; }
+.qs-draw-colours > .ss-gem:not(#_):not(#__):not(#___) { --gem-w: 26px; }
+.qs-draw-tray .ss-tools:not(#_):not(#__) { --tool: 34px; }
+.qs-draw .qs-draw-fades {
+  --sw: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px;
+}
+/* Small: one drop, with the brush in use. */
+.qs-draw.is-small { padding: 6px; border-radius: 50%; }
+.qs-draw .qs-draw-drop { --bead: 38px; display: grid; place-items: center; }
+
 /* A click, for whoever watches it later. */
 .qs-film-click {
   position: fixed;
@@ -7949,4 +8479,270 @@
     inset -3px -5px 2px -1.5px rgb(255 200 208 / 0.8),
     0 3px 9px rgb(16 20 50 / 0.26);
   pointer-events: none;
+}
+
+/* The page's media, as in the side panel (panelMedia.js). */
+.qs-pane-media:not([hidden]) {
+  position: relative;
+  height: min(440px, var(--pn-room, 440px));
+}
+.qs-pane-media > iframe:not(#_) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  opacity: 0;
+}
+.qs-pane-media.is-ready > iframe:not(#_) {
+  opacity: 1;
+}
+.qs-md-wait {
+  --bead: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  font-size: 13.5px;
+  text-align: center;
+  text-wrap: balance;
+}
+.is-ready > .qs-md-wait {
+  display: none;
+}
+/* The head: four tabs, the side panel, the pin. */
+.qs-peek-head:not(#_):not(#__):not(#___) {
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+}
+.qs-peek-head > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__):not(#___):not(#____) {
+  gap: 7px;
+  padding: 0 11px 0 8px !important;
+}
+.qs-peek-head > .qs-peek-side:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  width: 44px;
+  padding: 0 !important;
+}
+.qs-peek-head > .qs-peek-side > span:not(.ssi-bead):not(#_) {
+  display: none;
+}
+.qs-peek-head.is-named > .qs-peek-side:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  gap: 7px;
+  width: auto;
+  padding: 0 14px 0 8px !important;
+  font-size: 13.5px !important;
+}
+.qs-peek-head.is-named > .qs-peek-side > span:not(.ssi-bead):not(#_) {
+  display: inline;
+}
+/* No room for the names (fitTabs in peek.js): first those of the tabs that are not open go, then
+   the open one's. What is left are signs of the size of a key, side by side, not lost in a long bar. */
+.qs-peek-head:is(.is-few, .is-none) > .qs-panel-tabs > .qs-panel-tab:not([aria-selected="true"]):not(#_):not(#__) > span:not(.ss-tab-sign),
+.qs-peek-head.is-none > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__) > span:not(.ss-tab-sign) {
+  display: none;
+}
+.qs-peek-head:is(.is-few, .is-none) > .qs-panel-tabs:not(#_):not(#__) {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+}
+.qs-peek-head:is(.is-few, .is-none) > .qs-panel-tabs > .qs-panel-tab:not([aria-selected="true"]):not(#_):not(#__):not(#___):not(#____),
+.qs-peek-head.is-none > .qs-panel-tabs > .qs-panel-tab:not(#_):not(#__):not(#___):not(#____) {
+  --ss-tab-sign: 25px;
+  flex: 0 0 44px;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+/* Settings: a list in two parts, and one feature of it by itself. */
+.qs-set-all:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.qs-set-one[hidden],
+.qs-set-all[hidden] {
+  display: none;
+}
+.qs-set-all > .qs-pn-sheet:not(#_):not(#__) {
+  align-content: start;
+  padding: 12px 14px 8px;
+}
+.qs-set-all h3:not(#_) {
+  all: unset;
+  display: block;
+  margin: 0 0 6px;
+  font: 600 12.5px/1.3 var(--ss-font);
+  color: var(--pk-soft);
+}
+.qs-set-line:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  font: 560 13px/1.2 var(--ss-font);
+  color: var(--pk-text);
+}
+.qs-set-name:not(#_) {
+  all: unset;
+  --bead: 26px;
+  box-sizing: border-box;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 36px;
+  border-radius: 99px;
+}
+.qs-set-name > b:not(#_) {
+  font-weight: 570;
+  white-space: nowrap;
+}
+.qs-set-line > .ss-switch:not(#_) {
+  --sw: 26px;
+  flex: none;
+}
+:is(button.qs-set-name, button.qs-set-line):not(#_) {
+  cursor: pointer;
+}
+:is(.qs-set-name, .qs-set-line) > .ssi:not(#_):not(#__) {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  opacity: 0.6;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-set-more:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% - 35px);
+  height: 34px;
+  margin: -2px 0 8px 35px;
+  padding: 0 9px 0 13px;
+  border-radius: 99px;
+  font: 520 12.5px/1.2 var(--ss-font);
+  color: var(--pk-text);
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-set-more:hover:not(#_) {
+  background: var(--pane-fill-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+.qs-set-more:active:not(#_) {
+  scale: 0.97;
+}
+.qs-set-more:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 2px;
+}
+.qs-set-more > span:not(#_) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-soft);
+}
+.qs-set-more > b:not(#_) {
+  font-weight: 640;
+}
+.qs-set-more > .ssi:not(#_):not(#__) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  rotate: -90deg;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-set-more:hover > .ssi:not(#_):not(#__) {
+  translate: 3px 0;
+}
+:is(.qs-set-name, .qs-set-line):hover > .ssi:not(#_):not(#__) {
+  translate: 3px 0;
+  opacity: 1;
+}
+:is(.qs-set-name, .qs-set-line):focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 2px;
+}
+.qs-set-all .qs-pn-row:not(#_) {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+}
+.qs-set-all .qs-pn-seg > button:not(#_) {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+.qs-sm-head:not(#_) > .ssi-bead {
+  --bead: 34px;
+}
+.qs-sm-back:not(#_) {
+  all: unset;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-sm-back:hover:not(#_) {
+  background: var(--pane-fill-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+.qs-sm-back:active:not(#_) {
+  scale: 0.9;
+}
+.qs-sm-back:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+}
+.qs-sm-back > .ssi:not(#_) {
+  --ink: var(--pk-text);
+  width: 17px;
+  height: 17px;
+}
+.qs-pn-file:not(#_) > .qs-pn-seg {
+  margin-left: auto;
+}
+.qs-pn-file > .qs-pn-range:not(#_) {
+  flex: 0 1 200px;
+}
+.qs-sm-line > .qs-pn-range:not(#_) {
+  min-width: 0;
+}
+.qs-sm-line > .qs-pn-range > input:not(#_) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.qs-pn-file > .qs-pn-range > input:not(#_) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+@media (max-width: 580px) {
+  .qs-set-all:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

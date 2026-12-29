@@ -121,7 +121,7 @@ export function createTooltipHelper() {
       timer = setTimeout(() => {
         timer = 0;
         show(btn, title, desc, key, host);
-      }, tipClock.delay(Math.max(delayMs, 450)));
+      }, tipClock.delay(Math.max(delayMs, 700)));
     });
     btn.addEventListener("pointerleave", () => hide(false));
     btn.addEventListener("pointerdown", () => hide(true));
@@ -141,7 +141,7 @@ export function createTooltipHelper() {
         timer = 0;
         const [title, desc = "", key = ""] = el.dataset.say.split("|");
         show(el, title, desc, key, host);
-      }, tipClock.delay(450));
+      }, tipClock.delay(700));
     });
     box.addEventListener("pointerleave", () => {
       on = null;

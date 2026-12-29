@@ -3,36 +3,18 @@
  * clipboard, the downloads folder and the gallery, as the settings say, and
  * where the message about it is worded.
  */
-import { getOutputSettings, getSmartFilename, reportIssue, writeImageBlobToClipboard, blobToDataUrl } from "./utils.js";
+import { getOutputSettings, getSmartFilename, reportIssue, writeImageBlobToClipboard } from "./utils.js";
 import { setLastBlob, saveLastBlob, downloadBlob } from "./download.js";
 import { wantsCopy, wantsDownload } from "../settings.js";
 import { sendMessage, canvasToBlob, toPng, stillHere } from "../shared.js";
 import { packText } from "../words.js";
 import { bead } from "../icons/index.js";
 import { shelvePicture } from "../clips/send.js";
+import { sendPicture } from "../sendPicture.js";
 
-const CHUNK_CHARS = 8 * 1024 * 1024;
 // A copy refused beyond this was too large; nobody blocked it.
 const MOST_PIXELS = 60e6;
 const MOST_BYTES = 45 * 1024 * 1024;
-
-/**
- * Send a picture to the service worker as message `type`, with `meta`.
- * Runtime messages are JSON, so it travels as a data URL, split when it is
- * large enough to threaten the message size limit.
- */
-export async function sendPicture(type, blob, meta) {
-  const dataUrl = await blobToDataUrl(blob);
-  const key = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const total = Math.ceil(dataUrl.length / CHUNK_CHARS);
-  let resp = null;
-  for (let index = 0; index < total; index++) {
-    const chunk = dataUrl.slice(index * CHUNK_CHARS, (index + 1) * CHUNK_CHARS);
-    resp = await sendMessage({ type, key, index, total, chunk, ...(index === total - 1 && { meta }) });
-    if (!resp.success) return resp;
-  }
-  return resp;
-}
 
 /**
  * Hand a capture to the service worker, which owns the gallery database.

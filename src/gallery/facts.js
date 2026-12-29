@@ -4,6 +4,7 @@
  * lets it. Nothing about the person is in it.
  */
 import { bead } from "../icons/index.js";
+import { brandBead } from "../icons/brands.js";
 import { logo } from "../icons/logo.js";
 
 export function facts() {
@@ -19,10 +20,10 @@ export function factsLine() {
   return [`SwiftSelect ${version}`, browser, system].filter(Boolean).join(" · ");
 }
 
-/** `beside` the name and the mark: the version needs no mark of its own there, and the system can go. */
+/** `beside` the name and the mark: the version needs no mark of its own there, for the rest their makers' marks say it. */
 export function factsHtml({ beside = false } = {}) {
   const { version, browser, system } = facts();
   const fact = (hue, sign, text) => (text ? `<span class="ss-label ss-fact" data-hue="${hue}">${sign}${text.replace(/[<>&"]/g, "")}</span>` : "");
-  if (beside) return fact("indigo", "", `Version ${version}`) + fact("teal", bead("globe"), browser);
-  return fact("indigo", logo("", { still: true }), version) + fact("teal", bead("globe"), browser) + fact("slate", bead("system"), system);
+  const own = fact("indigo", beside ? "" : logo("", { still: true }), beside ? `Version ${version}` : version);
+  return own + fact("slate", brandBead(browser) || bead("globe"), browser) + fact("slate", brandBead(system) || bead("system"), system);
 }

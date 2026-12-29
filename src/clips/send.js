@@ -1,6 +1,6 @@
 /** From a capture to the clipboard's shelf. Never throws, never waits long. */
 import { sendMessage } from "../shared.js";
-import { sendPicture } from "../capture/deliver.js";
+import { sendPicture } from "../sendPicture.js";
 import { getOutputSettings } from "../capture/utils.js";
 
 /**
@@ -14,9 +14,9 @@ const wanted = async (shown) => canShelve() && (shown || (await getOutputSetting
 export const canShelve = () => !chrome.extension?.inIncognitoContext;
 
 /** Resolves to its id there, or 0. `replaces` is the entry this one is a better version of. */
-export async function shelveText(text, { shown = false, replaces = 0 } = {}) {
+export async function shelveText(text, { html = "", shown = false, replaces = 0 } = {}) {
   if (!(await wanted(shown))) return 0;
-  return (await sendMessage({ type: "clips-add-text", text, shown, replaces }))?.id || 0;
+  return (await sendMessage({ type: "clips-add-text", text, html, shown, replaces }))?.id || 0;
 }
 
 export async function shelvePicture(blob, { width = 0, height = 0, scale = 0, name = "", shown = false, asked = false, replaces = 0 } = {}) {

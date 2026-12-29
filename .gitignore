@@ -57,3 +57,10 @@ _metadata/
 # Local tool folders (Codex config, verification screenshots)
 .codex/
 .claude/verify/
+
+# Somebody else's extension, kept here only to compare with
+/image downloader/
+/video downloader/
+
+# The film itself is on YouTube; GitHub takes no file this large
+/Chrome Web Store assets/v4/video/*.mp4

@@ -38,11 +38,15 @@ export function fall(root, { from, into, hue = "iris", face = null, size = 23, r
   const time = Math.max(320, Math.min(470, 300 + far * 0.17));
   let touched = null;
   const done = new Promise((resolve) => (touched = resolve));
-  let began = 0;
+  // Its clock goes on by what is seen, not by what the page takes its time
+  // for: on a busy page it would else be there in three jumps.
+  let before = 0;
+  let gone = 0;
 
   const frame = (now) => {
-    began ||= now;
-    const t = Math.min(1, (now - began) / time);
+    if (before) gone += Math.min(now - before, 26);
+    before = now;
+    const t = Math.min(1, gone / time);
     const goal = into();
     const way = toss(start, goal);
     // There, on its way without slowing down, and stopped.
@@ -78,6 +82,6 @@ export function fall(root, { from, into, hue = "iris", face = null, size = 23, r
   };
   requestAnimationFrame(frame);
   // A window that is covered draws no frames.
-  setTimeout(() => (touched?.(false), layer.remove()), time + 1500);
+  setTimeout(() => (touched?.(false), layer.remove()), time + 2200);
   return done;
 }

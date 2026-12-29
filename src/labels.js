@@ -23,6 +23,15 @@ export function paintFormat(el, format) {
   return el;
 }
 
+/** The format as a sign: a plate in its colour, small enough to lie on a picture beside other words. */
+export function fileTag(format) {
+  const el = document.createElement("i");
+  el.className = "ss-file-tag";
+  el.dataset.hue = formatHue(String(format).toLowerCase());
+  el.textContent = String(format).toUpperCase();
+  return el;
+}
+
 /** What is known of a capture or a file, in order: size, length, format, bytes, and a warning. */
 export function fileLabels({ width, height, words, length, format, bytes, warn }) {
   return [

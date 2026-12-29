@@ -26,6 +26,8 @@ export const CHROME_STORE_FILES = [
   // Bundled content & annotation scripts (built via `npm run build`)
   "contentScript.js",
   "clipPage.js",
+  "smartPage.js",
+  "videoEngine.js",
   "annotatePage.js",
   "unified-editor.js",
 
@@ -42,6 +44,8 @@ export const CHROME_STORE_FILES = [
   "design/about.css",
   "design/sidebar.css",
   "design/welcome.css",
+  "design/smart.css",
+  "design/cards.css",
 
   // Extension HTML pages & top-level page scripts
   "popup.html",
@@ -58,24 +62,66 @@ export const CHROME_STORE_FILES = [
   "microphone.html",
   "microphone.js",
   "welcome.js",
+  "sidepanel.html",
+  "sidepanel.js",
+  "media.html",
+  "media.js",
 
   // Unbundled runtime ES modules & redirect scripts imported by extension pages
+  "src/settingsPlaces.js",
+  "src/gallery/sideGallery.js",
+  "src/gallery/whole.js",
+  "src/smart/settings.js",
+  "src/smart/hideWords.js",
+  "src/smart/worker.js",
+  "src/smart/videoView.js",
+  "src/smart/videoMotion.js",
+  "src/video/find.js",
+  "src/video/rules.js",
+  "src/video/study.js",
+  "src/video/streams.js",
+  "src/video/watch.js",
+  "src/video/saved.js",
+  "src/video/worker.js",
+  "src/video/youtube.js", // in Chrome's store its empty stand-in: STORE_SWAPS
+  "src/smart/gifFind.js",
+  "src/smart/gifName.js",
+  "src/smart/gifView.js",
+  "src/smart/imageDeep.js",
+  "src/smart/imageHere.js",
+  "src/smart/imageFind.js",
+  "src/smart/imageGet.js",
+  "src/smart/imageRules.js",
+  "src/smart/imageView.js",
+  "src/smart/mediaView.js",
+  "src/smart/dial.js",
+  "src/smart/sideSmart.js",
+  "src/roomForNames.js",
+  "src/sideParts.js",
+  "src/smart/forms.js",
+  "src/smart/chord.js",
+  "src/smart/voiceHook.js",
+  "src/smart/seekHook.js",
   "src/storage.js",
   "src/area.js",
   "src/barKeys.js",
   "src/words.js",
   "src/textWindow.js",
   "src/labels.js",
+  "src/usableTabs.js",
   "src/links.js",
   "src/settings.js",
   "src/actions.js",
   "src/gallery/cardWindow.js",
   "src/gallery/collections.js",
   "src/gallery/facts.js",
+  "src/gallery/captureMenu.js",
+  "src/gallery/report.js",
   "src/gallery/feedback.js",
   "src/gallery/noteCard.js",
   "src/gallery/changes.js",
   "src/gallery/compare.js",
+  "src/cloud/link.js",
   "src/gallery/zip.js",
   "src/gallery/backup.js",
   "src/gallery/backupKeys.js",
@@ -107,17 +153,27 @@ export const CHROME_STORE_FILES = [
   "src/tipGlass.js",
   "src/icons/index.js",
   "src/icons/set.js",
+  "src/icons/brands.js",
   "src/icons/logo.js",
   "src/motion.js",
   "src/toastKit.js",
   "src/shared.js",
   "src/issues.js",
+  "src/siteIcons.js",
   "src/peekData.js",
   "src/workIcon.js",
   "src/private.js",
   "clipboard.html",
   "clipboard.js",
+  "src/sendPicture.js",
+  "src/rich/read.js",
+  "src/rich/write.js",
+  "src/rich/form.js",
+  "src/rich/pdf.js",
   "src/clips/inside.js",
+  "src/clips/catch.js",
+  "src/clips/takeIn.js",
+  "src/clips/taken.js",
   "src/clips/card.js",
   "src/clips/menu.js",
   "src/clips/parts.js",
@@ -154,6 +210,10 @@ export const CHROME_STORE_FILES = [
   // Local offline PNG optimizer (zero CDN calls)
   "vendor/mazanoke/upng.js",
   "vendor/mazanoke/ATTRIBUTIONS.md",
+
+  // The library in videoEngine.js: its licence, and where its source is
+  "vendor/mediabunny/LICENSE",
+  "vendor/mediabunny/NOTICE.md",
 ];
 
 /** Sources that ship inside contentScript.js, unified-editor.js or studio.css. */
@@ -391,7 +451,15 @@ function listWorkspaceFiles(rootDir, rel = "") {
 /**
  * Audit the allowlisted Chrome Web Store file set against the workspace on disk.
  */
-export function verifyPackageFiles({ rootDir, files = CHROME_STORE_FILES }) {
+/** What stands in the place of a file in the package for Chrome's store, and what is only in one's own copy. */
+export const STORE_SWAPS = { "src/video/youtube.js": "src/video/youtube.off.js" };
+/** Not launched yet, so in neither version. */
+export const ALWAYS_SWAPS = { "src/cloud/link.js": "src/cloud/link.off.js" };
+export const OWN_FILES = [...CHROME_STORE_FILES, "src/video/youtubeHook.js"];
+/** Nothing of this may be in the store's package. */
+export const isOwnOnly = (code) => /ss-film-|video-film|__swiftFilm|youtubeHook|swiftselect-youtube|api\/extension\/auth/.test(code);
+
+export function verifyPackageFiles({ rootDir, files = CHROME_STORE_FILES, swaps = {} }) {
   const errors = [];
   const warnings = [];
   const normalized = files.map((f) => f.replace(/\\/g, "/").replace(/^\.\//, ""));
@@ -471,7 +539,7 @@ export function verifyPackageFiles({ rootDir, files = CHROME_STORE_FILES }) {
         }
       }
     } else if (rel.endsWith(".js") && !rel.startsWith("vendor/") && rel !== "contentScript.js" && rel !== "annotatePage.js") {
-      const code = fs.readFileSync(abs, "utf-8");
+      const code = fs.readFileSync(path.join(rootDir, swaps[rel] || rel), "utf-8");
       for (const ref of extractJsModuleRefs(code, rel)) {
         if (!fileSet.has(ref)) {
           errors.push(`${rel} imports/references "${ref}" which is missing from the package allowlist.`);

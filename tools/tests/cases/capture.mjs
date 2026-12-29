@@ -6,6 +6,48 @@ const LAB = "lab.example/lab.html";
 const GREEN = [10, 125, 79];
 
 export const capture = {
+  "The menu of the icon fits its window, opens at one size, and finds any open page": async (b) => {
+    const p = await b.browser.newPage();
+    await p.evaluateOnNewDocument(() => {
+      const own = chrome.tabs.query.bind(chrome.tabs);
+      const names = ["Gemini", "Messenger", "Loom", "WhatsApp", "Keep", "Journal", "Tally", "Inbox"];
+      const big = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><circle cx="200" cy="200" r="190"/></svg>')}`;
+      chrome.tabs.query = async (q) => (q.active ? own(q) : names.map((title, i) => ({ id: 900 + i, windowId: 1, incognito: false, discarded: true, title, url: `https://${title.toLowerCase()}.example/`, favIconUrl: big, lastAccessed: 100 - i })));
+    });
+    await p.setViewport({ width: 336, height: 600 });
+    for (const view of ["", "?view=restricted"]) {
+      await p.goto(`chrome-extension://${b.id}/popup.html${view}`);
+      await p.waitForSelector(".popup-shell.is-ready");
+      await sleep(300);
+      const tall = await p.evaluate(() => document.querySelector(".popup-shell").getBoundingClientRect().height);
+      assert.ok(tall <= 600, `${view || "menu"}: ${tall}`);
+    }
+    const rows = () => p.$$eval(".popup-tab b", (all) => all.map((el) => el.textContent));
+    assert.deepEqual(await rows(), ["Gemini", "Messenger", "Loom", "WhatsApp", "Keep"]);
+    const sizes = await p.$$eval(".popup-tab", (all) => all.map((el) => `${el.offsetHeight} ${el.querySelector(".popup-tab-ic").offsetWidth}`));
+    assert.deepEqual([...new Set(sizes)], ["44 28"], "each row as the others, whatever its icon");
+    const height = () => p.evaluate(() => document.querySelector(".popup-shell").offsetHeight);
+    const before = await height();
+    await p.type(".popup-find input", "inb");
+    assert.deepEqual(await rows(), ["Inbox"]);
+    assert.equal(await height(), before, "it does not shrink while it finds");
+    // The clipboard is not made while the menu opens: its tabs were seen for a moment.
+    await sleep(500);
+    assert.equal(await p.evaluate(() => !!document.querySelector(".clips-inside")), false);
+    await p.hover("#open-clipboard");
+    await until("it to be ready", () => p.evaluate(() => !!document.querySelector(".clips-inside")?.shadowRoot.querySelector(".clip-back") && document.querySelector("#clips").hidden));
+    // …and while it is made, nothing in it shows.
+    const seen = await p.evaluate(() => {
+      const box = document.querySelector("#clips");
+      box.hidden = false;
+      box.classList.add("is-coming");
+      return [...box.querySelector(".clips-inside").shadowRoot.querySelectorAll("*")].filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).length;
+    });
+    assert.equal(seen, 0);
+    // Until it shows, no list of captures is laid out that the window would open for.
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#actions")).display), "none");
+  },
+
   "an area is saved with exactly its pixels": async (b) => {
     const p = await b.open(LAB);
     await b.run("lab", "region");
@@ -66,7 +108,14 @@ export const capture = {
     await b.toolbar(p);
     await drag(p, [90, 440], [350, 580]);
     await until("the capture in the Gallery", async () => (await b.captures()).length === 1);
-    const menu = await b.page("popup.html");
+    // Over an ordinary page: over one of Chrome's own, the open pages have its place.
+    await b.open("lab.example/lab.html");
+    const menu = await b.browser.newPage();
+    await menu.evaluateOnNewDocument(() => {
+      const own = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = async () => (await own({})).filter((t) => t.url.includes("lab.example"));
+    });
+    await menu.goto(`chrome-extension://${b.id}/popup.html`);
     await menu.bringToFront();
     await (await menu.waitForSelector(".recent-item")).click();
     await menu.waitForSelector(".recent-item .ss-done");

@@ -7,7 +7,7 @@ import { clamp } from "./model.js";
 import { placePopover } from "../shared.js";
 import { studio } from "./state.js";
 import { getToolCursor, hasWorkspaceContent } from "./base.js";
-import { startBlankCanvas } from "./content.js";
+import { buildStartCard } from "./startCard.js";
 import { closePopovers, syncWingsAndDrawers, toggleLeftDrawer, toggleRightDrawer } from "./panels.js";
 import { openGalleryPicker, triggerFilePicker } from "./picker.js";
 import { currentScale, fitScale, setZoom, stepZoom, widthScale } from "./stage.js";
@@ -169,31 +169,7 @@ export function buildStage() {
   studio.viewportEl = document.createElement("div");
   studio.viewportEl.id = "qs-annotate-viewport";
 
-  studio.emptyCardEl = document.createElement("div");
-  studio.emptyCardEl.className = "qs-empty-card";
-  studio.emptyCardEl.innerHTML = `
-    <div class="qs-empty-icon">${bead("brush")}</div>
-    <h2>Annotate Anything</h2>
-    <p>Drop, paste or open an image to start.</p>
-    <div class="qs-empty-actions">
-      <button type="button" class="qs-studio-btn is-primary" id="qs-empty-device">Add from Device</button>
-      <button type="button" class="qs-studio-btn" id="qs-empty-gallery">Choose from Gallery</button>
-    </div>
-    <div class="qs-empty-blank">
-      <span>Or start blank:</span>
-      <button type="button" class="qs-chip" data-blank="1600x900">16:9 Slide</button>
-      <button type="button" class="qs-chip" data-blank="1080x1080">1:1 Square</button>
-      <button type="button" class="qs-chip" data-blank="1200x900">4:3 Canvas</button>
-    </div>`;
-  studio.emptyCardEl.addEventListener("pointerdown", (e) => e.stopPropagation());
-  studio.emptyCardEl.querySelector("#qs-empty-device").addEventListener("click", () => triggerFilePicker("open"));
-  studio.emptyCardEl.querySelector("#qs-empty-gallery").addEventListener("click", () => openGalleryPicker("open"));
-  studio.emptyCardEl.querySelectorAll("[data-blank]").forEach((b) => {
-    b.addEventListener("click", () => {
-      const [w, h] = b.dataset.blank.split("x").map(Number);
-      startBlankCanvas(w, h, `${b.textContent} Canvas`);
-    });
-  });
+  studio.emptyCardEl = buildStartCard();
   studio.viewportEl.appendChild(studio.emptyCardEl);
 
   studio.stageFrameEl = document.createElement("div");

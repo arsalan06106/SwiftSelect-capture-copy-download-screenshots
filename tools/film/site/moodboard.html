@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Spring window · Pinwall</title><link rel="stylesheet" href="/base.css">
+<style>
+body{background:#d9f1ec;color:#0d3b38;height:720px;overflow:hidden}
+header{display:flex;align-items:center;gap:24px;padding:26px 44px}header b{font-size:22px;letter-spacing:-.04em;font-weight:760}header span{color:#4b7f79;font-size:15.5px}
+#wall{position:absolute;inset:86px 44px 36px;border-radius:30px;background:#eefaf7;box-shadow:inset 0 0 0 2px #c4e6df}#wall.over{box-shadow:inset 0 0 0 3px #17b3a0}
+.n{position:absolute;border-radius:18px;padding:18px 20px;font-size:21px;line-height:1.25;letter-spacing:-.025em;font-weight:650;width:210px;box-shadow:0 14px 30px #0d3b381f}
+.ph{position:absolute;border-radius:18px;box-shadow:0 18px 40px #0d3b3830;object-fit:cover}
+</style></head><body><header><b>Pinwall</b><span>Spring window</span></header><div id="wall"><div class="n" style="left:44px;top:42px;background:#ffe27a;rotate:-2deg">Something warm for the left side</div><div class="n" style="left:300px;top:350px;background:#ffb9a3;rotate:1.5deg">Water? Mist? Early light?</div><img class="ph" src="/art/lamp.jpg" style="left:60px;top:190px;width:200px;height:250px;rotate:1deg" alt=""></div><script>
+const w=document.getElementById('wall');w.addEventListener('dragover',e=>{e.preventDefault();w.classList.add('over')});w.addEventListener('dragleave',()=>w.classList.remove('over'));
+w.addEventListener('drop',e=>{e.preventDefault();w.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));const html=e.dataTransfer.getData('text/html');const src=f?URL.createObjectURL(f):(html.match(/src="([^"]+)"/)||[])[1];if(!src)return;const r=w.getBoundingClientRect(),i=new Image();i.onload=()=>{const W=380,H=W*i.naturalHeight/i.naturalWidth;i.className='ph';i.style.cssText=`left:${e.clientX-r.left-W/2}px;top:${e.clientY-r.top-H/2}px;width:${W}px;height:${H}px;rotate:-1.2deg`;w.append(i);i.animate([{scale:.72},{scale:1.05,offset:.45},{scale:.985,offset:.72},{scale:1}],{duration:620,easing:'ease-out'});window.dropped=true};i.src=src});
+</script></body></html>

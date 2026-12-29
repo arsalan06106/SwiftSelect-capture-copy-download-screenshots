@@ -13,6 +13,7 @@ import { turnInto } from "./src/motion.js";
 import { keysToHtml } from "./src/shared.js";
 import { FILM, LINKS } from "./src/links.js";
 import { cheer } from "./src/cheer.js";
+import { readDrop } from "./src/clips/catch.js";
 import { openFeedback } from "./src/gallery/feedback.js";
 
 const $ = (id) => document.getElementById(id);
@@ -93,9 +94,19 @@ onGalleryChange(async ({ kind, id }) => {
   if (!made?.url?.startsWith(location.origin + location.pathname)) return;
   tick(made.areas ? "several" : STEP_OF[made.type] || "capture");
   if (isRecording(made)) return;
-  // So that the clipboard has something to show when its turn comes.
-  if (isText(made)) await clips.addText(await made.blob.text());
-  else await clips.addPicture(made.blob, { name: made.title, width: made.width, height: made.height, scale: made.scale });
+  // So that the clipboard has something to show when its turn comes. What was
+  // copied has put itself on it by then: added once more, it would come twice.
+  setTimeout(async () => {
+    if (isText(made)) {
+      const text = await made.blob.text();
+      if (!(await clips.hasText(text))) clips.addText(text);
+      return;
+    }
+    const image = await createImageBitmap(made.blob);
+    const there = await clips.hasPicture(image);
+    image.close();
+    if (!there) clips.addPicture(made.blob, { name: made.title, width: made.width, height: made.height, scale: made.scale });
+  }, 2500);
 });
 
 /** The icon hides behind the puzzle piece until it is pinned. */
@@ -116,7 +127,13 @@ document.addEventListener("click", async (e) => {
   const line = e.target.closest(".wl-line");
   if (line) return openStep(line.parentElement);
   const { run, open } = e.target.closest("[data-run], [data-open]")?.dataset || {};
-  if (run === "clipboard") {
+  if (open === "side") chrome.sidePanel.open({ windowId: chrome.windows.WINDOW_ID_CURRENT }).catch(() => {});
+  if (open === "hide") send({ type: "open-settings", hash: "set-hide" });
+  if (run === "give") {
+    $("wl-post").scrollIntoView({ block: "center", behavior: "smooth" });
+    wobble($("wl-post"), { x: 0.02, delay: 350 });
+    await send({ type: "clips-show" });
+  } else if (run === "clipboard") {
     await send({ type: "clips-show" });
     tick("clipboard");
   } else if (run) {
@@ -134,6 +151,35 @@ document.addEventListener("click", async (e) => {
   if (open === "annotate") send({ type: "open-annotate" });
   const link = e.target.closest("[data-link]")?.dataset.link;
   if (link) chrome.tabs.create({ url: LINKS[link] });
+});
+
+// ─── The postcard ────────────────────────────────────────────────────
+// Something dragged out of a message or the clipboard lands here, as it
+// would in a chat or a letter.
+
+const post = $("wl-post");
+let gone = 0;
+post.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "copy";
+  post.classList.add("is-near");
+  clearTimeout(gone);
+  gone = setTimeout(() => post.classList.remove("is-near"), 200);
+});
+post.addEventListener("drop", (e) => {
+  e.preventDefault();
+  post.classList.remove("is-near");
+  const { files, text, picture } = readDrop(e.dataTransfer);
+  const image = files.find((f) => f.type.startsWith("image/"));
+  const got = document.createElement(image || picture ? "img" : "p");
+  if (image) got.src = URL.createObjectURL(image);
+  else if (picture) got.src = picture.url;
+  else if (text.trim()) got.textContent = text.trim().slice(0, 220);
+  else return;
+  if ("alt" in got) got.alt = "What you dropped";
+  $("wl-post-got").replaceChildren(got);
+  jellyIn(got, { from: "0.6 0.6" });
+  tick("drag");
 });
 
 // ─── The film ────────────────────────────────────────────────────────

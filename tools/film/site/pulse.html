@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Low Tide, live set · Pulse</title><link rel="stylesheet" href="/base.css">
+<style>
+body{background:#1a0713;color:#fff;height:720px;overflow:hidden}
+#bg{position:absolute;inset:-60px;background:url(/art/silk0.jpg) center/cover;filter:blur(38px) saturate(1.25) brightness(.62)}
+main{position:relative;display:grid;grid-template-columns:430px 1fr;gap:56px;padding:88px 72px;align-items:center}
+.cov{width:430px;height:430px;border-radius:32px;background:url(/art/silk0.jpg) center/cover;box-shadow:0 40px 90px #0009;overflow:hidden}
+h1{font-size:92px;letter-spacing:-.065em;line-height:.92;font-weight:760}p{font-size:21px;margin:16px 0 34px;opacity:.82}
+#eq{display:flex;gap:7px;height:170px;align-items:flex-end}#eq i{flex:1;border-radius:99px;background:linear-gradient(#ffd3a6,#ff4f6b);height:8%}
+.line{height:6px;border-radius:9px;background:#fff3;margin-top:30px;position:relative}.line b{position:absolute;inset:0 auto 0 0;border-radius:9px;background:#fff}
+.keys{display:flex;gap:16px;margin-top:24px}.keys button{font:650 16px Inter;color:#fff;background:#ffffff22;border:0;border-radius:99px;padding:14px 24px}.keys .p{background:#fff;color:#7a1238}
+</style></head><body><div id="bg"></div><main><div class="cov" id="cov"></div><div><h1>Low Tide</h1><p>Live from the harbour wall</p><div id="eq"></div><div class="line"><b id="pos" style="width:22%"></b></div><div class="keys"><button class="p" id="play">Play</button><button id="next">Next song</button><button>Save</button></div></div></main><script>
+const N=36,eq=document.getElementById('eq');eq.innerHTML='<i></i>'.repeat(N);const bars=[...eq.children];let on=false,t0=0,k=0;
+const draw=()=>{const t=(performance.now()-t0)/1000;if(on){const b=t/(60/112.5),f=b%1,beat=Math.exp(-f*4);bars.forEach((e,i)=>{const x=i/N;const v=.10+.62*beat*Math.exp(-x*3.2)+.34*Math.abs(Math.sin(i*1.7+t*3.1)*Math.sin(i*.37-t*2.2))+.22*Math.exp(-((b*2)%1)*6)*x;e.style.height=Math.min(100,v*100)+'%'});cov.style.scale=1+.022*beat;bg.style.scale=1+.06*beat;pos.style.width=22+t*.5+'%'}requestAnimationFrame(draw)};requestAnimationFrame(draw);
+const cov=document.getElementById('cov'),bg=document.getElementById('bg'),pos=document.getElementById('pos');play.onclick=()=>{on=!on;t0=performance.now();play.textContent=on?'Pause':'Play'};
+next.onclick=()=>{k=(k+1)%4;cov.style.backgroundImage=bg.style.backgroundImage=`url(/art/silk${k}.jpg)`;document.querySelector('h1').textContent=['Low Tide','Glass Hour','Neon Moss','Kiln Song'][k]};
+for(let i=1;i<4;i++)new Image().src=`/art/silk${i}.jpg`;
+</script></body></html>

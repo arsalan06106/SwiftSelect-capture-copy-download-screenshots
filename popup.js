@@ -1,9 +1,8 @@
 /**
  * Toolbar popup.
  *
- * Normally a quick-action menu. On pages Chrome will not let extensions
- * capture, it becomes a clear notice with a way out: capture the last
- * normal tab in this window instead. The popup never captures anything
+ * Normally a quick-action menu. On a page it cannot work on (Chrome's own, one
+ * that has not loaded) it offers the open pages it can (src/usableTabs.js). The popup never captures anything
  * itself; it asks the service worker and closes, so it cannot end up in
  * the screenshot. While a tab is recorded it holds the controls instead.
  */
@@ -11,36 +10,28 @@ import { keyDone } from "./src/doneKey.js";
 import { getSettings } from "./src/settings.js";
 import { ACTIONS } from "./src/actions.js";
 import { listCaptures, isText } from "./src/storage.js";
-import { white } from "./src/icons/index.js";
-import { bead, icon, hydrateIcons, formatNumber, send } from "./src/pageKit.js";
+import { ink, white } from "./src/icons/index.js";
+import { bead, icon, hydrateIcons, formatNumber, send, siteIcon } from "./src/pageKit.js";
 import { clock, isRecording } from "./src/record/video.js";
 import { label } from "./src/labels.js";
-import { formatBytes, isRestrictedUrl, keysToHtml, toPng } from "./src/shared.js";
+import { formatBytes, keysToHtml, toPng } from "./src/shared.js";
+import { closedBecause, usableTabs } from "./src/usableTabs.js";
+import { jellyIn } from "./src/jelly.js";
 
 const $ = (id) => document.getElementById(id);
 
-function pageName(url) {
-  if (!url) return "This page";
-  if (url.startsWith("chrome-extension://")) return "An extension page";
-  if (/chromewebstore\.google\.com|chrome\.google\.com\/webstore/.test(url)) return "The Chrome Web Store";
-  const m = /^(chrome|edge|about|devtools|view-source):\/*([^/?#]*)/i.exec(url);
-  return m ? `${m[1]}://${m[2]}` : "This page";
-}
-
-/** Last normal tab in this window, remembered by the service worker. */
-async function lastCapturableTab(windowId, not = 0) {
-  try {
-    const stored = (await chrome.storage.session.get([`lastTab:${windowId}`, "lastTab"])) || {};
-    for (const id of [stored[`lastTab:${windowId}`], stored.lastTab]) {
-      if (typeof id !== "number" || id === not) continue;
-      const tab = await chrome.tabs.get(id).catch(() => null);
-      if (tab && !isRestrictedUrl(tab.url || "")) return tab;
-    }
-  } catch {}
-  return null;
-}
+/** Why this page is closed to it, in the person's words. None of these is an error. */
+const CLOSED = {
+  own: ["You are in SwiftSelect", "Which page do you want to capture?"],
+  store: ["The Chrome Web Store", "Chrome keeps it closed to every extension."],
+  browser: ["A page of Chrome itself", "Chrome keeps its own pages closed to every extension."],
+  unloaded: ["This page has not loaded", "There is nothing on it to capture yet."],
+  policy: ["A managed page", "Your organisation keeps it closed to extensions."],
+  other: ["Not possible on this page", "Chrome lets no extension work on it."],
+};
 
 function hostOf(url) {
+  if (/^chrome-extension:/.test(url)) return "The practice page";
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -48,14 +39,71 @@ function hostOf(url) {
   }
 }
 
-async function showNotice({ glyph, title, sub, body, actions }) {
-  $("notice-glyph").innerHTML = bead(glyph, "", "amber");
+/** `tone`: "iris" to know something, "amber" when something has to be done first. */
+function showNotice({ glyph, tone = "iris", title, sub, body = "", actions, head = "" }) {
+  $("notice").dataset.tone = tone;
+  $("notice-glyph").innerHTML = bead(glyph, "", tone);
   $("notice-title").textContent = title;
   $("notice-sub").textContent = sub;
   $("notice-body").textContent = body;
+  $("notice-body").hidden = !body;
+  $("notice-head").textContent = head;
+  $("notice-head").hidden = !head;
   $("notice-actions").replaceChildren(...actions);
   $("notice").hidden = false;
   $("actions").hidden = true;
+}
+
+/** A page that is open and can be captured, by its own icon and name. */
+function tabKey(tab) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "popup-tab";
+  b.innerHTML = `<span class="popup-tab-ic">${bead("globe")}</span><span><b></b><small></small></span>${ink("next")}`;
+  b.querySelector("b").textContent = tab.title || hostOf(tab.url);
+  b.querySelector("small").textContent = `${hostOf(tab.url)}${tab.discarded ? " · asleep" : ""}`;
+  siteIcon(b.querySelector(".popup-tab-ic"), tab.favIconUrl);
+  b.onclick = async () => {
+    await send({ type: "run-capture", mode: "region", tabId: tab.id });
+    window.close();
+  };
+  return b;
+}
+
+const ROWS = 5; // as many as fit, so that nothing in the menu scrolls
+/** The open pages: those used last, and a field that finds any of the others. */
+function openPages(tabs) {
+  const box = document.createElement("div");
+  box.className = "popup-pages";
+  const list = document.createElement("div");
+  list.className = "popup-tabs";
+  const keys = new Map(tabs.map((tab) => [tab, null]));
+  const show = (words = "") => {
+    const want = words.toLowerCase().split(/\s+/).filter(Boolean);
+    const some = tabs.filter((t) => want.every((w) => `${t.title} ${hostOf(t.url)}`.toLowerCase().includes(w))).slice(0, ROWS);
+    list.replaceChildren(...some.map((t) => keys.get(t) || (keys.set(t, tabKey(t)), keys.get(t))));
+    if (!some.length) list.innerHTML = "<p>No open page by that name.</p>";
+  };
+  show();
+  if (tabs.length > ROWS) {
+    const find = document.createElement("label");
+    find.className = "popup-find";
+    find.innerHTML = `${ink("search")}<input type="text" placeholder="Find among ${tabs.length} open pages" aria-label="Find an open page" autocomplete="off" spellcheck="false">`;
+    const field = find.querySelector("input");
+    field.addEventListener("input", () => show(field.value));
+    field.addEventListener("keydown", (e) => e.key === "Enter" && list.querySelector("button")?.click());
+    list.style.setProperty("--rows", ROWS); // it keeps its height while it finds
+    box.append(find);
+  }
+  box.append(list);
+  box.addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = [...box.querySelectorAll("input, button")];
+    all[(all.indexOf(document.activeElement) + step + all.length) % all.length]?.focus();
+  });
+  return box;
 }
 
 /** The way out: a key of coloured glass with a title, a second line and an arrow. */
@@ -70,7 +118,7 @@ function cta({ iconName, title, detail, onClick }) {
   return b;
 }
 
-async function renderRecent() {
+async function renderRecent({ pictures = true } = {}) {
   let records = [];
   try {
     records = (await listCaptures()).filter((r) => !r.deletedAt);
@@ -81,7 +129,7 @@ async function renderRecent() {
   }
   // A click copies, and a recording cannot be copied.
   const latest = records.filter((r) => !isRecording(r) && !isText(r)).slice(0, 3);
-  if (!latest.length) return;
+  if (!pictures || !latest.length) return;
 
   const gridEl = $("recent-grid");
   const headLabel = document.querySelector(".recent-head span");
@@ -253,6 +301,8 @@ async function showClips(on = true) {
   if (clipsWanted !== on) return;
   document.body.classList.toggle("has-clips", on);
   $("clips").hidden = !on;
+  // It swells in, either way, and does not just change places.
+  jellyIn(on ? $("clips") : document.querySelector(".popup-shell"), { shift: "0 14px" });
   if (on) made.show();
   else $("open-clipboard").focus();
 }
@@ -262,7 +312,6 @@ async function init() {
 
   const view = new URLSearchParams(location.search).get("view");
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const url = tab?.url || "";
 
   const goGallery = async () => {
     await send({ type: "open-gallery" });
@@ -275,10 +324,13 @@ async function init() {
     window.close();
   };
 
-  if (await showRecording()) {
+  const recording = await showRecording();
+  const why = recording || !tab ? "" : (await closedBecause(tab)) || (view === "refused" ? "other" : "");
+  if (recording) {
     // Nothing else to say.
-  } else if (view === "file-access" || (url.startsWith("file://") && !(await chrome.extension.isAllowedFileSchemeAccess()))) {
+  } else if (view === "file-access" || why === "file") {
     showNotice({
+      tone: "amber",
       glyph: "lock",
       title: "File access is off",
       sub: "Local files need one permission",
@@ -295,50 +347,49 @@ async function init() {
         }),
       ],
     });
-  } else if (view === "restricted" || view === "refused" || isRestrictedUrl(url)) {
-    // With no tab to fall back on, the Studio is the way out. The Gallery and
-    // the clipboard have their keys below, on every page.
-    const target = await lastCapturableTab(tab?.windowId, tab?.id);
-    const actions = [];
-    if (target) {
+  } else if (why) {
+    const tabs = await usableTabs({ not: tab?.id, windowId: tab?.windowId, incognito: !!tab?.incognito, most: 60, patience: 120 });
+    const [title, sub] = why === "unloaded" && !navigator.onLine ? ["You are offline", "This page could not load."] : CLOSED[why] || CLOSED.other;
+    const actions = tabs.length ? [openPages(tabs)] : [];
+    if (!tabs.length) actions.push(cta({ iconName: "annotated", title: "Open the Studio", detail: "Mark up a picture", onClick: goStudio }));
+    if (why === "unloaded" && tab?.id) {
       actions.push(
         cta({
-          iconName: "tab",
-          title: "Capture your last tab",
-          detail: [...new Set([target.title, hostOf(target.url)])].filter(Boolean).join(" · "),
+          iconName: "reload",
+          title: "Try to load it again",
+          detail: hostOf(tab.url),
           onClick: async () => {
-            await send({ type: "run-capture", mode: "region", tabId: target.id });
+            await chrome.tabs.reload(tab.id);
             window.close();
           },
         }),
       );
-    } else actions.push(cta({ iconName: "annotated", title: "Open the Studio", detail: "Mark up a picture", onClick: goStudio }));
-    actions.push(
-      cta({
-        iconName: "screen",
-        title: "Record the screen",
-        detail: "Works from any page",
-        onClick: () => {
-          send({ type: "record-screen", tabId: tab?.id });
-          window.close();
-        },
-      }),
-    );
+    } else {
+      actions.push(
+        cta({
+          iconName: "screen",
+          title: "Record the screen",
+          detail: "Works from any page",
+          onClick: () => {
+            send({ type: "record-screen", tabId: tab?.id });
+            window.close();
+          },
+        }),
+      );
+    }
     showNotice({
-      glyph: "lock",
-      title: "Can't capture this page",
-      sub: pageName(url),
-      body:
-        view === "refused"
-          ? "Chrome does not let extensions work here. The page may not have loaded, or your organisation keeps it closed. Reload it and try again."
-          : "Chrome protects its own pages and the Web Store from every extension. Switch to a normal web page and SwiftSelect works as usual.",
+      glyph: why === "unloaded" ? "globe" : why === "own" ? "tab" : "info",
+      title,
+      sub,
+      head: tabs.length ? (tabs.length > 1 ? "Capture an open page instead" : "Capture your open page") : "",
+      body: tabs.length ? "" : "No web page is open. Open any website, and SwiftSelect is ready there.",
       actions,
     });
   }
 
   // Names come from the one table of captures, keys as Chrome has them now.
   const [commands, { captureDelay }] = await Promise.all([chrome.commands.getAll().catch(() => []), getSettings()]);
-  for (const btn of document.querySelectorAll(".action")) {
+  for (const btn of document.querySelectorAll(".action[data-mode]")) {
     const { menu, short = menu, command, mode } = ACTIONS.find((a) => a.mode === btn.dataset.mode);
     btn.querySelector(".action-text").textContent = mode === "timer" ? `${short} (${captureDelay || 3} s)` : short;
     const keys = commands.find((c) => c.name === command)?.shortcut;
@@ -348,9 +399,18 @@ async function init() {
     else btn.title = keys ? `${menu} (${keys})` : menu;
   }
 
-  renderRecent();
+  // All of it is there before it shows: nothing comes in late and pushes the
+  // rest about. A very full Gallery may take its time, though.
+  await Promise.race([renderRecent({ pictures: !why }), new Promise((done) => setTimeout(done, 260))]);
+  const shell = document.querySelector(".popup-shell");
+  shell.classList.add("is-ready");
+  try {
+    // A page it turns out to be shut out of says nothing about the next one.
+    if (view || !why) localStorage.setItem(`popupHeight:${view || "page"}`, shell.offsetHeight);
+  } catch {}
 
-  if ($("actions").hidden) readyClips();
+  // It is made ready when somebody goes for its key, not while the menu opens.
+  if ($("actions").hidden) for (const type of ["pointerenter", "focus"]) $("open-clipboard").addEventListener(type, readyClips, { once: true });
   // The clipboard opens on the page. Where Chrome lets nothing in, and
   // while a tab is recorded, it opens in here instead.
   $("open-clipboard").addEventListener("click", async () => {
@@ -365,6 +425,13 @@ async function init() {
     });
   });
 
+  // Straight from the press, or Chrome does not open it.
+  for (const [id, view] of [["open-side", ""], ["open-media", "media:image"], ["open-videos", "media:video"]]) {
+    $(id).addEventListener("click", () => {
+      chrome.sidePanel.open({ windowId: tab?.windowId ?? chrome.windows.WINDOW_ID_CURRENT }).catch(() => {});
+      Promise.resolve(view && chrome.storage.session.set({ sideView: view })).then(() => window.close());
+    });
+  }
   $("open-settings").addEventListener("click", async () => {
     await send({ type: "open-settings" });
     window.close();
@@ -389,4 +456,4 @@ async function init() {
   });
 }
 
-init();
+init().finally(() => document.querySelector(".popup-shell").classList.add("is-ready"));

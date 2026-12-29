@@ -5,6 +5,7 @@
 //   node tools/tests/surfaces.mjs compare toolbar   only surfaces so named
 //   node tools/tests/surfaces.mjs flat [names]      what is flat and should be liquid glass
 //   node tools/tests/surfaces.mjs keys [names]      keys whose content runs over or lies lost
+//   node tools/tests/surfaces.mjs centre [names]    things to choose from whose words are not in the middle of their key
 //   node tools/tests/surfaces.mjs filled [names]    filled keys that are not made and do not answer as Copy does
 //   node tools/tests/surfaces.mjs drops [names]     chosen drops that are not taller than their bar, or cut off
 //   node tools/tests/surfaces.mjs styles <dir>      every style of every element, against another build
@@ -20,7 +21,7 @@ import { drag, settled, sleep, start, until } from "./kit.mjs";
 import { pinArea } from "./cases/pin.mjs";
 import { askedHow } from "./cases/record.mjs";
 import { ROOT, stage, tool } from "./cases/studio.mjs";
-import { flatSurfaces, looseKeys, lowDrops, oddKeys } from "./flat.mjs";
+import { flatSurfaces, looseKeys, lowDrops, oddKeys, offCentre } from "./flat.mjs";
 import { compareStyles, sheetsOf } from "./styles.mjs";
 import { PACKED } from "../store-assets/lib.mjs";
 import { seedGallery } from "../store-assets/raw.mjs";
@@ -254,6 +255,111 @@ const SURFACES = {
     await b.tap(p, "[data-tab=settings]");
     return p;
   },
+  async "panel-page"(b) {
+    await b.set({ hideLive: true, videoSpeed: true, hideKinds: ["emails", "phones", "cards", "codes", "names"], hideWords: ["Northwind", "Harbour Lane"] });
+    const p = await b.open(D);
+    await b.run("dash", "region");
+    await b.toolbar(p);
+    await b.tap(p, "[data-action=expand]");
+    await sleep(300);
+    await b.tap(p, "[data-tab=settings]");
+    await sleep(300);
+    await b.tap(p, "[data-open=hideLive]");
+    return p;
+  },
+  async "panel-speed"(b) {
+    const p = await this["panel-page"](b);
+    await sleep(500);
+    await b.tap(p, "[data-pane=hideLive] [data-do=back]");
+    await sleep(500);
+    await b.tap(p, "[data-open=videoSpeed]");
+    return p;
+  },
+  async "panel-hide-off"(b) {
+    const p = await SURFACES["panel-page"](b);
+    await b.set({ hideLive: false });
+    await sleep(400);
+    return p;
+  },
+  async "panel-speed-off"(b) {
+    const p = await SURFACES["panel-speed"](b);
+    await b.set({ videoSpeed: false });
+    await sleep(400);
+    return p;
+  },
+  async "panel-speed-now"(b) {
+    await b.set({ hideLive: false });
+    const p = await SURFACES["speed-badge"](b);
+    await b.run("dash", "region");
+    await b.toolbar(p);
+    await b.tap(p, "[data-action=expand]");
+    await sleep(300);
+    await b.tap(p, "[data-tab=settings]");
+    await sleep(500);
+    await b.tap(p, "[data-open=videoSpeed]");
+    return p;
+  },
+  async "speed-badge"(b) {
+    await b.set({ videoSpeed: true, speedOpacity: 1 });
+    const p = await b.open(D);
+    await p.evaluate(async () => {
+      const c = Object.assign(document.createElement("canvas"), { width: 640, height: 360 });
+      const g = c.getContext("2d");
+      const film = (x) => {
+        const f = g.createLinearGradient(x, 0, 640, 360);
+        f.addColorStop(0, "#f7b267"); f.addColorStop(0.4, "#d64f8c"); f.addColorStop(1, "#2a3a9e");
+        g.fillStyle = f; g.fillRect(0, 0, 640, 360);
+        g.fillStyle = "#fff"; for (let i = 0; i < 9; i++) g.fillRect(20 + i * 74, 18, 34, 12);
+      };
+      film(0);
+      setInterval(() => film(0), 60);
+      const one = (left, keys) => {
+        const box = Object.assign(document.createElement("div"), { innerHTML: `<video muted style="width:100%;height:100%;object-fit:cover"></video>${keys}` });
+        box.style.cssText = `position:fixed;z-index:99;top:60px;left:${left}px;width:440px;height:260px`;
+        document.body.append(box);
+        const v = box.querySelector("video");
+        v.srcObject = c.captureStream(20);
+        return v.play();
+      };
+      const key = (at) => `<div role="button" style="position:absolute;${at};width:34px;height:34px;border-radius:50%;background:#0008;color:#fff;display:grid;place-items:center">♪</div>`;
+      await one(60, key("left:10px;top:10px"));
+      await one(560, key("left:10px;top:10px") + key("right:10px;top:10px"));
+    });
+    await until("both badges", () => b.own(p, "qs-speed", (r) => r.querySelectorAll(".speed:not([hidden])").length === 2));
+    await sleep(500);
+    const at = await b.own(p, "qs-speed", (r) => { const x = r.querySelectorAll(".speed")[1].getBoundingClientRect(); return [x.x + 24, x.y + 15]; });
+    await p.mouse.move(...at);
+    return p;
+  },
+  async "speed-badge-white"(b) {
+    const p = await SURFACES["speed-badge"](b);
+    await b.set({ speedOpacity: 0.55 });
+    await p.evaluate(() => { for (const v of document.querySelectorAll("video")) v.style.filter = "grayscale(1) brightness(4)"; });
+    await p.mouse.move(5, 600);
+    await sleep(500);
+    return p;
+  },
+  async "drop-hint"(b) {
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipShelf: true, clipAsked: true, clipReadAsked: true, clipClosed: false }));
+    const p = await b.open(J);
+    await sleep(900);
+    await p.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "Seven valleys, one slow train north");
+      const go = (x) => document.body.dispatchEvent(new DragEvent("dragover", { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: 300, dataTransfer: data }));
+      let x = 500;
+      setInterval(() => go((x = Math.min(820, x + 6))), 40);
+    });
+    await sleep(1600);
+    return p;
+  },
+  async "toolbar-text"(b) {
+    const p = await b.open(J);
+    await b.run("journal", "text");
+    await b.toolbar(p);
+    await p.mouse.move(300, 500);
+    return p;
+  },
   async message(b) {
     await b.set({ outputDestination: "clipboard" });
     const p = await b.open(J);
@@ -335,6 +441,16 @@ const SURFACES = {
     await tool(p, "rect");
     await drag(p, s.at(120, 200), s.at(420, 420));
     await p.mouse.move(5, 5);
+    return p;
+  },
+  async "studio-start"(b) {
+    await b.ctl.evaluate(async () => {
+      const [c] = (await (await import("/src/storage.js")).listCaptures()).filter((r) => r.type === "region");
+      await (await import("/src/clips/store.js")).addPicture((await (await import("/src/storage.js")).getCapture(c.id)).blob);
+    });
+    const p = await extensionPage(b, "gallery.html#annotate");
+    await until("the start box", () => p.evaluate(() => !!document.querySelector(".qs-start-ways .has-picture img")));
+    await sleep(800);
     return p;
   },
   async "studio-unsaved"(b) {
@@ -514,6 +630,17 @@ const SURFACES = {
     return p;
   },
   settings: (b) => extensionPage(b, "gallery.html#settings"),
+  async "settings-smart"(b) {
+    const p = await extensionPage(b, "gallery.html#settings/set-smart");
+    await p.setViewport({ width: 1280, height: 1900 });
+    await sleep(1200);
+    return p;
+  },
+  async "settings-more"(b) {
+    const p = await extensionPage(b, "gallery.html#settings/set-more");
+    await sleep(1200);
+    return p;
+  },
   async "settings-end"(b) {
     const p = await extensionPage(b, "gallery.html#settings");
     await p.evaluate(() => document.querySelector("#g-shortcuts").scrollIntoView({ block: "center", behavior: "instant" }));
@@ -572,6 +699,28 @@ const SURFACES = {
     await p.click("#cv-info-btn");
     return p;
   },
+  ...Object.fromEntries(["page", "gallery", "clips", "media", "hide", "set"].map((view) => [`side-${view}`, async (b) => {
+    if (view === "hide") await b.set({ hideLive: true, videoSpeed: true, hideWords: ["Northwind"] });
+    const p = await extensionPage(b, "sidepanel.html");
+    await p.setViewport({ width: 380, height: 820 });
+    await p.click(`[data-view="${view === "hide" ? "set" : view}"]`);
+    if (view === "hide") {
+      await p.waitForSelector('[data-go="hide:hideLive"]', { visible: true });
+      await p.click('[data-go="hide:hideLive"]');
+    }
+    await sleep(1400);
+    if (view === "gallery" || view === "set") await p.evaluate((v) => (document.querySelector(`#view-${v}`).scrollTop = 170), view);
+    if (view === "gallery") await p.mouse.move(280, 390);
+    if (view === "page") await p.evaluate(() => { document.querySelector("#side-can").inert = false; document.querySelector("#side-closed").hidden = true; });
+    await sleep(400);
+    return p;
+  }])),
+  async "gallery-capture"(b) {
+    const p = await extensionPage(b, "gallery.html");
+    await p.click("#open-capture");
+    await until("the open pages", () => p.evaluate(() => document.querySelectorAll(".capture-pop .popup-tab").length > 1));
+    return p;
+  },
   async "gallery-feedback"(b) {
     const p = await extensionPage(b, "gallery.html");
     await p.click("#open-feedback");
@@ -607,6 +756,19 @@ const SURFACES = {
     await p.setViewport({ width: 380, height: 600, deviceScaleFactor: 1 }); // what Chrome gives it
     await p.goto(`chrome-extension://${b.id}/popup.html`);
     p.under = under;
+    return p;
+  },
+  // On a page of Chrome, with as many pages open as people have.
+  async "popup-tabs"(b) {
+    const p = await b.browser.newPage();
+    await p.evaluateOnNewDocument(() => {
+      const dot = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><circle cx="200" cy="200" r="190" fill="${c}"/></svg>`)}`;
+      const names = [["Gemini", "gemini.google.com", "#4285f4"], ["Messenger | Facebook", "facebook.com", "#0866ff"], ["Loom Pricing | Start Recording Your Screen For Free", "loom.com", "#625df5"], ["WhatsApp", "web.whatsapp.com", ""], ["Google Keep", "keep.google.com", "#fbbc04"], ["Northbound Journal", "northbound.example", "#e2553d"], ["Tally", "tally.example", "#159f7f"], ["Inbox (4)", "mail.google.com", "#ea4335"]];
+      const own = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = async (q) => (q.active ? own(q) : names.map(([title, host, c], i) => ({ id: 900 + i, windowId: 1, incognito: false, discarded: true, title, url: `https://${host}/`, favIconUrl: c && dot(c), lastAccessed: 100 - i })));
+    });
+    await p.setViewport({ width: 336, height: 600, deviceScaleFactor: 1 });
+    await p.goto(`chrome-extension://${b.id}/popup.html?view=restricted`);
     return p;
   },
   async "record-bar"(b) {
@@ -806,7 +968,7 @@ fs.mkdirSync(REFERENCE, { recursive: true });
 fs.mkdirSync(OUT, { recursive: true });
 const moved = [];
 const missing = [];
-const HUNTS = { flat: flatSurfaces, keys: looseKeys, drops: lowDrops, filled: oddKeys };
+const HUNTS = { centre: offCentre, flat: flatSurfaces, keys: looseKeys, drops: lowDrops, filled: oddKeys };
 const flat = new Map(); // what lies flat → where
 const began = Date.now();
 

@@ -320,10 +320,13 @@ export const text = {
       like[theme] = await both(g, await until("Copy", () => g.$(".ss-read .is-main")));
       assert.equal(like[theme].rest.backgroundPosition, like[theme].hot.backgroundPosition, "its light lies still");
       assert.notEqual(like[theme].rest.boxShadow, like[theme].hot.boxShadow, "and its shadow deepens");
-      assert.ok(/(oklab|color)\([^)]*\/ 0\.58\)/.test(like[theme].rest.boxShadow), `in its own colour, not grey: ${like[theme].rest.boxShadow.slice(-160)}`);
+      // Jelly: soft walls of its own colour inside, and on the ground only a plain shade.
+      const shades = like[theme].rest.boxShadow.split(/,(?![^(]*\))/).map((x) => x.trim());
+      assert.ok(shades.filter((x) => !x.includes("inset")).every((x) => /^rgba?\(16, 20, 50/.test(x)), `no light of its colour under it: ${shades.join(" | ")}`);
+      assert.ok(shades.filter((x) => x.includes("inset")).every((x) => !/ 0px -?[1-9.]+px 0px/.test(x)), `and no drawn line in it: ${shades.join(" | ")}`);
       await g.keyboard.press("Escape");
       await until("it to be gone", () => g.evaluate(() => !document.querySelector(".ss-read")));
-      assert.deepEqual(await both(g, await g.$('[data-capture="region"]')), like[theme], `Region, ${theme}`);
+      assert.deepEqual(await both(g, await g.$('#open-capture')), like[theme], `Region, ${theme}`);
       await g.evaluate(() => (location.hash = "convert"));
       const add = await until("the Converter", async () => { const el = await g.$("span.btn-primary"); return (await el?.boundingBox()) && el; });
       assert.deepEqual(await both(g, add), like[theme], `Add images, ${theme}`);

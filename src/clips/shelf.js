@@ -13,18 +13,22 @@
  */
 import { bead, hueOf, white } from "../icons/index.js";
 import { signOf } from "./row.js";
-import { DOZE, DROP, GAP, IDLE, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
+import { DOZE, DROP, EAR, GAP, IDLE, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
 import { createBin } from "./bin.js";
+import { createCatch } from "./catch.js";
+import { takeIn } from "./takeIn.js";
+import { takenAlong } from "./beside.js";
 import { fall } from "./fall.js";
 import { createGoo } from "./goo.js";
 import { whereTaken } from "./taken.js";
-import { applyElementTheme } from "../theme.js";
+import { isPageDark } from "../theme.js";
+import { keepOnTop, raise, toTop } from "../top.js";
 import { currentToolbarLook } from "../capture/utils.js";
 import { setSettings } from "../settings.js";
-import { remember, sendMessage, stillHere } from "../shared.js";
+import { isOwnPage, remember, sendMessage, stillHere } from "../shared.js";
 import { jellyIn, jellyOut, softBody, softKeys, reducedMotion, wobble } from "../jelly.js";
 import css from "./shelf.css";
 
@@ -60,7 +64,7 @@ export function createShelf({ settings, onGone, into = null }) {
   }
   const host = make("div");
   host.dataset.qsRole = "qs-clips";
-  Object.assign(host.style, { position: "fixed", inset: "0", zIndex: "2147483645", pointerEvents: "none", display: "none" });
+  Object.assign(host.style, { position: "fixed", inset: "0", width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", margin: "0", padding: "0", border: "0", background: "none", overflow: "visible", zIndex: "2147483647", pointerEvents: "none", display: "none" });
   const root = host.attachShadow({ mode: "open" });
   root.adoptedStyleSheets = [sheet];
 
@@ -91,13 +95,14 @@ export function createShelf({ settings, onGone, into = null }) {
   bye.setAttribute("role", "status");
   const menu = createMenu(more, {
     settings,
+    change: setSettings,
     clear: () => sendMessage({ type: "clips-clear" }),
     open: () => sendMessage({ type: "open-settings", hash: "clip-shelf" }),
     close: () => close(),
     flip(what) {
       const now = settings() || {};
       // To remember what is copied on every page it has to be on every page.
-      if (what === "clipFly") return setSettings({ clipFly: !now.clipFly });
+      if (what === "clipFly" || what === "clipOutside") return setSettings({ [what]: !now[what] });
       if (what === "clipAll") return now.clipAll ? setSettings({ clipAll: false, clipAsked: true }) : card.allow();
       setSettings(now.clipShelf ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true });
     },
@@ -106,7 +111,23 @@ export function createShelf({ settings, onGone, into = null }) {
   const bin = createBin(root);
   root.append(goo.el, bridge, glass);
   softKeys(root);
-  (document.body || document.documentElement).append(host);
+
+  // ── Over everything ──
+  // In the browser's top layer, where no z-index of the page or of another
+  // extension reaches. Beside an open dialog of the page all else is dead to
+  // the pointer, so it lies in that; over a film in full screen it is not
+  // wanted, unless it was pinned.
+  const own = isOwnPage(location.href);
+  function keepUp() {
+    if (gone) return;
+    const film = !!document.fullscreenElement && !place.pinned;
+    if (shown) host.style.display = film ? "none" : "";
+    if (film) return;
+    if (own && host.isConnected) return;
+    raise(host, { plain: false });
+    if (!own) keepOnTop(host, () => (glass.dataset.state === "open" ? card.head : drop));
+  }
+  let shown = false;
 
   let place = { side: "left", x: 0, y: 0.5, auto: true }; // `auto`: nobody put it there
   let byeAt = null; // where it says goodbye: where the trash blob was
@@ -117,6 +138,9 @@ export function createShelf({ settings, onGone, into = null }) {
   let kept = 0; // …as it is stored
 
   const room = () => ({ width: document.documentElement.clientWidth || innerWidth, height: innerHeight });
+  /** At its side it makes room for what others have put there (beside.js). */
+  let beside = null; // the share of the window's height where there is room
+  const lying = () => (place.side && beside !== null && !place.pinned ? { ...place, y: beside } : place);
   const atRest = () => (place.pinned ? "open" : place.side ? "ear" : "drop");
 
   // ── Its shape ──
@@ -137,9 +161,10 @@ export function createShelf({ settings, onGone, into = null }) {
     if (next !== "ear") lure(0);
     if (next !== state) top = null;
     state = next;
-    const where = next === "bye" && byeAt ? byeAt : place;
+    const where = next === "bye" && byeAt ? byeAt : lying();
+    const opens = next === "open" && glass.dataset.state !== "open";
     glass.dataset.state = next;
-    host.style.zIndex = next === "open" ? "2147483647" : "2147483645"; // over a pin only while it is read
+    if (opens && !first) toTop(host); // over what has come since, a pin too
     glass.dataset.side = where.side;
     glass.dataset.dock = nearSide(where);
     glass.classList.toggle("is-still", still || first);
@@ -152,8 +177,8 @@ export function createShelf({ settings, onGone, into = null }) {
     doze();
     if (next === "open") top = box.y;
     setBox(box);
-    const beside = where.side && next !== "bye" && boxOf("drop", where, room());
-    goo.hang(beside && where.side, beside && beside.y + beside.height / 2);
+    const hangs = where.side && next !== "bye" && boxOf("drop", where, room());
+    goo.hang(hangs && where.side, hangs && hangs.y + hangs.height / 2);
     goo.follow({ still: still || first });
     bridge.hidden = next !== "drop" || !place.side;
     if (!bridge.hidden) Object.assign(bridge.style, { left: `${place.side === "left" ? 0 : room().width - GAP}px`, top: `${box.y}px`, width: `${GAP}px`, height: `${box.height}px` });
@@ -191,6 +216,7 @@ export function createShelf({ settings, onGone, into = null }) {
     const { width } = room();
     if (e.timeStamp - beenAt > 250) {
       beenAt = e.timeStamp;
+      keepUp(); // the page may have put a dialog up, or itself anew
       const third = e.clientX < width / 3 ? "left" : e.clientX > (width * 2) / 3 ? "right" : "";
       if (third) {
         been[third]++;
@@ -201,7 +227,7 @@ export function createShelf({ settings, onGone, into = null }) {
     }
     if (state !== "ear" || sinking || e.buttons || reducedMotion()) return;
     const far = place.side === "left" ? e.clientX : width - e.clientX;
-    const box = far < 130 && boxOf("ear", place, room());
+    const box = far < 130 && boxOf("ear", lying(), room());
     const dy = box ? e.clientY - box.y - box.height / 2 : 0;
     lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / 130) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
   };
@@ -215,15 +241,30 @@ export function createShelf({ settings, onGone, into = null }) {
   }
   addEventListener("pagehide", keepBeen);
 
+  /** Light or dark as all of SwiftSelect is here: as set, or as the page is, never as the spot it lies on. */
   function dress() {
+    if (gone) return;
     glass.dataset.look = currentToolbarLook();
-    applyElementTheme(glass, settings()?.userTheme);
-    const dark = glass.classList.contains("qs-theme-glass-dark");
+    const theme = settings()?.userTheme;
+    const dark = own && document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : theme === "dark" || (theme !== "light" && isPageDark());
+    glass.classList.add("qs-theme-glass");
+    glass.classList.toggle("qs-theme-glass-dark", dark);
     goo.el.classList.toggle("is-dark", dark);
     goo.el.classList.toggle("qs-theme-glass-dark", dark);
     goo.el.dataset.look = glass.dataset.look;
     bin.el.classList.toggle("qs-theme-glass-dark", dark);
   }
+
+  // The page may turn dark or light at any time.
+  let dressing = 0;
+  const dressSoon = () => {
+    clearTimeout(dressing);
+    dressing = setTimeout(dress, 120);
+  };
+  const tone = new MutationObserver(dressSoon);
+  for (const el of [document.documentElement, document.body]) if (el) tone.observe(el, { attributes: true, attributeFilter: ["class", "style", "data-theme", "data-mode", "data-color-mode", "data-color-scheme", "theme"] });
+  const night = matchMedia("(prefers-color-scheme: dark)");
+  night.addEventListener("change", dressSoon);
 
   /** The side swells where it would stick, while it may go there. */
   function foresee(side, y = place.y) {
@@ -241,6 +282,7 @@ export function createShelf({ settings, onGone, into = null }) {
     be("open", { still });
     if (still) return;
     card.swellIn();
+    card.seeWaiting();
     if (byKey) (card.first() || dock).focus({ preventScroll: true });
     refresh();
   }
@@ -260,9 +302,26 @@ export function createShelf({ settings, onGone, into = null }) {
   }
   function keepPlace(next) {
     const { at, ...where } = next;
+    beside = null;
     place = where.side || where.pinned ? where : { ...where, at: Date.now() };
+    makeRoomSoon();
     remember({ clipPlace: place });
     watch();
+  }
+
+  // ── Beside what others have at this side ──
+  let looking = 0;
+  function makeRoomSoon(after = 500) {
+    clearTimeout(looking);
+    looking = setTimeout(makeRoom, after);
+  }
+  function makeRoom() {
+    if (gone || !shown || !place.side || place.pinned || document.visibilityState !== "visible" || !["ear", "drop"].includes(state) || glass.matches(".is-held, .is-news")) return;
+    const y = takenAlong(place.side, place.y * innerHeight, EAR.height + 14, host);
+    const now = y === null ? null : y / innerHeight;
+    if (now === beside || (now !== null && beside !== null && Math.abs(now - beside) < 0.004)) return;
+    beside = now;
+    be(state);
   }
 
   // ── Out of the way, when it lies in the middle and nobody needs it ──
@@ -518,6 +577,7 @@ export function createShelf({ settings, onGone, into = null }) {
   for (const type of ["pointerleave", "blur"]) dock.addEventListener(type, lean(false));
 
   glass.addEventListener("pointerdown", card.noteSpot, true);
+  glass.addEventListener("mousedown", card.keepTyping);
   glass.addEventListener("keydown", (e) => {
     e.stopPropagation(); // none of it is for the page
     if (card.onKey(e)) return;
@@ -528,20 +588,123 @@ export function createShelf({ settings, onGone, into = null }) {
     }
   });
   for (const type of ["keyup", "keypress"]) glass.addEventListener(type, (e) => e.stopPropagation());
-  // A press on the page puts it away, unless it is to go on typing.
+  // A press on the page puts it away, unless it is to go on typing. Only once
+  // it is let go: it may have been the start of a drag that ends in here.
+  let pressed = false;
+  let wrote = null; // the field that had the keys before the press
   const onPage = (e) => {
+    pressed = false;
+    wrote = card.writing();
     if (state !== "open" || place.pinned || e.composedPath().includes(host)) return;
     const on = e.composedPath()[0];
     if (on?.isContentEditable || on?.matches?.("input, textarea, select, label")) return;
-    rest();
+    pressed = true;
+    if (e.pointerType === "touch") onLetGo();
   };
+  const onLetGo = (e) => {
+    if (pressed && state === "open" && !place.pinned) {
+      // The words "Write a message" often lie over the field, not in it: the page
+      // takes such a press into the field, and it was one to go on typing.
+      setTimeout(() => {
+        const now = card.writing();
+        const r = now?.getBoundingClientRect();
+        const onIt = r && e && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (state === "open" && !(now && (now !== wrote || onIt))) rest();
+      });
+    }
+    pressed = false;
+  };
+  const onTakenAway = () => (pressed = false); // Chrome has it now: a drag
   addEventListener("pointerdown", onPage, true);
-  const onResize = () => be(state, { still: true });
+  addEventListener("pointerup", onLetGo, true);
+  addEventListener("pointercancel", onTakenAway, true);
+
+  // ── Something is dragged about on the page ──
+  // An open card would lie in the way of wherever it goes: it becomes a blob
+  // that waits beside. Pinned, it stays and fades back to make room for it.
+  // Lying at the side it leans over to what comes, and is out before it is here.
+  let caught = ""; // what it was when the drag began
+  const catcher = createCatch({
+    zone: () => glass.getBoundingClientRect(),
+    ours: (e) => !!carried || !shown || state === "bye" || glass.classList.contains("is-held") || e.composedPath().includes(host) && e.type === "dragstart",
+    begin({ internal }) {
+      caught = state;
+      clearTimeout(resting);
+      pressed = false;
+      glass.classList.add("is-awaiting");
+      if (state === "open" && !place.pinned && !internal) be("drop");
+    },
+    feel({ want, inside, dy }) {
+      glass.classList.toggle("is-ready", inside);
+      glass.style.setProperty("--want", want.toFixed(2));
+      if (state === "open") return;
+      if (state === "ear" && want < 0.42) return lure(Math.min(1, want * 2.2), clampLean(dy));
+      if (state === "ear") be("drop");
+      if (state !== "drop") return;
+      if (want < 0.12 && caught === "ear") return be("ear");
+      const box = boxOf("drop", lying(), room());
+      const more = 14 * want + (inside ? 8 : 0);
+      setBox({ x: box.x - more / 2, y: box.y - more / 2, width: box.width + more, height: box.height + more });
+      goo.follow();
+    },
+    async take(got) {
+      const how = await takeIn(got);
+      if (gone) return;
+      if (how.ok) return wobble(glass, { x: 0.16, y: -0.12 });
+      sayNo(how.why);
+    },
+    end(taken) {
+      glass.classList.remove("is-awaiting", "is-ready");
+      glass.style.removeProperty("--want");
+      lure(0);
+      if (state === "drop") {
+        be("drop");
+        if (!taken) restSoon(caught === "open" ? 260 : 420);
+      }
+    },
+  });
+  const clampLean = (dy) => Math.max(-12, Math.min(12, dy * 0.1));
+
+  /** Why it did not take it: on the card, or beside the drop. */
+  let refusing = 0;
+  function sayNo(why = "") {
+    if (state === "open") return card.say(why);
+    clearTimeout(refusing);
+    no.querySelector("b").textContent = why;
+    const at = glass.getBoundingClientRect();
+    const left = at.left + at.width / 2 < room().width / 2;
+    Object.assign(no.style, { top: `${at.top + at.height / 2}px`, left: left ? `${at.right + 10}px` : "auto", right: left ? "auto" : `${room().width - at.left + 10}px` });
+    no.hidden = false;
+    jellyIn(no, { from: "0.6 0.6", duration: 520 });
+    wobble(glass, { x: -0.1, y: 0.1 });
+    refusing = setTimeout(async () => {
+      await jellyOut(no, { to: "0.8 0.7" });
+      no.hidden = true;
+      if (state === "drop") restSoon(200);
+    }, 1900);
+  }
+  const no = make("div", "clip-no-thanks", `${bead("close", "", "red")}<b></b>`);
+  no.hidden = true;
+  no.setAttribute("role", "status");
+  root.append(no);
+
+  const onResize = () => (makeRoomSoon(), be(state, { still: true }));
   addEventListener("resize", onResize);
 
   // ── What comes ──
-  /** What is on the shelf now. `news`: something changed, so say so. */
-  async function refresh({ news = false } = {}) {
+  /** What is on the shelf now. `news`: something changed, so say so. One after another: two at once would both find the same thing new. */
+  let reading = Promise.resolve();
+  const refresh = (how) => (reading = reading.catch(() => {}).then(() => readAgain(how)));
+  let told = { hash: "", at: 0 }; // what was said last
+  /** The same thing may come twice, by two ways: it is one piece of news. */
+  const isNew = (clip) => {
+    const hash = `${clip.id}`;
+    const twice = told.hash === hash && Date.now() - told.at < 2500;
+    told = { hash, at: Date.now() };
+    return !twice;
+  };
+  async function readAgain({ news = false } = {}) {
+    if (gone) return;
     const newest = card.clips[0]?.at || 0;
     const got = await card.refresh();
     if (!got || gone) return;
@@ -549,7 +712,7 @@ export function createShelf({ settings, onGone, into = null }) {
     if (got.filming) host.style.visibility = "hidden"; // a page that loaded while its tab is recorded
     drop.setAttribute("aria-label", clips.length ? `Clipboard, ${clips.length}` : "Clipboard");
     menu.tell(clips.filter((c) => !c.kept).length);
-    const came = news && clips[0]?.at > newest ? clips[0] : null;
+    const came = news && clips[0]?.at > newest && isNew(clips[0]) ? clips[0] : null;
     if (!came || !["ear", "drop"].includes(state)) count(); // else once it has it
     if (state === "open") {
       // It becomes the sign of the new entry, that comes where it lies.
@@ -666,7 +829,8 @@ export function createShelf({ settings, onGone, into = null }) {
     card.asking({ asked: !!was.clipAsked, askedRead: !!was.clipReadAsked });
     if (place.pinned) await refresh(); // it comes with its contents
     if (gone) return;
-    host.style.display = "";
+    shown = true;
+    keepUp();
     goo.follow();
     if (place.pinned) {
       open({ still: true });
@@ -675,6 +839,7 @@ export function createShelf({ settings, onGone, into = null }) {
     } else {
       be(atRest(), { still: true });
       await refresh();
+      makeRoomSoon(1200); // others come to the page after it, too
     }
   });
   // Moved, pinned or let go in another tab: it is the same here.
@@ -687,6 +852,8 @@ export function createShelf({ settings, onGone, into = null }) {
     if (!next || moved || JSON.stringify(next) === JSON.stringify(place) || !["ear", "drop", "open"].includes(state)) return;
     if (state === "open" && !place.pinned) return; // being read
     place = next;
+    beside = null;
+    makeRoomSoon();
     watch();
     const still = document.visibilityState !== "visible";
     if (place.pinned && state !== "open") open({ still });
@@ -697,9 +864,14 @@ export function createShelf({ settings, onGone, into = null }) {
     if (document.visibilityState !== "visible") keepBeen();
     watch();
     if (state === "ear") be("ear", { still: true }); // asleep by now, or woken elsewhere
-    if (document.visibilityState === "visible") refresh();
+    if (document.visibilityState !== "visible") return;
+    dress();
+    makeRoomSoon(700);
+    refresh();
   };
   document.addEventListener("visibilitychange", onSeen);
+  document.addEventListener("fullscreenchange", keepUp);
+  addEventListener("close", keepUp, true); // a dialog of the page, that it may have lain in
 
   function go() {
     if (gone) return;
@@ -708,7 +880,17 @@ export function createShelf({ settings, onGone, into = null }) {
     clearTimeout(idle);
     clearTimeout(dozing);
     menu.close();
+    clearTimeout(looking);
+    clearTimeout(refusing);
+    clearTimeout(dressing);
+    catcher.remove();
+    tone.disconnect();
+    night.removeEventListener("change", dressSoon);
+    document.removeEventListener("fullscreenchange", keepUp);
+    removeEventListener("close", keepUp, true);
     removeEventListener("pointerdown", onPage, true);
+    removeEventListener("pointerup", onLetGo, true);
+    removeEventListener("pointercancel", onTakenAway, true);
     removeEventListener("resize", onResize);
     removeEventListener("pointermove", onPointer, true);
     removeEventListener("pagehide", keepBeen);
@@ -736,7 +918,8 @@ export function createShelf({ settings, onGone, into = null }) {
     /** Asked for by name: open, or shown for a moment with what just came. */
     async come({ open: wide = false } = {}) {
       await ready;
-      host.style.display = "";
+      shown = true;
+      keepUp();
       if (wide) return state === "open" ? tuck() : open();
       if (card.clips[0]) announce(card.clips[0]);
     },

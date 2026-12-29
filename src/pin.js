@@ -98,7 +98,7 @@ export async function pinPicture(blob, { scale = 0, name = "", at = null, shelve
     btn.type = "button";
     btn.innerHTML = icon;
     btn.setAttribute("aria-label", label);
-    attachTooltip(btn, label, hint, "", 450);
+    attachTooltip(btn, label, hint, "", 700);
     btn.addEventListener("click", () => {
       hideCustomTooltip();
       onClick(btn);

@@ -152,10 +152,11 @@ export async function makeThumbnail(blob, knownWidth = 0, knownHeight = 0) {
       probe.close();
     }
 
-    // Tall pages keep their top, wide panoramas keep their left edge.
-    const sw = Math.max(1, Math.min(width, Math.round(height * 2.4)));
+    // Tall pages keep their top; what is wide is kept whole, and sharp enough
+    // for its height.
+    const sw = Math.max(1, width);
     const sh = Math.max(1, Math.min(height, Math.round(sw * 0.8)));
-    const tw = Math.max(1, Math.min(MAX_W, sw));
+    const tw = Math.max(1, Math.min(Math.max(MAX_W, Math.min(1600, Math.round((240 * width) / height))), sw));
     const th = Math.max(1, Math.round((sh / sw) * tw));
 
     const bitmap = await createImageBitmap(blob, 0, 0, sw, sh, {
@@ -238,17 +239,18 @@ export const isText = (record) => record?.type === "text";
 
 /** What a text is in the store: enough to show it on a card without reading it. */
 const EXCERPT = 700;
-function textFields(text) {
+/** `html`: its form, tidied (src/rich), when there is more to it than words. */
+function textFields(text, html = "") {
   const blob = new Blob([text], { type: "text/plain" });
-  return { blob, size: blob.size, excerpt: text.trim().slice(0, EXCERPT), wordCount: text.match(/\S+/g)?.length || 0 };
+  return { blob, html: String(html || ""), size: blob.size, excerpt: text.trim().slice(0, EXCERPT), wordCount: text.match(/\S+/g)?.length || 0 };
 }
 const ownRow = (id, text) => ({ id, own: true, plain: foldText(text), data: new Blob([]) });
 
 /** Keep a text by itself. Resolves with its id. */
-export async function addText({ text = "", title = "", url = "", createdAt } = {}) {
+export async function addText({ text = "", html = "", title = "", url = "", createdAt } = {}) {
   if (!text.trim()) throw new Error("addText needs some text");
   const record = {
-    ...textFields(text),
+    ...textFields(text, html),
     thumb: null,
     title: String(title || "").slice(0, 300),
     url: String(url || "").slice(0, 2000),
@@ -271,14 +273,14 @@ export async function addText({ text = "", title = "", url = "", createdAt } = {
 }
 
 /** Change a kept text. Resolves with whether it was still there. */
-export async function updateText(id, text) {
+export async function updateText(id, text, html = "") {
   const key = Number(id);
   if (!text.trim()) throw new Error("updateText needs some text");
   const there = await run("readwrite", (store, done, texts) => {
     store.get(key).onsuccess = (e) => {
       const record = e.target.result;
       if (!isText(record)) return done(false);
-      store.put({ ...record, ...textFields(text) });
+      store.put({ ...record, ...textFields(text, html) });
       texts.put(ownRow(key, text));
       done(true);
     };

@@ -3,7 +3,7 @@
  * service worker opens it; pages ask through it (background.js).
  *
  * A clip is { id, kind: "text" | "picture", at, kept, hash, host } and
- *   text      the text
+ *   text      the text, and its form as tidy `html` when it has one
  *   picture   blob, width, height, scale, name, a small `thumb`, and its `look`
  *
  * Copying something that is on it already brings that back to the top. A
@@ -65,10 +65,32 @@ function lookOf(image) {
   ctx.drawImage(image, 0, 0, LOOK, LOOK);
   return { size: `${image.width}x${image.height}`, at: ctx.getImageData(0, 0, LOOK, LOOK).data };
 }
-const alike = (a, b) => !!a && !!b && a.size === b.size && a.at.every((v, i) => Math.abs(v - b.at[i]) < 5);
+/**
+ * What is see-through is taken as it looks on white: other programs drop the
+ * colour of what nobody sees. `lossy`: one of the two is kept as JPG or WebP,
+ * and its noise lies thin over all of it, where a changed letter is in one spot.
+ */
+export function alike(a, b, { lossy = false } = {}) {
+  if (!a || !b || a.size !== b.size) return false;
+  let sum = 0;
+  let far = 0;
+  const count = (a.at.length / 4) * 3;
+  for (let i = 0; i < a.at.length; i += 4) {
+    const [ka, kb] = [a.at[i + 3] / 255, b.at[i + 3] / 255];
+    for (let c = 0; c < 3; c++) {
+      const off = Math.abs(255 + (a.at[i + c] - 255) * ka - 255 - (b.at[i + c] - 255) * kb);
+      if (off < 5) continue;
+      if (!lossy || off > 18) return false;
+      sum += off;
+      far++;
+    }
+  }
+  return !far || (sum / count < 3 && far / count < 0.25);
+}
+const isLossy = (blob) => /jpe?g|webp|avif/.test(blob?.type || "");
 
 /** The top of a long picture, small, as an address a page can carry. */
-function thumbOf(image) {
+export function thumbOf(image) {
   const k = Math.min(1, THUMB.width / image.width);
   const width = Math.max(1, Math.round(image.width * k));
   const height = Math.max(1, Math.min(THUMB.height, Math.round(image.height * k)));
@@ -97,7 +119,7 @@ async function put(clip, { copied = false } = {}) {
   const how = await limits();
   return inStore("readwrite", async (store, ask) => {
     const all = newestFirst(await ask(store.getAll()));
-    const same = all.find((c) => c.hash === clip.hash || (copied && alike(c.look, clip.look)));
+    const same = all.find((c) => c.hash === clip.hash || (copied && alike(c.look, clip.look, { lossy: isLossy(c.blob) || isLossy(clip.blob) })));
     if (same && copied && same.kind === "picture") clip = same; // the one that is here knows more
     const next = { kept: false, ...clip, ...(same && { id: same.id, kept: same.kept }), at: after(all) };
     const id = await ask(store.put(next));
@@ -107,10 +129,38 @@ async function put(clip, { copied = false } = {}) {
   });
 }
 
-export async function addText(text, { host = "" } = {}) {
-  const kept = String(text || "").slice(0, LONGEST_TEXT);
+const textHash = (text) => hashOf(new TextEncoder().encode(text));
+const cut = (text) => String(text || "").slice(0, LONGEST_TEXT);
+
+export async function addText(text, { host = "", html = "" } = {}) {
+  const kept = cut(text);
   if (!kept.trim()) return null;
-  return put({ kind: "text", text: kept, host, hash: await hashOf(new TextEncoder().encode(kept)) });
+  return put({ kind: "text", text: kept, host, ...(html && kept.length === text.length && { html }), hash: await textHash(kept) });
+}
+
+/** Is this on it already? Its id, or 0. */
+export async function hasText(text) {
+  // The same words: the system's clipboard may give them back with other line
+  // ends or spaces than the page showed.
+  const plain = (t) => t.replace(/\s+/g, " ").trim();
+  const words = plain(cut(text));
+  return (await readAll()).find((c) => c.kind === "text" && plain(c.text) === words)?.id || 0;
+}
+export async function hasPicture(image) {
+  const look = lookOf(image);
+  return (await readAll()).find((c) => alike(c.look, look, { lossy: isLossy(c.blob) }))?.id || 0;
+}
+/** Is one of these pictures, kept elsewhere, the same? `blobs` of the same size only. */
+export async function isOneOf(image, blobs) {
+  const look = lookOf(image);
+  for (const blob of blobs) {
+    const other = await createImageBitmap(blob).catch(() => null);
+    if (!other) continue;
+    const same = alike(look, lookOf(other), { lossy: isLossy(blob) });
+    other.close();
+    if (same) return true;
+  }
+  return false;
 }
 
 export async function addPicture(blob, { width = 0, height = 0, scale = 0, name = "", host = "", copied = false } = {}) {
@@ -126,8 +176,8 @@ export async function addPicture(blob, { width = 0, height = 0, scale = 0, name 
 
 /** For showing: no picture, and only as much of a text as is looked at. */
 export async function listClips() {
-  return (await readAll()).map(({ id, kind, at, kept, host, text, width, height, scale, name, thumb, blob }) =>
-    kind === "text" ? { id, kind, at, kept, host, text: text.slice(0, 600), length: text.length } : { id, kind, at, kept, host, width, height, scale, name, thumb, size: blob.size, mime: blob.type },
+  return (await readAll()).map(({ id, kind, at, kept, host, text, html, width, height, scale, name, thumb, blob }) =>
+    kind === "text" ? { id, kind, at, kept, host, text: text.slice(0, 600), length: text.length, rich: !!html, ...(html && html.length < 6000 && { html }) } : { id, kind, at, kept, host, width, height, scale, name, thumb, size: blob.size, mime: blob.type },
   );
 }
 

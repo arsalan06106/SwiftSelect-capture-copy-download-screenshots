@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SwiftSelect</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="src/pageTheme.js"></script>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body class="side">
+    <main class="side-view" id="view-page" role="tabpanel" aria-label="Capture" hidden>
+      <header class="side-top side-site" id="side-site"><span class="side-site-icon"></span><div><h1></h1><span></span></div></header>
+      <p class="side-note" id="side-closed" hidden></p>
+      <div class="side-can" id="side-can">
+        <div class="side-first">
+          <button type="button" class="btn btn-primary side-main" data-mode="region"><i data-icon="region"></i>Select an area<span class="side-main-keys" id="side-main-keys" aria-hidden="true"></span></button>
+          <button type="button" class="sg-round side-record" data-mode="record" aria-label="Record"><i data-icon="record" data-bead></i></button>
+        </div>
+        <div class="side-then" id="side-after" role="group" aria-label="After capture"></div>
+        <div class="side-keys" id="side-captures" role="group" aria-label="Pictures, words and drawing"></div>
+      </div>
+      <section id="side-latest" hidden>
+        <h2>Latest<button type="button" class="side-more" data-go="gallery">See all</button></h2>
+        <div id="side-shots"></div>
+      </section>
+    </main>
+
+    <main class="side-view" id="view-gallery" role="tabpanel" aria-label="Gallery" hidden></main>
+    <main class="side-view side-clips" id="view-clips" role="tabpanel" aria-label="Clipboard" hidden></main>
+
+    <main class="side-view" id="view-media" role="tabpanel" aria-label="Media" hidden></main>
+
+    <main class="side-view" id="view-hide" role="tabpanel" aria-label="On web pages" hidden></main>
+
+    <main class="side-view" id="view-set" role="tabpanel" aria-label="Settings" hidden>
+      <h1 class="sr-only">Settings</h1>
+      <div class="set-top" id="set-top"><button type="button" class="sg-round" id="set-back" aria-label="All settings"><i data-icon="prev" data-bead></i></button><h2 id="set-here"></h2><span class="sync" id="sync" role="status" aria-live="polite"><i></i><span id="sync-text">Saved by itself</span></span></div>
+    </main>
+
+    <nav class="side-dock" role="tablist" aria-label="SwiftSelect" id="side-tabs">
+      <button type="button" role="tab" data-view="page" aria-controls="view-page"><i data-icon="camera" data-bead></i><span>Capture</span></button>
+      <button type="button" role="tab" data-view="gallery" aria-controls="view-gallery"><i data-icon="gallery" data-bead></i><span>Gallery</span></button>
+      <button type="button" role="tab" data-view="clips" aria-controls="view-clips"><i data-icon="paste" data-bead></i><span>Clipboard</span></button>
+      <button type="button" role="tab" data-view="media" aria-controls="view-media"><i data-icon="addImage" data-bead></i><span>Media</span></button>
+      <button type="button" role="tab" data-view="set" aria-controls="view-set"><i data-icon="settings" data-bead></i><span>Settings</span></button>
+    </nav>
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

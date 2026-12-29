@@ -219,6 +219,15 @@ async function writePdf(pages, title, letters) {
  * `onProgress(done, total)` reports per page.
  */
 export async function imageToPdf(source, { title = "", quality = 0.9, onProgress = null, text = null } = {}) {
+  // Pages that are ready already come as a list of { image, text }.
+  const parts = Array.isArray(source) ? source : [{ image: source, text }];
+  const letters = parts.some((p) => p.text?.words.length) ? createLetters() : null;
+  const pages = [];
+  for (const part of parts) pages.push(...(await pagesOf(part, { quality, letters, onProgress })));
+  return writePdf(pages, title, letters);
+}
+
+async function pagesOf({ image: source, text }, { quality, letters, onProgress }) {
   const bmp = source instanceof ImageBitmap ? source : await createImageBitmap(source);
   try {
     const width = bmp.width;
@@ -232,9 +241,8 @@ export async function imageToPdf(source, { title = "", quality = 0.9, onProgress
     const k = Math.min(1, MAX_SLICE_W / width);
     const ptPerPx = width > height ? PAGE_H_PT / height : PAGE_W_PT / width;
     const pages = [];
-    const letters = text?.words.length ? createLetters() : null;
     // Usually the same size already; a scaled copy of a picture also fits.
-    const all = letters ? cutWords(text.words, { x: 0, y: 0, width: text.width, height: text.height }, width / text.width) : [];
+    const all = text?.words.length ? cutWords(text.words, { x: 0, y: 0, width: text.width, height: text.height }, width / text.width) : [];
     for (let i = 0; i < plan.length; i++) {
       const [y0, y1] = plan[i];
       const sliceH = y1 - y0;
@@ -265,7 +273,7 @@ export async function imageToPdf(source, { title = "", quality = 0.9, onProgress
       });
       onProgress?.(i + 1, plan.length);
     }
-    return await writePdf(pages, title, letters);
+    return pages;
   } finally {
     if (bmp !== source) bmp.close?.();
   }

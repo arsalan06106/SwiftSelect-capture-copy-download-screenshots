@@ -32,13 +32,31 @@ function pass(target, type, e, dataTransfer) {
 const fileField = (el) => (el.closest?.('input[type="file"]:not(:disabled)') || null);
 const textField = (el) => (el.closest?.(FIELD) || null);
 
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+/**
+ * Words with their lines as a page understands them. Given as mere text, an
+ * editor makes one paragraph of them all.
+ */
+export const linesAsHtml = (words) => words.replace(/\r\n?/g, "\n").split("\n").map((line) => `<div>${line.trim() ? esc(line).replace(/\t/g, "&emsp;").replace(/ {2}/g, " &nbsp;") : "<br>"}</div>`).join("");
+
+/** An editor takes a paste with its lines; one that does not listen is written into. */
+function pasteInto(field, words, html) {
+  const data = new DataTransfer();
+  data.setData("text/plain", words);
+  if (html) data.setData("text/html", html);
+  if (!field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true }))) return true;
+  if (field.contentEditable === "plaintext-only") return document.execCommand("insertText", false, words);
+  return document.execCommand("insertHTML", false, html || linesAsHtml(words));
+}
+
 /** Words go into a field where they are let go, also where the page refuses every drag (Gemini). */
-function write(field, words, x, y) {
+function write(field, words, x, y, html = "") {
   field.focus({ preventScroll: true });
   const at = document.caretPositionFromPoint?.(x, y);
   if (at && field.matches("input, textarea")) {
     if (at.offsetNode === field) field.setSelectionRange(at.offset, at.offset);
   } else if (at && field.contains(at.offsetNode)) getSelection().collapse(at.offsetNode, at.offset);
+  if (field.isContentEditable && (html || words.includes("\n"))) return pasteInto(field, words, html);
   // The old command, because it goes on the page's undo and tells the page.
   return document.execCommand("insertText", false, words);
 }
@@ -48,7 +66,7 @@ function relayWords(e, target) {
   if (!field || e.type === "dragleave") return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  if (e.type === "drop") going.lost = !write(field, going.words, e.clientX, e.clientY);
+  if (e.type === "drop") going.lost = !write(field, going.words, e.clientX, e.clientY, going.html);
   else e.dataTransfer.dropEffect = "copy";
 }
 
@@ -115,11 +133,13 @@ export function dragFile(e, file, { url = "", ghost = null, ours = () => false }
 }
 
 /** The same for words. */
-export function dragWords(e, words, { ghost = null, ours = () => false } = {}) {
+export function dragWords(e, words, { html = "", ghost = null, ours = () => false } = {}) {
   e.dataTransfer.effectAllowed = "copy";
   e.dataTransfer.setData("text/plain", words);
+  // For other programs, and pages in a frame: the lines stay lines there, too.
+  if (html || words.includes("\n")) e.dataTransfer.setData("text/html", html || linesAsHtml(words));
   ghost?.under(e);
-  follow({ words, ours });
+  follow({ words, html, ours });
 }
 
 function follow(what) {

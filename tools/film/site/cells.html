@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Trip plan · Cells</title><link rel="stylesheet" href="/base.css">
+<style>
+body{background:#f3f6f4;color:#14261d}
+header{display:flex;gap:18px;align-items:center;padding:20px 28px}header b{font-size:20px;letter-spacing:-.03em;font-weight:740}header i{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#2fd08a,#0b9f7c)}header span{color:#6b8176;font-size:15px}
+#g{display:grid;grid-template-columns:54px repeat(6,1fr);margin:0 28px;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #dfe8e2;font-size:18px;outline:none}
+#g>*{border-right:1px solid #e7eeea;border-bottom:1px solid #e7eeea;height:58px;padding:0 16px;display:flex;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}.h{background:#f8faf9;color:#8ba095;font-size:14px;justify-content:center;font-weight:600}
+.on{box-shadow:inset 0 0 0 2.5px #12a77c;background:#eafaf3}.head{font-weight:680}
+</style></head><body><header><i></i><b>Trip plan</b><span>Sheet 1</span></header><div id="g" tabindex="0"></div><script>
+const g=document.getElementById('g'),W=6,H=10;let h='<div class="h"></div>'+[...'ABCDEF'].map(c=>`<div class="h">${c}</div>`).join('');for(let r=1;r<=H;r++)h+=`<div class="h">${r}</div>`+[...Array(W).keys()].map(c=>`<div class="c" data-r="${r}" data-c="${c}"></div>`).join('');g.innerHTML=h;
+const at=(r,c)=>g.querySelector(`[data-r="${r}"][data-c="${c}"]`);let R=2,C=1;const pick=(r,c)=>{at(R,C)?.classList.remove('on');R=r;C=c;at(r,c).classList.add('on')};pick(2,1);
+g.addEventListener('click',e=>{const c=e.target.closest('.c');if(c)pick(+c.dataset.r,+c.dataset.c)});g.focus();
+// Paste as any spreadsheet does: a table by its cells, or lines and tabs.
+document.addEventListener('paste',e=>{e.preventDefault();const d=e.clipboardData;let rows;const html=d.getData('text/html');if(/<table/i.test(html)){const doc=new DOMParser().parseFromString(html,'text/html');rows=[...doc.querySelectorAll('tr')].map(t=>[...t.cells].map(c=>c.textContent.trim()))}else rows=d.getData('text/plain').split(/\r?\n/).map(l=>l.split('\t'));
+rows.forEach((row,i)=>row.forEach((v,j)=>{const c=at(R+i,C+j);if(!c)return;c.textContent=v;if(!i)c.classList.add('head');c.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:420,delay:(i*2+j)*28,easing:'cubic-bezier(.2,1.2,.3,1)',fill:'backwards'})}));window.pasted=rows.length});
+</script></body></html>

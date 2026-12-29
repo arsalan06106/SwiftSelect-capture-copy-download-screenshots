@@ -7,7 +7,8 @@
  * dragged out of the card into the page.
  */
 import { bead, ink } from "../icons/index.js";
-import { kindOfText, shapeOfPicture } from "./rules.js";
+import { kindOfText, placeName, shapeOfPicture } from "./rules.js";
+import { previewOf } from "../rich/form.js";
 import { ago, button, make, paint } from "./parts.js";
 import { jellyIn } from "../jelly.js";
 import { keyDone } from "../doneKey.js";
@@ -51,6 +52,7 @@ export function makeRow(clip, on) {
     const text = clip.text.trim();
     const kind = kindOfText(text);
     row.dataset.kind = kind;
+    act.title = clip.rich ? "Copy it with its form. With Shift, only the words" : "";
     const words = make("p");
     if (kind === "colour") {
       const swatch = make("i", "clip-swatch ss-gem");
@@ -62,6 +64,9 @@ export function makeRow(clip, on) {
       words.append(make("b"), make("span"));
       words.firstChild.textContent = host;
       words.lastChild.textContent = path === "/" ? "" : path;
+    } else if (clip.html && kind === "words") {
+      row.classList.add("is-rich");
+      words.innerHTML = previewOf(clip.html); // only its own few tags are in it
     } else words.textContent = text;
     body.append(words);
     act.setAttribute("aria-label", `Copy: ${text.slice(0, 80)}`);
@@ -86,19 +91,19 @@ export function makeRow(clip, on) {
   body.append(make("small", "clip-info"));
   row.style.setProperty("--keys", `${keys.children.length * 29 + 12}px`);
   row.append(body, act, keys, make("span", "clip-note"));
-  act.addEventListener("click", () => (clip.film ? on.watch(clip) : on.take(row)));
+  act.addEventListener("click", (e) => (clip.film ? on.watch(clip) : on.take(row, { plain: e.shiftKey })));
 
   if (clip.film) row.draggable = false;
   else if (clip.kind === "picture" && clip.size < 20e6) row.addEventListener("pointerenter", () => on.want(clip), { once: true });
   // Only its beginning is here; all of it is there when it is dragged.
-  if (clip.length > clip.text?.length) row.addEventListener("pointerenter", () => on.words(clip).then((all) => (row.words = all), () => {}), { once: true });
+  if (clip.length > clip.text?.length || (clip.rich && !clip.html)) row.addEventListener("pointerenter", () => on.words(clip).then((all) => (row.words = all), () => {}), { once: true });
   row.addEventListener("dragstart", (e) => {
     const root = row.getRootNode();
     const ours = (el) => el.getRootNode() === root;
     if (clip.kind === "text") {
       const dark = !!row.closest(".qs-theme-glass-dark") || document.documentElement.dataset.theme === "dark";
       const ghost = textGhost(clip.text, root, { sign: SIGN[row.dataset.kind], swatch: row.dataset.kind === "colour" ? clip.text.trim() : "", dark });
-      dragWords(e, row.words || clip.text, { ghost, ours });
+      dragWords(e, row.words?.text || clip.text, { html: row.words?.html || clip.html || "", ghost, ours });
     } else {
       const file = on.file(clip.id);
       if (!file) {
@@ -128,12 +133,15 @@ export function tellRow(row, clip) {
   const facts = [
     wide && `${clip.width.toLocaleString()} × ${clip.height.toLocaleString()}`,
     clip.length > 600 && `${clip.length.toLocaleString()} letters`,
-    (wide || long) && clip.host,
+    (wide || long) && placeName(clip.host, chrome.runtime.id),
     ago(clip.at),
   ];
   const info = row.querySelector(".clip-info");
   info.innerHTML = clip.kept ? ink("star") : "";
-  info.append(facts.filter(Boolean).join(" · "));
+  const words = make("span");
+  words.textContent = facts.filter(Boolean).join(" · ");
+  if (clip.host && clip.host !== placeName(clip.host, chrome.runtime.id)) words.title = clip.host;
+  info.append(words);
   if (clip.shot) return;
   const keep = row.querySelector(".clip-keep");
   const label = clip.kept ? "Kept: let it go with time" : "Keep it";

@@ -11,7 +11,9 @@ npm install         # once: esbuild
 npm run build       # styles and bundles, in one go
 npm test            # unit tests
 npm run lint        # syntax check of every source file
-npm run package     # build, then dist/unpacked and the store zip, verified
+npm run package     # build, then the open version in dist/unpacked and its zip, verified
+npm run package:store  # the same for Chrome's store, in dist/store; nothing of saving from YouTube is in it
+npm run release     # both
 ```
 
 These drive the packaged extension in a headless Chrome of its own, so run `npm run package` first. They need `npm install` once in `tools/store-assets`.
@@ -214,7 +216,7 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `autoSaveConvertedToGallery` | boolean | `false` | Keep Batch Converter results in the Gallery |
 | `captureDelay` | number | `0` | `0`, `3`, `5` |
 | `filenameTemplate` | string | `"{title} - {type} - {date}-{time}"` | Tags below |
-| `actionClick` | string | `"region"` | `region`, `menu` |
+| `actionClick` | string | `"region"` | `region`, `menu`, `side` |
 | `toolbarShortcuts` | boolean | `false` | Single-key shortcuts while the capture toolbar is open |
 | `editorShortcuts` | boolean | `false` | Tool keys and Ctrl shortcuts in the editor |
 | `retentionDays` | number | `90` | `0` (keep forever), `7`, `30`, `90` |
@@ -236,6 +238,11 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `clipUsed` | time | none | When the clipboard was last used, on whatever page: after half an hour it sinks to its handle |
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |
+| `imageFolder`, `imageBySite` | string, boolean | `Images`, `true` | Where images of a page are saved in Downloads (empty: Downloads itself), and a folder in it for each site |
+| `imageNames`, `imageWord` | string | `site`, empty | `site` (as the site calls them), `number`, or `own`: `imageWord` and a number |
+| `imageType` | string | `same` | `same`, `png`, `jpg`, `webp` |
+| `gifLiked`, `gifSaved` | `[{ url, kind, page, at }]` | none | GIFs liked and saved, 500 of each at most |
+| `siteIcons` | `{ host: data URL }` | none | Icons of sites that were captured |
 | `lastArea` | `{ x, y, width, height }` | none | The last area captured, in CSS pixels, for Repeat Last Area |
 | `steps` | `[{ do, rect, at }]` | none | The last two steps, newest first; the same area twice in a row is offered on the toolbar for half an hour, or until anything else is done (`src/habit.js`) |
 | `since` | number | none | When it was installed (new installs only) |

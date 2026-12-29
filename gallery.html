@@ -29,13 +29,24 @@
               <button type="button" class="nav-item nav-tile" data-filter="all" aria-current="true">
                 <i data-icon="all" data-bead></i><span>All</span><b class="nav-count" data-count="all">0</b>
               </button>
-              <button type="button" class="nav-item nav-tile" data-filter="favorites" data-drop="favorite">
+              <button type="button" class="nav-item nav-tile" data-filter="images">
+                <i data-icon="gallery" data-bead></i><span>Images</span><b class="nav-count" data-count="images">0</b>
+              </button>
+              <button type="button" class="nav-item nav-tile" data-filter="text">
+                <i data-icon="words" data-bead></i><span>Text</span><b class="nav-count" data-count="text">0</b>
+              </button>
+              <button type="button" class="nav-item nav-tile" data-filter="recording">
+                <i data-icon="record" data-bead></i><span>Videos</span><b class="nav-count" data-count="recording">0</b>
+              </button>
+            </div>
+            <div class="nav-marks" role="group" aria-label="Favorites and dates">
+              <button type="button" class="nav-item nav-mark" data-filter="favorites" data-drop="favorite">
                 <i data-icon="favorites" data-bead></i><span>Favorites</span><b class="nav-count" data-count="favorites">0</b>
               </button>
-              <button type="button" class="nav-item nav-tile" data-filter="recent">
+              <button type="button" class="nav-item nav-mark" data-filter="recent">
                 <i data-icon="recent" data-bead></i><span>Recent</span><b class="nav-count" data-count="recent">0</b>
               </button>
-              <button type="button" class="nav-item nav-tile" data-filter="earlier">
+              <button type="button" class="nav-item nav-mark" data-filter="earlier">
                 <i data-icon="earlier" data-bead></i><span>Earlier</span><b class="nav-count" data-count="earlier">0</b>
               </button>
             </div>
@@ -56,12 +67,6 @@
               </button>
               <button type="button" class="nav-item" data-filter="panel" data-if-any hidden>
                 <i data-icon="panel" data-bead></i><span>Panel</span><b class="nav-count" data-count="panel">0</b>
-              </button>
-              <button type="button" class="nav-item" data-filter="recording" data-if-any hidden>
-                <i data-icon="record" data-bead></i><span>Videos</span><b class="nav-count" data-count="recording">0</b>
-              </button>
-              <button type="button" class="nav-item" data-filter="text" data-if-any hidden>
-                <i data-icon="words" data-bead></i><span>Texts</span><b class="nav-count" data-count="text">0</b>
               </button>
               <button type="button" class="nav-item" data-filter="annotated" data-if-any hidden>
                 <i data-icon="annotated" data-bead></i><span>Annotated</span><b class="nav-count" data-count="annotated">0</b>
@@ -129,17 +134,10 @@
           <span class="sync" id="sync" role="status" aria-live="polite"><i></i><span id="sync-text">All changes saved</span></span>
 
 
-          <div class="capture-group" role="group" aria-label="Quick capture">
-            <button type="button" class="btn" data-capture="visible" data-tip="Capture the visible area" data-tip-pos="bottom">
-              <i data-icon="visible" data-bead></i><span>Visible</span>
-            </button>
-            <button type="button" class="btn" data-capture="full" data-tip="Capture the full page" data-tip-pos="bottom">
-              <i data-icon="fullpage" data-bead></i><span>Full page</span>
-            </button>
-            <button type="button" class="btn btn-primary" data-capture="region" data-tip="Select a region" data-tip-pos="bottom">
-              <i data-icon="region" data-bead></i><span>Region</span>
-            </button>
-          </div>
+          <button type="button" class="btn btn-primary" id="open-capture" aria-haspopup="menu" aria-expanded="false" data-tip="Capture an open page" data-tip-pos="bottom">
+            <i data-icon="region" data-bead></i><span>Capture</span>
+          </button>
+          <input type="file" id="add-files" accept="image/*" multiple hidden />
 
           <div class="seg seg-icons" id="size-toggle" role="radiogroup" aria-label="Thumbnail size">
             <button type="button" role="radio" data-size="s" aria-checked="false" aria-label="Small thumbnails" data-tip="Small  ·  −" data-tip-pos="bottom">
@@ -192,18 +190,23 @@
                 <span class="ab-logo" data-logo></span>
                 <div>
                   <b class="ab-name">SwiftSelect</b>
-                  <div class="ss-facts" id="about-facts"></div>
+                  <p class="ab-line">Everything stays on this computer.</p>
                 </div>
               </header>
-              <div class="ab-keys">
-                <button type="button" class="ab-key" data-help="tour"><i data-icon="tour" data-bead></i>Take the tour</button>
-                <button type="button" class="ab-key" data-help="guide"><i data-icon="book" data-bead></i>User guide</button>
-                <button type="button" class="ab-key is-wide" data-help="feedback"><i data-icon="chat" data-bead></i>Problem or idea? Tell me</button>
-                <button type="button" class="ab-key is-wide" data-help="review"><i data-icon="star" data-bead></i>Rate it on the Chrome Web Store</button>
+              <div class="ss-facts" id="about-facts"></div>
+              <div class="ab-keys" role="group" aria-label="Help">
+                <button type="button" class="ab-key" data-help="tour"><i data-icon="tour" data-bead></i>Tour</button>
+                <button type="button" class="ab-key" data-help="guide"><i data-icon="book" data-bead></i>Guide</button>
+                <button type="button" class="ab-key" data-help="feedback"><i data-icon="chat" data-bead></i>Feedback</button>
+                <button type="button" class="ab-key" data-help="review"><i data-icon="star" data-bead></i>Rate it</button>
+              </div>
+              <div class="ab-rows">
+                <button type="button" class="ab-row" data-help="shortcuts"><i data-icon="keyboard" data-bead></i><span>Keyboard shortcuts</span><i data-icon="arrow"></i></button>
+                <button type="button" class="ab-row" data-help="privacy"><i data-icon="shield" data-bead></i><span>What it does with your data</span><i data-icon="arrow"></i></button>
               </div>
               <footer class="ab-maker">
                 <img class="ab-face" src="icons/developer.webp" alt="" width="40" height="40" />
-                <div class="ab-who"><small>Designed and built by</small><b>Muhammad Arsalan</b></div>
+                <div class="ab-who"><small>Made by</small><b>Muhammad Arsalan</b></div>
                 <nav class="ab-links" aria-label="Muhammad Arsalan elsewhere">
                   <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i data-icon="github"></i></a>
                   <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="Behance"><i data-icon="behance"></i></a>
@@ -240,9 +243,384 @@
 
         <!-- Settings live in the same window as the captures they shape -->
         <section class="canvas settings-canvas" id="settings-view" aria-label="Settings" hidden>
+          <nav class="set-nav" id="set-nav" aria-label="Sections of Settings">
+            <div class="search set-find"><i data-icon="search"></i><input type="search" class="input" id="set-search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off" spellcheck="false" /></div>
+            <div class="set-places" id="set-places"></div>
+          </nav>
           <div class="settings-shell">
-          <!-- 1. General -->
-          <section class="group glass" data-tone="amber" aria-labelledby="g-general">
+          <div class="set-head" id="set-of-captures"><h2>Captures</h2><p>How they are taken, and what becomes of them.</p></div>
+
+          <section class="group glass" data-tone="blue" id="set-capture" aria-labelledby="g-capture">
+            <h2 class="group-title" id="g-capture"><i data-icon="region" data-bead></i>Capturing</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-delay">Delay timer</b>
+                <span>Countdown before visible, full page and horizontal captures.</span>
+              </div>
+              <div class="seg" role="radiogroup" aria-labelledby="l-delay" data-key="captureDelay" data-type="number">
+                <button type="button" role="radio" data-value="0">Instant</button>
+                <button type="button" role="radio" data-value="3">3 sec</button>
+                <button type="button" role="radio" data-value="5">5 sec</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-speed">Full-page pace</b>
+                <span>Optimal suits most pages. Fast can dull strong colors on very long ones. Lazy scrolls the page first and waits for images that load late.</span>
+              </div>
+              <div class="seg" role="radiogroup" aria-labelledby="l-speed" data-key="captureSpeed">
+                <button type="button" role="radio" data-value="fast">Fast</button>
+                <button type="button" role="radio" data-value="optimal">Optimal</button>
+                <button type="button" role="radio" data-value="lazy">Lazy</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-capturePointer">Show the pointer</b>
+                <span>Your mouse pointer is drawn into the picture where it was.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="capturePointer" aria-labelledby="sm-capturePointer"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-keep-text">Keep the text of captures</b>
+                <span id="keep-text-note">Find a capture by any word in it, and copy or select its text later.</span>
+              </div>
+              <button type="button" class="btn btn-quiet" id="delete-texts" hidden>Delete kept text</button>
+              <button type="button" class="ss-switch" role="switch" id="keep-text" data-bool="keepText" aria-labelledby="l-keep-text"></button>
+            </div>
+          </section>
+
+          <section class="group glass" data-tone="green" id="set-after" aria-labelledby="g-after">
+            <h2 class="group-title" id="g-after"><i data-icon="download" data-bead></i>After a capture</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-copy">Copy it</b>
+                <span>Paste straight into chat, docs or an issue tracker.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="auto-copy" aria-labelledby="l-copy"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-download">Save it as a file</b>
+                <span>Saved to your Downloads folder. Full page and full width captures are always saved as files.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="auto-download" aria-labelledby="l-download"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-keep">Keep it in the Gallery</b>
+                <span>Stored only on this device, in the extension's own database.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="save-gallery" aria-labelledby="l-keep"></button>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-format">Default format</b>
+                <span>Used for downloads and for the gallery. The clipboard always receives PNG.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-format" data-key="outputFormat">
+                <button type="button" role="radio" data-value="png">PNG <small>Lossless</small></button>
+                <button type="button" role="radio" data-value="jpg">JPG</button>
+                <button type="button" role="radio" data-value="webp">WebP</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-quality">JPG / WebP quality</b>
+                <span id="quality-note">Higher is sharper and larger.</span>
+              </div>
+              <div class="quality" id="quality-wrap">
+                <input class="ss-range" id="quality" type="range" min="0.5" max="1" step="0.01" aria-labelledby="l-quality" />
+                <output id="quality-value" for="quality">92%</output>
+              </div>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-inline">
+                <div class="row-label">
+                  <b id="l-template">Filename template</b>
+                  <span>Click a tag to insert it at the cursor.</span>
+                </div>
+                <div class="chips" id="template-chips">
+                  <button type="button" class="chip" data-tag="{date}">{date}</button>
+                  <button type="button" class="chip" data-tag="{time}">{time}</button>
+                  <button type="button" class="chip" data-tag="{title}">{title}</button>
+                  <button type="button" class="chip" data-tag="{url}">{url}</button>
+                  <button type="button" class="chip" data-tag="{type}">{type}</button>
+                </div>
+              </div>
+              <input class="input" id="template" type="text" spellcheck="false" autocomplete="off" aria-labelledby="l-template" />
+              <div class="preview-line"><span>Preview</span><code id="template-preview"></code></div>
+            </div>
+          </section>
+
+          <section class="group glass" data-tone="violet" id="set-record" aria-labelledby="g-record">
+            <h2 class="group-title" id="g-record"><i data-icon="record" data-bead></i>Recording</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-sound">Record the tab's sound</b>
+                <span>What a tab plays goes into its recording. You keep hearing it.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="record-sound" data-bool="recordSound" aria-labelledby="l-record-sound"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-voice">Record your voice</b>
+                <span>The microphone goes into recordings and nowhere else. Chrome asks you once.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="record-voice" data-bool="recordVoice" aria-labelledby="l-record-voice"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-camera">Show yourself in recordings</b>
+                <span>A small live picture from your camera. Drag it anywhere, also while you record. Chrome asks you once.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="record-camera" data-bool="recordCamera" aria-labelledby="l-record-camera"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-record-clicks">Show clicks in recordings</b>
+                <span>A ring marks where you click, for whoever watches it.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="record-clicks" data-bool="recordClicks" aria-labelledby="l-record-clicks"></button>
+            </div>
+          </section>
+
+          <section class="group glass" data-tone="pink" id="set-storage" aria-labelledby="g-storage">
+            <h2 class="group-title" id="g-storage"><i data-icon="gallery" data-bead></i>Gallery and storage</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-auto-save-converted">Auto-save converted files to Gallery</b>
+                <span>Automatically add finished Batch Converter results to the Converted tab.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="auto-save-converted" data-bool="autoSaveConvertedToGallery" aria-labelledby="l-auto-save-converted"></button>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-retention">Auto-delete captures</b>
+                <span>Captures older than this move to Trash on their own. Favorites are never auto-deleted.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-retention" data-key="retentionDays" data-type="number">
+                <button type="button" role="radio" data-value="0">Never</button>
+                <button type="button" role="radio" data-value="7">1 week</button>
+                <button type="button" role="radio" data-value="30">1 month</button>
+                <button type="button" role="radio" data-value="90">3 months</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-trash">Empty Trash automatically</b>
+                <span>How long deleted captures stay recoverable.</span>
+              </div>
+              <div class="seg" role="radiogroup" aria-labelledby="l-trash" data-key="trashDays" data-type="number">
+                <button type="button" role="radio" data-value="7">After 7 days</button>
+                <button type="button" role="radio" data-value="30">After 30 days</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b>Backup</b>
+                <span id="backup-note">Removing SwiftSelect from Chrome also deletes the Gallery. A backup keeps all of it in one ZIP file.</span>
+              </div>
+              <button type="button" class="btn" id="backup-restore"><i data-icon="restore"></i><span>Restore</span></button>
+              <button type="button" class="btn" id="backup-save"><i data-icon="download"></i><span>Save backup</span></button>
+              <input type="file" id="backup-file" accept=".zip,application/zip" hidden />
+            </div>
+
+            <div class="storage-line">
+              <span class="ss-facts" id="storage-summary">Reading storage…</span>
+              <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled><i data-icon="trash"></i>Clear all</button>
+              <button type="button" class="btn btn-danger" id="empty-trash" hidden><i data-icon="trash"></i>Empty Trash</button>
+            </div>
+          </section>
+
+          <div class="set-head" id="set-smart"><h2>On web pages</h2><p>They get a page ready for a capture, or save what is on it. What is off is on no page at all.</p></div>
+
+          <section class="group glass" data-tone="violet" id="set-hide" aria-labelledby="g-hide">
+            <h2 class="group-title" id="g-hide"><i data-icon="hide" data-bead></i>Hide private details</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-hideLive">Hide while I use a page</b>
+                <span>Before you capture, record or share a page. Only on your screen: nothing of the page is changed. Alt and a click hides or shows a single box.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="hideLive" aria-labelledby="sm-hideLive"></button>
+            </div>
+
+            <div id="set-hide-form"></div>
+          </section>
+
+          <section class="group glass" data-tone="pink" id="set-speed" aria-labelledby="g-speed">
+            <h2 class="group-title" id="g-speed"><i data-icon="speed" data-bead></i>Video speed and save</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-videoSpeed">Control the speed of videos</b>
+                <span>Set the pace of a video before you record it, take a frame of it, or save it. With keys, or the small badge on the video.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="videoSpeed" aria-labelledby="sm-videoSpeed"></button>
+            </div>
+
+            <div id="set-speed-form"></div>
+          </section>
+
+          <section class="group glass" data-tone="teal" id="set-media" aria-labelledby="g-media">
+            <h2 class="group-title" id="g-media"><i data-icon="addImage" data-bead></i>Images and GIFs</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-imageKey">Save button on images</b>
+                <span>Point at an image on a page: a button in its corner saves it in full size.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="imageKey" aria-labelledby="sm-imageKey"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-gifCount">Count the GIFs of a page</b>
+                <span>The number is on SwiftSelect's icon. They are in the side panel, under Media.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="gifCount" aria-labelledby="sm-gifCount"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-gifAuto">Save GIFs by themselves</b>
+                <span>Each GIF of a page you open goes to Downloads once, up to 40 from a page.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="gifAuto" aria-labelledby="sm-gifAuto"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-gifFolder">Folder for GIFs</b>
+                <span>In Downloads. Each site has a folder of its own in it.</span>
+              </div>
+              <input type="text" class="input set-folder" id="gif-folder" aria-labelledby="sm-gifFolder" maxlength="80" spellcheck="false" />
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-imageFolder">Folder for images</b>
+                <span>In Downloads. Their names and kind of file are set in the side panel, under Media.</span>
+              </div>
+              <input type="text" class="input set-folder" id="image-folder" aria-labelledby="sm-imageFolder" maxlength="80" spellcheck="false" />
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-imageBySite">A folder for each site</b>
+                <span>For images: those of one site lie together.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="imageBySite" aria-labelledby="sm-imageBySite"></button>
+            </div>
+          </section>
+
+          <section class="group glass" data-tone="amber" id="set-voice" aria-labelledby="g-voice">
+            <h2 class="group-title" id="g-voice"><i data-icon="mic" data-bead></i>Save voice messages</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-voiceSave">A key to save voice messages</b>
+                <span>On Messenger, Facebook, Instagram and Telegram: point at a voice message.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="voiceSave" aria-labelledby="sm-voiceSave"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-voiceWav">Voice messages as WAV</b>
+                <span>Every program opens it, but it is bigger. Off, they are saved as they were sent.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="voiceWav" aria-labelledby="sm-voiceWav"></button>
+            </div>
+          </section>
+
+          <section class="group glass" data-tone="indigo" id="set-clips" aria-labelledby="g-clips">
+            <h2 class="group-title" id="g-clips"><i data-icon="paste" data-bead></i>Clipboard</h2>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-shelf">Clipboard on every page</b>
+                <span>A small drop at the edge of the window with what you pinned and copied. Click it to open, drag it anywhere.</span>
+                <span class="row-note" id="clip-closed" hidden>You closed it. Switch it on to bring it back.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="clip-shelf" data-bool="clipShelf" aria-labelledby="l-clip-shelf"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-all">Remember what you copy</b>
+                <span>Text and pictures copied on web pages go on the clipboard too, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="sm-clipOutside">Copies from other programs too</b>
+                <span>Picked up when you come back to Chrome. It needs the same permission as above.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" data-set="clipOutside" aria-labelledby="sm-clipOutside"></button>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-clip-most">How many the clipboard keeps</b>
+                <span>When it is full, the oldest one makes room. What you starred always stays.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-most" data-key="clipMost" data-type="number">
+                <button type="button" role="radio" data-value="30">30</button>
+                <button type="button" role="radio" data-value="60">60</button>
+                <button type="button" role="radio" data-value="120">120</button>
+                <button type="button" role="radio" data-value="200">200</button>
+              </div>
+            </div>
+
+            <div class="row row-stack">
+              <div class="row-label">
+                <b id="l-clip-days">How long the clipboard keeps them</b>
+                <span>Older ones go by themselves. What you starred always stays.</span>
+              </div>
+              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-days" data-key="clipDays" data-type="number">
+                <button type="button" role="radio" data-value="1">1 day</button>
+                <button type="button" role="radio" data-value="7">1 week</button>
+                <button type="button" role="radio" data-value="30">1 month</button>
+                <button type="button" role="radio" data-value="90">3 months</button>
+                <button type="button" role="radio" data-value="0">Always</button>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b id="l-clip-fly">Copies fly into the clipboard</b>
+                <span>A drop carries what you copied from its place on the page to the clipboard. Switched off, it simply shows up there.</span>
+              </div>
+              <button type="button" class="ss-switch" role="switch" id="clip-fly" data-bool="clipFly" aria-labelledby="l-clip-fly"></button>
+            </div>
+          </section>
+
+          <div class="set-head" id="set-of-swift"><h2>SwiftSelect</h2><p>Its look, its keys, and help.</p></div>
+
+          <section class="group glass" data-tone="amber" id="set-general" aria-labelledby="g-general">
             <h2 class="group-title" id="g-general"><i data-icon="settings" data-bead></i>General</h2>
 
             <div class="row row-stack">
@@ -278,257 +656,24 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-action">Toolbar icon click</b>
-                <span>Start a region capture in one click, or open the quick menu first.</span>
+                <span>What a click on SwiftSelect at the top of Chrome does.</span>
               </div>
               <div class="seg" role="radiogroup" aria-labelledby="l-action" data-key="actionClick">
                 <button type="button" role="radio" data-value="region"><i data-icon="region"></i>Region capture</button>
                 <button type="button" role="radio" data-value="menu"><i data-icon="list"></i>Quick menu</button>
+                <button type="button" role="radio" data-value="side"><i data-icon="sidePanel"></i>Side panel</button>
               </div>
+            </div>
+
+            <div class="row">
+              <div class="row-label">
+                <b>Side panel</b>
+                <span>Captures, clipboard, images and hiding, beside any page.</span>
+              </div>
+              <button type="button" class="btn" id="set-side"><i data-icon="sidePanel" data-bead></i>Open it</button>
             </div>
           </section>
 
-          <!-- 2. Capture & export -->
-          <section class="group glass" data-tone="orange" aria-labelledby="g-capture">
-            <h2 class="group-title" id="g-capture"><i data-icon="region" data-bead></i>Capture &amp; Export Preferences</h2>
-
-            <div class="row row-stack">
-              <div class="row-label">
-                <b id="l-format">Default format</b>
-                <span>Used for downloads and for the gallery. The clipboard always receives PNG.</span>
-              </div>
-              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-format" data-key="outputFormat">
-                <button type="button" role="radio" data-value="png">PNG <small>Lossless</small></button>
-                <button type="button" role="radio" data-value="jpg">JPG</button>
-                <button type="button" role="radio" data-value="webp">WebP</button>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-quality">JPG / WebP quality</b>
-                <span id="quality-note">Higher is sharper and larger.</span>
-              </div>
-              <div class="quality" id="quality-wrap">
-                <input class="ss-range" id="quality" type="range" min="0.5" max="1" step="0.01" aria-labelledby="l-quality" />
-                <output id="quality-value" for="quality">92%</output>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-copy">Auto-copy screenshot to clipboard immediately after capture</b>
-                <span>Paste straight into chat, docs or an issue tracker.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="auto-copy" aria-labelledby="l-copy"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-download">Auto-download screenshot file to disk</b>
-                <span>Saved to your Downloads folder. Full page and full width captures are always saved as files.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="auto-download" aria-labelledby="l-download"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-delay">Delay timer</b>
-                <span>Countdown before visible, full page and horizontal captures.</span>
-              </div>
-              <div class="seg" role="radiogroup" aria-labelledby="l-delay" data-key="captureDelay" data-type="number">
-                <button type="button" role="radio" data-value="0">Instant</button>
-                <button type="button" role="radio" data-value="3">3 sec</button>
-                <button type="button" role="radio" data-value="5">5 sec</button>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-speed">Full-page pace</b>
-                <span>Optimal suits most pages. Fast can dull strong colors on very long ones. Lazy scrolls the page first and waits for images that load late.</span>
-              </div>
-              <div class="seg" role="radiogroup" aria-labelledby="l-speed" data-key="captureSpeed">
-                <button type="button" role="radio" data-value="fast">Fast</button>
-                <button type="button" role="radio" data-value="optimal">Optimal</button>
-                <button type="button" role="radio" data-value="lazy">Lazy</button>
-              </div>
-            </div>
-
-            <div class="row row-stack">
-              <div class="row-inline">
-                <div class="row-label">
-                  <b id="l-template">Filename template</b>
-                  <span>Click a tag to insert it at the cursor.</span>
-                </div>
-                <div class="chips" id="template-chips">
-                  <button type="button" class="chip" data-tag="{date}">{date}</button>
-                  <button type="button" class="chip" data-tag="{time}">{time}</button>
-                  <button type="button" class="chip" data-tag="{title}">{title}</button>
-                  <button type="button" class="chip" data-tag="{url}">{url}</button>
-                  <button type="button" class="chip" data-tag="{type}">{type}</button>
-                </div>
-              </div>
-              <input class="input" id="template" type="text" spellcheck="false" autocomplete="off" aria-labelledby="l-template" />
-              <div class="preview-line"><span>Preview</span><code id="template-preview"></code></div>
-            </div>
-          </section>
-
-          <!-- 3. Gallery & storage -->
-          <section class="group glass" data-tone="pink" id="gallery" aria-labelledby="g-gallery">
-            <h2 class="group-title" id="g-gallery"><i data-icon="gallery" data-bead></i>Gallery &amp; Storage</h2>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-keep">Keep captures in the Gallery</b>
-                <span>Stored only on this device, in the extension's own database.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="save-gallery" aria-labelledby="l-keep"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-auto-save-converted">Auto-save converted files to Gallery</b>
-                <span>Automatically add finished Batch Converter results to the Converted tab.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="auto-save-converted" data-bool="autoSaveConvertedToGallery" aria-labelledby="l-auto-save-converted"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-keep-text">Keep the text of captures</b>
-                <span id="keep-text-note">Find a capture by any word in it, and copy or select its text later.</span>
-              </div>
-              <button type="button" class="btn btn-quiet" id="delete-texts" hidden>Delete kept text</button>
-              <button type="button" class="ss-switch" role="switch" id="keep-text" data-bool="keepText" aria-labelledby="l-keep-text"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-record-sound">Record the tab's sound</b>
-                <span>What a tab plays goes into its recording. You keep hearing it.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="record-sound" data-bool="recordSound" aria-labelledby="l-record-sound"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-record-voice">Record your voice</b>
-                <span>The microphone goes into recordings and nowhere else. Chrome asks you once.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="record-voice" data-bool="recordVoice" aria-labelledby="l-record-voice"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-record-camera">Show yourself in recordings</b>
-                <span>A small live picture from your camera. Drag it anywhere, also while you record. Chrome asks you once.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="record-camera" data-bool="recordCamera" aria-labelledby="l-record-camera"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-record-clicks">Show clicks in recordings</b>
-                <span>A ring marks where you click, for whoever watches it.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="record-clicks" data-bool="recordClicks" aria-labelledby="l-record-clicks"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-clip-shelf">Clipboard on every page</b>
-                <span>A small drop at the edge of the window with what you pinned and copied. Click it to open, drag it anywhere.</span>
-                <span class="row-note" id="clip-closed" hidden>You closed it. Switch it on to bring it back.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="clip-shelf" data-bool="clipShelf" aria-labelledby="l-clip-shelf"></button>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-clip-all">Remember what you copy</b>
-                <span>Text and pictures copied on web pages go on the clipboard too, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
-            </div>
-
-            <div class="row row-stack">
-              <div class="row-label">
-                <b id="l-clip-most">How many the clipboard keeps</b>
-                <span>When it is full, the oldest one makes room. What you starred always stays.</span>
-              </div>
-              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-most" data-key="clipMost" data-type="number">
-                <button type="button" role="radio" data-value="30">30</button>
-                <button type="button" role="radio" data-value="60">60</button>
-                <button type="button" role="radio" data-value="120">120</button>
-                <button type="button" role="radio" data-value="200">200</button>
-              </div>
-            </div>
-
-            <div class="row row-stack">
-              <div class="row-label">
-                <b id="l-clip-days">How long the clipboard keeps them</b>
-                <span>Older ones go by themselves. What you starred always stays.</span>
-              </div>
-              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-clip-days" data-key="clipDays" data-type="number">
-                <button type="button" role="radio" data-value="1">1 day</button>
-                <button type="button" role="radio" data-value="7">1 week</button>
-                <button type="button" role="radio" data-value="30">1 month</button>
-                <button type="button" role="radio" data-value="90">3 months</button>
-                <button type="button" role="radio" data-value="0">Until I clear it</button>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-clip-fly">Copies fly into the clipboard</b>
-                <span>A drop carries what you copied from its place on the page to the clipboard. Switched off, it simply shows up there.</span>
-              </div>
-              <button type="button" class="ss-switch" role="switch" id="clip-fly" data-bool="clipFly" aria-labelledby="l-clip-fly"></button>
-            </div>
-
-            <div class="row row-stack">
-              <div class="row-label">
-                <b id="l-retention">Auto-delete captures</b>
-                <span>Older captures move to Trash on their own. Favorites are never auto-deleted.</span>
-              </div>
-              <div class="seg seg-full" role="radiogroup" aria-labelledby="l-retention" data-key="retentionDays" data-type="number">
-                <button type="button" role="radio" data-value="0">Keep forever</button>
-                <button type="button" role="radio" data-value="7">After 1 week</button>
-                <button type="button" role="radio" data-value="30">After 1 month</button>
-                <button type="button" role="radio" data-value="90">After 3 months</button>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b id="l-trash">Empty Trash automatically</b>
-                <span>How long deleted captures stay recoverable.</span>
-              </div>
-              <div class="seg" role="radiogroup" aria-labelledby="l-trash" data-key="trashDays" data-type="number">
-                <button type="button" role="radio" data-value="7">After 7 days</button>
-                <button type="button" role="radio" data-value="30">After 30 days</button>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="row-label">
-                <b>Backup</b>
-                <span id="backup-note">Removing SwiftSelect from Chrome also deletes the Gallery. A backup keeps all of it in one ZIP file.</span>
-              </div>
-              <button type="button" class="btn" id="backup-restore"><i data-icon="restore"></i><span>Restore</span></button>
-              <button type="button" class="btn" id="backup-save"><i data-icon="download"></i><span>Save backup</span></button>
-              <input type="file" id="backup-file" accept=".zip,application/zip" hidden />
-            </div>
-
-            <div class="storage-line">
-              <span class="ss-facts" id="storage-summary">Reading storage…</span>
-              <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled><i data-icon="trash"></i>Clear all</button>
-              <button type="button" class="btn btn-danger" id="empty-trash" hidden><i data-icon="trash"></i>Empty Trash</button>
-            </div>
-
-          </section>
-
-          <!-- 4. Shortcuts -->
           <section class="group glass" data-tone="violet" id="shortcuts" aria-labelledby="g-shortcuts">
             <h2 class="group-title" id="g-shortcuts"><i data-icon="keyboard" data-bead></i>Shortcuts</h2>
 
@@ -539,7 +684,7 @@
               </div>
               <table class="shortcuts"><tbody id="global-shortcuts"></tbody></table>
               <button type="button" class="link-row" id="open-shortcuts">
-                <i data-icon="keyboard"></i>
+                <i data-icon="keyboard" data-bead></i>
                 <div><b>Configure Global Chrome Shortcuts</b><span>Opens <code>chrome://extensions/shortcuts</code></span></div>
                 <i data-icon="external"></i>
               </button>
@@ -593,9 +738,24 @@
             </div>
           </section>
 
-          <footer class="settings-foot">
-            <span>Changes are saved as you make them and apply to open tabs straight away.</span>
-          </footer>
+          <section class="group glass" data-tone="blue" id="set-more" aria-labelledby="g-more">
+            <h2 class="group-title" id="g-more"><i data-icon="smart" data-bead></i>More of SwiftSelect</h2>
+            <button type="button" class="set-film" data-more="film">
+              <img src="icons/film.webp" width="960" height="540" alt="" loading="lazy" />
+              <span class="set-film-says"><b>See it at work</b><small>Every feature in six minutes, on YouTube</small></span>
+              <i data-icon="play"></i>
+            </button>
+            <div class="set-cards">
+              <button type="button" data-more="tour"><i data-icon="visible" data-bead></i><span><b>Take the tour</b><small>Try everything on a practice page</small></span></button>
+              <button type="button" data-more="guide"><i data-icon="book" data-bead></i><span><b>User guide</b><small>Every feature and setting, explained</small></span></button>
+              <button type="button" data-more="feedback"><i data-icon="chat" data-bead></i><span><b>Problem or idea?</b><small>Write to me, or on GitHub</small></span></button>
+              <button type="button" data-more="reviews"><i data-icon="star" data-bead></i><span><b>Leave a review</b><small>It helps others find it</small></span></button>
+              <button type="button" data-more="privacy"><i data-icon="shield" data-bead></i><span><b>Privacy</b><small>What stays on this computer: all of it</small></span></button>
+              <button type="button" data-more="project"><i data-icon="code" data-bead></i><span><b>Source code</b><small>Open for anyone to read</small></span></button>
+            </div>
+          </section>
+          <footer class="settings-foot"><span>Changes are saved as you make them and apply to open tabs straight away.</span></footer>
+          <p class="set-none" id="set-none" hidden>No setting is called that.</p>
           </div>
         </section>
 

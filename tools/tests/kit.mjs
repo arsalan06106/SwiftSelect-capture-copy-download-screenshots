@@ -52,9 +52,16 @@ export async function start(options = {}) {
   for (const site of ["lab", "strict", "northbound", "tally"]) {
     await b.browser.defaultBrowserContext().overridePermissions(`http://${site}.example`, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]).catch(() => {}); // not on an http page
   }
+  // What the extension throws, wherever it runs: on a page or on its own.
+  const thrown = [];
+  b.browser.on("targetcreated", async (target) => {
+    const p = await target.page().catch(() => null);
+    p?.on("pageerror", (err) => /chrome-extension:/.test(err?.stack || "") && thrown.push(String(err.stack).split("\n").slice(0, 4).join("\n")));
+  });
   return {
     ...b,
     own,
+    thrown,
     /** Settings, Gallery and last area as on the day of the install. */
     fresh: () =>
       b.ctl.evaluate(async () => {

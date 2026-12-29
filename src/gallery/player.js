@@ -23,6 +23,7 @@ import { finishMp4 } from "../record/mp4.js";
 import { GIF_MOST, clock, gifOf, openFilm, pictureAt, stillOf } from "../record/video.js";
 import { RATE, waveOf } from "../record/wave.js";
 import { watchSize } from "../watchSize.js";
+import { canLink, keepLink, linkOf, sendRecording } from "../cloud/link.js";
 import { SHORTEST, cutAt, jumpFrom, lengthOf, partsOf, quietIn, tidy, toKept, toWhole } from "./cuts.js";
 
 const STILLS = 12;
@@ -96,6 +97,7 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
         <button type="button" class="btn film-cut" data-tip="Leave out a bit from here · X">${bead("cut")}<span>Cut out</span></button>
         <button type="button" class="btn film-quiet" hidden>${bead("wave")}<span>Skip silences</span></button>
         <button type="button" class="btn film-sound" hidden></button>
+        <button type="button" class="btn film-link" hidden>${bead("link")}<span>Get link</span></button>
         <i></i>
         <button type="button" class="btn film-still" aria-label="Save this picture" data-tip="Save the picture on screen">${bead("camera")}<span>Picture</span></button>
         <button type="button" class="btn film-gif">${bead("film")}<span>GIF</span></button>
@@ -416,6 +418,39 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
       label.textContent = "GIF";
       saving = false;
       if (!gone) draw();
+    }
+  });
+
+  // A link to it, from the server. A recording that has one gives it again.
+  const link = $(".film-link");
+  link.hidden = !canLink();
+  const give = async (address) => {
+    const copied = await navigator.clipboard.writeText(address).then(() => true, () => false);
+    toast(copied ? "Link copied" : "Your link is ready", { icon: "link", detail: address, action: "Open", duration: 8000, onAction: () => chrome.tabs.create({ url: address }) });
+  };
+  link.addEventListener("click", async () => {
+    // Asked for straight from the press, or Chrome does not ask at all.
+    const allowed = chrome.permissions.request({ permissions: ["identity"] });
+    const label = link.querySelector("span");
+    link.disabled = true;
+    try {
+      if (!(await allowed)) return;
+      // What was cut is not sent: the link shows what the player shows.
+      const film = changed() ? await finishMp4(record.blob, { parts, without: cuts.sound ? "" : "soun" }) : null;
+      if (changed() && !film) throw new Error("this file cannot be read");
+      let address = changed() ? "" : await linkOf(record.id);
+      if (!address) {
+        label.textContent = "Sending…";
+        address = await sendRecording(film?.blob || record.blob, { duration: film?.duration || length, width: record.width, height: record.height }, (part) => (label.textContent = `${Math.round(part * 100)}%`));
+        if (!film) await keepLink(record.id, address);
+      }
+      await give(address);
+    } catch (err) {
+      console.warn("SwiftSelect: the link failed", err);
+      toast(err.message || "No link could be made", { error: true });
+    } finally {
+      link.disabled = false;
+      label.textContent = "Get link";
     }
   });
 

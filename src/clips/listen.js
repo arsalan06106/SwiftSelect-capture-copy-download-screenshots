@@ -1,19 +1,18 @@
 /**
- * Hears what is copied on a page, in whatever way: with the keys or the
- * page's own menu, by a site's Copy button, or with "Copy image" from
- * Chrome's menu. Only while the person wants copies remembered.
+ * Hears what is copied, in whatever way: with the keys or the page's own
+ * menu, by a site's Copy button, with "Copy image" from Chrome's menu, or in
+ * another program altogether. Only while the person wants copies remembered.
  *
- * Chosen text is read from the page itself. What gets on the clipboard any
- * other way the page cannot see: Chrome only says that something is there
- * (clipboardchange), and the service worker reads it, if it was allowed to.
- *
- * Only what someone did here counts. What was copied elsewhere, in another
- * program or a private window, is news here too once the window is used
- * again, and is none of our business.
+ * Chosen text is read from the page itself, with its form. What gets on the
+ * clipboard any other way the page cannot see: Chrome only says that something
+ * is there (clipboardchange), and the service worker reads it, if it was
+ * allowed to. Whatever comes from outside of the page is asked for when the
+ * window is used again: Chrome does not say so on every page, or only later.
  */
 import { isSecret, isSecretField } from "./rules.js";
 import { isOurs } from "./ours.js";
 import { takenFrom } from "./taken.js";
+import { chosenForm, tidyHtml } from "../rich/form.js";
 import { sendMessage } from "../shared.js";
 
 const RECENT = 15000; // a large picture may take a site that long to copy
@@ -61,22 +60,55 @@ function nameOf(img) {
   return name.slice(0, 60);
 }
 
-export function listen(wanted) {
+/**
+ * Where the picture itself is, for when the clipboard may not be read: its
+ * address, or for one that only this page has, what is in it.
+ */
+function whereIs(img) {
+  const src = img?.matches?.("img") ? img.currentSrc || img.src : "";
+  if (/^(?:https?|data):/i.test(src)) return src;
+  try {
+    if (img.matches("canvas")) return img.toDataURL();
+    const c = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+    c.getContext("2d").drawImage(img, 0, 0);
+    return c.toDataURL();
+  } catch {
+    return ""; // from another site: the page may not look into it
+  }
+}
+
+/** `wanted()`: copies are remembered. `outside()`: those of other programs, too. */
+export function listen(wanted, outside = () => false) {
   // ── Chosen with the pointer or the keys ──
   // What is chosen is read before the page acts on the event; what the page
   // puts on the clipboard instead, after it has.
-  let chosen = "";
+  let chosen = null; // { text, html, at }
   let heard = 0; // when, so that the news of it below is not taken for another
+  const add = (text, html) => {
+    if (!text.trim() || isSecret(text)) return;
+    takenFrom(chosen?.at);
+    sendMessage({ type: "clips-add-text", text, html });
+  };
   const before = () => {
     heard = Date.now();
-    chosen = wanted() && !isSecretField(focused()) ? chosenText() : "";
+    chosen = null;
+    if (!wanted() || isOurs() || isSecretField(focused())) return;
+    const inField = focused()?.matches?.("input, textarea");
+    const mine = (chosen = { text: chosenText(), html: inField ? "" : chosenForm(), at: chosenAt() });
+    // Some pages (WhatsApp) stop the event on its way: then nothing below
+    // hears of it. It was copied all the same.
+    setTimeout(() => {
+      if (chosen !== mine || mine.heard) return;
+      takenFrom(mine.at);
+      sendMessage({ type: "clips-copied", picture: false, instead: { text: mine.text, html: mine.html } });
+    });
   };
   const after = (e) => {
-    if (!wanted() || isOurs() || isSecretField(focused())) return;
-    const text = e.clipboardData?.getData("text/plain") || chosen;
-    if (!text.trim() || isSecret(text)) return;
-    takenFrom(chosenAt());
-    sendMessage({ type: "clips-add-text", text });
+    if (!chosen) return;
+    chosen.heard = true;
+    const data = e.clipboardData;
+    const text = data?.getData("text/plain") || chosen.text;
+    add(text, data?.getData("text/html") ? tidyHtml(data.getData("text/html"), document.baseURI) : chosen.html);
   };
   for (const type of ["copy", "cut"]) {
     addEventListener(type, before, true);
@@ -84,34 +116,64 @@ export function listen(wanted) {
   }
 
   // ── In any other way ──
-  let act = null; // the last thing done on this page: { at, menu, img }
+  let act = null; // the last thing done on this page: { at, menu, img, x, y, told }
   const tells = !!navigator.clipboard && "onclipboardchange" in navigator.clipboard;
   const did = (e) => {
     if (!e.isTrusted || !wanted()) return;
-    // The menu has just closed: something may have been chosen in it.
-    if (act?.menu && !tells && act.img && e.type !== "contextmenu") look();
+    // The menu has just closed: "Copy image" may have been chosen in it. Chrome
+    // says so on most pages, not on http ones, and not on each of the others:
+    // where it says nothing, what is on the clipboard now is compared with
+    // what was on it when the menu opened.
+    if (act?.menu && act.img && e.type !== "contextmenu") {
+      if (e.type === "pointermove" && Math.hypot(e.clientX - act.x, e.clientY - act.y) < 5) return;
+      const it = act;
+      setTimeout(() => it.told || look(true, it, false), tells ? 500 : 0);
+    }
     if (e.type === "contextmenu") {
-      act = { at: Date.now(), menu: true, img: pictureAt(e) };
-      // Chrome does not say when the clipboard changes here (an http page),
-      // so what is on it now is compared with what is on it afterwards.
-      if (!tells && act.img) sendMessage({ type: "clips-copied", before: true });
+      act = { at: Date.now(), menu: true, img: pictureAt(e), x: e.clientX, y: e.clientY };
+      if (act.img) sendMessage({ type: "clips-copied", before: true });
     } else if (e.type !== "pointermove") act = { at: Date.now() };
-    else if (act?.menu && !tells) act = null;
+    else if (act?.menu) act = { at: act.at, was: act }; // the news of it may still be on its way
   };
-  for (const type of ["contextmenu", "pointerdown", "keydown", ...(tells ? [] : ["pointermove"])]) addEventListener(type, did, { capture: true, passive: true });
+  for (const type of ["contextmenu", "pointerdown", "keydown", "pointermove"]) addEventListener(type, did, { capture: true, passive: true });
   addEventListener("blur", () => act && !act.menu && (act = null));
 
-  function look(picture = true) {
-    const name = nameOf(act?.img);
-    if (picture) takenFrom(act?.img?.getBoundingClientRect());
-    setTimeout(() => wanted() && sendMessage({ type: "clips-copied", picture, name }), picture ? 60 : 0);
+  /** `sure`: Chrome said that something was copied. */
+  function look(picture = true, from = act?.was || act, sure = true) {
+    if (from) from.told = true;
+    const name = nameOf(from?.img);
+    if (picture) takenFrom(from?.img?.getBoundingClientRect());
+    const menu = !!from?.menu; // "Copy image" was chosen: meant, also if it is here already
+    const url = picture && sure && menu ? whereIs(from.img) : "";
+    setTimeout(() => wanted() && sendMessage({ type: "clips-copied", picture, name, menu, sure, url }), picture ? 60 : 0);
   }
+
+  // ── In another program, or where no script of ours can be ──
+  // Asked for as soon as this window is used again, by the one page that is.
+  let asked = 0;
+  let later = 0;
+  const ask = (after = 0) => {
+    if (!outside() || document.visibilityState !== "visible" || isOurs()) return;
+    clearTimeout(later);
+    later = setTimeout(() => {
+      asked = Date.now();
+      if (outside() && !isOurs()) sendMessage({ type: "clips-outside" });
+    }, Math.max(after, asked + 800 - Date.now()));
+  };
+  if (window === window.top) {
+    addEventListener("focus", () => ask(60));
+    document.addEventListener("visibilitychange", () => ask(120));
+    // Beside another window: the pointer comes over from there.
+    document.documentElement.addEventListener("pointerenter", () => !document.hasFocus() && ask(80));
+    if (document.hasFocus()) ask(400);
+  }
+
   if (!tells) return;
   navigator.clipboard.addEventListener("clipboardchange", ({ types = [] }) => {
-    if (!wanted() || isOurs() || !act || Date.now() - act.at > RECENT) return;
+    if (!wanted() || isOurs()) return;
+    if (!act || Date.now() - act.at > RECENT) return void ask(40);
     const words = types.includes("text/plain");
     if (!words && types.some((t) => t.startsWith("image/"))) look();
     else if (words && Date.now() - heard > 700 && !isSecretField(focused())) look(false);
   });
 }
-

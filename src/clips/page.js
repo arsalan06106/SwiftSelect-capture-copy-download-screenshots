@@ -11,6 +11,7 @@
  */
 import { createShelf } from "./shelf.js";
 import { listen } from "./listen.js";
+import { followPointer } from "../capture/pointer.js";
 import { getSettings } from "../settings.js";
 import { stillHere as alive, whenGone } from "../shared.js";
 
@@ -21,9 +22,15 @@ function begin() {
   let closed = false;
 
   const top = window === window.top;
+  // The shelf measures itself as it arrives. Before the page has drawn, that
+  // makes Chrome fetch the page's own pictures in our name, and report it as
+  // SwiftSelect's error. So it comes after the page's first picture of itself.
+  let drawn = false;
 
   function follow() {
-    if (!top) return;
+    // The extension may have been loaded anew while this page was opening.
+    if (!alive()) return shelf?.remove();
+    if (!top || !(drawn || here)) return;
     const wanted = !closed && (settings?.clipShelf || here);
     if (wanted && !shelf) shelf = createShelf({ into: window.__swiftClipsInto, settings: () => settings, onGone: () => ((here = false), (shelf = null)) });
     if (!wanted) shelf?.remove();
@@ -31,13 +38,14 @@ function begin() {
   }
 
   const read = async () => {
+    if (!alive()) return;
     [settings, { clipClosed: closed = false }] = await Promise.all([getSettings(), chrome.storage.local.get("clipClosed")]);
     follow();
   };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !alive()) return;
     if (changes.clipShelf?.newValue === false) here = false; // put away
-    if (changes.clipShelf || changes.clipAll || changes.clipFly || changes.clipClosed || changes.userTheme || changes.uiColour) read();
+    if (changes.clipShelf || changes.clipAll || changes.clipFly || changes.clipOutside || changes.clipMost || changes.clipDays || changes.clipClosed || changes.userTheme || changes.uiColour) read();
     if (changes.clipsAt) shelf?.refresh({ news: true });
   });
   if (top) {
@@ -53,13 +61,18 @@ function begin() {
     shelf?.come({ open });
   }
 
+  if (top) followPointer(); // for pictures with the pointer in them
   whenGone(() => shelf?.remove()); // the new version brings its own
-  listen(() => settings?.clipAll && alive() && !chrome.extension?.inIncognitoContext);
+  const wanted = () => settings?.clipAll && alive() && !chrome.extension?.inIncognitoContext;
+  listen(wanted, () => wanted() && settings.clipOutside);
   read();
+  const paint = () => requestAnimationFrame(() => requestAnimationFrame(() => ((drawn = true), settings && follow())));
+  if (document.readyState === "complete") paint();
+  else addEventListener("load", paint, { once: true });
   return { show };
 }
 
-if (!window.__swiftClips) {
+if (!window.__swiftClips && alive()) {
   // One left behind by an earlier version of the extension
   if (window === window.top) for (const old of document.querySelectorAll('[data-qs-role="qs-clips"]')) old.remove();
   window.__swiftClips = begin();

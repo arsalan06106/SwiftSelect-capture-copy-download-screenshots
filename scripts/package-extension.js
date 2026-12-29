@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * Build and verify the Chrome Web Store release package for SwiftSelect.
+ * Build and verify the two versions of SwiftSelect.
  *
  * Usage:
- *   npm run package          -> builds bundles, verifies allowlist, writes dist/unpacked/ + dist/*.zip
+ *   npm run package          -> the open version, for GitHub and for oneself: dist/unpacked/ + dist/swiftselect-v*-open.zip
+ *   npm run package:store    -> what Chrome's store gets, without src/video/youtube.js: dist/store/ + dist/swiftselect-v*-chrome-web-store.zip
+ *   npm run release          -> both, the open one last, so the bundles in the repository are its own
  *   npm run package:verify   -> audits workspace & verifies all extension runtime references (dry run)
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
-import { CHROME_STORE_FILES, verifyPackageFiles, createZipBuffer } from "./package-manifest.js";
+import { ALWAYS_SWAPS, CHROME_STORE_FILES, createZipBuffer, isOwnOnly, OWN_FILES, STORE_SWAPS, verifyPackageFiles } from "./package-manifest.js";
+import { YOUTUBE_SAVING } from "./youtube.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -22,7 +25,12 @@ function fmtBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-const report = verifyPackageFiles({ rootDir, files: CHROME_STORE_FILES });
+const forStore = verifyOnly || process.argv.includes("--store");
+const without = forStore || !YOUTUBE_SAVING; // the only thing in which the two differ
+const swaps = without ? { ...ALWAYS_SWAPS, ...STORE_SWAPS } : ALWAYS_SWAPS;
+const report = verifyPackageFiles({ rootDir, files: without ? CHROME_STORE_FILES : OWN_FILES, swaps });
+if (without && !verifyOnly) for (const { path: f } of report.included) if (/\.js$/.test(f) && isOwnOnly(fs.readFileSync(path.join(rootDir, swaps[f] || f), "utf8"))) report.errors.push(`${f} has something that is only for one's own copy: build with --store`);
+report.ok = !report.errors.length;
 
 if (!report.ok) {
   console.error("\nChrome Web Store package verification FAILED:\n");
@@ -32,7 +40,7 @@ if (!report.ok) {
   process.exit(1);
 }
 
-const zipFilename = `swiftselect-v${report.version}-chrome-web-store.zip`;
+const zipFilename = `swiftselect-v${report.version}-${forStore ? "chrome-web-store" : "open"}.zip`;
 
 if (verifyOnly) {
   console.log(`\nSwiftSelect v${report.version} — Chrome Web Store Package Verification PASSED`);
@@ -49,7 +57,7 @@ if (verifyOnly) {
 
 // OUT=<folder> packs somewhere else, to try something beside the usual build.
 const distDir = path.resolve(rootDir, process.env.OUT || "dist");
-const unpackedDir = path.join(distDir, "unpacked");
+const unpackedDir = path.join(distDir, forStore && !process.env.OUT ? "store" : "unpacked");
 const zipPath = path.join(distDir, zipFilename);
 const manifestReportPath = path.join(distDir, "PACKAGE_CONTENTS.txt");
 
@@ -60,7 +68,7 @@ fs.mkdirSync(unpackedDir, { recursive: true });
 // Copy ONLY verified allowlisted runtime files to dist/unpacked/ and pack into ZIP
 const zipEntries = [];
 for (const item of report.included) {
-  const srcAbs = path.join(rootDir, item.path);
+  const srcAbs = path.join(rootDir, swaps[item.path] || item.path);
   const dstAbs = path.join(unpackedDir, item.path);
   fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
   let data = fs.readFileSync(srcAbs);
@@ -72,6 +80,13 @@ for (const item of report.included) {
 }
 
 report.stats.totalUnpackedBytes = zipEntries.reduce((sum, e) => sum + e.data.length, 0);
+if (!forStore) {
+  fs.writeFileSync(zipPath, createZipBuffer(zipEntries));
+  console.log(`\nSwiftSelect v${report.version}, open version: dist/unpacked/ (${report.stats.includedCount} files, ${fmtBytes(report.stats.totalUnpackedBytes)})`);
+  console.log(`  Saving from YouTube: ${YOUTUBE_SAVING ? "on" : "off"} (scripts/youtube.js)`);
+  console.log(`  ZIP for GitHub, never for Chrome's store: dist/${zipFilename}`);
+  process.exit(0);
+}
 const zipBuffer = createZipBuffer(zipEntries);
 fs.writeFileSync(zipPath, zipBuffer);
 
@@ -79,7 +94,7 @@ fs.writeFileSync(zipPath, zipBuffer);
 const lines = [
   `SwiftSelect v${report.version} — Chrome Web Store Release Package`,
   `ZIP archive: dist/${zipFilename} (${fmtBytes(zipBuffer.length)})`,
-  `Unpacked dir: dist/unpacked/ (${fmtBytes(report.stats.totalUnpackedBytes)})`,
+  `Unpacked dir: dist/store/ (${fmtBytes(report.stats.totalUnpackedBytes)})`,
   `Verification: PASSED (${report.stats.includedCount} files included, 0 broken refs, 0 dev files)`,
   "",
   "=== INCLUDED IN CHROME WEB STORE ZIP ===",
@@ -93,5 +108,5 @@ fs.writeFileSync(manifestReportPath, lines.join("\n"), "utf-8");
 
 console.log(`\nSwiftSelect v${report.version} Chrome Web Store package ready!`);
 console.log(`  ZIP (upload to Chrome Web Store): dist/${zipFilename} (${fmtBytes(zipBuffer.length)})`);
-console.log(`  Unpacked (chrome://extensions):   dist/unpacked/ (${report.stats.includedCount} files, ${fmtBytes(report.stats.totalUnpackedBytes)})`);
+console.log(`  Unpacked (chrome://extensions):   dist/store/ (${report.stats.includedCount} files, ${fmtBytes(report.stats.totalUnpackedBytes)})`);
 console.log(`  Audit report:                     dist/PACKAGE_CONTENTS.txt`);

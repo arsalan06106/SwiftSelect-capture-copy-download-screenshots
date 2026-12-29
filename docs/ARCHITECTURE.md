@@ -54,7 +54,10 @@ Two facts shape the design:
 | :--- | :--- | :--- | :--- |
 | `region` | `activate-selection` | Select Area | |
 | `last` | `capture-last-region` | Repeat Last Area | <kbd>R</kbd> |
-| `text` | `copy-text` | Copy Text | <kbd>W</kbd> |
+| `text` | `copy-text` | Copy Text in an Area | <kbd>W</kbd> |
+| `article` | `copy-article` | Copy the Main Text | <kbd>E</kbd> |
+| `page` | | Copy the Whole Page | |
+| `draw` | `draw-on-page` | Draw on the Page | <kbd>D</kbd> |
 | `several` | `capture-several` | Several Areas | <kbd>M</kbd> |
 | `panel` | `capture-panel` | Whole Panel | <kbd>P</kbd> |
 | `visible` | `capture-visible-download` | Visible Area | <kbd>V</kbd> <kbd>S</kbd> |
@@ -87,6 +90,7 @@ src/contentScript.js          message handlers, window.SwiftSelect
 ├── peek.js                   the toolbar's panel: Gallery, and
 │   ├── panelKit.js           rows, switches and choices of the panel
 │   ├── panelCapture.js       ways to capture without a key on the bar
+│   ├── panelMedia.js         the page's media: frames media.html, the side panel's own view
 │   └── panelSettings.js      the settings changed most
 ├── pin.js, pinBox.js         a capture floating on the page
 ├── watchSize.js              the one watcher of sizes; acts a frame later
@@ -183,8 +187,9 @@ Messages go through one `HANDLERS` table. What a handler returns is the reply; w
 | :--- | :--- |
 | `region` (default) | Selection starts at once |
 | `menu` | `popup.html` opens |
+| `side` | Chrome opens the side panel itself (`openPanelOnActionClick`), on protected pages too |
 
-Some tabs override this: protected pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` with an amber `FILE` badge. While a tab is recorded, every tab gets `popup.html?view=recording`, and the badge is the time.
+With the first two, some tabs override this: protected pages get `popup.html?view=restricted`, and `file://` pages without file access get `popup.html?view=file-access` with an amber `FILE` badge. While a tab is recorded, every tab gets `popup.html?view=recording`, and the badge is the time.
 
 ### Snapshots
 
@@ -305,6 +310,30 @@ The glass itself: `shelf.js` (states `ear`, `drop`, `open`, `bye`; an `ear` nobo
 
 - What is left out is decided in `src/clips/rules.js` and checked twice, on the page and in the worker. The worker refuses anything from an incognito tab.
 - `hideShelf()` in `src/clips/stage.js` must come before every snapshot, and `filmWithoutShelf()` around a recording. It costs no wait when the clipboard is not there.
+
+### Smart features
+
+What works on a page as it is used, not on a capture of it, is in `src/smart/`. One script, `smartPage.js` (entry `page.js`), is put on pages by `worker.js` (`syncSmart()`), and only where a feature needs it: on all pages for hiding, video speed and counting GIFs, on five chat sites for voice messages, nowhere when all of it is off.
+
+- **Hiding** (`hide.js`, rules in `hideWords.js`) paints over words with the CSS Custom Highlight API. The page's DOM is not changed, so no site breaks and no layout moves. The observer reads what is new before it is painted, about 9 ms at a time. Fields, logos and boxes pointed at (`pick.js`) get an attribute with a blur.
+- **Video speed** (`speed.js`) sets `playbackRate` and holds it when a player sets it back, at most six times in three seconds. A click on the badge goes through 1.5, 1.75, 2 and normal. ← and → are the player's first: only when the film stayed where it was, 90 ms later, and nobody took the key, does it jump. The badge asks `video-look` while the film plays, and offers its save keys once there is an answer (`saveVideo.js`). Netflix must be moved by its own player (`seekHook.js`, in the page's world).
+- **Voice messages** (`voice.js`, `voiceHook.js` in the page's world) match a message with its sound by length. One not played yet is started without sound for a moment.
+- **GIFs** (`gifFind.js`) are found by a function run on the page when the side panel asks.
+- **YouTube** is only in the open version (one letter in `scripts/youtube.js`). `src/video/youtube.js` is its one entrance; `npm run package:store` puts the empty `youtube.off.js` in its place, leaves `youtubeHook.js` out and stops if anything of it is left. The hook opens the film's page a second time in a frame that is never drawn (hidden, without animations: a drawn one crashed Chrome's compositor) and keeps the pieces the player there appends while the film runs through once, in the quality that was chosen; the player in front is left alone. Only where YouTube does not play in such a frame does the one in front do it, under a veil. The engine joins picture and sound.
+- **The key on an image** (`imageKey.js`; `corner.js` finds it room, as for the badge) sends the address of what is shown; `imageHere.js` in the worker finds the largest version of it with the same rules as the Images tab, and saves that.
+- **Images** of a page: `imageFind.js` is run on every frame when the Images tab asks, and must stand on its own (no imports). It collects; `imageDeep.js` runs in the page's own world and reads the data it was drawn from (React and Vue parts, Relay, Apollo and Redux stores) for other versions of what is shown; they are matched by the name of the file (`sameKey`), by the piece of data they stand in (`of`), or, in memory, by their looks (`print`). `largerOf` knows how hosts ask for the full size; `imageView.js` takes such an address only after its size was measured. `imageRules.js` decides what is a picture and what is dress, joins the sizes of one picture and names files, without a browser, so it is tested by itself. `imageGet.js` fetches: directly, then with the page named as referer (a session rule, ids 1000 to 1499, only for our own requests), then through the page. `imageView.js` is the view, `mediaView.js` holds Images, Videos and GIFs. Asked for by `sideView` in session storage: `media:image`, `media:video`, `media:gif`.
+- **The pinned toolbar** (`src/stay.js`): `events.rest()` ends the choosing and leaves the toolbar, whose host then has `data-rest`, so nothing takes it for a capture. The Select key (`toolbar.js`) is there only while it is pinned. `peek.js` keeps whether the person left the panel open.
+- **Video cards**: `joinTwins()` in `src/video/rules.js` makes one card of a film that was found twice; `src/smart/videoMotion.js` has how cards come and how a finished download lets go of its light.
+- **Videos** (`src/video/`): `watch.js` notes the addresses of streams and video files as a tab loads them (`webRequest`, only looking; in session storage, by tab and document). `find.js` has two functions run on every frame: `findVideos` lists players and named addresses, `deepVideos` reads each player's own data in the page's world for its versions. Where a player says nothing of what it plays, on Facebook, Instagram and Threads, `readFilmPage` reads the page that film has for itself and takes the list that is as long as the film, and failing that `playedIn` puts the film together from the whole files whose pieces `watch.js` saw (`pieceOf`). What is outside the post a player stands in (`POST`) is never its caption or its data, and versions are kept with the number of the film they stand under. `rules.js` joins these to videos with their qualities, without a browser. `streams.js` reads HLS and DASH lists, and writes a DASH list as HLS, so everything after it knows one kind. `engine.js` runs in the offscreen document (built with [Mediabunny](https://mediabunny.dev), MPL-2.0, into `videoEngine.js`, loaded with the first video): it fetches the pieces, six ahead, copies picture and sound into an MP4 without encoding, writes it to the origin's private file system, and hands it to `chrome.downloads`. Three at a time, any number waiting. A plain file is downloaded by Chrome itself. One that is only in its page (`inPage`: a `blob:`, or an address its service worker answers, as in WhatsApp Web) is copied out in parts by `openInPage` and `readInPage`. `keepVideos` in `rules.js` keeps, for each document of a tab, what a feed takes away again. `saved.js` is the history (`videoHistory` in local storage, none from Incognito). Where a page has no picture of a video, `engine.js` takes a frame out of it (`does: "picture"`). The view is `src/smart/videoView.js`; `study.js` finds out for it, and for the save key on the speed badge (`src/smart/saveVideo.js`), what the sources are. That key marks its element (`ssWanted`), and `pressedOf` tells which video it is. DRM (`locked`) and YouTube (`isBarred`) are refused on purpose: the first is protected by law, the second by the Chrome Web Store's rules.
+- **The media in the toolbar's panel** are `media.html`, framed, so there is one view and not two. It is web accessible, and any page could frame it: it stays empty unless the service worker gave this tab the word in its address, good for one time (`media-frame`, `media-frame-open`). It speaks to the panel through `ss-media`. Where a page lets no frame in, the panel offers the side panel.
+- **The picture of a video** is, in this order: what the site names as its own (its `poster`, or the thumbnail in the player's data), the frame its player shows, a frame taken from the file by the engine. What only lies over the player can be the last film's, so it is used when none of these can be had.
+- `forms.js` holds the controls once, for the side panel (`sidepanel.js`) and Settings (`src/settingsPlaces.js`). In the toolbar's panel the list with their switches is `src/panelSettings.js`, and one of them with all it has `src/panelPage.js`. `smart.css` is all they look like on a page.
+- A chat's text (`src/capture/chat.js`, used by `article.js`): turns are found by the site's own names for them, read while the page is scrolled from the first to the last, and joined by their ids, so what a site loads late or takes out again is not missed.
+- The tabs of the side panel share their bar and columns (`src/sideParts.js`). What works on web pages has no tab of its own: it is a view inside the Settings (`INSIDE` in `sidepanel.js`; `show("hide:videoSpeed")`), drawn by `src/smart/sideSmart.js` with the dial of `dial.js`. The Media view has one bar: each of its three parts mounts it with the same kinds, and `mediaView.js` turns between them.
+- Captures look the same on the Gallery's page (`design/cards.css`) and in the side panel (`.sg-card` in `design/smart.css`): change both. `src/gallery/whole.js` shows wide and small ones whole on either. `src/roomForNames.js` gives a bar of signs their names where they fit.
+- What stays on a page (`keepOnTop()` in `src/top.js`) is lifted again when the page opens something in the top layer.
+- The side panel takes its Settings from `gallery.html` and its Gallery from `src/gallery/sideGallery.js`.
+- `settings.js` is their part of the settings model.
 
 ### Marks that stay editable
 

@@ -6,6 +6,8 @@ import { captureVisible, captureLastArea, captureAfterTimer } from "./capture/re
 import { captureFullPage, captureFullWidth } from "./capture/fullpage.js";
 import { openAnnotationEditor } from "./capture/annotate.js";
 import { recordTab } from "./capture/record.js";
+import { drawOnPage } from "./capture/drawBar.js";
+import { copyArticle, copyPage } from "./capture/article.js";
 import { closeHow } from "./capture/recordBar.js";
 import { getOutputSettings } from "./capture/utils.js";
 import { sendMessage } from "./shared.js";
@@ -34,6 +36,9 @@ const RUN = {
   record: recordTab,
   clipboard: () => sendMessage({ type: "clips-show" }),
   annotate: () => openAnnotationEditor(),
+  draw: () => drawOnPage(),
+  article: () => copyArticle(),
+  page: () => copyPage(),
 };
 
 /** Modes that wait out the "Delay before capture" setting when asked to. */
@@ -50,7 +55,7 @@ export async function run(mode, { delay = false } = {}) {
   if (studioOpen()) return true;
   if (mode !== "clipboard") closeHow();
   // An area is noted where it is taken, with its place.
-  if (!["region", "text", "last", "clipboard"].includes(mode)) noteStep(mode);
+  if (!["region", "text", "last", "clipboard", "draw", "article", "page"].includes(mode)) noteStep(mode);
   const seconds = delay && DELAYED.has(mode) ? (await getOutputSettings()).delay : 0;
   if (seconds > 0) window.SwiftSelect.ui.startTimedCountdown(seconds, start);
   else start();

@@ -84,6 +84,46 @@ export function looseKeys() {
   return [...out.keys()];
 }
 
+/**
+ * In a row of things to choose from, whatever stands on a key stands in its
+ * middle: as much room before it as after it. What is chosen is measured in
+ * its drop, that is what one sees.
+ */
+export function offCentre() {
+  const out = new Map();
+  const walk = (root) => {
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+    for (const el of root.querySelectorAll(":not(.nav) > [role=tab], [role=radio], [role=menuitemradio], .has-pill:not(.nav) > button, .seg > button")) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 20 || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const range = document.createRange();
+      let [l, right] = [Infinity, -Infinity];
+      const tree = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      for (let n; (n = tree.nextNode()); ) {
+        let b;
+        if (n.nodeType === 3) {
+          if (!n.data.trim() || !n.parentElement.checkVisibility({ opacityProperty: true })) continue;
+          range.selectNodeContents(n);
+          b = range.getBoundingClientRect();
+        } else if (n.matches("svg, img, canvas, .ssi-bead, .qs-pop-seg-ic") && n.checkVisibility({ opacityProperty: true })) b = n.getBoundingClientRect();
+        else continue;
+        if (b.width < 1) continue;
+        [l, right] = [Math.min(l, b.left), Math.max(right, b.right)];
+      }
+      if (l === Infinity) continue;
+      const pill = [...el.parentElement.children].find((c) => c.matches(".ss-pill.is-ready"));
+      const chosen = el.matches("[aria-selected=true], [aria-checked=true], [aria-pressed=true], .is-active");
+      const box = chosen && pill ? pill.getBoundingClientRect() : r;
+      const [before, after] = [l - box.left, box.right - right];
+      if (Math.abs(before - after) < 2.6) continue;
+      const row = [...el.parentElement.classList].map((c) => `.${c}`).join("") || `#${el.parentElement.id}`;
+      out.set(`${row}  "${el.textContent.trim().replace(/\s+/g, " ").slice(0, 20)}"${chosen ? " chosen" : ""}  ${before.toFixed(1)} before, ${after.toFixed(1)} after`, 1);
+    }
+  };
+  walk(document);
+  return [...out.keys()];
+}
+
 // The chosen drop of a bar must stand taller than its bar, and not be cut off.
 export function lowDrops() {
   const out = [];

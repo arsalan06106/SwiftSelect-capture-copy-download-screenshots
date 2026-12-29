@@ -51,7 +51,7 @@ export const trouble = {
       return chrome.action.getPopup({ tabId: tab.id });
     });
     await until("its explanation", async () => /view=refused/.test(await popup()));
-    assert.match((await issues(b))[0].title, /could not be captured/);
+    assert.equal((await issues(b))?.length || 0, 0, "it is not an error");
     await b.ctl.evaluate(() => chrome.storage.local.remove("issues"));
     // The next page is an ordinary one again.
     await p.goto("http://lab.example/lab.html");

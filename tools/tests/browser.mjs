@@ -16,14 +16,16 @@ let passed = 0;
 async function runGroup({ name, cases, options }) {
   const list = Object.entries(cases).filter(([n]) => !wanted.length || wanted.some((w) => n.includes(w) || name === w));
   if (!list.length) return;
-  const b = await start(options);
+  const b = await start(typeof options === "function" ? options() : options);
   try {
     for (const [title, work] of list) {
       const at = Date.now();
       // Every case starts from the same settings, whatever ran before it.
       await b.fresh();
+      b.thrown.length = 0;
       try {
         await work(b);
+        if (b.thrown.length) throw new Error(`the extension threw: ${b.thrown.join("\n")}`);
         passed++;
         console.log(`ok    ${name}: ${title} (${((Date.now() - at) / 1000).toFixed(1)} s)`);
       } catch (err) {

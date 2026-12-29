@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>stage</title><body style="margin:0;background:#000"><script type="module">
+import { engine } from '/stage/engine.js'; import { scene, prepare } from '/stage/film.js';
+window.setup = async (W, H) => { const E = window.E = await engine(W, H); window.prepare = (f) => prepare(E, f); E.scene(scene); return true; };
+/** Pictures from..to, sent on as they are finished. */
+window.roll = async (from, to, step, opts) => { const t0 = performance.now(); let S = 0; for (let f = from; f < to; f += step) { await prepare(E, f); S += await E.render(f, opts); await fetch('/frame', { method: 'POST', body: E.yuv() }); const e = E.fail(); if (e || E.lost()) throw new Error(`graphics error ${e} at picture ${f}`); } return [(performance.now() - t0) / 1000, S]; };
+window.still = async (f, type, opts) => { await prepare(E, f); await E.render(f, opts); const b = await E.png(type); await fetch('/still?f=' + f, { method: 'POST', body: b }); return E.S; };
+</script>

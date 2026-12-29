@@ -3,12 +3,15 @@
  * captures come from, which fill themselves. Both are views of the sidebar,
  * "collection:<id>" and "site:<host>". A capture can be in several.
  */
-import { bead, icon, formatNumber, confirmDialog, askName, toast } from "../pageKit.js";
+import { bead, icon, siteIcon, formatNumber, confirmDialog, askName, toast } from "../pageKit.js";
 import { placePopover } from "../shared.js";
+import { siteIcons } from "../siteIcons.js";
 import { addCollection, renameCollection, deleteCollection, setCollected } from "../storage.js";
 
 const $ = (id) => document.getElementById(id);
 const SITES_SHOWN = 6;
+/** The sites' own icons, by host (src/siteIcons.js). */
+let marks = {};
 
 const hosts = new WeakMap();
 /** The site of a capture as people say it, or "". */
@@ -55,7 +58,8 @@ export function createCollections({ records, all, filter, reload, open }) {
     b.className = "nav-item";
     b.dataset.filter = view;
     if (drop) b.dataset.drop = drop;
-    b.innerHTML = `${bead(glyph)}<span></span><b class="nav-count"></b>`;
+    b.innerHTML = `${glyph === "globe" ? `<i class="nav-site">${bead(glyph)}</i>` : bead(glyph)}<span></span><b class="nav-count"></b>`;
+    if (glyph === "globe") siteIcon(b.querySelector(".nav-site"), marks[label]);
     b.querySelector("span").textContent = b.title = label;
     b.querySelector("b").textContent = count ? formatNumber(count) : "";
     if (view === filter()) b.setAttribute("aria-current", "true");
@@ -76,7 +80,7 @@ export function createCollections({ records, all, filter, reload, open }) {
     const many = [...sites].filter(([site, n]) => n > 1 || site === here).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     if (here && !sites.has(here)) many.push([here, 0]);
     const shown = many.filter(([site], i) => everySite || i < SITES_SHOWN || site === here);
-    const now = JSON.stringify([filter(), all(), [...inside], shown, many.length, everySite]);
+    const now = JSON.stringify([filter(), all(), [...inside], shown, many.length, everySite, shown.map(([site]) => marks[site]?.length)]);
     if (now === drawn) return false;
     drawn = now;
 
@@ -89,6 +93,11 @@ export function createCollections({ records, all, filter, reload, open }) {
     $("more-sites").textContent = everySite ? "Show fewer" : `Show all ${formatNumber(many.length)}`;
     return true;
   }
+
+  siteIcons().then((all) => {
+    marks = all;
+    draw();
+  });
 
   async function make(ids = []) {
     const name = await askName({

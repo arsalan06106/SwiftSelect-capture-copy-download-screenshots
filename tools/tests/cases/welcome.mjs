@@ -62,8 +62,16 @@ export const welcome = {
     await until("it marked up", async () => (await done(p)) === "capture,text,full,several,annotate");
     await press(p, "[data-run=clipboard]");
     await until("both on the clipboard", () => b.own(p, "qs-clips", (root) => root.querySelectorAll(".clip-row").length >= 2));
-    const most = "capture,text,full,several,annotate,clipboard";
-    await until("the clipboard", async () => (await done(p)) === most);
+    await until("the clipboard", async () => (await done(p)) === "capture,text,full,several,annotate,clipboard");
+    // Something from it, dropped on the postcard
+    await p.evaluate(async () => {
+      const data = new DataTransfer();
+      data.items.add(new File([await (await fetch("icons/film.webp")).blob()], "a.webp", { type: "image/webp" }));
+      document.querySelector("#wl-post").dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+    });
+    assert.ok(await until("it on the postcard", () => p.$eval("#wl-post-got", (g) => !!g.querySelector("img"))));
+    const most = "capture,text,full,several,annotate,clipboard,drag";
+    await until("the drop", async () => (await done(p)) === most);
     // Opened again in the same tab, it goes on where it was.
     await p.reload();
     await until("what was done", async () => (await done(p)) === most);

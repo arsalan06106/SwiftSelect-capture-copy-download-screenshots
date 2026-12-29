@@ -390,7 +390,7 @@ function statusKey(label, svg, onClick, hint = "") {
   // over whatever opens next.
   btn.setAttribute("aria-label", label);
   btn.innerHTML = svg;
-  if (hint !== null) attachTooltip(btn, label, hint, "", 450);
+  if (hint !== null) attachTooltip(btn, label, hint, "", 700);
   btn.onclick = () => {
     hideCustomTooltip();
     onClick();

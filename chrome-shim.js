@@ -13,8 +13,8 @@
   const MANIFEST =
     globalThis.__SWIFTSELECT_MANIFEST__ || {
       manifest_version: 3,
-      name: "SwiftSelect - Capture, Copy & Download Screenshots",
-      version: "4.2.0",
+      name: "SwiftSelect - Capture, Copy & Download Media",
+      version: "4.3.0",
       commands: {},
     };
 

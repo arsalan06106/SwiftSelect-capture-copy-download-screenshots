@@ -1,0 +1,459 @@
+1
+00:00:00,000 --> 00:00:00,633
+[a warm piano tune]
+
+2
+00:00:00,867 --> 00:00:01,867
+SwiftSelect
+
+3
+00:00:01,900 --> 00:00:05,900
+Screenshots and screen recordings for Chrome
+
+4
+00:00:06,600 --> 00:00:07,633
+Capture · An area or the full page
+
+5
+00:00:07,667 --> 00:00:08,700
+Copy Text · Words out of any area
+
+6
+00:00:08,733 --> 00:00:09,867
+Clipboard · Everything you copied · Studio
+
+7
+00:00:09,900 --> 00:00:10,933
+Draw, crop, hide details · Record
+
+8
+00:00:10,967 --> 00:00:12,000
+The tab as a video · Gallery
+
+9
+00:00:12,033 --> 00:00:14,267
+Find it by any word
+
+10
+00:00:15,067 --> 00:00:15,267
+SwiftSelect · How to start
+
+11
+00:00:15,300 --> 00:00:19,033
+Click the SwiftSelect icon in Chrome
+
+12
+00:00:19,567 --> 00:00:25,667
+Capture an area · Press, drag, let go
+
+13
+00:00:26,167 --> 00:00:26,233
+Capture an area
+
+14
+00:00:26,267 --> 00:00:31,300
+It is copied and saved at once
+
+15
+00:00:32,200 --> 00:00:32,267
+Snap
+
+16
+00:00:32,300 --> 00:00:39,767
+Hold Ctrl: it finds the edges for you
+
+17
+00:00:40,367 --> 00:00:46,467
+Shapes · Square, 4:3, 16:9 or your own
+
+18
+00:00:47,200 --> 00:00:47,267
+Several Areas
+
+19
+00:00:47,300 --> 00:00:51,033
+Open the panel, click Several Areas
+
+20
+00:00:51,533 --> 00:00:51,600
+Several Areas
+
+21
+00:00:51,633 --> 00:00:56,633
+Mark many places, get one picture
+
+22
+00:00:56,667 --> 00:00:59,467
+One picture.
+
+23
+00:00:59,933 --> 00:01:02,667
+Full Page · One click in the toolbar
+
+24
+00:01:03,167 --> 00:01:03,233
+Full Page
+
+25
+00:01:03,267 --> 00:01:10,967
+Captures the page from top to bottom
+
+26
+00:01:13,233 --> 00:01:13,300
+Full Page
+
+27
+00:01:13,333 --> 00:01:26,367
+One long picture, nothing left out
+
+28
+00:01:27,700 --> 00:01:29,433
+One page. One picture.
+
+29
+00:01:29,833 --> 00:01:29,900
+Whole Panel
+
+30
+00:01:29,933 --> 00:01:33,700
+Open the panel, click Whole Panel
+
+31
+00:01:34,200 --> 00:01:34,267
+Whole Panel
+
+32
+00:01:34,300 --> 00:01:40,467
+Captures all of a chat that scrolls inside a page
+
+33
+00:01:40,500 --> 00:01:42,400
+Every message.
+
+34
+00:01:42,933 --> 00:01:43,000
+Full Width
+
+35
+00:01:43,033 --> 00:01:46,200
+Open the panel, click Full Width
+
+36
+00:01:46,700 --> 00:01:46,767
+Full Width
+
+37
+00:01:46,800 --> 00:01:54,767
+Also takes what lies past the edge
+
+38
+00:01:55,433 --> 00:01:59,300
+Copy Text · One click in the toolbar
+
+39
+00:01:59,800 --> 00:01:59,867
+Copy Text
+
+40
+00:01:59,900 --> 00:02:02,067
+Drag over any words to copy them
+
+41
+00:02:02,700 --> 00:02:07,667
+A table stays a table, ready to paste
+
+42
+00:02:08,000 --> 00:02:09,867
+Even where you cannot select.
+
+43
+00:02:10,500 --> 00:02:16,100
+Copy Text · Read it, fix it, then copy
+
+44
+00:02:16,767 --> 00:02:16,833
+Clipboard
+
+45
+00:02:16,867 --> 00:02:21,033
+Everything you copy and capture, on every page
+
+46
+00:02:21,533 --> 00:02:21,600
+Clipboard
+
+47
+00:02:21,633 --> 00:02:24,167
+Only the pictures, or only the text
+
+48
+00:02:24,667 --> 00:02:26,767
+Clipboard · Find a copy by any word in it
+
+49
+00:02:27,267 --> 00:02:27,333
+Clipboard
+
+50
+00:02:27,367 --> 00:02:30,700
+Open a text, change it, copy it again
+
+51
+00:02:31,633 --> 00:02:39,600
+Pin · Keep a capture on top of the page
+
+52
+00:02:40,100 --> 00:02:40,167
+Clipboard
+
+53
+00:02:40,200 --> 00:02:42,333
+Throw it to the side, and it is kept
+
+54
+00:02:42,833 --> 00:02:42,900
+Clipboard
+
+55
+00:02:42,933 --> 00:02:49,033
+It comes along to the next page
+
+56
+00:02:49,533 --> 00:02:49,600
+Clipboard
+
+57
+00:02:49,633 --> 00:02:54,467
+Drag anything out, onto the page
+
+58
+00:02:55,167 --> 00:02:55,233
+Hide private details
+
+59
+00:02:55,267 --> 00:02:59,567
+Click Annotate: the Studio opens
+
+60
+00:03:00,067 --> 00:03:00,133
+Hide private details
+
+61
+00:03:00,167 --> 00:03:05,167
+It finds e-mails, phones, cards and accounts
+
+62
+00:03:05,667 --> 00:03:05,733
+Hide private details
+
+63
+00:03:05,767 --> 00:03:11,400
+One click covers all of them
+
+64
+00:03:12,367 --> 00:03:20,067
+Nothing leaves your computer.
+
+65
+00:03:20,733 --> 00:03:22,867
+Studio · Draw on a capture right away
+
+66
+00:03:23,367 --> 00:03:25,600
+Rectangle · Put a box round it
+
+67
+00:03:26,067 --> 00:03:28,267
+Arrow · Point at it
+
+68
+00:03:28,733 --> 00:03:30,933
+Highlighter · Make it stand out
+
+69
+00:03:31,400 --> 00:03:34,167
+Step Counter · Number the steps
+
+70
+00:03:34,633 --> 00:03:36,800
+Magnifier · Make a small detail large
+
+71
+00:03:37,267 --> 00:03:39,867
+Measure · See the size in pixels
+
+72
+00:03:42,100 --> 00:03:47,900
+Crop · Cut away what you do not need
+
+73
+00:03:48,500 --> 00:03:50,233
+Looks · Click Design
+
+74
+00:03:50,733 --> 00:03:57,633
+Looks · A finished look with one click
+
+75
+00:03:58,300 --> 00:03:58,367
+Add image
+
+76
+00:03:58,400 --> 00:04:04,900
+Put one capture on top of another
+
+77
+00:04:05,567 --> 00:04:09,433
+Record · Open the panel, click Record
+
+78
+00:04:09,933 --> 00:04:11,933
+Record · Films an area, or the whole tab
+
+79
+00:04:13,333 --> 00:04:16,967
+Record · With sound, and every click shown
+
+80
+00:04:17,067 --> 00:04:19,200
+[a countdown: three beeps]
+
+81
+00:04:20,733 --> 00:04:24,733
+Record · Every click gets a ring
+
+82
+00:04:25,600 --> 00:04:28,467
+Cut the ends.
+
+83
+00:04:29,033 --> 00:04:33,600
+Trim · Cut the ends, keep the good part
+
+84
+00:04:34,067 --> 00:04:39,000
+GIF · Or save the recording as a GIF
+
+85
+00:04:39,667 --> 00:04:41,533
+Gallery · One click in the toolbar
+
+86
+00:04:42,033 --> 00:04:42,100
+Gallery
+
+87
+00:04:42,133 --> 00:04:44,567
+Every capture you made, in one place
+
+88
+00:04:45,100 --> 00:04:50,867
+Search · Find a capture by any word in it
+
+89
+00:04:51,467 --> 00:04:55,300
+Compare · Tick two captures, click Compare
+
+90
+00:04:55,800 --> 00:04:55,867
+Compare
+
+91
+00:04:55,900 --> 00:05:02,600
+See what changed between two captures
+
+92
+00:05:03,200 --> 00:05:04,900
+Convert · Open the Batch Converter
+
+93
+00:05:05,400 --> 00:05:05,467
+Convert
+
+94
+00:05:05,500 --> 00:05:08,933
+Many pictures at once: PNG, JPG, WebP
+
+95
+00:05:09,267 --> 00:05:11,067
+5.0 MB six pictures · 2.6 MB
+
+96
+00:05:11,433 --> 00:05:14,767
+Convert · The same picture, half the size
+
+97
+00:05:16,000 --> 00:05:16,067
+Light and dark
+
+98
+00:05:16,100 --> 00:05:21,967
+One click changes it, everywhere
+
+99
+00:05:22,133 --> 00:05:23,100
+Capture.
+
+100
+00:05:23,133 --> 00:05:24,133
+Copy.
+
+101
+00:05:24,200 --> 00:05:25,200
+Mark.
+
+102
+00:05:25,267 --> 00:05:26,267
+Hide.
+
+103
+00:05:26,333 --> 00:05:27,333
+Record.
+
+104
+00:05:27,400 --> 00:05:28,400
+Find.
+
+105
+00:05:28,467 --> 00:05:29,467
+Compare.
+
+106
+00:05:29,533 --> 00:05:30,533
+Convert.
+
+107
+00:05:33,333 --> 00:05:36,833
+No account.
+
+108
+00:05:37,067 --> 00:05:40,033
+No uploads.
+
+109
+00:05:40,267 --> 00:05:43,167
+Free.
+
+110
+00:05:44,300 --> 00:05:46,633
+SwiftSelect
+
+111
+00:05:46,667 --> 00:05:52,100
+Screenshots and screen recordings for Chrome
+
+112
+00:05:52,133 --> 00:05:52,200
+Get it free on the Chrome Web Store
+
+113
+00:05:52,233 --> 00:05:53,700
+Search for “SwiftSelect”, then click Add to Chrome
+
+114
+00:05:53,733 --> 00:05:53,800
+Code and help on GitHub
+
+115
+00:05:53,833 --> 00:06:03,000
+github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots

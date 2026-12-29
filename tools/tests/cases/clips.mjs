@@ -99,6 +99,52 @@ export const clipboard = {
     await until("it to tuck away", async () => (await glass(p)).state !== "open");
   },
 
+  "a press on an entry leaves the cursor in the page's field, which hears nothing of it; a picture is pasted, too": async (b) => {
+    await bare(b);
+    await add(b, "slow train");
+    const p = await b.open(LAB);
+    // As chats are built: a label over the field, and a box that shuts when the field loses the keys.
+    await p.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;left:40px;top:40px;width:300px;height:60px;z-index:99999;background:#fff"><div id="write" contenteditable="true" style="position:absolute;inset:0"></div><span id="label" style="position:absolute;inset:0">Write a message</span></div>`);
+      const field = document.querySelector("#write");
+      window.lost = 0;
+      window.got = [];
+      document.querySelector("#label").addEventListener("mousedown", (e) => { e.preventDefault(); field.focus(); });
+      for (const type of ["blur", "focusout"]) document.addEventListener(type, () => window.lost++, true);
+      field.addEventListener("paste", (e) => { if (e.clipboardData.files.length) { e.preventDefault(); window.got.push(e.clipboardData.files[0].type); } });
+    });
+    await b.run("lab", "clipboard");
+    await inState(p, "open");
+    await sleep(700);
+    await p.mouse.click(120, 70); // on the label
+    await sleep(300);
+    assert.equal((await glass(p)).state, "open", "a press to write does not put it away");
+    const says = () => p.evaluate(() => [document.querySelector("#write").textContent, document.activeElement.id, window.lost]);
+    await click(b, p, ".clip-take");
+    await until("the words", async () => (await says())[0] === "slow train");
+    await sleep(300);
+    await click(b, p, ".clip-take");
+    await until("them once more, after the first", async () => (await says())[0] === "slow trainslow train");
+    await p.keyboard.type("!");
+    assert.deepEqual(await says(), ["slow trainslow train!", "write", 0]);
+    // Found by its search first: the words go to the page, not into the search.
+    await click(b, p, ".clip-seek");
+    await p.keyboard.type("slow");
+    await sleep(300);
+    await click(b, p, ".clip-take");
+    await until("them a third time", async () => (await says())[0] === "slow trainslow train!slow train");
+    await b.ctl.evaluate(async () => {
+      const c = new OffscreenCanvas(300, 200);
+      c.getContext("2d").fillRect(0, 0, 300, 200);
+      const blob = await c.convertToBlob();
+      await (await import("/src/clips/store.js")).addPicture(blob, { width: 300, height: 200 });
+    });
+    await click(b, p, ".clip-stop").catch(() => {});
+    await click(b, p, ".clip-row.is-picture .clip-take");
+    await until("the picture", () => p.evaluate(() => window.got.join() === "image/png"));
+    assert.equal((await says())[1], "write");
+  },
+
   "a new install remembers copies, who was here before keeps it off, and it keeps as many as is chosen": async (b) => {
     await bare(b);
     const said = (raw) => b.ctl.evaluate(async (raw) => { const { normalizeSettings } = await import("/src/settings.js"); const { clipShelf, clipAll, clipMost, clipDays } = normalizeSettings(raw); return [clipShelf, clipAll, clipMost, clipDays]; }, raw);
@@ -183,7 +229,7 @@ export const clipboard = {
     await b.set({ clipShelf: false });
     await until("it gone there", async () => !(await glass(other)));
     await until("and here", async () => !(await glass(p)));
-    assert.equal(await b.ctl.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), 0, "no script is left for new pages");
+    assert.equal(await b.ctl.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).filter((s) => s.id === "swiftselect-clipboard").length), 0, "no script is left for new pages");
   },
 
   "it is dragged, flicked to a side, and in no capture": async (b) => {
@@ -347,6 +393,36 @@ export const clipboard = {
     await b.set({ clipShelf: false });
   },
 
+  "dragged out, words keep their lines": async (b) => {
+    await bare(b);
+    await b.set({ clipShelf: true });
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipAsked: true, clipPlace: { side: "", x: 0.8, y: 0.3 } }));
+    const p = await b.open(LAB);
+    await until("the glass", () => glass(p));
+    const text = "First line\nSecond line\n\nAfter a gap";
+    await add(b, text);
+    await p.evaluate(() => (document.body.insertAdjacentHTML("afterbegin", '<div id="rich" contenteditable="true" style="position:fixed;z-index:9;left:10px;top:10px;width:260px;height:120px;background:#fff"></div><textarea id="plain" style="position:fixed;z-index:9;left:10px;top:150px;width:260px;height:120px"></textarea>')));
+    await openIt(b, p);
+    await until("the entry", () => b.own(p, "qs-clips", (root) => !!root.querySelector(".clip-row")));
+    for (const id of ["rich", "plain"]) {
+      await b.own(p, "qs-clips", (root, id) => {
+        const data = new DataTransfer();
+        const send = (el, type, at = {}) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: data, ...at }));
+        const to = document.getElementById(id);
+        const r = to.getBoundingClientRect();
+        const at = { clientX: r.x + 20, clientY: r.y + 14 };
+        send(root.querySelector(".clip-row"), "dragstart");
+        send(to, "dragover", at);
+        send(to, "drop", at);
+        send(root.querySelector(".clip-row"), "dragend");
+      }, id);
+    }
+    assert.equal(await p.evaluate(() => document.querySelector("#plain").value), text);
+    const lines = await p.evaluate(() => document.querySelector("#rich").innerText.split("\n").map((l) => l.trim()).filter(Boolean));
+    assert.deepEqual(lines, ["First line", "Second line", "After a gap"]);
+    await b.set({ clipShelf: false });
+  },
+
   "what is captured falls in as a drop, from where it was taken": async (b) => {
     await bare(b);
     await b.set({ clipShelf: true, clipAll: true, outputDestination: "clipboard" });
@@ -472,17 +548,35 @@ export const clipboard = {
     await until("the Studio", () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas")), 12000);
   },
 
+  "on SwiftSelect's own pages its board lies on its side at the edge, as on any other": async (b) => {
+    await bare(b);
+    await b.set({ clipShelf: true, clipAll: true });
+    await add(b, "slow train north");
+    const p = await b.page("gallery.html");
+    await until("the glass", () => glass(p));
+    const turned = await p.evaluate(() => {
+      const find = (r) => r.querySelector(".clip-board") || [...r.querySelectorAll("*")].map((e) => e.shadowRoot && find(e.shadowRoot)).find(Boolean);
+      const el = find(document);
+      const probe = Object.assign(document.createElement("i"), { style: "rotate: var(--turn)" });
+      el.parentElement.append(probe);
+      const got = getComputedStyle(probe).rotate;
+      probe.remove();
+      return got;
+    });
+    assert.match(turned, /^-?90deg$/);
+  },
+
   "where Chrome lets nothing in, it is in the menu and in a window of its own": async (b) => {
     await bare(b);
     await add(b, "slow train north");
     await add(b, "https://northbound.example/journal");
     const p = await b.page("popup.html?view=restricted");
     await p.waitForSelector("#notice:not([hidden])");
-    // It takes the menu's place in one step: never empty first, and it does not swell after.
+    // It swells into the menu's place: full from the first frame, and then still.
     const seen = await p.evaluate(async () => {
       const seen = new Set();
       document.querySelector("#open-clipboard").click();
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 110; i++) {
         await new Promise(requestAnimationFrame);
         const glass = document.querySelector(".clips-inside")?.shadowRoot.querySelector(".clip");
         const r = glass?.getBoundingClientRect();
@@ -490,7 +584,8 @@ export const clipboard = {
       }
       return [...seen].filter((s) => s !== "menu");
     });
-    assert.deepEqual(seen, ["2 entries, 368 wide, 0 moving"]);
+    assert.ok(seen.every((s) => s.startsWith("2 entries")), `never empty: ${seen[0]}`);
+    assert.equal(seen.at(-1), "2 entries, 368 wide, 0 moving");
     const inside = (work, ...args) => p.evaluate(`(${work})(document.querySelector(".clips-inside")?.shadowRoot, ${JSON.stringify(args)})`);
     await until("the entries", () => inside((root) => root?.querySelectorAll(".clip-row").length === 2));
     await inside((root) => root.querySelector(".clip-seek").click());
@@ -533,6 +628,12 @@ export const clipboard = {
       await press(() => navigator.clipboard.writeText("xK9$mQ2vLp7!"));
       await sleep(600);
       assert.deepEqual(await entries(b), ["npm install seven-valleys", "picture"], "what looks like a password is left out");
+      // Put on the clipboard once more, as a paste from the system's history does.
+      await press(() => window.picture(20));
+      await sleep(900);
+      await press(() => navigator.clipboard.writeText("npm  install seven-valleys\n"));
+      await sleep(900);
+      assert.deepEqual(await entries(b), ["npm install seven-valleys", "picture"], "what is here already stays where it is");
 
       // Chrome's own menu: the page only sees that it was opened on a picture.
       const img = await p.evaluate(() => { const i = [...document.images].find((i) => i.offsetWidth > 100); i.scrollIntoView({ block: "center" }); const r = i.getBoundingClientRect(); return [r.x + 40, r.y + 40]; });
@@ -554,6 +655,24 @@ export const clipboard = {
       await sleep(1000);
       assert.equal((await entries(b)).length, 4, "a capture is there once");
     });
+  },
+
+  "without the permission, Copy image brings the picture all the same": async (b) => {
+    await bare(b);
+    await b.set({ clipShelf: true, clipAll: true });
+    const p = await b.open("northbound.example/journal.html");
+    await until("the glass", () => glass(p));
+    const img = await p.evaluate(() => { const i = [...document.images].find((i) => i.offsetWidth > 100); i.scrollIntoView({ block: "center" }); const r = i.getBoundingClientRect(); return [r.x + 40, r.y + 40, i.naturalWidth]; });
+    await p.mouse.click(img[0], img[1], { button: "right" });
+    await sleep(200);
+    await p.evaluate(async () => {
+      const c = new OffscreenCanvas(30, 20);
+      c.getContext("2d").fillRect(0, 0, 30, 20);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": c.convertToBlob() })]);
+    });
+    await until("the picture", async () => (await entries(b)).join() === "picture");
+    const [clip] = await b.ctl.evaluate(async () => (await import("/src/clips/store.js")).listClips());
+    assert.equal(clip.width, img[2], "the one on the page, whole");
   },
 
   "on an http page, where Chrome tells nothing, Copy image is noticed all the same": async () => {
@@ -711,7 +830,7 @@ export const clipboard = {
     await inState(g, "open");
     await until("the key", () => b.own(g, "qs-clips", (root) => { const k = root.querySelector('[aria-label="Read and edit it"]'); k?.click(); return !!k; }));
     await until("the text", () => g.evaluate(() => document.querySelector(".ss-read[open]")?.innerText.includes("Copy")));
-    assert.match(await g.evaluate(() => document.querySelector(".ss-read [contenteditable], .ss-read textarea, .ss-read-area").value ?? document.querySelector(".ss-read").innerText), /heron waits/);
+    assert.match(await g.evaluate(() => [...document.querySelectorAll(".ss-read textarea, .ss-read [contenteditable]")].filter((e) => e.checkVisibility()).map((e) => e.value ?? e.innerText).join()), /heron waits/);
     assert.deepEqual(wrong, []);
   },
 };

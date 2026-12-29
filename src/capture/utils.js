@@ -2,6 +2,7 @@
  * Utility functions for capture operations
  */
 
+import { blobToDataUrl } from "../sendPicture.js";
 import { SETTING_KEYS, normalizeSettings, formatInfo, buildFilename } from "../settings.js";
 import { sendMessage } from "../shared.js";
 import { markOurs } from "../clips/ours.js";
@@ -40,6 +41,7 @@ function toOutputSettings(raw) {
     magnifier: n.magnifier,
     clipShelf: n.clipShelf,
     adjustFirst: n.adjustFirst,
+    capturePointer: n.capturePointer,
     areaShape: n.areaShape,
     areaSize: n.areaSize,
     barKeys: n.barKeys,
@@ -143,15 +145,7 @@ export async function getOutputSettings() {
   });
 }
 
-export async function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () =>
-      reject(reader.error || new Error("FileReader failed"));
-    reader.readAsDataURL(blob);
-  });
-}
+export { blobToDataUrl };
 
 export async function writeImageBlobToClipboard(blob) {
   markOurs();
@@ -173,15 +167,17 @@ export async function writeImageBlobToClipboard(blob) {
   }
 }
 
-export async function writeTextToClipboard(text) {
+/** `html` is the same text with its form, for whatever can take that. */
+export async function writeTextToClipboard(text, html = "") {
   markOurs();
   try {
-    await navigator.clipboard.writeText(text);
+    if (html) await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
+    else await navigator.clipboard.writeText(text);
     return true;
   } catch (err) {
     console.debug("SwiftSelect: clipboard refused here, trying the worker", err);
   }
-  return !!(await sendMessage({ type: "write-text-to-clipboard", text })).success;
+  return !!(await sendMessage({ type: "write-text-to-clipboard", text, html })).success;
 }
 
 /**
@@ -224,13 +220,14 @@ export function visibleRect() {
   };
 }
 
+/** What it says, in plain words, and what kind of notice it is; without a kind it is an error of ours. */
 const FRIENDLY = [
-  [/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/i, "Chrome allows only a couple of captures per second. Wait a moment and try again."],
-  [/tab was switched/i, "You moved to another tab while the picture was being taken, so it was dropped. Stay on the page until the capture is done."],
+  [/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/i, "Chrome allows only a couple of captures per second. Wait a moment and try again.", "info"],
+  [/tab was switched/i, "You moved to another tab while the picture was being taken, so it was dropped. Stay on the page until the capture is done.", "info"],
   [/timed out/i, "The browser took too long to hand over the picture. Try again; if it keeps happening, reload the page."],
-  [/cannot access|cannot be scripted|chrome:\/\/|webstore/i, "Chrome does not let extensions capture this kind of page."],
-  [/quota|disk|no space/i, "The disk is full, or nearly. Make some room, or empty the Trash of the Gallery."],
-  [/Extension context invalidated/i, "SwiftSelect was updated or reloaded. Reload the page, then capture again."],
+  [/cannot access|cannot be scripted|chrome:\/\/|webstore/i, "Chrome does not let extensions capture this kind of page.", "info"],
+  [/quota|disk|no space/i, "The disk is full, or nearly. Make some room, or empty the Trash of the Gallery.", "warn"],
+  [/Extension context invalidated/i, "SwiftSelect was updated or reloaded. Reload the page, then capture again.", "info"],
 ];
 
 /** Plain words for the errors people actually meet. */
@@ -241,6 +238,8 @@ export function friendlyError(err) {
 }
 
 /** Keep a capture failure for the Gallery's notices (never throws). */
-export function reportIssue(title, err, kind = "error") {
-  sendMessage({ type: "record-issue", issue: { kind, title, detail: friendlyError(err), source: location.href } });
+export function reportIssue(title, err, kind = "") {
+  const raw = err ? err.stack || err.message || String(err) : "";
+  const known = FRIENDLY.find(([re]) => re.test(raw))?.[2];
+  sendMessage({ type: "record-issue", issue: { kind: kind || known || "error", title, detail: friendlyError(err), raw, source: location.href } });
 }

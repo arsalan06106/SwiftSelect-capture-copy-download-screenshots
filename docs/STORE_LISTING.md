@@ -7,38 +7,38 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (December 2026) | 3.0.0 |
-| This release | **4.2.0** |
-| Package | `dist/swiftselect-v4.2.0-chrome-web-store.zip`, from `npm run package` |
+| This release | **4.5.0** |
+| Package | `dist/swiftselect-v4.5.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
 
-1. Reload `dist/unpacked` in Chrome and try each capture once.
+1. Load `dist/store` in Chrome and try each capture once. On a YouTube video the save key must say that YouTube does not allow it.
 2. Commit and push, so the privacy policy address below works. Open it once to check.
-3. Paste the new texts for `tabCapture` and `offscreen` under [Permission justifications](#permission-justifications): recording is new, and reviewers look for it.
+3. Paste the new single purpose, and the new texts for `scripting`, `sidePanel`, `downloads`, `declarativeNetRequestWithHostAccess` and the host permission: saving the images and videos of a page is new, and so is the permission `webRequest`. Also those for `tabCapture` and `offscreen` under [Permission justifications](#permission-justifications): recording is new, and reviewers look for it.
 
 ## Package tab
 
-Upload the zip. Permissions are the same as in 3.0.0, so nobody is asked to approve anything new. Chrome 116 is the oldest version supported; recording needs Chrome 126.
+Upload the zip. New since 3.0.0 are `sidePanel`, `webRequest` and the wider use of `declarativeNetRequestWithHostAccess`, and Chrome warns about none of them, so nobody is asked to approve anything new. Chrome 116 is the oldest version supported; recording needs Chrome 126.
 
 # Store listing tab
 
 ## Title (from the manifest)
 
 ```text
-SwiftSelect - Capture, Copy & Download Screenshots
+SwiftSelect - Capture, Copy & Download Media
 ```
 
 ## Summary (from the manifest `description`, at most 132 characters)
 
 ```text
-Screenshot any area or full page, copy text, record the tab. Mark it up and keep it all in a private gallery and clipboard.
+Screenshot any area or page, copy text, record the tab, save a page's images and videos. Mark it up, keep it in a private gallery.
 ```
 
 ## Description
 
 ```text
-SwiftSelect is a fast, private way to capture the web. Drag across any area and let go: it is on your clipboard. Take a whole page, copy just the text, or record the tab as a video. Mark it up in the Studio, keep everything in your own gallery, and have what you copied at hand on a clipboard at the edge of the page.
+SwiftSelect is a fast, private way to capture the web and save its media. Drag across any area and let go: it is on your clipboard. Take a whole page, copy just the text, record the tab as a video, or save the images and videos on it. Mark it up in the Studio, keep everything in your own gallery, and have what you copied at hand on a clipboard at the edge of the page.
 
 No account. No uploads. No watermark.
 
@@ -46,6 +46,7 @@ What you can do
 • Capture an area, the window, a full page, or several areas as one picture
 • Copy the text of any part of a page
 • Record the tab, a window or the screen with sound, voice and camera, as MP4 or GIF
+• Save the images and GIFs of a page, one by one or as a ZIP, and its videos in the quality you choose
 • Mark it up in the Studio: arrows, steps, text, blur, backdrops
 • Keep every capture in a private gallery, with collections and search
 • Use a clipboard that keeps your pictures and text at hand while you browse
@@ -89,6 +90,32 @@ Drag over any words and they are on your clipboard, laid out as on the page, in 
 
 An MP4 of the whole tab, one area of it, a window or your whole screen, so you can move between tabs and programs while it films, with its sound and your voice if you like, and a ring at every click. Turn on the camera and you are on the page, live: drag yourself anywhere, in the shape and size you like. Draw on the page while you talk, with arrows, numbers, a spotlight, or a cover for what is private, and it fades by itself. You see the time and the keys, your video does not. Afterwards, pull in the ends to keep only the good part, or save it as a GIF. Microphone and camera are off until you turn them on.
 
+▸ Get the page ready first
+
+• Hide private details on the page itself: emails, phone numbers, card numbers, names and logins are blurred before you capture, record or share it. Off until you turn it on.
+• Set the speed of a video, so that a recording of it is as fast or slow as you need, or stop on the frame you want and save it as a picture. A small badge on the video shows the speed. Off until you turn it on.
+• Draw on the live page, and capture or record it with your marks.
+
+▸ Save the images of a page
+
+Open the Images tab of the side panel and the pictures of the page are there, each once and in the largest size the page offers. Icons and decoration are kept apart.
+
+• Filter by size, shape and kind of file, or search.
+• Find more: it scrolls to the end for you, and goes on to the next page.
+• Save some or all, one by one or as a ZIP, with the names and folders you like, as they are or as PNG, JPG or WebP.
+• Look closer: size, colors, and into your gallery or the Studio with one press.
+• GIFs have a tab of their own.
+
+▸ Save the videos of a page
+
+Start a video, open the Videos tab, choose a quality and save it as one MP4, or only its sound. The list keeps what you scroll past, and a history shows what you saved, and from where. It is put together on your computer. Save as many as you like, and go on browsing meanwhile. Protected videos (DRM) and videos on YouTube cannot be saved: SwiftSelect says so where the key would be.
+
+▸ Save GIFs and voice messages
+
+The GIFs of a page have a tab of their own. Point at a voice message in Messenger, Facebook, Instagram or Telegram, and a key beside it saves it, before it is lost in the chat.
+
+Please save only what you have the right to use.
+
 ──────────────── ANNOTATE STUDIO ────────────────
 
 Mark up a capture before you share it, on the page you are on or inside the gallery.
@@ -121,12 +148,12 @@ Every capture, recording and copied text in one private place, on your device.
 
 A small clipboard at the edge of the page, with the last things you pinned and copied, pictures and text.
 
-• Click an entry to copy it. If you are typing in a field, text goes straight in.
+• Click an entry to copy it. If you are typing in a field, it goes straight in.
 • Drag a picture from it into a page, pin it so it floats there, or mark it up.
 • Keep what you need often, and find the rest by typing.
 • Tuck it to a side, drag it anywhere, or pin it open on every page.
 • One press opens the gallery.
-• If you like, it remembers what you copy on web pages. Passwords, keys and card numbers are left out. This is off until you say yes.
+• If you like, it remembers what you copy on web pages. Passwords, keys and card numbers are left out. You can switch this off at any time.
 
 ──────────────── CONVERTER ────────────────
 
@@ -138,7 +165,7 @@ Drop, paste or pick many images and convert them to JPG, PNG, WebP or ICO. Resiz
 • PNG, JPG or WebP, and file names from the date, title or address.
 • A liquid glass toolbar that stays readable on any page and moves where you drag it. System, Light or Dark.
 • Arrange the toolbar: choose its keys and drag them into your order. Reset brings the first one back.
-• Pin the toolbar and it comes back after every capture.
+• Pin the toolbar and it stays with its panel while you use the page.
 • Take the same spot twice, and one key takes it again.
 • The toolbar icon starts a capture at once, or opens a menu if you prefer.
 • Full keyboard control.
@@ -156,7 +183,7 @@ On macOS, use Control + X, S, H and F. Change any shortcut, or add one for Copy 
 
 ──────────────── PRIVACY ────────────────
 
-Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, SwiftSelect makes no network requests except to play its film from YouTube when you press Play on the tour page, and nothing you capture is uploaded or collected. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
+Your captures stay on your device. The gallery and the clipboard live in the extension's own local storage, and nothing you capture is uploaded or collected. SwiftSelect fetches only what you ask for: the images and videos of a page while their tabs are open and media you save, from the site they are on, and its film from YouTube when you press Play on the tour page. "Look alike" opens Google Lens with the address of one image, only when you press it. The words of a capture are kept beside it so you can search them; switch that off, or delete them, in Settings.
 
 ──────────────── PERMISSIONS ────────────────
 
@@ -220,7 +247,14 @@ Remove the 3.0 screenshots first.
 ## Single purpose
 
 ```text
-Captures web pages, and the screen or window the user chooses, as pictures, text or video, and lets the user copy, mark up and keep those captures in a gallery and clipboard on their own device.
+Capture what is on a web page and keep it. The user takes the page, or a part of it, as a screenshot, a recording, its text, or its own media (images, GIFs, videos, voice messages).
+
+Every feature is a step of that one task:
+Before: get the page ready. Hide private details so they are not in the capture, set the speed of a video for the recording or stop on a frame, draw on the page.
+Capture: area, window, full page, text, recording, or a media file of the page.
+After: mark up, convert, and keep it in a gallery and clipboard on the user's own device.
+
+Videos on YouTube and videos protected by DRM cannot be saved.
 ```
 
 ## Permission justifications
@@ -234,7 +268,7 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 
 **scripting**
 ```text
-Adds the capture toolbar and the selection overlay to the page when the user starts a capture. The script is part of the extension package. While "Clipboard on every page" is on (it is by default, and can be switched off in the clipboard's menu and in Settings), one small script also shows the extension's own clipboard at the edge of each page.
+Adds the capture toolbar and the selection overlay to the page when the user starts a capture. All scripts are part of the extension package. While "Clipboard on every page" is on (the default; it can be switched off), a small script shows the extension's own clipboard at the edge of each page. While the user has "Hide private details", "Video speed" or a GIF option on (all off by default), a script blurs those details on the page before it is captured, sets the speed of a video for a recording of it, or finds the page's GIFs. "Voice messages" (on by default, can be switched off) adds a save key beside voice messages, only on Facebook, Messenger, Instagram and Telegram. While the Images or Videos tab of the side panel is open, or when the save key on a video is pressed, a script lists the images or videos of the current page (also from the data the page holds, for the full size), so the user can choose which to save.
 ```
 
 **tabs**
@@ -250,7 +284,7 @@ Reads the title and address of the tab being captured, to name the file and labe
 
 **offscreen**
 ```text
-A service worker has no canvas, media recorder or clipboard. The offscreen document records the tab the user chose to record, or the screen, window or tab the user picks in Chrome's own sharing dialog, plays a tab's sound on to the speakers, stitches very long captures, and copies an image to the clipboard when the page itself is not allowed to. It closes after 20 seconds without work.
+A service worker has no canvas, media recorder or clipboard. The offscreen document records the tab the user chose to record, or the screen, window or tab the user picks in Chrome's own sharing dialog, plays a tab's sound on to the speakers, stitches very long captures, copies an image to the clipboard when the page itself is not allowed to, and joins the pieces of a video the user saves into one file. It closes after 20 seconds without work.
 ```
 
 **clipboardWrite**
@@ -258,19 +292,24 @@ A service worker has no canvas, media recorder or clipboard. The offscreen docum
 Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is on by default, the first-run tour and the release notes say so, and it can be switched off in the clipboard's menu and in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
 ```
 
+**sidePanel**
+```text
+Shows the extension's own page beside the current tab when the user opens it from the toolbar, the menu of the icon, the right-click menu or a shortcut: capture buttons, the Gallery, the clipboard, the settings, images, videos and GIFs of the page, video speed and hiding of private details.
+```
+
 **clipboardRead** (optional)
 ```text
-Optional, and only asked for when the user presses "Allow" on the clipboard, or turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. The copy is kept on this device for a week, or for as long as the user chooses, and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension works as before and never reads the clipboard.
+Optional, and only asked for when the user presses "Allow" on the clipboard, or turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. While "Copies from other programs too" is on, it is also read once when the user comes back to Chrome. The copy is kept on this device for a week, or for as long as the user chooses, and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension never reads the clipboard; a picture copied with "Copy image" is then loaded from its own address on the page.
 ```
 
 **downloads**
 ```text
-Saves screenshots to the Downloads folder under the file name the user chose in Settings.
+Saves what the user chose to save to the Downloads folder: screenshots, recordings, text, backups, and images, videos, GIFs or voice messages of the page, under the folder and file name the user chose in Settings.
 ```
 
 **storage**
 ```text
-Keeps the user's settings, such as image format, theme, file name pattern and toolbar order, in this browser. Also the kind and place in the window of the last six captures, as numbers, to offer a repeated one as a button.
+Keeps the user's settings, such as image format, theme, file name pattern and toolbar order, in this browser. Also the kind and place in the window of the last six captures, as numbers, to offer a repeated one as a button, and where the clipboard lies. To put the clipboard on the side that is less in the way, it also keeps two counts of how often the pointer was in the left and in the right third of a page, without the page or the time. None of it leaves this device.
 ```
 
 **unlimitedStorage**
@@ -285,12 +324,19 @@ Adds a right-click menu to start a capture, change the format or theme, and open
 
 **declarativeNetRequestWithHostAccess**
 ```text
-The tour page shows the extension's own film in a YouTube player, once the user presses Play. YouTube refuses to play where no referrer is sent, and Chrome sends none from an extension page. One rule, for this session only, sets the Referer header of that one frame (youtube-nocookie.com, opened by this extension) to the extension's own ID. No other request is read, changed or blocked.
+1. The tour page shows the extension's own film in a YouTube player, once the user presses Play. YouTube refuses to play where no referrer is sent, and Chrome sends none from an extension page. One rule, for this session only, sets the Referer header of that one frame (youtube-nocookie.com, opened by this extension) to the extension's own ID.
+2. Some sites give their images and videos only to requests that name the page they are on. When the user looks at or saves one of these in the side panel, a session rule sets the Referer (for videos also the Origin) of the extension's own request for it to the site the user has open, as the browser does when that page loads it.
+Both rules apply only to requests made by this extension. No request of a web page is read, changed or blocked.
+```
+
+**webRequest**
+```text
+Notices when a page loads a video or the list of a video stream, so that the Videos tab of the side panel, or the save key on the video, can offer it to the user. A player asks for that list only once, when the video begins, so it cannot be found later from the page. Only the address, type and size are noted, for each tab, in chrome.storage.session, and removed when the tab is closed. It is used for looking only: no request is read, changed, delayed or blocked, and nothing is sent anywhere. Videos protected by DRM and videos on YouTube are not offered for saving.
 ```
 
 **Host permission: `<all_urls>`**
 ```text
-A screenshot tool must work on whichever page the user wants to capture, and that cannot be known in advance. Access is used after the user starts a capture, to show the selection toolbar and take the picture. For full-page captures it also covers starting from the gallery or the popup, and repeated snapshots while the page is being captured, which activeTab alone does not allow. While "Clipboard on every page" is on (the default; it can be switched off), access is also used to show that clipboard on the pages they visit, and, while "Remember what you copy" is on, to keep the text they copy there on this device. Page content is not read for any other purpose and is never sent anywhere.
+A capture tool must work on whichever page the user wants to capture. After the user starts a capture, access is used to show the toolbar and take the picture, also from the gallery or popup, and for the repeated snapshots of a full page, which activeTab alone does not allow. These also use it, and each can be switched off: "Clipboard on every page" and "Remember what you copy" (default on) show the clipboard and keep copied text on this device; "Hide private details" (default off) blurs emails, numbers and names before a capture; "Video speed" (default off) sets the pace of a video for a recording and offers to save it; the GIF options and "Save button on images" (default off) find and save the page's own media; "Voice messages" (default on) works on four chat sites. The page's images and videos are listed while their tabs are open, and fetched from their site when the user views or saves them. Nothing on a page is sent anywhere.
 ```
 
 **Remote code**: No, I am not using remote code. (The film on the tour page is an ordinary YouTube frame. It is a page of its own and cannot reach the extension.)
@@ -301,8 +347,11 @@ Nothing leaves the device, but Google counts information handled **only on the d
 
 | Box | Tick | Why |
 | :--- | :---: | :--- |
-| Website content | yes | The screenshots, recordings (with the user's voice and camera picture if they turn those on), the words in a screenshot, and text the user copies if they turn that on |
+| Personally identifiable information | yes | New in 4.3. "Hide private details" looks for names, emails and numbers on the page, and keeps the names and codes it learned, and the words the user adds, in the settings |
+| Personal communications | yes | New in 4.3. Voice messages and whole chats, when the user saves or copies them |
+| Website content | yes | The screenshots, recordings (with the user's voice and camera picture if they turn those on), the words in a screenshot, and what the user copies on web pages (on by default, can be switched off) |
 | Web history | yes | The title and address stored with each screenshot, and the site a copied text came from |
+| User activity | yes | Google counts the pointer's position here. Only two counts are kept, left and right, to place the clipboard |
 | Everything else | no | |
 
 Tick all three certifications: not sold, not used for unrelated purposes, not used for creditworthiness.
@@ -324,18 +373,117 @@ No account is needed. Everything works offline.
 2. Click the SwiftSelect icon and drag across the page. The picture is copied and saved, and a message shows its size.
 3. Click the icon again, then the third button in the toolbar, for a full-page capture.
 4. Click the icon again, then Annotate, to open the Studio.
-5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "See all" opens the gallery.
-6. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, press Stop on the bar at the top of the page. The video is in the gallery.
-7. To record the screen: the same, but choose "Whole screen" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
+5. Click the arrow at the end of the toolbar for more ways to capture, recent captures and settings. "Open gallery" opens the gallery.
+6. To save media: open the toolbar's panel with the arrow and choose Media. The images, videos and GIFs of the page are listed; each has a save key.
+7. On YouTube a video is listed, and its key says "YouTube does not allow it". Nothing is saved there.
+8. To record: right-click the toolbar icon, choose Record and press Enter. After the countdown, press Stop on the bar at the top of the page. The video is in the gallery.
+9. To record the screen: the same, but choose "Whole screen" first, then pick a screen or window in Chrome's own dialog. Switch tabs while it records.
 ```
 
 # Promo video
 
 Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `SwiftSelect-4.0-film-1080p60.mp4` to YouTube as Public or Unlisted, not made for kids, with ads off, with `thumbnail.jpg` and the captions `SwiftSelect-4.0-film.srt`. Title, description with chapter times, and tags are in `YOUTUBE.md` next to it. Pictures, music and sounds are made by `tools/film/`, so there is nothing to license.
 
+# Two versions
+
+| | Chrome's store | Open version |
+| :--- | :--- | :--- |
+| Made by | `npm run package:store` | `npm run package` |
+| File | `dist/swiftselect-v4.5.0-chrome-web-store.zip` | `dist/swiftselect-v4.5.0-open.zip` |
+| YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
+| Where | the dashboard | GitHub Releases |
+
+`npm run release` makes both. The only difference is one letter in `scripts/youtube.js`: 1 in the open version, 0 in the store's, and with 0 the build leaves that code out. The README says so openly.
+
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.5.0
+
+```text
+SwiftSelect 4.5.0
+
+New
+• The images and videos of a page have their own keys on the toolbar, and open right in its panel
+• A save button on images you point at, if you turn it on: one press saves the full size
+• Pin the toolbar and it stays with its panel while you use the page; Select, beside Visible, takes an area
+• Choose the quality on the video itself, each with its size
+• Click the speed on a video for 1.5, 1.75 and 2; a double click is normal speed
+• ← and → go back and on ten seconds, where the player does not do that itself
+• A history of the videos you saved, with picture, quality, length, size and page
+
+Better
+• Four clear tabs in the toolbar's panel: Capture, Gallery, Media and Settings
+• Settings in one order everywhere: captures, on web pages, SwiftSelect itself
+• A download shows how far it is in a clear green line, and the size stands beside the quality
+• The videos of Facebook and Instagram are found in three ways instead of one
+• Each video in the list has its own title, picture and qualities
+• The Videos tab says everything on the video's own picture, and keeps the videos you scroll past
+• The key that saves a video is only there when the video can be saved
+• The speed badge begins quiet, and is clear when you point at it
+• A film a page has twice is listed once, with all its sizes
+• Downloads, cards and menus move like everything else
+
+Fixed
+• A WhatsApp status no longer plays at 0.07 times its speed
+• The menu of qualities closes when its key is pressed again
+```
+
+## 4.4.0
+
+```text
+SwiftSelect 4.4.0
+
+New
+• Save the images of a page: the pictures without the icons, emojis and decoration, each in its full size, also where the page shows a small or cut one, some or all, or as a ZIP
+• Save the videos of a page as one MP4 in the quality you choose, or only their sound; live ones, too
+• The side panel's GIFs tab is now Media, with Images, Videos and GIFs
+• Save the video, only its sound, or the frame on it as a JPG, from the speed badge
+• Set how strong the blur of hidden details is
+
+Better
+• The speed badge has a sign whose hand turns with the speed, and a number you can read on any film; it opens into its keys; hold − or + to keep going
+• The side panel is new: one calm bar on every tab, a speed dial, settings as tiles
+• The Gallery and the side panel show captures the same way: the picture to its edges, its name on its foot, and wide ones whole
+• The speed control is only its number until you point at it, and glows more the faster it goes
+• The speed control, once hidden, comes back with V or from the side panel, also with several videos on a page
+• SwiftSelect stays above what a page opens over itself
+• "Copy image" brings the picture to your clipboard on every site
+• Skipping ahead no longer sets the speed back
+• The last speed you chose goes on to the next video
+• Dragging something shows motion, no labels
+• An entry pressed on the clipboard goes into the field you write in and leaves the cursor there; pictures, too, where the page takes them
+
+Fixed
+• The key for voice messages no longer comes to the volume of a video
+• Going back along a video no longer changes its speed
+• A paste from the system clipboard is not copied in again
+• An image that is already on SwiftSelect's clipboard is no longer offered again
+```
+
+## 4.3.0
+
+```text
+SwiftSelect 4.3.0
+
+New
+• Hide private details while you use a page: emails, numbers, names and logins are blurred for calls, streams and recordings
+• Draw on any page, live
+• Copy the main text of a page with its form, and save it as text, Markdown or PDF
+• A side panel beside every page, and more in the right-click menu
+• Smart features: the speed of videos (off at first), saving voice messages, finding and saving GIFs
+• Drop things onto the clipboard, and paste what you copied elsewhere
+• The mouse pointer in a screenshot, if you want it
+• Settings in sections, with a search
+
+Better
+• What you copy in other programs reaches the clipboard more reliably
+• The clipboard stays above other extensions and follows the theme
+• On a page Chrome keeps closed, SwiftSelect offers your other tabs
+• Errors can be reported with everything filled in
+• A tidier toolbar, gallery sidebar and Studio start
+```
 
 ## 4.2.0
 
@@ -415,6 +563,9 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.5.0 | December 2026 | Images and videos on the toolbar, a download button on images, qualities on videos, speed by clicks, arrow keys, Facebook's videos found reliably |
+| 4.4.0 | not yet published | The images and videos of a page, the Media tab, video frame as JPG, blur strength, a new speed badge, speed carried to the next video, clipboard and speed fixes |
+| 4.3.0 | not yet published | Hiding private details live, drawing on pages, main text, side panel, smart features, new Settings |
 | 4.2.0 | not yet published | The clipboard on every page for everybody, the film plays in the tour, tidier spacing |
 | 4.1.0 | not yet published | Recording a window or the screen, you in the film, drawing while it records, cutting, glass that glows |
 | 4.0.0 | not yet published | Recording, the clipboard, copy text, a toolbar to arrange and pin, collections, compare |

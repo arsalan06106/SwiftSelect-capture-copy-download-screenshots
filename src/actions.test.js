@@ -8,7 +8,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8")
 const key = (k, more = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...more });
 
 test("the manifest's commands and the action table name the same captures", () => {
-  const inManifest = Object.keys(JSON.parse(read("manifest.json")).commands).filter((c) => c !== "pause-recording").sort(); // that one captures nothing
+  const inManifest = Object.keys(JSON.parse(read("manifest.json")).commands).filter((c) => !["pause-recording", "hide-private", "find-images", "open-side-panel"].includes(c)).sort(); // those capture nothing
   assert.deepEqual(ACTIONS.map((a) => a.command).filter(Boolean).sort(), inManifest);
   for (const command of inManifest) assert.ok(MODES.includes(actionForCommand(command).mode));
   assert.equal(actionForCommand("nope"), null);
@@ -19,7 +19,8 @@ test("every capture button in the popup asks for a mode that exists", () => {
   const modes = [...read("popup.html").matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
   // The clipboard has a key of its own, at the foot of the popup.
   assert.match(read("popup.html"), /id="open-clipboard"/);
-  assert.deepEqual([...modes, "clipboard"].sort(), [...MODES].sort());
+  // The whole page's words are taken from the bar, the right-click menu and the side panel.
+  assert.deepEqual([...modes, "clipboard", "page"].sort(), [...MODES].sort());
 });
 
 test("single keys work only when they are turned on, and never with a modifier", () => {

@@ -186,6 +186,7 @@ export function closeUnifiedEditor({ force = false } = {}) {
     studio.rightWingEl = null;
     studio.leftDrawerEl = null;
     studio.rightDrawerEl = null;
+    studio.leaveStart?.();
     studio.emptyCardEl = null;
     studio.stageFrameEl = null;
     studio.fileInputEl = null;

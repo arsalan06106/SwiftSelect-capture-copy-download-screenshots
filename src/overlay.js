@@ -5,6 +5,7 @@
  */
 import { applyElementTheme, currentUserTheme } from "./theme.js";
 import { takeSnapshot, decodeImage } from "./capture/snapshot.js";
+import { pointerNow } from "./capture/pointer.js";
 import { createReader, WINDOW_BUDGET } from "./capture/pageText.js";
 import { openLens, closeLens } from "./magnifier.js";
 import { HANDLES } from "./area.js";
@@ -61,6 +62,7 @@ export function makeShadowOverlay(className, { show = true, over = true, shut = 
 let frozen = null; // Promise<dataUrl | null>
 let picture = null; // Promise<ImageBitmap | null>: the same, decoded
 let reader = null; // the words in it
+let hand = null; // where the pointer was
 
 export function releaseFreeze() {
   picture?.then((image) => image?.close?.());
@@ -71,15 +73,18 @@ export function releaseFreeze() {
 
 /**
  * Photograph the page as it is now; nothing of ours may be on it. Or go on
- * with a picture from before: `kept` is { frame, words }, words may be null.
+ * with a picture from before: `kept` is { frame, words, pointer }, words may
+ * be null.
  */
 export function freeze(kept = null) {
   releaseFreeze();
   if (kept) {
     frozen = Promise.resolve(kept.frame);
+    hand = kept.pointer || null;
     reader = kept.words && { words: kept.words, spent: Infinity, run() {} };
     return;
   }
+  hand = pointerNow();
   frozen = takeSnapshot().catch(() => null);
   // The words are read just after, once the toolbar has been painted, a few
   // milliseconds at a time: nobody is waiting for them yet.
@@ -97,6 +102,9 @@ export function getFrozenWords() {
   reader.run(Math.max(0, WINDOW_BUDGET - reader.spent));
   return reader.words;
 }
+
+/** Where the pointer was in it, or null. */
+export const getFrozenPointer = () => hand;
 
 /** The frame, once it is ready; null when there is none (any more). */
 export async function getFrozenFrame() {
@@ -195,8 +203,10 @@ export function closeOverlay({ keepFrame = false } = {}) {
 export function showPurpose(text, at) {
   if (!purposeEl) return;
   purposeEl.textContent = text;
-  purposeEl.style.display = text && (at.x || at.y) ? "block" : "none";
-  if (text) movePurpose(at);
+  // Chosen on the toolbar, the pointer is still on it: it waits for the page.
+  const away = !text || !(at.x || at.y) || !!document.elementFromPoint(at.x, at.y)?.matches('[data-qs-role="qs-guide"]');
+  purposeEl.style.display = "none";
+  if (!away) movePurpose(at);
 }
 
 /** Out of the way while the pointer is on our own controls. */
@@ -241,7 +251,7 @@ export function showKeys(keys, { note = "", by = null, inside = false } = {}) {
       btn.type = "button";
       if (key.icon) btn.innerHTML = key.main ? white(key.icon) : bead(key.icon);
       btn.setAttribute("aria-label", key.label);
-      if (key.small) attachTooltip(btn, key.label, "", key.tip || "", 250);
+      if (key.small) attachTooltip(btn, key.label, "", key.tip || "", 450);
       else btn.append(key.label);
       if (key.main) {
         btn.className = "is-main ss-tinted";

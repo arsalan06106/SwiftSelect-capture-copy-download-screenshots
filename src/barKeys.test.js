@@ -9,6 +9,7 @@ test("whatever was stored, the bar can be shown", () => {
   assert.deepEqual(normalizeBar([]), [LOCKED]);
   assert.deepEqual(normalizeBar(["capture-visible", "capture-text", "capture-full", "annotate", "convert", "gallery"]), [...DEFAULT_BAR], "the bar of before");
   assert.deepEqual(normalizeBar(["capture-visible", "capture-text", "capture-full", "convert", "gallery"]), [...DEFAULT_BAR], "and the one before that");
+  assert.deepEqual(normalizeBar(["capture-visible", "capture-full", "capture-text", "annotate", "draw", "record"]), [...DEFAULT_BAR], "and the one with Draw on it");
   assert.equal(normalizeBar(BAR_KEYS.map((k) => k.id)).length, MOST_KEYS);
 });
 

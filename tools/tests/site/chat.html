@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trains in Norway - Google Gemini</title>
+<!-- Built like Gemini: elements of its own, a box that scrolls, the talk before
+     fetched when its top is reached, icons that are words. With ?far, what is
+     far from view is taken out again, as others do. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; overflow: hidden; font: 16px/24px "Liberation Sans", Arial, sans-serif; }
+  aside { width: 200px; padding: 16px; background: #f0f3f8; }
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  infinite-scroller { flex: 1; display: block; overflow-y: auto; padding: 20px 60px; }
+  user-query, model-response { display: block; }
+  message-content { display: contents; }
+  mat-icon { font-family: "Google Symbols"; }
+  .cdk-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .conversation-container { padding-bottom: 40px; min-height: 420px; }
+</style>
+</head>
+<body>
+<aside><a href="#1">An older chat about bread</a><br><a href="#2">Another about boats</a></aside>
+<main><infinite-scroller></infinite-scroller><rich-textarea><div contenteditable="true"><p>Ask something</p></div></rich-textarea></main>
+<script>
+  const far = location.search.includes("far");
+  const box = document.querySelector("infinite-scroller");
+  const ALL = 24;
+  const inside = (i) => `
+    <user-query><h5 class="cdk-visually-hidden">You said</h5><div class="query-text"><p class="query-text-line">Question ${i}: which valley is next?</p><p class="query-text-line">And its second line ${i}.</p></div></user-query>
+    <model-response><button><mat-icon fonticon="spark">expand_more</mat-icon>Show thinking</button><message-content><div class="markdown">
+      <p>Answer ${i} begins. It is <b>valley ${i}</b>, after the lake.</p>
+      <ul><li>First stop ${i}</li><li>Second stop ${i}</li></ul>
+      ${i === 12 ? '<code-block><div class="code-block-decoration"><span>Python</span></div><pre><code class="language-python">for stop in line:\n    print(stop)</code></pre></code-block><p>The rule is <span class="math-inline" data-math="a^2+b^2">a2+b2a^2+b^2</span>.</p>' : ""}
+    </div></message-content><div class="actions"><button>Copy</button><mat-icon>more_vert</mat-icon></div></model-response>`;
+  const turn = (i) => { const d = document.createElement("div"); d.className = "conversation-container"; d.id = `turn-${i}`; d.innerHTML = inside(i); return d; };
+  let first = ALL;
+  const older = () => { for (let n = 0; n < 6 && first > 0; n++) { const was = box.scrollHeight; box.prepend(turn(--first)); box.scrollTop += box.scrollHeight - was; } };
+  if (far) for (let i = 0; i < ALL; i++) box.append(turn(i));
+  else older();
+  box.scrollTop = box.scrollHeight;
+  let busy = false;
+  const seen = () => {
+    if (far) for (const d of box.children) {
+      const r = d.getBoundingClientRect();
+      const near = r.bottom > -300 && r.top < innerHeight + 300;
+      if (near && !d.childElementCount) d.innerHTML = inside(Number(d.id.slice(5)));
+      if (!near && d.childElementCount) { d.style.height = `${r.height}px`; d.replaceChildren(); }
+    } else if (box.scrollTop < 60 && first > 0 && !busy) {
+      busy = true;
+      setTimeout(() => { older(); busy = false; }, 350);
+    }
+  };
+  box.addEventListener("scroll", seen);
+  seen();
+</script>
+</body>
+</html>

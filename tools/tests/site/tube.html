@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>A stand-in for YouTube's page</title><style>body { margin: 0; } #movie_player { width: 640px; height: 360px; } video { width: 640px; height: 360px; background: #111; }</style></head>
+  <body>
+    <div id="movie_player"><video></video></div>
+    <script>
+      // Its player: no file is named, picture and sound come in pieces that end anywhere, and the quality changes once at the beginning.
+      const player = document.querySelector("#movie_player");
+      const video = player.firstElementChild;
+      const get = (name) => fetch(`/video/meta/${name}.mp4`).then((r) => r.arrayBuffer());
+      const files = Promise.all([get("see"), get("hear")]);
+      const facts = { playabilityStatus: { status: "OK" }, videoDetails: { videoId: "film", lengthSeconds: "8", title: "A walk / by the water" }, streamingData: { adaptiveFormats: [{ mimeType: "video/mp4", quality: "hd1080", width: 1920, height: 1080, contentLength: "2900000" }, { mimeType: "video/mp4", quality: "medium", width: 640, height: 360, contentLength: "290000" }, { mimeType: "audio/mp4", contentLength: "48000" }] } };
+      if (location.search.includes("locked")) facts.streamingData.adaptiveFormats[0].drmFamilies = ["WIDEVINE"];
+      if (location.search.includes("alone") && window !== top) facts.playabilityStatus.status = "ERROR"; // does not play in a frame
+      let loads = 0;
+      async function load() {
+        const mine = ++loads;
+        const [see, hear] = await files;
+        const source = new MediaSource();
+        video.src = URL.createObjectURL(source);
+        await new Promise((r) => source.addEventListener("sourceopen", r, { once: true }));
+        source.duration = 8;
+        const put = async (mime, data, change) => {
+          const buffer = source.addSourceBuffer(mime);
+          const add = (piece) => new Promise((r) => { buffer.addEventListener("updateend", r, { once: true }); buffer.appendBuffer(piece); });
+          const size = 7001;
+          for (let at = 0; at < data.byteLength; at += size) {
+            if (mine !== loads) return;
+            if (change && at === size * 12) { buffer.abort(); at = 0; change = false; }
+            await add(data.slice(at, at + size));
+            await new Promise((r) => setTimeout(r, 12));
+          }
+        };
+        await Promise.all([put('video/mp4; codecs="avc1.64001e"', see, mine === 2), put('audio/mp4; codecs="mp4a.40.2"', hear)]);
+        if (mine === loads) source.endOfStream();
+      }
+      Object.assign(player, { getPlayerResponse: () => facts, loadVideoById: () => load().then(() => {}), setPlaybackQualityRange: (q) => ((window.asked ||= []).push(q), (top.asked ||= []).push(q)), seekTo: (t) => (video.currentTime = t) });
+      load().then(() => { video.muted = true; video.currentTime = 3; video.play(); });
+    </script>
+  </body>
+</html>
