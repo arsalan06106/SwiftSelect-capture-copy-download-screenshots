@@ -13,7 +13,7 @@
 import { outdated, LONGEST_TEXT } from "./rules.js";
 import { getSettings } from "../settings.js";
 
-const THUMB = { width: 640, height: 300 };
+const THUMB = { width: 640, height: 480 };
 
 let opened = null;
 const db = () =>
@@ -89,9 +89,12 @@ export function alike(a, b, { lossy = false } = {}) {
 }
 const isLossy = (blob) => /jpe?g|webp|avif/.test(blob?.type || "");
 
-/** The top of a long picture, small, as an address a page can carry. */
+/**
+ * A picture, small, as an address a page can carry: all of it, only of a very
+ * long one just the top.
+ */
 export function thumbOf(image) {
-  const k = Math.min(1, THUMB.width / image.width);
+  const k = Math.min(1, THUMB.width / image.width, Math.max(THUMB.height / image.height, 240 / image.width));
   const width = Math.max(1, Math.round(image.width * k));
   const height = Math.max(1, Math.min(THUMB.height, Math.round(image.height * k)));
   const canvas = new OffscreenCanvas(width, height);
@@ -168,7 +171,7 @@ export async function addPicture(blob, { width = 0, height = 0, scale = 0, name 
   try {
     const look = lookOf(image);
     const [hash, thumb] = await Promise.all([blob.arrayBuffer().then(hashOf), thumbOf(image)]);
-    return await put({ kind: "picture", blob, width: width || image.width, height: height || image.height, scale, name, host, hash, thumb, look }, { copied });
+    return await put({ kind: "picture", blob, width: width || image.width, height: height || image.height, scale, name, host, hash, thumb, look, whole: true }, { copied });
   } finally {
     image.close();
   }
@@ -202,3 +205,18 @@ export const clearClips = () =>
   inStore("readwrite", async (store, ask) => {
     for (const clip of await ask(store.getAll())) if (!clip.kept) store.delete(clip.id);
   });
+
+/** Up to 4.6 only the top of a tall picture was kept small: those are made again, once. */
+export async function renewThumbs() {
+  for (const { id, kind, blob, width, height, whole } of await readAll()) {
+    if (kind !== "picture" || whole || height / width < 0.45) continue;
+    const image = await createImageBitmap(blob).catch(() => null);
+    if (!image) continue;
+    const thumb = await thumbOf(image);
+    image.close();
+    await inStore("readwrite", async (store, ask) => {
+      const clip = await ask(store.get(id));
+      if (clip) store.put({ ...clip, thumb, whole: true });
+    });
+  }
+}

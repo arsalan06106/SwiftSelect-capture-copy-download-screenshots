@@ -52,7 +52,7 @@ On web pages, **System follows the page**, as it did in 2.2: the toolbar and the
 | A number by dragging | `.ss-range`, `data-from` when it goes both ways | `design/parts.css`, `rangeFill()` |
 | A colour | `.ss-gem` with `--gem` | `design/parts.css` |
 | A row of tools | `.ss-tool` with `data-hue`, in `.ss-tools`: the one in use becomes a drop of its own colour. Never a tile or a ring behind an icon | `design/parts.css` |
-| Clear glass that is on or in use | `--lit-fill`, `--lit-edge` with `data-hue`: lit from within, no line round it | `design/glass.css` |
+| Clear glass that is on or in use | `--lit-fill`, `--lit-edge` with `data-hue`: our standard glass and its rim, with half a glow of its colour in its foot; no colour on the ground | `design/glass.css` |
 | Some of many | `.ss-tick`; the chosen card wears `--part-chosen` | `design/parts.css` |
 | How far, how much | `.ss-meter` with `--pct` | `design/parts.css` |
 | A field, a groove, a grip, a count | its class in the lists of section 8 | `design/parts.css` |
@@ -157,12 +157,20 @@ Everything that travels, grows or gives moves like jelly: it goes a little too f
 | In scripts | |
 | :--- | :--- |
 | `jellyIn(el)`, `jellyOut(el)` | something comes or goes |
+| `dropIn(el)`, `dropOut(el)` | a small piece (a key, a label, a tooltip) swells out of nothing and is drawn back. Never faded: half-faded glass lets what lies under it through sharp |
+| `resize(el, from, to)`, `slideIn(parts, x, y)` | a box takes another size; parts come from the side to where they lie |
+| `stretchTo(el, was)` | something that is there says something else and is larger or smaller for it |
+| `tipIn`, `tipOut`, `tipTurns` (`src/tipGlass.js`) | the same for every tooltip, out of its tail |
 | `wobble(el)` | it was touched |
 | `FLOW`, `--ss-flow` | a surface opens, folds or changes its size: it goes there and stops. A panel that swings at the end looks cheap; springs are for keys, drops and what is dragged |
 | `glide(row, chosen)` | another option is chosen: the drop runs there. It follows when the row changes its size |
 | `pullPill(pill, dx)` | the raised key of a segmented control stretches on its way |
 | `softBody(el)` | it is dragged: it leans, stretches with the speed and swings out |
-| `softKeys(root)` | every key under `root` gives where it is pressed. `data-soft` adds other elements, `data-gives` lets the parent give instead |
+| `softKeys(root)` | every key under `root` gives where it is pressed. `data-soft` adds other elements, `data-gives` lets the parent give instead. It also gives every part under `root` that is shown or hidden with `hidden` its arrival and its leaving, and the parts beside it glide. What moves by its own hand says so with `data-still` or `handles(el)` |
+
+**This is the default, not an extra.** Whatever opens, closes, comes, goes or changes its state uses one of these. `npm run lint` refuses a `cubic-bezier()` outside `design/tokens.css` and `src/jelly.js`, and a `ResizeObserver` outside `src/watchSize.js`.
+
+**Waiting** is `dots()` from `src/labels.js` (`.ss-dots`): three drops that hop. Never a sentence that is gone again before it is read. **What is known of a file** is `fileLabels()` from the same place, with its coloured format, never plain text.
 
 In CSS: `transition: transform var(--ss-dur-jelly) var(--ss-jelly)`, or `animation: ss-jelly-in var(--ss-dur-jelly) backwards` with `--jelly-from`, `--jelly-shift` and `--jelly-give`. Opacity and colour never take a spring. No `:active { scale }` rules: `softKeys` does presses. A menu that takes the focus must be visible from the first frame (`visibility 0s`).
 

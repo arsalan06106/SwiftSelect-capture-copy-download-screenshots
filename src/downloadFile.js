@@ -26,6 +26,9 @@ const MIME_EXT_MAP = {
   "application/zip": "zip",
   "application/pdf": "pdf",
   "text/plain": "txt",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/wav": "wav",
 };
 
 /** Infer a clean file extension from a Blob's MIME type. */

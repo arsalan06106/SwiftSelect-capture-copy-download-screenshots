@@ -133,8 +133,19 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
     for (const clip of clips) if (rows.has(clip.id)) rows.get(clip.id).hidden = !fits(clip);
     // Those kept on purpose first; said so only where there are others, too.
     for (const title of list.querySelectorAll(".clip-part")) title.hidden = !clips.some((c) => fits(c) && c.kept === (title.dataset.part === "kept")) || !clips.some((c) => fits(c) && c.kept);
+    pairUp();
     sayEmpty();
     changed();
+  }
+  /** Tiles lie two beside each other; one that is left alone takes the width. */
+  function pairUp() {
+    let run = [];
+    const end = () => {
+      run.forEach((row, i) => row.classList.toggle("is-alone", run.length % 2 === 1 && i === run.length - 1));
+      run = [];
+    };
+    for (const row of list.querySelectorAll(":scope > :not([hidden])")) row.classList.contains("is-tile") ? run.push(row) : end();
+    end();
   }
   function showTab(id) {
     tab = id;

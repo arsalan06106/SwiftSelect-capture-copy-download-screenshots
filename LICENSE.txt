@@ -1,21 +1,78 @@
-MIT License
+SwiftSelect: Proprietary License
 
-Copyright (c) 2026 arsalan06106
+Copyright (c) 2026 Muhammad Arsalan (https://github.com/arsalan06106)
+All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+SwiftSelect, meaning its source code, design, artwork, icons, texts, name and
+logo, and every build of it ("the Software"), belongs to the copyright holder.
+It is licensed, not sold. It is not open source: that its source can be read on
+GitHub gives no right to use it beyond what is written here.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   You may install and use the Software, unmodified, for yourself or in your
+   work, free of charge, when you got it from its page in the Chrome Web Store
+   or from the Releases of its official repository:
+   https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots
+   What you make with it, such as your captures, texts and recordings, is yours.
+
+   You may also view and fork the repository on GitHub, as far as GitHub's
+   Terms of Service give every user that right, and no further.
+
+2. What needs written permission first
+
+   Without the prior written permission of the copyright holder you may not:
+
+   a. copy, modify, translate, adapt or build upon the Software or any part of
+      it, or use any part of it in another product;
+   b. publish, distribute, upload, sell, rent, sublicense or otherwise pass on
+      the Software, changed or not, in any store or anywhere else;
+   c. rebrand it: offer it, or anything made from it, under another name, logo
+      or author, or present it as your own work;
+   d. use the name "SwiftSelect", its logo, icons, artwork or look for another
+      product, or in a way that suggests a connection or approval;
+   e. remove or change any notice of copyright, authorship or license;
+   f. use the Software or its source to train or build a competing product.
+
+   To ask for permission, open an issue in the official repository. Silence is
+   not permission.
+
+3. Parts by others
+
+   The Software contains parts by other authors. They stay under their own
+   licenses, which come before this one for those parts:
+
+   - Inter (SIL Open Font License 1.1): fonts/LICENSE-Inter.txt
+   - Mediabunny (Mozilla Public License 2.0): vendor/mediabunny/
+   - lamejs, LAME in JavaScript (GNU LGPL 3.0): vendor/lamejs/
+   - UPNG.js and pako (MIT License): vendor/upng/
+
+   Nothing here limits a right those licenses give you. In particular you may
+   change lamejs, put your changed version in the place of the one in the
+   Software for your own use, and reverse engineer the Software as far as is
+   needed to debug such changes.
+
+4. What you send in
+
+   Ideas, reports and code you send to the official repository may be used in
+   the Software, changed or not, without payment and under any license. Send
+   only what is yours to give.
+
+5. Earlier versions
+
+   Copies published before this license under the MIT License keep that license.
+   It does not cover any later version.
+
+6. End
+
+   These rights end by themselves when you break this license. You must then stop
+   using the Software and delete every copy of it.
+
+7. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NONINFRINGEMENT. AS FAR AS THE LAW ALLOWS, THE COPYRIGHT HOLDER IS
+   NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE
+   OR ITS USE. Nothing here limits a right that the law does not allow to be
+   limited.

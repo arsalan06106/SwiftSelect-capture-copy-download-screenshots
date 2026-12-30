@@ -13,7 +13,7 @@
  */
 import { bead, hueOf, white } from "../icons/index.js";
 import { signOf } from "./row.js";
-import { DOZE, DROP, EAR, GAP, IDLE, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
+import { DOZE, DROP, EAR, GAP, IDLE, STIR, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
@@ -29,7 +29,7 @@ import { keepOnTop, raise, toTop } from "../top.js";
 import { currentToolbarLook } from "../capture/utils.js";
 import { setSettings } from "../settings.js";
 import { isOwnPage, remember, sendMessage, stillHere } from "../shared.js";
-import { jellyIn, jellyOut, softBody, softKeys, reducedMotion, wobble } from "../jelly.js";
+import { jellyIn, jellyOut, softBody, softKeys, reducedMotion, wobble, EASE } from "../jelly.js";
 import css from "./shelf.css";
 
 let sheet = null;
@@ -85,7 +85,7 @@ export function createShelf({ settings, onGone, into = null }) {
     },
   });
   const { head, tools, list } = card;
-  const pin = button("clip-round clip-pin", "Keep it open", bead("pin"));
+  const pin = button("clip-round clip-pin ss-pin", "Keep it open", bead("pin"));
   const more = button("clip-round clip-more", "More", bead("more"));
   for (const key of [pin, more]) key.dataset.hue = key.firstElementChild.dataset.hue; // lit in it
   const dock = button("clip-round clip-dock", "Tuck it away at the side", bead("dock"));
@@ -225,14 +225,16 @@ export function createShelf({ settings, onGone, into = null }) {
         if (been.left + been.right > 4000) been = { ...been, left: been.left / 2, right: been.right / 2 };
       }
     }
-    if (state !== "ear" || sinking || e.buttons || reducedMotion()) return;
+    if (state !== "ear" || sinking || e.buttons) return;
     const far = place.side === "left" ? e.clientX : width - e.clientX;
-    const box = far < 130 && boxOf("ear", lying(), room());
+    const box = far < STIR && boxOf("ear", lying(), room());
     const dy = box ? e.clientY - box.y - box.height / 2 : 0;
+    stir(!!box && Math.hypot(far, dy) < STIR);
+    if (reducedMotion()) return;
     lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / 130) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
   };
   addEventListener("pointermove", onPointer, { capture: true, passive: true });
-  const onLeft = () => lure(0);
+  const onLeft = () => (lure(0), stir(false));
   document.documentElement.addEventListener("pointerleave", onLeft);
   function keepBeen() {
     if (!beenNew || !stillHere()) return;
@@ -337,23 +339,40 @@ export function createShelf({ settings, onGone, into = null }) {
   function tidy() {
     if (gone || place.side || place.pinned || document.visibilityState !== "visible") return;
     const busy = state !== "drop" || falling || glass.matches(".is-held, .is-news, :hover");
-    if (busy) return void (idle = setTimeout(tidy, 20000));
+    if (busy) return void (idle = setTimeout(tidy, 8000));
     keepPlace({ ...place, side: nearSide(place) });
     be("ear");
   }
   // ── Asleep ──
-  // Left alone for long, it sinks to its rim. What comes, or a
+  // Left alone for a moment, it sinks to its rim. What comes, or a
   // pointer, wakes it: here and on every page.
   let dozing = 0;
-  const asleep = () => Date.now() - touched >= DOZE;
+  let stirred = false; // the pointer is near: its papers look out again
+  let calming = 0;
+  const asleep = () => !stirred && Date.now() - touched >= DOZE;
+  function stir(near) {
+    if (near) {
+      clearTimeout(calming);
+      calming = 0;
+      if (stirred || !asleep()) return;
+      stirred = true;
+      be("ear");
+    } else if (stirred && !calming) {
+      calming = setTimeout(() => {
+        calming = 0;
+        stirred = false;
+        if (state === "ear") be("ear");
+      }, 700);
+    }
+  }
   function doze() {
     clearTimeout(dozing);
-    if (gone || state !== "ear" || asleep()) return;
+    if (gone || state !== "ear" || stirred || asleep()) return;
     dozing = setTimeout(() => state === "ear" && be("ear"), touched + DOZE - Date.now() + 50);
   }
   function wake(at = Date.now()) {
     touched = Math.max(touched, at);
-    if (touched - kept > 60000) remember({ clipUsed: (kept = touched) });
+    if (touched - kept > DOZE / 4) remember({ clipUsed: (kept = touched) });
     if (state === "ear" && glass.classList.contains("is-asleep") && !asleep()) be("ear");
   }
 
@@ -403,7 +422,7 @@ export function createShelf({ settings, onGone, into = null }) {
       const now = getComputedStyle(glass).scale;
       const way = glass.animate(
         [
-          { translate: "0 0", scale: now === "none" ? "1" : now, rotate: "0deg", easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+          { translate: "0 0", scale: now === "none" ? "1" : now, rotate: "0deg", easing: EASE.fall },
           { translate: `${dx}px ${dy}px`, scale: `${small * Number.parseFloat(now === "none" ? 1 : now)}`, rotate: `${dx > 0 ? 24 : -24}deg` },
         ],
         { duration: Math.min(420, 200 + Math.hypot(dx, dy) * 0.4), fill: "forwards" },
@@ -763,7 +782,7 @@ export function createShelf({ settings, onGone, into = null }) {
     if (fell && !gone) {
       const far = Math.hypot(goal.x - was.x, goal.y - was.y) || 1;
       const push = state === "open" ? 5 : 9;
-      glass.animate({ translate: ["0 0", `${((goal.x - was.x) / far) * push}px ${((goal.y - was.y) / far) * push}px`, "0 0"] }, { duration: 340, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", composite: "add" });
+      glass.animate({ translate: ["0 0", `${((goal.x - was.x) / far) * push}px ${((goal.y - was.y) / far) * push}px`, "0 0"] }, { duration: 340, easing: EASE.rise, composite: "add" });
       goo.follow();
     }
     return fell;
@@ -773,7 +792,7 @@ export function createShelf({ settings, onGone, into = null }) {
   function melt(layer) {
     const at = layer.querySelector(".clip-fall-face")?.getBoundingClientRect();
     if (at) layer.style.transformOrigin = `${at.x + at.width / 2}px ${at.y + at.height / 2}px`;
-    const away = layer.animate({ scale: [1, 0.7], opacity: [1, 1, 0] }, { duration: 380, easing: "cubic-bezier(0.4, 0, 0.3, 1)", fill: "forwards" });
+    const away = layer.animate({ scale: [1, 0.7], opacity: [1, 1, 0] }, { duration: 380, easing: EASE.inOut, fill: "forwards" });
     away.finished.catch(() => {}).then(() => layer.remove());
   }
 

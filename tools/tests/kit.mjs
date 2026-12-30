@@ -67,7 +67,7 @@ export async function start(options = {}) {
       b.ctl.evaluate(async () => {
         const { DEFAULTS } = await import("/src/settings.js");
         const { listCaptures, deleteCaptures, listCollections, deleteCollection } = await import("/src/storage.js");
-        await chrome.storage.local.remove(Object.keys(await chrome.storage.local.get(null)).filter((k) => k.startsWith("pin:")));
+        await chrome.storage.session.remove(Object.keys(await chrome.storage.session.get(null)).filter((k) => k.startsWith("pin:")));
         await chrome.storage.local.remove(["lastArea", "annotateStyle", "studioLooks", "lastBackup", "steps"]);
         for (const c of (await listCollections?.()) || []) await deleteCollection(c.id);
         await chrome.storage.local.set({ ...DEFAULTS, clipShelf: false, clipAll: false, uiColour: "calm", outputFormat: "png", outputDestination: "download" });
@@ -94,7 +94,7 @@ export async function start(options = {}) {
       ),
     /** The next file saved: { name, bytes }. */
     saved: (match = /./, ms = 15000, size = -1) =>
-      until("the saved file", () => {
+      until(`the saved file ${match}`, () => {
         const name = fs.readdirSync(b.downloads).find((n) => n !== "read" && !n.endsWith(".crdownload") && !n.startsWith(".") && match.test(n));
         if (!name) return null;
         // Chrome makes the file first and fills it after: wait for all of it.

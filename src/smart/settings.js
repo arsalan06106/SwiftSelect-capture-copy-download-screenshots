@@ -69,7 +69,7 @@ export const SMART = Object.freeze({
   voiceWav: false, // voice messages as WAV instead of as they are sent
   gifFolder: "GIFs", // in Downloads
   imageFolder: "Images", // in Downloads
-  imageBySite: true, // and in it a folder for each site
+  imageBySite: true, // and in it a folder for each site, for several saved at once
   imageNames: "site", // site: as the site calls them | number | own: imageWord and a number
   imageWord: "",
   imageType: "same", // same | png | jpg | webp

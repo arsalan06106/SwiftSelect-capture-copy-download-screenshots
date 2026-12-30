@@ -190,7 +190,7 @@ svg {
 }
 .clip.is-one {
   --grow: 560ms;
-  --pour: cubic-bezier(0.32, 0.12, 0.1, 1); /* it takes a moment to come out of the side */
+  --pour: var(--ss-flow); /* it takes a moment to come out of the side */
 }
 .clip.is-one:not(#_) {
   background: none;
@@ -349,8 +349,8 @@ svg {
    narrow while it is still long, and then closes round the papers, which lie
    in their own place there from the start: never a large blob on its way. */
 .clip.is-sinking:not(#_) {
-  --slim: 330ms cubic-bezier(0.5, 0.04, 0.16, 1);
-  --shut: 420ms cubic-bezier(0.56, 0, 0.14, 1) 20ms;
+  --slim: 330ms var(--ss-ease-pour);
+  --shut: 420ms var(--ss-ease-pour) 20ms;
   transition: left var(--slim), width var(--slim), top var(--shut), height var(--shut);
 }
 .clip.is-sinking .clip-face {
@@ -452,7 +452,7 @@ svg {
   opacity: 0;
   scale: 0.16;
   /* Going, it gets small first and only then is gone: the clipboard has it. */
-  transition: scale 240ms cubic-bezier(0.5, 0, 0.7, 0.6), opacity 60ms 180ms;
+  transition: scale 240ms var(--ss-ease-fall), opacity 60ms 180ms;
 }
 .clip-news > .clip-fall-face {
   position: static;
@@ -692,19 +692,10 @@ svg {
   background: var(--pane-hot);
   box-shadow: var(--pane-edge-hot);
 }
-/* Pinned: the pin goes in, and the key carries its colour */
-.clip-pin > .ssi-bead > svg {
-  rotate: 24deg;
-  transition: rotate var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
-}
-/* Held open, it is lit and its pin stands upright. */
+/* Held open, it is lit as the pin is (design/glass.css). */
 .clip-round:is([aria-pressed="true"], [aria-expanded="true"]):not(#_) {
   background: var(--lit-fill);
   box-shadow: var(--lit-edge);
-}
-.clip-pin[aria-pressed="true"] > .ssi-bead > svg {
-  rotate: 0deg;
-  translate: 0 1px;
 }
 /* It points to the side it goes to. */
 .clip[data-dock="left"] .clip-dock svg {
@@ -818,8 +809,9 @@ svg {
 /* ── Entries ── */
 .clip-list {
   flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 7px;
   min-height: 0;
   padding: 8px 12px 13px;
@@ -835,6 +827,9 @@ svg {
   font-size: 11.5px;
   font-weight: 650;
   color: var(--soft);
+}
+.clip-list > :not(.is-tile:not(.is-alone), .is-shot) {
+  grid-column: 1 / -1;
 }
 /* An entry is as tall as what is in it. The words and their age share a line
    where both fit; where they do not, the age goes beneath. */
@@ -931,11 +926,11 @@ svg {
   tab-size: 2;
 }
 /* One line: an address, a colour, a small picture */
-.clip-row:is([data-kind="link"], [data-kind="colour"], .is-small, .is-tall) .clip-body {
+.clip-row:is([data-kind="link"], [data-kind="colour"]) .clip-body {
   flex-wrap: nowrap;
   align-items: center;
 }
-.clip-row:is([data-kind="link"], [data-kind="colour"], .is-small, .is-tall) p {
+.clip-row:is([data-kind="link"], [data-kind="colour"]) p {
   flex: 1;
   display: block;
   min-width: 0;
@@ -949,7 +944,7 @@ svg {
   margin-left: 35px;
   padding: 0 0 1px;
 }
-.clip-row:is([data-kind="link"], [data-kind="colour"], .is-small, .is-tall) :is(p, .clip-info) {
+.clip-row:is([data-kind="link"], [data-kind="colour"]) :is(p, .clip-info) {
   padding-top: 0;
 }
 .clip-row[data-kind="link"] b {
@@ -987,30 +982,52 @@ svg {
   margin: 0;
   padding: 5px 8px 2px;
 }
-:is(.is-small, .is-tall) .clip-body {
-  padding: 6px 14px 6px 6px;
-}
-.is-small canvas {
-  width: 44px;
-  height: 38px;
-  object-fit: contain;
-  object-position: center;
-  border-radius: 14px;
-}
-.is-tall canvas {
-  width: 62px;
-  height: 74px;
-  border-radius: 15px;
-}
-:is(.is-small, .is-tall) p b {
+/* A tile: all of the picture, on a ground of its own colours */
+.is-tile .clip-body {
   display: block;
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
+  padding: 5px;
 }
-:is(.is-small, .is-tall) p span {
-  font-size: 11.5px;
-  color: var(--soft);
+.clip-face-of {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  height: 150px;
+  padding: 7px;
+  overflow: clip;
+  border-radius: 15px;
+  isolation: isolate;
+}
+.is-alone .clip-face-of {
+  height: 178px;
+}
+.clip-face-of > canvas:not(.clip-ground) {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 7px;
+  background: none;
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.3), 0 5px 14px -4px rgb(0 0 0 / 0.5);
+}
+.clip-face-of > .clip-ground {
+  position: absolute;
+  z-index: -1;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  border-radius: 0;
+  filter: blur(13px) saturate(1.5);
+  opacity: 0.72;
+  box-shadow: none;
+}
+.is-tile .clip-info {
+  justify-content: center;
+  margin: 0;
+  padding: 5px 4px 1px;
+}
+.clip-info > .ss-file-tag {
+  flex: none;
+  margin-right: 2px;
 }
 
 /* The Gallery's newest: tiles, two beside each other */
@@ -1097,12 +1114,13 @@ svg {
   pointer-events: none;
   transition: opacity 120ms, scale 220ms var(--ss-spring);
 }
-:is(.is-wide, .is-tall, .is-shot) .clip-keys {
+.is-tile .clip-keys {
+  top: 9px;
+  right: 9px;
+}
+:is(.is-wide, .is-shot) .clip-keys {
   top: 11px;
   right: 11px;
-}
-.is-small .clip-keys {
-  top: 9px;
 }
 .clip-row:is(:hover, :has(:focus-visible)):not(.is-noted) .clip-keys {
   opacity: 1;
@@ -1116,11 +1134,8 @@ svg {
     scale: 1 1;
     pointer-events: auto;
   }
-  .clip-row:not(.is-wide, .is-shot) .clip-info {
+  .clip-row:not(.is-wide, .is-tile, .is-shot) .clip-info {
     display: none;
-  }
-  .is-picture:is(.is-small, .is-tall):not(.is-noted) p {
-    mask: linear-gradient(to left, transparent calc(var(--keys, 93px) - 8px), #000 calc(var(--keys, 93px) + 18px));
   }
   .is-text:not(.is-noted) .clip-body {
     mask: linear-gradient(to left, transparent var(--keys, 93px), #000 calc(var(--keys, 93px) + 26px)) top / 100% 53px no-repeat, linear-gradient(#000 0 0) 0 53px / 100% calc(100% - 53px) no-repeat;
@@ -1160,7 +1175,7 @@ svg {
   transition: none;
 }
 /* Where they would lie on its age, that makes way. */
-.clip-row:is(:hover, :has(:focus-visible), .is-noted):not(.is-wide, .is-shot, .is-long) .clip-info {
+.clip-row:is(:hover, :has(:focus-visible), .is-noted):not(.is-wide, .is-tile, .is-shot, .is-long) .clip-info {
   opacity: 0;
 }
 .is-busy .clip-body {
@@ -1332,7 +1347,6 @@ svg {
 /* The words make room for the keys that come over them. Glass inside glass
    cannot frost what lies in the same panel: its blurred copy is laid over the
    sharp words, not in their place. So nothing may stand under the keys. */
-.is-picture:is(.is-small, .is-tall):is(:hover, :has(:focus-visible)):not(.is-noted) p,
 .clip-row:is([data-kind="link"], [data-kind="colour"]):is(:hover, :has(:focus-visible)):not(.is-noted) p {
   mask: linear-gradient(to left, transparent calc(var(--keys, 93px) - 8px), #000 calc(var(--keys, 93px) + 18px));
 }
@@ -1555,6 +1569,18 @@ svg {
   backdrop-filter: var(--frost);
   box-shadow: var(--edge);
   overflow: visible;
+  scale: 0.6 0.3;
+  /* Chrome shuts it by itself on a press beside it: it is still drawn back into its key. */
+  transition: scale 190ms var(--ss-ease-fall), display 190ms allow-discrete, overlay 190ms allow-discrete;
+}
+.clip-menu:popover-open {
+  scale: 1 1;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clip-menu {
+    transition: none;
+  }
 }
 .clip-menu > button {
   display: flex;

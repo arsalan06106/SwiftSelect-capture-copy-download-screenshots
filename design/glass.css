@@ -50,30 +50,25 @@
   --tint-edge: var(--tint-rim), 0 1px 2px rgb(16 20 50 / 0.2), 0 5px 10px -5px rgb(16 20 50 / 0.38);
   --tint-edge-hot: var(--tint-rim), 0 1px 3px rgb(16 20 50 / 0.22), 0 9px 16px -7px rgb(16 20 50 / 0.5);
   --tint-frost: blur(9px) saturate(210%);
-  /* Lit from within: clear glass that is chosen or in use. Its colour gathers
-     at its foot and falls on the ground. No line round it, and no box. */
-  --lit-fill:
-    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ib) 58%, transparent), transparent),
-    radial-gradient(80% 60% at 50% -8%, rgb(255 255 255 / 0.62), transparent),
-    linear-gradient(color-mix(in oklab, var(--ia) 34%, transparent), color-mix(in oklab, var(--ia) 34%, transparent));
-  --lit-edge:
-    inset 1.4px 2px 1.4px -1.2px rgb(255 255 255 / 0.92),
-    inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 42%, #fff),
-    0 8px 16px -8px color-mix(in oklab, var(--ib) 78%, transparent);
+  /* On, chosen or in use: a pane of our standard glass, with its own rim, and in
+     its foot half a glow of its colour, as in the clipboard's drop and the
+     cards. The glass stays clear above it, and no colour falls on the ground. */
+  --lit-glow:
+    radial-gradient(62% 92% at 50% 112%, color-mix(in oklab, var(--ia) 78%, transparent), color-mix(in oklab, var(--ib) 38%, transparent) 52%, transparent),
+    linear-gradient(transparent 30%, color-mix(in oklab, var(--ib) 20%, transparent));
+  --lit-fill: var(--lit-glow), var(--ss-pane-light-fill-hot);
+  --lit-edge: var(--ss-pane-light-edge-hot);
 }
 :is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size, .sp-goal) {
   /* On dark the glass is deep and what is behind it comes through: never lay
      anything pale under it. */
   --tint-near: color-mix(in oklab, var(--ia) 86%, #fff);
   --tint-bloom: rgb(255 255 255 / 0.26);
-  --lit-fill:
-    radial-gradient(85% 75% at 50% 112%, color-mix(in oklab, var(--ia) 74%, transparent), transparent),
-    radial-gradient(80% 60% at 50% -10%, color-mix(in oklab, var(--ia) 40%, rgb(255 255 255 / 0.4)), transparent),
-    linear-gradient(color-mix(in oklab, var(--ib) 34%, transparent), color-mix(in oklab, var(--ib) 34%, transparent));
-  --lit-edge:
-    inset 1.2px 1.8px 1.2px -1.2px rgb(255 255 255 / 0.6),
-    inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 70%, #fff),
-    0 8px 18px -8px var(--ib);
+  --lit-glow:
+    radial-gradient(62% 92% at 50% 112%, color-mix(in oklab, var(--ia) 72%, transparent), color-mix(in oklab, var(--ib) 46%, transparent) 52%, transparent),
+    linear-gradient(transparent 30%, color-mix(in oklab, var(--ib) 26%, transparent));
+  --lit-fill: var(--lit-glow), var(--ss-pane-dark-fill-hot);
+  --lit-edge: var(--ss-pane-dark-edge-hot);
 }
 
 /* A key made of it: Copy, and every other main key, in the menus and on the
@@ -382,4 +377,55 @@
   color: #fff;
   -webkit-text-fill-color: currentColor;
   background: linear-gradient(153deg, color-mix(in oklab, var(--ia) 62%, var(--ib)), color-mix(in oklab, var(--ib) 94%, #1a0a30) 88%);
+}
+
+/* ── Waiting ──────────────────────────────────────────────────────────────
+   Three drops that hop one after another, wherever something is looked up:
+   never a sentence that is gone again before it is read. */
+.ss-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ss-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(153deg, var(--ia), var(--ib));
+  animation: ss-dots 1.05s ease-in-out infinite;
+}
+.ss-dots > i:nth-child(2) { animation-delay: 0.13s; }
+.ss-dots > i:nth-child(3) { animation-delay: 0.26s; }
+/* They hop as far over the middle of the line as they lie under it. */
+@keyframes ss-dots {
+  0%, 58%, 100% { translate: 0 2px; scale: 1 1; }
+  10% { translate: 0 2px; scale: 1.2 0.76; }
+  28% { translate: 0 -2.5px; scale: 0.9 1.12; }
+  44% { translate: 0 2px; scale: 1.16 0.82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-dots > i { animation: none; }
+}
+
+/* ── A pin ────────────────────────────────────────────────────────────────
+   The same on the toolbar and the clipboard. Loose it leans and is dim; held
+   it stands upright in its full colour, pushed in a little. */
+.ss-pin > .ssi-bead {
+  transition: opacity var(--ss-dur-2), filter var(--ss-dur-2);
+}
+.ss-pin > .ssi-bead > svg {
+  rotate: 38deg;
+  transition: rotate var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.ss-pin:not([aria-pressed="true"]) > .ssi-bead:not(#_) {
+  opacity: 0.58;
+  filter: saturate(0.6);
+}
+.ss-pin:not([aria-pressed="true"]):is(:hover, :focus-visible) > .ssi-bead:not(#_) {
+  opacity: 0.9;
+  filter: none;
+}
+.ss-pin[aria-pressed="true"] > .ssi-bead > svg {
+  rotate: 0deg;
+  translate: 0 1px;
 }

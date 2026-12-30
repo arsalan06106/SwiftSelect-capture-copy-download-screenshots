@@ -17,6 +17,7 @@
  * The service worker says how the recording goes (showRecording), also to a
  * page that was opened half way.
  */
+import { EASE, dropIn } from "../jelly.js";
 import { besideArea } from "../area.js";
 import { makeShadowOverlay } from "../overlay.js";
 import { raise, toTop } from "../top.js";
@@ -538,13 +539,13 @@ function onPointer(e) {
   ring.className = "qs-film-click";
   ring.style.left = `${e.clientX}px`;
   ring.style.top = `${e.clientY}px`;
-  if (!reducedMotion()) ring.animate({ scale: [0.3, 1], opacity: [0, 1] }, { duration: 160, easing: "cubic-bezier(0.2, 0.9, 0.3, 1.2)" });
+  dropIn(ring, { duration: 260 });
 }
 
 function letGo() {
   const el = ring;
   if (!el) return;
   ring = null;
-  const away = el.animate({ scale: [1, reducedMotion() ? 1 : 1.75], opacity: [1, 0] }, { duration: 420, delay: 90, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", fill: "both" });
+  const away = el.animate({ scale: [1, reducedMotion() ? 1 : 1.75], opacity: [1, 0] }, { duration: 420, delay: 90, easing: EASE.rise, fill: "both" });
   away.onfinish = () => el.remove();
 }

@@ -418,6 +418,10 @@
   --ss-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ss-ease-out: var(--ss-spring);
   --ss-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* thrown out, and drawn in: EASE.rise and EASE.fall in src/jelly.js */
+  --ss-ease-rise: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ss-ease-fall: cubic-bezier(0.5, 0, 0.9, 0.5);
+  --ss-ease-pour: cubic-bezier(0.53, 0.02, 0.15, 1); /* thick: it takes a moment to start (the clipboard's shape) */
   --ss-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
   --ss-ease-snap: var(--ss-spring);
   --ss-ease-pop: var(--ss-jelly);
@@ -444,14 +448,14 @@
 .qs-peek-drawer,
 [data-look],
 [data-ss-tint] {
-  /* Chosen, where a thing has no colour of its own: clear glass lit from
-     within in blue, its light on the ground. (With one: --lit-fill and
+  /* Chosen, where a thing has no colour of its own: clear glass with
+     half a glow of blue in its foot. (With one: --lit-fill and
      --lit-edge in design/glass.css, the same glow in its own colour.) The
      words keep the surface's ink. The light and dark grades come from
      --ss-chosen-glass/-lens/-rim/-lift, set once on the root (light) and by
      each dark marker, and inherited. */
-  --ss-chosen-glow: radial-gradient(85% 75% at 50% 112%, rgb(42 92 240 / 0.56), transparent), linear-gradient(rgb(116 165 255 / 0.3), rgb(116 165 255 / 0.3));
-  --ss-chosen-light: 0 8px 16px -8px rgb(42 92 240 / 0.75);
+  --ss-chosen-glow: radial-gradient(62% 92% at 50% 112%, rgb(116 165 255 / 0.74), rgb(42 92 240 / 0.4) 52%, transparent), linear-gradient(transparent 30%, rgb(42 92 240 / 0.2));
+  --ss-chosen-light: 0 1px 4px rgb(16 20 40 / 0.14), 0 10px 20px -9px rgb(16 20 40 / 0.4);
   --ss-chosen-fill:
     var(--ss-chosen-glow),
     radial-gradient(120% 80% at 50% 0%, var(--ss-chosen-lens), rgb(255 255 255 / 0) 62%),
@@ -513,12 +517,12 @@
    Opacity is a second animation (ss-fade-in), for glass whose parts must
    not lie in a faded group. Play them backwards, never forwards. */
 @keyframes ss-jelly-in {
-  0% { scale: var(--jelly-from, 0.93); translate: var(--jelly-shift, 0 0); animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1); }
+  0% { scale: var(--jelly-from, 0.93); translate: var(--jelly-shift, 0 0); animation-timing-function: var(--ss-ease-rise); }
   60% { scale: 1.006; translate: 0 0; animation-timing-function: ease-in-out; }
   100% { scale: 1; translate: 0 0; }
 }
 @keyframes ss-jelly-out {
-  0% { scale: 1; translate: 0 0; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  0% { scale: 1; translate: 0 0; opacity: 1; animation-timing-function: var(--ss-ease-in); }
   100% { scale: var(--jelly-to, 0.95); translate: var(--jelly-shift, 0 0); opacity: 0; }
 }
 @keyframes ss-fade-in {

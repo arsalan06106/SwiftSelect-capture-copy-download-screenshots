@@ -6,18 +6,19 @@
  * does what it says. In it no key does its work. One is dragged along the
  * bar, up from the panel or back down into it, or simply pressed to change
  * sides; let go anywhere else, it goes back to where it was. Visible Area
- * and the last key stay where they are. Every change is kept at once.
+ * and the last key stay where they are. Or a whole bar is taken at once, ready
+ * made for some kind of work (SETS). Every change is kept at once.
  */
-import { BAR_KEYS, DEFAULT_BAR, LOCKED, MOST_KEYS, moveKey } from "./barKeys.js";
+import { BAR_KEYS, LOCKED, MOST_KEYS, SETS, moveKey } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { setSettings } from "./settings.js";
 import { bead, ink } from "./icons/index.js";
 import { layBar, onBar } from "./toolbar.js";
 import { layTools } from "./panelCapture.js";
 import { hideCustomTooltip } from "./tooltip.js";
-import { FLOW, JELLY, reducedMotion } from "./jelly.js";
+import { glide, reducedMotion, EASE, resize, dropIn } from "./jelly.js";
 
-const HOW = "Drag a key up to the bar, or back down here. A press moves it too.";
+const HOW = "Choose a set, or drag a key up to the bar and back down. A press moves it too.";
 const nameOf = (id) => BAR_KEYS.find((k) => k.id === id).text;
 
 let s = null; // { root, guide, tools, order, drag, off }
@@ -32,7 +33,7 @@ export function startArranging(root) {
 
   const foot = document.createElement("div");
   foot.className = "qs-pn-sheet qs-pn-arrange";
-  foot.innerHTML = `<p role="status"></p><button type="button" class="qs-pn-do" data-do="reset">Reset</button><button type="button" class="qs-pn-do is-main ss-tinted" data-hue="iris" data-do="done">Done</button>`;
+  foot.innerHTML = `<div class="qs-pn-sets"><b id="qs-pn-sets">Made for</b><div class="qs-pn-seg" role="radiogroup" aria-labelledby="qs-pn-sets">${SETS.map(({ id, name }) => `<button type="button" role="radio" data-set="${id}">${name}</button>`).join("")}</div></div><p role="status"></p><button type="button" class="qs-pn-do is-main ss-tinted" data-hue="iris" data-do="done">Done</button>`;
   easing(() => {
     guide.classList.add("qs-arrange");
     guide.querySelector(".qs-peek-head").inert = true;
@@ -68,7 +69,7 @@ export function stepBack({ all = false } = {}) {
     for (const mark of guide.querySelectorAll(".qs-move-mark")) mark.remove();
     layTools(tools);
   }, root);
-  if (!all) guide.querySelector('.qs-pn-end')?.focus({ preventScroll: true });
+  if (!all) root.querySelector('.qs-pn-end')?.focus({ preventScroll: true });
   return true;
 }
 
@@ -81,8 +82,7 @@ function easing(change, root = s.root) {
   const before = root.offsetHeight;
   change();
   const after = root.offsetHeight;
-  if (before === after || reducedMotion()) return;
-  root.animate([{ height: `${before}px`, overflow: "clip" }, { height: `${after}px`, overflow: "clip" }], { duration: 380, easing: FLOW });
+  if (before !== after) resize(root, { height: before }, { height: after }, { clip: true });
 }
 
 /** Show this order. `held` is the key in the hand: its place is kept open. */
@@ -102,7 +102,9 @@ function draw(order, held = "", fromPanel = false) {
       key.append(mark);
     }
   });
-  s.root.querySelector('[data-do="reset"]').disabled = String(order) === String(DEFAULT_BAR);
+  const sets = s.root.querySelector(".qs-pn-sets > .qs-pn-seg");
+  for (const b of sets.children) if (b.dataset.set) b.setAttribute("aria-checked", String(String(SETS.find(({ id }) => id === b.dataset.set).bar) === String(order)));
+  glide(sets, sets.querySelector('[aria-checked="true"]'));
 }
 
 function keep(order, words) {
@@ -133,7 +135,8 @@ function onClick(e) {
   e.preventDefault();
   if (s.moved) return void (s.moved = false);
   if (what.do === "done") return void stepBack();
-  if (what.do === "reset") return keep([...DEFAULT_BAR], "The bar is as it was at the start.");
+  const set = SETS.find(({ id }) => id === what.set);
+  if (set) return keep([...set.bar], set.says);
   const id = idOf(e);
   if (id) change(id);
 }
@@ -156,7 +159,7 @@ function onKey(e) {
 function onDown(e) {
   s.moved = false;
   const id = idOf(e);
-  if (e.button !== 0 || !id) return;
+  if (e.button !== 0 || !id || e.target.closest(".qs-move-mark")) return; // the mark is pressed, never dragged
   hideCustomTooltip();
   s.drag = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId, order: s.order, fromPanel: !s.order.includes(id), ghost: null, changedAt: null };
 }
@@ -177,7 +180,7 @@ function onMove(e) {
     d.ghost.className = "qs-carried";
     d.ghost.innerHTML = bead(BAR_KEYS.find((k) => k.id === d.id).icon);
     s.guide.parentNode.append(d.ghost);
-    if (!reducedMotion()) d.ghost.animate({ scale: ["0.7", "1"] }, { duration: 420, easing: JELLY });
+    dropIn(d.ghost, { duration: 460 });
   }
   d.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
   const order = orderAt(e.clientX, e.clientY);
@@ -236,5 +239,5 @@ function letGo(good) {
   // The bead sinks into its place.
   const to = (s.guide.querySelector(`.qs-bar-key[data-action="${id}"]`) || s.tools.querySelector(`[data-key="${id}"]`))?.querySelector(".ssi-bead").getBoundingClientRect();
   if (!to || reducedMotion()) return ghost.remove();
-  ghost.animate([{}, { translate: `${to.x + to.width / 2}px ${to.y + to.height / 2}px`, scale: "0.8", opacity: 0.2 }], { duration: 220, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "forwards" }).finished.finally(() => ghost.remove());
+  ghost.animate([{}, { translate: `${to.x + to.width / 2}px ${to.y + to.height / 2}px`, scale: "0.8", opacity: 0.2 }], { duration: 220, easing: EASE.inOut, fill: "forwards" }).finished.finally(() => ghost.remove());
 }

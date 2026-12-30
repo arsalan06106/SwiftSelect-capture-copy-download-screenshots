@@ -54,3 +54,6 @@ export function secondLine(detail) {
   }
   return line;
 }
+
+/** Something is being looked up. */
+export const dots = () => '<span class="ss-dots" role="img" aria-label="Looking"><i data-hue="blue"></i><i data-hue="iris"></i><i data-hue="pink"></i></span>';

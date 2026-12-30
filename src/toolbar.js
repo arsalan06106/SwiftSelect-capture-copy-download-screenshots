@@ -11,8 +11,8 @@ import { openPeek, openMedia, closePeek, isPeekOpen, leaveFor } from "./peek.js"
 import { keepOnTop, letGo } from "./top.js";
 import { bead, hueOf, icon as sign, ink } from "./icons/index.js";
 import { run } from "./run.js";
-import { noteLies, staying, unpinToolbar } from "./stay.js";
-import { FLOW, JELLY, jellyOut, reducedMotion, softBody } from "./jelly.js";
+import { noteLies, staying, unpinToolbar, usedKey } from "./stay.js";
+import { FLOW, jellyOut, reducedMotion, softBody, dropIn, dropOut, joinUp, resize } from "./jelly.js";
 import { flip } from "./motion.js";
 import { BAR_KEYS, NAMED } from "./barKeys.js";
 import { habitNow } from "./habit.js";
@@ -165,7 +165,7 @@ const SELECT = {
   icon: "region",
   text: "Select",
   mode: "picture",
-  cls: "qs-wide qs-select",
+  cls: "qs-select",
   name: "Select an Area",
   hint: "Drag over what you want. Press again to go on with the page.",
   press: (btn) => choose(btn, "region"),
@@ -177,20 +177,22 @@ const SELECT = {
  * the page still takes just what it covers.
  */
 const TEXT_KEYS = [
-  { id: "text-main", icon: "textMain", text: "Main part", name: "The Main Text", hint: "The article or what the page is about, with its headings, lists and links. No menus, no ads.", press: () => copyArticle() },
-  { id: "text-all", icon: "textPage", text: "Whole page", name: "All of the Text", hint: "Every word on the page, top to bottom, menus and all.", press: () => copyPage() },
-  { id: "text-view", icon: "textView", text: "In view", name: "What Is in View", hint: "The text in this window, as you see it now.", press: () => copyWindow() },
+  { id: "text-main", icon: "textMain", text: "Main", name: "The Main Text", hint: "The article or what the page is about, with its headings, lists and links. No menus, no ads.", press: () => copyArticle() },
+  { id: "text-all", icon: "textPage", text: "Whole", name: "All of the Text", hint: "Every word on the page, top to bottom, menus and all.", press: () => copyPage() },
+  { id: "text-view", icon: "textView", text: "View", name: "What Is in View", hint: "The text in this window, as you see it now.", press: () => copyWindow() },
 ];
 
-/** Side by side, these are one key in two parts. */
-const PAIRS = { images: "videos", annotate: "draw", "capture-visible": "select" };
+/** Side by side, these are one key in two parts. The two last ones are while the toolbar is pinned. */
+const PAIRS = { images: "videos", annotate: "draw", "capture-visible": "select", stay: "expand" };
 
 /** Press what a key stands for, wherever it stands: on the bar or in the panel. */
 export const pressKey = (id, btn) => WORK[id].press(btn);
 
 /**
  * Left to right: words for the two first, icons for the rest, in the order
- * the person gave them (barKeys.js, arrange.js). `mode` marks a key that
+ * the person gave them (barKeys.js, arrange.js). Pinned, the bar is there for
+ * one job done over and over: then Visible and Select have their words, and the
+ * key that was used last (Text, to begin with). `mode` marks a key that
  * stays down while it is what the pointer is for; `soon` makes the tooltip
  * come quickly, for keys that are explored, not known. What does not stand on
  * the bar is in the panel, behind the last key.
@@ -200,9 +202,9 @@ const LAST_KEYS = [
     // Only there while the toolbar is pinned: the way to let it go again.
     id: "stay",
     icon: "pin",
-    cls: "qs-icon-btn qs-fuse qs-stay",
+    cls: "qs-icon-btn qs-fuse qs-stay ss-pin",
     name: "Pinned",
-    hint: "It stays on this website, on every page of it. Press to put it away.",
+    hint: "It stays in this tab while you are on this website. Press to let it go.",
     soon: true,
     press: () => unpinToolbar({ away: true }),
   },
@@ -221,56 +223,89 @@ const keyFor = (id) => {
   const way = TEXT_KEYS.find((k) => k.id === id);
   if (way) return makeKey({ ...way, cls: "qs-bar-key qs-text-way" });
   const about = BAR_KEYS.find((k) => k.id === id);
-  const cls = { gallery: "qs-tile-gallery qs-fuse", convert: "qs-tile-convert" }[id] || "";
-  return makeKey({ ...about, name: about.name || about.text, cls: `qs-bar-key ${cls}`, ...WORK[id] });
+  const press = (btn) => {
+    noteLies({ used: id });
+    WORK[id].press(btn);
+    // The bar stays for these: the name goes over at once. The others lay it again anyhow.
+    if (staying() && guideEl && ["images", "videos", "gifs", "gallery"].includes(id)) layBar(orderNow(), { calm: true });
+  };
+  return makeKey({ ...about, name: about.name || about.text, cls: "qs-bar-key", ...WORK[id], press });
 };
+
+const orderNow = () => [...guideEl.querySelectorAll(".qs-bar-key")].map((k) => k.dataset.action);
+
+/** Which keys have their word beside their picture. */
+function namedOf(order) {
+  // With the ways to have text beside it, only Text keeps its name.
+  if (guideEl.matches(".is-text")) return ["capture-text", ...TEXT_KEYS.map((k) => k.id)];
+  if (!staying()) return order.slice(0, NAMED);
+  return ["capture-visible", "select", [usedKey(), "capture-text", order[1]].find((id) => id !== "capture-visible" && order.includes(id))];
+}
+const nameIt = (key, named) => {
+  key.classList.toggle("qs-wide", named);
+  key.classList.toggle("qs-icon-btn", !named);
+};
+
+/** What belongs together lies together (styles.css), and comes together like two drops. */
+function pairUp(bar, still) {
+  for (const key of [...bar.children]) {
+    const next = key.nextElementSibling;
+    const on = !!next && PAIRS[key.dataset.action] === next.dataset.action && !key.matches(".is-away");
+    if (on === key.matches(".is-paired")) continue;
+    if (!still) {
+      bar.classList.add("is-joining"); // the corners flow too
+      clearTimeout(joining);
+      joining = setTimeout(() => bar.classList.remove("is-joining"), 900);
+      if (on) joinUp(key, next, { delay: key.matches(".qs-stay") || next.matches(".qs-select") ? 330 : 120 });
+    }
+    key.classList.toggle("is-paired", on);
+  }
+}
+let joining = 0;
 
 /** The keys that can be seen on the bar now: a small window has fewer. */
 export const onBar = () => [...(guideEl?.querySelectorAll(".qs-bar-key:not(.is-over)") || [])].map((k) => k.dataset.action);
 
 /** Set the bar's keys, in this order. The ones that were there glide over. */
-export function layBar(order) {
+export function layBar(order, { calm = false } = {}) {
   const bar = guideEl.querySelector(".qs-guide-buttons");
   const there = new Map([...bar.querySelectorAll(".qs-bar-key")].map((k) => [k.dataset.action, k]));
   const first = !there.size;
   names?.none();
   const lay = () => {
     const stay = bar.querySelector(".qs-stay");
+    const named = namedOf(order);
     let fresh = 0;
-    order.forEach((id, i) => {
+    order.forEach((id) => {
       const key = there.get(id) || keyFor(id);
-      // With the ways to have text beside it, only Text keeps its name.
-      const named = guideEl.matches(".is-text") ? id === "capture-text" || key.matches(".qs-text-way") : i < NAMED;
-      key.classList.toggle("qs-wide", named);
-      key.classList.toggle("qs-icon-btn", !named);
+      nameIt(key, named.includes(id));
       bar.insertBefore(key, stay);
-      if (!first && !there.has(id) && !reducedMotion()) key.animate(key.matches(".qs-text-way") ? { translate: ["-26px 0", "0 0"], opacity: [0, 1] } : { scale: ["0.4", "1"], opacity: [0, 1] }, { duration: 420, delay: 30 * fresh++, easing: JELLY, fill: "backwards" });
+      if (!first && !there.has(id)) dropIn(key, { delay: 30 * fresh++, ...(key.matches(".qs-text-way") && { origin: "0 50%" }) });
       there.delete(id);
     });
     for (const key of there.values()) key.remove();
-    laySelect(bar, first);
-    // What belongs together lies together (styles.css).
-    for (const key of bar.children) key.classList.toggle("is-paired", !!key.nextElementSibling && PAIRS[key.dataset.action] === key.nextElementSibling.dataset.action);
+    laySelect(bar, first, named.includes("select"));
+    pairUp(bar, first);
     fitBar();
   };
   if (first) return lay();
   const before = guideEl.offsetWidth;
-  flip([...bar.children], lay, { duration: 420 });
+  flip([...bar.children], lay, calm ? { duration: 460, easing: FLOW } : { duration: 420 });
   // The glass goes along with its keys. (Open, the panel holds its width.)
   const after = guideEl.offsetWidth;
-  if (before !== after && !reducedMotion() && !guideEl.matches(".qs-grow")) guideEl.animate({ width: [`${before}px`, `${after}px`] }, { duration: 420, easing: FLOW });
+  if (before !== after && !guideEl.matches(".qs-grow")) resize(guideEl, { width: before }, { width: after }, { duration: calm ? 460 : 420 });
 }
 
 /** The key that chooses an area, beside the first one. */
-function laySelect(bar, still) {
+function laySelect(bar, still, named) {
   const old = bar.querySelector(".qs-select");
   if (!staying()) return old?.remove();
   const key = old || makeKey(SELECT);
+  nameIt(key, named);
   bar.querySelector('[data-action="capture-visible"]').after(key);
   if (old || still || reducedMotion()) return;
-  key.animate({ scale: ["0.4 0.7", "1 1"], translate: ["-34px 0", "0 0"], opacity: [0, 1] }, { duration: 620, easing: JELLY });
+  dropIn(key, { delay: 130 }); // when the others have made room for it
 }
-
 /** The bar while text is chosen: what stands up to Text, and then the ways to have it. */
 function layMode(mode) {
   const text = mode === "text";
@@ -435,7 +470,7 @@ function oneTabStop(bar) {
 export function showToolbar() {
   if (leaving) removeToolbar();
   if (!guideHost?.isConnected) {
-    if (!staying()) noteLies({ place: (place = null), panel: false });
+    if (!staying()) noteLies({ place: (place = null), panel: false, used: "" });
     ({ host: guideHost, el: guideEl } = makeShadowOverlay("qs-guide"));
     guideHost.id = "qs-guide-host";
     guideEl.dataset.look = pickToolbarLook();
@@ -514,16 +549,34 @@ export function showMode(purpose) {
   }
 }
 
-/** The pin on the bar, and the one in its panel, as things are. */
+/**
+ * The pin on the bar, and the one in its panel, as things are. Pinned, the bar
+ * gets two keys, Select and the pin. All of it is one movement: the others
+ * glide apart once and the new ones swell in the room between; let go, those
+ * shrink away first and the others close up. No key comes out of another.
+ */
 export function showStaying() {
   if (!guideEl) return;
   const on = staying();
   const key = guideEl.querySelector(".qs-stay");
-  key.classList.toggle("is-away", !on);
   key.setAttribute("aria-pressed", String(on));
   guideEl.querySelector(".qs-peek-stay")?.setAttribute("aria-pressed", String(on));
-  if (on !== !!guideEl.querySelector(".qs-select")) layBar([...guideEl.querySelectorAll(".qs-bar-key")].map((k) => k.dataset.action));
-  else fitBar();
+  const select = guideEl.querySelector(".qs-select");
+  if (on === !!select && key.matches(".is-away") === !on) return fitBar();
+  const el = guideEl;
+  const settle = () => {
+    if (guideEl !== el || staying() !== on) return;
+    key.getAnimations().forEach((a) => a.cancel());
+    key.style.setProperty("transition", "none", "important"); // it is there at its full width at once: the others glide just once
+    key.classList.toggle("is-away", !on);
+    layBar(orderNow(), { calm: true });
+    if (on && !reducedMotion()) dropIn(key, { delay: 190 });
+    requestAnimationFrame(() => requestAnimationFrame(() => key.style.removeProperty("transition")));
+  };
+  if (on || !select || reducedMotion() || !el.isConnected) return settle();
+  dropOut(select);
+  dropOut(key);
+  setTimeout(settle, 200);
 }
 
 export function removeToolbar() {

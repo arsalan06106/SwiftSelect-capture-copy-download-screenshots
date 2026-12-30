@@ -23,68 +23,37 @@ import {
 } from "./rules.js";
 import { canvasToBlob } from "../shared.js";
 
-const VENDOR_PATHS = Object.freeze({
-  upng: "vendor/mazanoke/upng.js",
-});
+let png = null;
+/** The PNG library is a plain script (vendor/upng): put on the page when the first PNG is made. */
+function getUpngLib() {
+  png ||= (async () => {
+    const tag = document.createElement("script");
+    tag.src = globalThis.chrome?.runtime?.getURL?.("vendor/upng/upng.js") || "vendor/upng/upng.js";
+    const { promise, resolve, reject } = Promise.withResolvers();
+    tag.addEventListener("load", resolve);
+    tag.addEventListener("error", () => reject(new Error("The PNG optimizer could not be loaded")));
+    document.head.append(tag);
+    await promise;
+    return globalThis.UPNG;
+  })().catch((e) => {
+    png = null; // the next one tries again
+    throw e;
+  });
+  return png;
+}
 
-const loadedScripts = new Map();
-
-function resolveVendorUrl(relPath) {
+/** Through an <img>, for what createImageBitmap() does not take. */
+async function loadHtmlImage(blob) {
+  const pic = document.createElement("img");
+  pic.src = URL.createObjectURL(blob);
   try {
-    if (typeof chrome !== "undefined" && chrome?.runtime?.getURL) {
-      return chrome.runtime.getURL(relPath);
-    }
-  } catch {}
-  return new URL(relPath, location.href).href;
-}
-
-/** Load a local UMD vendor script once via a regular <script> tag (MV3 CSP compliant). */
-function loadScript(key) {
-  if (loadedScripts.has(key)) return loadedScripts.get(key);
-  const src = resolveVendorUrl(VENDOR_PATHS[key]);
-  const p = new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[data-swift-vendor="${key}"]`);
-    if (existing && existing.dataset.loaded === "true") return resolve();
-    const script = document.createElement("script");
-    script.src = src;
-    script.async = true;
-    script.dataset.swiftVendor = key;
-    script.onload = () => {
-      script.dataset.loaded = "true";
-      resolve();
-    };
-    script.onerror = () => {
-      loadedScripts.delete(key);
-      reject(new Error(`Could not load optimizer: ${key}`));
-    };
-    document.head.appendChild(script);
-  });
-  loadedScripts.set(key, p);
-  return p;
-}
-
-async function getUpngLib() {
-  if (globalThis.UPNG) return globalThis.UPNG;
-  await loadScript("upng");
-  if (!globalThis.UPNG) throw new Error("PNG optimizer failed to initialize");
-  return globalThis.UPNG;
-}
-
-function loadHtmlImage(blob) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Image could not be decoded"));
-    };
-    img.src = url;
-  });
+    await pic.decode();
+    return pic;
+  } catch {
+    throw new Error("Image could not be decoded");
+  } finally {
+    URL.revokeObjectURL(pic.src);
+  }
 }
 
 /**
@@ -319,36 +288,20 @@ async function compressLossy(sourceBlob, targetW, targetH, spec, item, prefs, re
 
 // ─── SVG normalizer & Ingestion ──────────────────────────────────────
 
+/** A drawing has the size it says, or that of its own field, or a good one for a drawing. */
 async function normalizeSvgToPng(file) {
-  const text = await file.text();
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(text, "image/svg+xml");
-  const svg = doc.querySelector("svg");
+  const svg = new DOMParser().parseFromString(await file.text(), "image/svg+xml").querySelector("svg");
   if (!svg) throw new Error("Invalid SVG markup");
-
-  let w = parseFloat(svg.getAttribute("width"));
-  let h = parseFloat(svg.getAttribute("height"));
-
-  if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) {
-    const vb = (svg.getAttribute("viewBox") || "")
-      .trim()
-      .split(/[\s,]+/)
-      .map(Number);
-    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
-      w = Math.round(vb[2]);
-      h = Math.round(vb[3]);
-    } else {
-      w = 1024;
-      h = 1024;
-    }
-    svg.setAttribute("width", String(w));
-    svg.setAttribute("height", String(h));
+  const says = ["width", "height"].map((side) => parseFloat(svg.getAttribute(side)));
+  const field = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).slice(2).map(Number);
+  const size = [says, field, [1024, 1024]].find((two) => two.length === 2 && two.every((n) => n > 0));
+  if (size !== says) {
+    svg.setAttribute("width", size[0]);
+    svg.setAttribute("height", size[1]);
   }
-
-  const serialized = new XMLSerializer().serializeToString(doc);
-  const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
-  const pngBlob = await renderToCanvasBlob(svgBlob, w, h, { mime: "image/png" });
-  return { blob: pngBlob, width: Math.round(w), height: Math.round(h) };
+  const [width, height] = size.map((n) => Math.max(1, Math.round(n)));
+  const drawn = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
+  return { blob: await renderToCanvasBlob(drawn, width, height, { mime: "image/png" }), width, height };
 }
 
 /**

@@ -30,7 +30,7 @@ test("extractHtmlAssetRefs finds local scripts, stylesheets, icons, meta refresh
     </head>
     <body>
       <img src="icons/icon128.png" />
-      <a href="https://github.com/civilblur/mazanoke">Credits</a>
+      <a href="https://github.com/photopea/UPNG.js">Credits</a>
     </body>
   `;
   const { refs, externalUrls } = extractHtmlAssetRefs(html, "gallery.html");
@@ -46,12 +46,12 @@ test("extractJsModuleRefs resolves relative static imports, dynamic imports, and
     import { a } from "./src/settings.js";
     import "./storage.js";
     const mod = await import("./convert.js");
-    const url = "vendor/mazanoke/upng.js";
+    const url = "vendor/upng/upng.js";
   `;
   const refs = extractJsModuleRefs(code, "gallery.js");
   assert.deepEqual(
     refs.sort(),
-    ["convert.js", "src/settings.js", "storage.js", "vendor/mazanoke/upng.js"].sort()
+    ["convert.js", "src/settings.js", "storage.js", "vendor/upng/upng.js"].sort()
   );
 });
 
@@ -142,9 +142,9 @@ test("real SwiftSelect workspace passes Chrome Web Store package verification cl
   const report = verifyPackageFiles({ rootDir, files: CHROME_STORE_FILES, swaps: { ...ALWAYS_SWAPS, ...STORE_SWAPS } });
   assert.equal(report.ok, true, `Unexpected package verification errors: ${report.errors.join("; ")}`);
   assert.ok(report.included.some((f) => f.path === "manifest.json"));
-  assert.ok(report.included.some((f) => f.path === "vendor/mazanoke/upng.js"));
+  assert.ok(report.included.some((f) => f.path === "vendor/upng/upng.js"));
   assert.equal(report.included.some((f) => f.path.startsWith("src/editor/")), false);
-  assert.ok(report.stats.totalUnpackedBytes < 4_400_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
+  assert.ok(report.stats.totalUnpackedBytes < 4_700_000, `Unpacked extension grew unexpectedly: ${report.stats.totalUnpackedBytes} bytes`);
   assert.equal(report.included.some((f) => f.path === "server.js"), false);
   assert.equal(report.included.some((f) => f.path === "chrome-shim.js"), false);
   assert.equal(report.included.some((f) => f.path.startsWith("tools/")), false);

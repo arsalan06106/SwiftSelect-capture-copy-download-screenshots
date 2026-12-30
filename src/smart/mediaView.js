@@ -5,7 +5,7 @@
  *
  *   mountMedia(root, { told }) → { look(tab), show(which) }   `which`: "image", "video" or "gif"; told(which) hears of every change
  */
-import { FLOW, reducedMotion } from "../jelly.js";
+import { slideIn } from "../jelly.js";
 import { mountGifs } from "./gifView.js";
 import { mountImages } from "./imageView.js";
 import { mountVideos } from "./videoView.js";
@@ -34,9 +34,9 @@ export function mountMedia(root, { told = () => {} } = {}) {
       requestAnimationFrame(() => bar.choose(which));
     } else bar.choose(id);
     // What it shows comes from the side its key lies on; the bar over it stays where it is.
-    if (from && from !== id && !reducedMotion()) {
+    if (from && from !== id) {
       const at = KINDS.findIndex(([one]) => one === id) > KINDS.findIndex(([one]) => one === from) ? 1 : -1;
-      for (const part of bar.el.parentElement.children) if (part !== bar.el && !part.matches("[popover]")) part.animate([{ translate: `${at * 24}px 0`, opacity: 0.2 }, { translate: "0 0", opacity: 1 }], { duration: 380, easing: FLOW });
+      slideIn([...bar.el.parentElement.children].filter((part) => part !== bar.el && !part.matches("[popover]")), at * 24, 0, { fade: true });
     }
     if (held) bar.el.querySelector(`[data-kind-of="${id}"]`).focus();
     made[id].look(tab);

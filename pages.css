@@ -434,23 +434,14 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
   line-height: 1.35;
   letter-spacing: -0.005em;
   pointer-events: none;
-
-  transform-origin: var(--tail-x) calc(100% + 8px);
 }
-/* Its parts fade, never the bubble: see design/glass.css. */
-.ss-tip :is(.ss-tip-row, .ss-tip-desc, .tip-frost, .tip-edge) {
-  opacity: 0;
-  transition: opacity 120ms var(--ss-ease-standard);
-}
-.ss-tip.is-open :is(.ss-tip-row, .ss-tip-desc, .tip-frost, .tip-edge) {
-  opacity: 1;
+/* It swells out of its tail and is drawn back into it: tipIn, tipOut in src/tipGlass.js. */
+.ss-tip:not(.is-open, .is-going) {
+  visibility: hidden;
 }
 .ss-tip.has-desc {
   gap: 4px;
 }
-.ss-tip[data-side="bottom"] { transform-origin: var(--tail-x) -8px; }
-.ss-tip[data-side="left"] { transform-origin: calc(100% + 8px) var(--tail-y); }
-.ss-tip[data-side="right"] { transform-origin: -8px var(--tail-y); }
 .ss-tip-row {
   position: relative;
   display: flex;
@@ -6085,7 +6076,7 @@ html[data-theme="dark"] .cv-summary {
   inset: 0 auto 0 0;
   width: 36%;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
-  animation: toast-life-drift 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: toast-life-drift 1.8s var(--ss-ease-in-out) infinite;
 }
 @keyframes cv-line-flow {
   to { background-position: -200% 0; }
@@ -6168,18 +6159,9 @@ html[data-theme="dark"]:root {
 /* ── Tooltips: one soft bubble, one gentle motion ──────────────────────── */
 .ss-tip:not(#_):not(#__) {
   padding: 7px 13px;
-  transform: translateY(3px) scale(var(--ss-jelly-shut));
-  transition: transform var(--ss-dur-5) var(--ss-jelly);
 }
 .ss-tip.has-desc:not(#_):not(#__) {
   padding: 9px 13px 10px;
-}
-.ss-tip[data-side="bottom"]:not(#_):not(#__) {
-  transform: translateY(-3px) scale(var(--ss-jelly-shut));
-}
-.ss-tip.is-open:not(#_):not(#__) {
-  transform: none;
-  animation: none;
 }
 
 /* ── Popup: the protected-page notice ──────────────────────────────────── */
@@ -7887,3 +7869,23 @@ body.popup .actions .action:not(#_):not(#__):not(#___) {
 }
 body.popup .actions .divider:not(#_) { margin-block: 4px; }
 body.popup .recent-item:not(#_) { height: 42px; aspect-ratio: auto; }
+
+/* A sound in the Converter: its row plays it. One without a picture has its sign. */
+.cv-thumb > .ssi-bead {
+  --bead: 34px;
+  margin: auto;
+}
+.cv-thumb:has(> .ssi-bead) {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c-content) 7%, transparent);
+}
+.cv-thumb[disabled] {
+  cursor: default;
+}
+.cv-thumb[disabled] > .cv-thumb-lens {
+  display: none;
+}
+.cv-thumb.is-playing > .cv-thumb-lens {
+  opacity: 1;
+}

@@ -180,18 +180,15 @@ export function quietSide({ left = 0, right = 0, side = "left" } = {}) {
 }
 
 /** Lying free and not used for this long, it goes to the nearest side. */
-export const IDLE = 3 * 60 * 1000;
+export const IDLE = 60 * 1000;
 /** Nothing came and nobody touched it for this long: at its side it sinks to its handle. */
-export const DOZE = 30 * 60 * 1000;
+export const DOZE = 30 * 1000;
+/** Asleep, it looks out again when the pointer is this near, in px. */
+export const STIR = 150;
 
-/**
- * How a picture is shown on its entry: "wide" across the whole of it; "tall"
- * or "small" beside its name, where it would take too much room or is less
- * than the entry is wide.
- */
+/** How a picture is shown: a strip takes the whole width, every other one is a tile, two beside each other. */
 export function shapeOfPicture({ width, height, scale = 0 }) {
-  if (width / (scale || 1) < 200) return height > width * 1.6 ? "tall" : "small";
-  return width / height < 1.15 ? "tall" : "wide";
+  return width / (scale || 1) >= 200 && width / height >= 1.9 ? "wide" : "tile";
 }
 
 /**

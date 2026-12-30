@@ -27,7 +27,7 @@
  * Individual `translate` / `scale` properties are used so callers keep
  * their own `transform` (the status pill centres itself with it).
  */
-import { FLOW, JELLY, JELLY_BIG, SPRING, jellyIn, jellyOut, reducedMotion, swings } from "./jelly.js";
+import { FLOW, JELLY, JELLY_BIG, SPRING, jellyIn, jellyOut, reducedMotion, swings, EASE, handles } from "./jelly.js";
 
 export { reducedMotion };
 
@@ -91,7 +91,7 @@ export function morph(el, mutate, { duration = 600, contents = true } = {}) {
  * Animate a set of elements from where they were to where they are after
  * `mutate` (FLIP), on the spring. Used where items appear, leave or reorder.
  */
-export function flip(elements, mutate, { duration = 560 } = {}) {
+export function flip(elements, mutate, { duration = 560, easing = SPRING } = {}) {
   const list = [...elements].filter(Boolean);
   if (reducedMotion()) {
     mutate();
@@ -106,7 +106,7 @@ export function flip(elements, mutate, { duration = 560 } = {}) {
     const dx = a.left - b.left;
     const dy = a.top - b.top;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
-    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing: SPRING, composite: "add" });
+    el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing, composite: "add" });
   }
 }
 
@@ -171,14 +171,14 @@ export function liquidLeave(el, { to = "below", tile = null } = {}) {
       kids.forEach((kid) => {
         kid.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: 140,
-          easing: "cubic-bezier(0.4, 0, 1, 1)",
+          easing: EASE.in,
           fill: "forwards",
         }).id = ID;
       });
       if (tile) {
         tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.6", opacity: 0 }], {
           duration: 170,
-          easing: "cubic-bezier(0.4, 0, 1, 1)",
+          easing: EASE.in,
           fill: "forwards",
         }).id = ID;
       }
@@ -328,6 +328,7 @@ export function reveal(el, show, { instant = false, duration = 380 } = {}) {
     opacity: 0,
   };
   const start = want ? { ...shut, ...(from != null ? { height: `${from}px`, opacity: 0.5 } : {}) } : { ...full, ...(from != null ? { height: `${from}px` } : {}) };
+  handles(el, duration + 300);
   const anim = el.animate([{ ...start, overflow: "clip" }, { ...(want ? full : shut), overflow: "clip" }], {
     duration,
     easing: FLOW,

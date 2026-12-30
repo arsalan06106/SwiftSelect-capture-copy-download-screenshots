@@ -15,7 +15,7 @@
  *     choose() opens or shuts the list of qualities, choose(2) takes one, choose(-1) shuts it
  */
 import { bead } from "../icons/index.js";
-import { FLOW, JELLY, jellyIn, reducedMotion, wobble } from "../jelly.js";
+import { FLOW, JELLY, jellyIn, reducedMotion, wobble, EASE } from "../jelly.js";
 import { sendMessage } from "../shared.js";
 import { roundSize } from "../video/rules.js";
 
@@ -65,7 +65,7 @@ export function saverFor(v, badge) {
         glass.style.transformOrigin = `${at.left + at.width / 2 - all.left}px 50%`;
         glass.animate(
           [
-            { clipPath: "inset(0 0 0 0 round 99em)", easing: "cubic-bezier(0.5, 0, 0.7, 0.5)" },
+            { clipPath: "inset(0 0 0 0 round 99em)", easing: EASE.fall },
             { clipPath: drop(5), scale: "1 1", opacity: 1, offset: 0.72, easing: "ease-in" },
             { clipPath: drop(0), scale: "0.7 0.7", opacity: 0 },
           ],

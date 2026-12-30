@@ -1,10 +1,8 @@
 /**
- * Pure image conversion rules, format mapping, dimension math, target weight
- * validation, filename deduplication, and stored ZIP archive builder.
- *
- * Synthesized from MAZANOKE (https://github.com/civilblur/mazanoke, GPL-3.0)
- * and decoupled from DOM APIs so every rule is fast and unit-testable.
+ * The Converter's rules for images: kinds of file, sizes, names and the ZIP.
+ * No page in here, so every rule can be tested by itself.
  */
+import { normalizeSound } from "./soundRules.js";
 import { buildFilename, DEFAULTS as SETTINGS_DEFAULTS } from "../settings.js";
 
 export const FORMATS = Object.freeze({
@@ -15,57 +13,23 @@ export const FORMATS = Object.freeze({
   ico: { id: "ico", label: "ICO", ext: "ico", mime: "image/vnd.microsoft.icon", lossy: false },
 });
 
-export const SUPPORTED_INPUT_MIMES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "image/gif",
-  "image/svg+xml",
-  "image/bmp",
-  "image/vnd.microsoft.icon",
-  "image/x-icon",
-]);
+/* Every kind of picture that can be put in: what it is called on the web, the
+   ends its file may have (the first is ours), and whether Chrome can write it
+   too. What it cannot write becomes a PNG when the kind is to stay the same. */
+const KINDS = [
+  { mime: "image/jpeg", ends: ["jpg", "jpeg", "jfif"], also: ["image/jpg"], writes: true },
+  { mime: "image/png", ends: ["png"], writes: true },
+  { mime: "image/webp", ends: ["webp"], writes: true },
+  { mime: "image/avif", ends: ["avif"] },
+  { mime: "image/gif", ends: ["gif"] },
+  { mime: "image/svg+xml", ends: ["svg"] },
+  { mime: "image/bmp", ends: ["bmp"] },
+  { mime: "image/vnd.microsoft.icon", ends: ["ico"], also: ["image/x-icon"] },
+];
+const kindOf = (mime) => KINDS.find((k) => k.mime === mime || k.also?.includes(mime));
+const kindByEnd = (end) => KINDS.find((k) => k.ends.includes(end));
 
-const EXT_TO_MIME = Object.freeze({
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  jfif: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  avif: "image/avif",
-  gif: "image/gif",
-  svg: "image/svg+xml",
-  bmp: "image/bmp",
-  ico: "image/vnd.microsoft.icon",
-});
-
-const MIME_TO_EXT = Object.freeze({
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-  "image/gif": "gif",
-  "image/svg+xml": "svg",
-  "image/bmp": "bmp",
-  "image/vnd.microsoft.icon": "ico",
-  "image/x-icon": "ico",
-});
-
-// Formats browsers can natively encode via Canvas.
-const NATIVE_OUTPUT_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-// Formats that cannot be re-encoded into their original container map cleanly to PNG when format=auto.
-const AUTO_FALLBACK_MAP = Object.freeze({
-  "image/avif": "image/png",
-  "image/gif": "image/png",
-  "image/svg+xml": "image/png",
-  "image/bmp": "image/png",
-  "image/vnd.microsoft.icon": "image/png",
-  "image/x-icon": "image/png",
-});
+export const SUPPORTED_INPUT_MIMES = new Set(KINDS.flatMap((k) => [k.mime, ...(k.also || [])]));
 
 export const WEIGHT_LIMIT_MB = Object.freeze({ min: 0.01, max: 100 }); // 10 KB .. 100 MB
 export const ICO_MAX_EDGE = 256;
@@ -92,20 +56,15 @@ export function getExtension(filename = "") {
   return m ? m[1].toLowerCase() : "";
 }
 
+/** What a file is. Its name decides where the system says nothing, or calls an icon something else. */
 export function detectInputMime(file) {
   if (!file) return "";
-  const ext = getExtension(file.name);
-  const rawType = String(file.type || "").toLowerCase().trim();
-  // On some OSes ICO / AVIF / WebP can report empty or generic octet-stream MIME types.
-  if (ext && EXT_TO_MIME[ext]) {
-    if (!rawType || rawType === "application/octet-stream" || ext === "ico") {
-      return EXT_TO_MIME[ext];
-    }
-  }
-  if (rawType === "image/jpg") return "image/jpeg";
-  if (SUPPORTED_INPUT_MIMES.has(rawType)) return rawType;
-  if (ext && EXT_TO_MIME[ext]) return EXT_TO_MIME[ext];
-  return rawType;
+  const said = String(file.type || "").trim().toLowerCase();
+  const byName = kindByEnd(getExtension(file.name))?.mime;
+  const vague = !said || said === "application/octet-stream" || byName === "image/vnd.microsoft.icon";
+  if (byName && vague) return byName;
+  if (said === "image/jpg") return "image/jpeg";
+  return kindOf(said) ? said : byName || said;
 }
 
 export function isSupportedImageFile(file) {
@@ -114,14 +73,13 @@ export function isSupportedImageFile(file) {
 }
 
 export function mimeToExtension(mime = "") {
-  const clean = String(mime || "").toLowerCase().trim();
-  return MIME_TO_EXT[clean] || clean.replace(/^image\//, "").split("+")[0] || "png";
+  const said = String(mime || "").trim().toLowerCase();
+  return kindOf(said)?.ends[0] || /^(?:image\/)?([^+]+)/.exec(said)?.[1] || "png";
 }
 
 /**
  * Resolve final output format and intermediate encoding MIME type.
- * For ICO output, we first encode an intermediate lossless PNG and then run
- * icojs post-processing to produce a valid `.ico` container.
+ * An ICO is made as a PNG first, which encodePngToIco() then wraps.
  */
 export function resolveOutputSpec(inputMime, formatPref = "jpg") {
   const pref = FORMATS[formatPref] ? formatPref : "jpg";
@@ -137,10 +95,8 @@ export function resolveOutputSpec(inputMime, formatPref = "jpg") {
     };
   }
   if (pref === "auto") {
-    const normalizedInput = inputMime === "image/jpg" ? "image/jpeg" : inputMime;
-    const resolvedMime = NATIVE_OUTPUT_MIMES.has(normalizedInput)
-      ? normalizedInput
-      : AUTO_FALLBACK_MAP[normalizedInput] || "image/png";
+    const kind = kindOf(inputMime);
+    const resolvedMime = kind?.writes ? kind.mime : "image/png";
     const ext = mimeToExtension(resolvedMime);
     return {
       formatId: ext === "jpg" ? "jpg" : ext === "webp" ? "webp" : "png",
@@ -164,24 +120,17 @@ export function resolveOutputSpec(inputMime, formatPref = "jpg") {
   };
 }
 
-/**
- * Validate target file weight against Mazanoke's safe limits (10 KB .. 100 MB).
- */
+/** The size asked for, brought within what is possible, with a word for the person when it had to be. */
 export function validateTargetWeight(value, unit = "KB") {
-  const upper = String(unit || "KB").toUpperCase() === "MB" ? "MB" : "KB";
-  const num = Number(value);
-  const min = upper === "KB" ? Math.round(WEIGHT_LIMIT_MB.min * 1024) : WEIGHT_LIMIT_MB.min;
-  const max = upper === "KB" ? Math.round(WEIGHT_LIMIT_MB.max * 1024) : WEIGHT_LIMIT_MB.max;
-  if (!Number.isFinite(num) || num <= 0) {
-    return { value: upper === "KB" ? 500 : 1, unit: upper, clamped: true, message: "Enter a positive file size" };
-  }
-  if (num < min) {
-    return { value: min, unit: upper, clamped: true, message: `Minimum target size is ${min} ${upper}` };
-  }
-  if (num > max) {
-    return { value: max, unit: upper, clamped: true, message: `Maximum target size is ${max} ${upper}` };
-  }
-  return { value: upper === "KB" ? Math.round(num) : Math.round(num * 100) / 100, unit: upper, clamped: false, message: null };
+  const mb = String(unit).toUpperCase() === "MB";
+  const [least, most] = mb ? [WEIGHT_LIMIT_MB.min, WEIGHT_LIMIT_MB.max] : [WEIGHT_LIMIT_MB.min, WEIGHT_LIMIT_MB.max].map((n) => Math.round(n * 1024));
+  const u = mb ? "MB" : "KB";
+  const asked = Number(value);
+  const say = (v, message = null) => ({ value: v, unit: u, clamped: !!message, message });
+  if (!(asked > 0 && asked < Infinity)) return say(mb ? 1 : 500, "Enter a positive file size");
+  if (asked < least) return say(least, `Minimum target size is ${least} ${u}`);
+  if (asked > most) return say(most, `Maximum target size is ${most} ${u}`);
+  return say(mb ? Math.round(asked * 100) / 100 : Math.round(asked));
 }
 
 export function computeTargetMaxSizeMB(prefs) {
@@ -241,38 +190,17 @@ export function isPhotoToPngExpansion(inputMime, outputMime, beforeBytes, afterB
   return before > 0 && after > before * 1.15;
 }
 
-/**
- * Mazanoke-inspired dimension calculation: preserves aspect ratio, never
- * enlarges images, prevents short edges from collapsing to 0 px, and caps
- * ICO exports to 256×256.
- */
+/** How large it becomes: one factor for both sides, never above 1, and no side ever gone. */
 export function computeTargetDimensions(width, height, prefs = {}, outputFormatId = "jpg") {
-  const w = Math.max(1, Math.round(Number(width) || 1));
-  const h = Math.max(1, Math.round(Number(height) || 1));
+  const from = [width, height].map((n) => Math.max(1, Math.round(Number(n) || 1)));
+  const room = (n) => (Number(n) > 0 ? Number(n) : Infinity);
+  const by = (sides, k) => sides.map((n) => Math.max(1, Math.round(n * k)));
+  const into = (sides, w, h) => by(sides, Math.min(1, w / sides[0], h / sides[1]));
 
-  let outW = w;
-  let outH = h;
-
-  if (prefs.resize === "scale") {
-    const pct = Math.min(100, Math.max(10, Number(prefs.scale) || 50)) / 100;
-    outW = Math.max(1, Math.round(w * pct));
-    outH = Math.max(1, Math.round(h * pct));
-  } else if (prefs.resize === "fit" && (prefs.maxW || prefs.maxH)) {
-    const mw = Number(prefs.maxW) > 0 ? Number(prefs.maxW) : Infinity;
-    const mh = Number(prefs.maxH) > 0 ? Number(prefs.maxH) : Infinity;
-    const scale = Math.min(1, mw / w, mh / h);
-    outW = Math.max(1, Math.round(w * scale));
-    outH = Math.max(1, Math.round(h * scale));
-  }
-
-  // Standard Windows/browser ICO files support up to 256×256 pixels.
-  if (outputFormatId === "ico" && (outW > ICO_MAX_EDGE || outH > ICO_MAX_EDGE)) {
-    const k = Math.min(ICO_MAX_EDGE / outW, ICO_MAX_EDGE / outH);
-    outW = Math.max(1, Math.round(outW * k));
-    outH = Math.max(1, Math.round(outH * k));
-  }
-
-  return [outW, outH];
+  let to = from;
+  if (prefs.resize === "scale") to = by(from, Math.min(100, Math.max(10, Number(prefs.scale) || 50)) / 100);
+  else if (prefs.resize === "fit") to = into(from, room(prefs.maxW), room(prefs.maxH));
+  return outputFormatId === "ico" ? into(to, ICO_MAX_EDGE, ICO_MAX_EDGE) : to; // an icon has no more
 }
 
 export function normalizePrefs(raw = {}) {
@@ -295,6 +223,7 @@ export function normalizePrefs(raw = {}) {
     .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
     .slice(0, 40);
   p.bgWhite = p.bgWhite !== false;
+  Object.assign(p, normalizeSound(p));
   p.v = PREFS_VERSION;
   return p;
 }
@@ -321,24 +250,10 @@ export function isGenericImageName(name) {
   return /^(download|image|untitled|clipboard|paste|img|photo)(?:[\s_-]*(?:\(\d+\)|\d+|[a-z0-9]{4}))?$/i.test(stem);
 }
 
-/**
- * Mazanoke clipboard-paste helper: when browsers paste an image as generic
- * `image.png` or `HEIF Image.heic`, append a short ID so multiple pasted
- * images do not look identical.
- */
-export function renameBrowserDefaultFileName(fileName, idSuffix = "") {
-  const str = String(fileName || "");
-  const defaults = [/^image\.\w+$/i];
-  if (!defaults.some((re) => re.test(str))) {
-    return { renamedFileName: str, isBrowserDefault: false };
-  }
-  const base = cleanBaseName(str);
-  const ext = getExtension(str);
-  const token = idSuffix || Math.random().toString(36).slice(2, 6).toUpperCase();
-  return {
-    renamedFileName: ext ? `${base}-${token}.${ext}` : `${base}-${token}`,
-    isBrowserDefault: true,
-  };
+/** Every pasted picture is called "image.png" by Chrome: a short mark tells them apart. */
+export function namePasted(name, mark = crypto.randomUUID().slice(0, 4).toUpperCase()) {
+  const [, stem, end] = /^(image)(\.\w+)$/i.exec(name || "") || [];
+  return stem ? `${stem}-${mark}${end}` : String(name || "");
 }
 
 export function formatOutputFilename(baseName, suffix = "", ext = "jpg") {

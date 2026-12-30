@@ -1,0 +1,159 @@
+/* The tooltip on pages and in the Studio: one bubble of our glass with its tail
+   (the glass itself: design/glass.css, 3; its outline: src/tipGlass.js). It
+   swells out of what it speaks about and is drawn back into it (tipIn, tipOut);
+   shown for the next key at once, it glides there. Its glass is never faded. */
+.qs-custom-tooltip {
+  position: fixed;
+  z-index: 2147483649;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+
+  box-sizing: border-box;
+  white-space: normal;
+}
+
+.qs-custom-tooltip.qs-tooltip-visible {
+  display: flex;
+}
+
+.qs-custom-tooltip.qs-tooltip-compact .qs-tooltip-title {
+  white-space: nowrap !important;
+}
+
+.qs-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qs-tooltip-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: inherit;
+  letter-spacing: -0.25px;
+}
+
+.qs-tooltip-key {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.qs-tooltip-desc {
+  font-size: 12.5px;
+  color: inherit;
+  opacity: 0.86;
+  font-weight: 400;
+  line-height: 1.48;
+}
+
+.qs-custom-tooltip:not(#_) {
+  --tip-bg: var(--ss-tip-light-bg);
+  --tip-frost: var(--ss-tip-light-frost);
+  --tip-text: var(--ss-tip-light-text);
+  --tip-muted: var(--ss-tip-light-muted);
+  --tip-key-bg: var(--ss-tip-light-key-bg);
+  --tip-key-edge: var(--ss-tip-light-key-edge);
+  --tip-inner: rgb(0 0 0 / 0.16);
+  --tip-lit: 0.95;
+  --tip-dim: 0.3;
+  --tip-back: 0.8;
+  --tip-shade: rgb(0 0 0 / 0.13);
+  min-width: 0 !important;
+  width: max-content !important;
+  max-width: min(268px, calc(100vw - 20px)) !important;
+
+  gap: 4px !important;
+  border: 0 !important;
+
+  color: var(--tip-text) !important;
+  background: none !important;
+
+  filter: none !important;
+
+  font: 500 12.5px/1.35 var(--ss-font) !important;
+  letter-spacing: -0.005em;
+  overflow: visible !important;
+
+}
+:is(.qs-custom-tooltip.qs-theme-glass-dark):not(#_) {
+  --tip-bg: var(--ss-tip-dark-bg);
+  --tip-frost: var(--ss-tip-dark-frost);
+  --tip-text: var(--ss-tip-dark-text);
+  --tip-muted: var(--ss-tip-dark-muted);
+  --tip-key-bg: var(--ss-tip-dark-key-bg);
+  --tip-key-edge: var(--ss-tip-dark-key-edge);
+  --tip-inner: rgb(0 0 0 / 0.22);
+  --tip-lit: 0.56;
+  --tip-dim: 0.1;
+  --tip-back: 0.42;
+  --tip-shade: rgb(0 0 0 / 0.42);
+}
+.qs-custom-tooltip:not(#_)::after {
+  display: none !important;
+}
+.qs-custom-tooltip:not(#_) :is(.qs-tooltip-header, .qs-tooltip-title, .qs-tooltip-desc) {
+  color: inherit !important;
+  font-family: inherit !important;
+}
+.qs-custom-tooltip:not(#_) .qs-tooltip-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.qs-custom-tooltip:not(#_) .qs-tooltip-title {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+.qs-custom-tooltip:not(#_) .qs-tooltip-desc {
+  color: var(--tip-muted) !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  line-height: 1.4 !important;
+}
+.qs-custom-tooltip:not(#_) .qs-tooltip-key {
+  margin-left: auto !important;
+  padding: 1px 6px !important;
+  color: inherit !important;
+  background: var(--tip-key-bg) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--tip-key-edge) !important;
+  font: 600 11px/1.5 var(--ss-mono) !important;
+}
+.qs-custom-tooltip:not(#_):not(#__) {
+  padding: 8px 13px 9px !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  transform: translate3d(-50%, 0, 0) !important;
+}
+.qs-custom-tooltip.qs-tip-glide:not(#_):not(#__) {
+  transition:
+    left var(--ss-dur-jelly) var(--ss-spring),
+    top var(--ss-dur-jelly) var(--ss-spring) !important;
+}
+/* One line and no more: what is known of a file, or the dots while it is looked up. */
+.qs-custom-tooltip.qs-tip-slim:not(#_):not(#__) {
+  padding: 5px 11px !important;
+}
+.qs-custom-tooltip:not(#_) .qs-tooltip-facts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 16px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

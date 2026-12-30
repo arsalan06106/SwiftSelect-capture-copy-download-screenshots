@@ -206,7 +206,7 @@
               </div>
               <footer class="ab-maker">
                 <img class="ab-face" src="icons/developer.webp" alt="" width="40" height="40" />
-                <div class="ab-who"><small>Made by</small><b>Muhammad Arsalan</b></div>
+                <div class="ab-who"><small>Made by</small><b>Muhammad Arsalan</b><small>© 2026, all rights reserved</small></div>
                 <nav class="ab-links" aria-label="Muhammad Arsalan elsewhere">
                   <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i data-icon="github"></i></a>
                   <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="Behance"><i data-icon="behance"></i></a>
@@ -527,8 +527,8 @@
 
             <div class="row">
               <div class="row-label">
-                <b id="sm-imageBySite">A folder for each site</b>
-                <span>For images: those of one site lie together.</span>
+                <b id="sm-imageBySite">Several go in their site's folder</b>
+                <span>For several images saved at once. A single one goes straight into the folder above.</span>
               </div>
               <button type="button" class="ss-switch" role="switch" data-set="imageBySite" aria-labelledby="sm-imageBySite"></button>
             </div>
@@ -764,16 +764,16 @@
           <div class="cv-layout">
             <div class="cv-main">
               <label class="cv-drop glass" id="cv-drop" tabindex="0">
-                <input type="file" id="cv-file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml,image/bmp,image/x-icon,image/vnd.microsoft.icon,.ico,.avif,.webp,.svg,.gif,.bmp" multiple hidden />
+                <input type="file" id="cv-file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml,image/bmp,image/x-icon,image/vnd.microsoft.icon,.ico,.avif,.webp,.svg,.gif,.bmp,video/*,audio/*,.mkv,.flac,.opus" multiple hidden />
                 <span class="cv-drop-glyph" aria-hidden="true"><i data-icon="convert" data-bead></i></span>
                 <span class="cv-drop-text">
-                  <b class="cv-drop-title-full">Drop images to convert &amp; optimize</b>
-                  <b class="cv-drop-title-short">Add more images</b>
-                  <small class="cv-drop-sub-full">or click to browse · paste with <kbd class="kbd">Ctrl</kbd><kbd class="kbd">V</kbd> · PNG, JPG, WebP, AVIF, GIF, SVG, BMP, ICO</small>
+                  <b class="cv-drop-title-full">Drop images or videos</b>
+                  <b class="cv-drop-title-short">Add more</b>
+                  <small class="cv-drop-sub-full">or click to browse · paste with <kbd class="kbd">Ctrl</kbd><kbd class="kbd">V</kbd> · images in any format, and the sound of a video as MP3</small>
                   <small class="cv-drop-sub-short">Drop files, click to browse, or paste <kbd class="kbd">Ctrl</kbd><kbd class="kbd">V</kbd></small>
                 </span>
                 <span class="cv-drop-actions">
-                  <span class="btn btn-primary" aria-hidden="true"><i data-icon="addImage"></i>Add images</span>
+                  <span class="btn btn-primary" aria-hidden="true"><i data-icon="addImage"></i>Add files</span>
                 </span>
               </label>
 
@@ -790,7 +790,7 @@
                   <div class="cv-summary-actions">
                     <button type="button" class="btn btn-danger" id="cv-abort" hidden data-tip="Stop converting"><i data-icon="close"></i><span>Stop</span></button>
                     <button type="button" class="btn cv-reconvert-btn" id="cv-reconvert" hidden data-tip="Apply updated settings to converted files"><i data-icon="restore"></i><span id="cv-reconvert-label">Reconvert</span></button>
-                    <button type="button" class="btn btn-quiet" id="cv-clear" data-tip="Remove every image"><i data-icon="trash"></i><span>Clear</span></button>
+                    <button type="button" class="btn btn-quiet" id="cv-clear" data-tip="Remove every file"><i data-icon="trash"></i><span>Clear</span></button>
                     <button type="button" class="btn" id="cv-save-gallery" data-tip="Save results to Gallery, tagged Converted"><i data-icon="gallery"></i><span>To Gallery</span></button>
                     <button type="button" class="btn btn-icon" id="cv-zip" aria-label="Download as one ZIP" data-tip="Download as one ZIP"><i data-icon="zip"></i></button>
                     <button type="button" class="btn btn-primary" id="cv-download-all" data-tip="Download converted files"><i data-icon="download"></i><span id="cv-download-label">Download all</span></button>
@@ -799,11 +799,30 @@
                 </section>
               </div>
 
-              <ul class="cv-list" id="cv-list" aria-label="Images"></ul>
+              <ul class="cv-list" id="cv-list" aria-label="Files"></ul>
             </div>
 
             <aside class="cv-side" aria-label="Conversion settings">
-              <section class="group glass" data-tone="orange">
+              <section class="group glass" data-tone="teal" id="cv-sound-group">
+                <h2 class="group-title"><i data-icon="music" data-bead></i>Sound of a video</h2>
+                <div class="row row-stack">
+                  <div class="seg seg-full" role="radiogroup" aria-label="Sound format" data-key="soundFormat">
+                    <button type="button" role="radio" data-value="mp3">MP3</button>
+                    <button type="button" role="radio" data-value="m4a">M4A</button>
+                    <button type="button" role="radio" data-value="wav">WAV</button>
+                  </div>
+                  <p class="cv-note" id="cv-sound-note" hidden></p>
+                </div>
+                <div class="row row-stack" id="cv-sound-rate">
+                  <div class="seg seg-full" role="radiogroup" aria-label="Sound quality" data-key="soundRate">
+                    <button type="button" role="radio" data-value="128">Small</button>
+                    <button type="button" role="radio" data-value="192">Good</button>
+                    <button type="button" role="radio" data-value="320">Best</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="group glass" data-tone="orange" id="cv-image-group">
                 <h2 class="group-title"><i data-icon="convert" data-bead></i>Format &amp; Compression</h2>
                 <div class="row row-stack">
                   <div class="seg seg-full cv-seg-formats" role="radiogroup" aria-label="Output format" data-key="format">
@@ -867,7 +886,7 @@
 
               <section class="group glass" data-tone="pink">
                 <h2 class="group-title"><i data-icon="fit" data-bead></i>Size &amp; output</h2>
-                <div class="row row-stack">
+                <div class="row row-stack" id="cv-size-row">
                   <div class="seg seg-full" role="radiogroup" aria-label="Resize" data-key="resize">
                     <button type="button" role="radio" data-value="none">Original</button>
                     <button type="button" role="radio" data-value="fit">Fit within</button>

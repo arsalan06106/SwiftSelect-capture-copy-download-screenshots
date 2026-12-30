@@ -6,7 +6,7 @@
  * safe to import anywhere. Each helper used to exist as two or three
  * slightly different copies; this is the one copy.
  */
-import { tipGlass } from "./tipGlass.js";
+import { tipGlass, tipIn, tipOut, tipTurns } from "./tipGlass.js";
 import { watchSize } from "./watchSize.js";
 
 /** What each kind of capture is called. */
@@ -567,7 +567,7 @@ export const tipClock = {
 };
 
 /**
- * Show a tooltip element: placed against `anchor`, fading in. When the
+ * Show a tooltip element: placed against `anchor`, swelling out of its tail. When the
  * bubble is still on screen (moving between neighbouring controls) it
  * glides to the new place instead of blinking out and back. The tooltip is
  * moved to the end of its parent so it paints above every sibling layer,
@@ -576,40 +576,36 @@ export const tipClock = {
  */
 export function revealTip(tip, parent, anchor) {
   if (parent && tip.parentNode === parent && parent.lastElementChild !== tip) parent.appendChild(tip);
-  clearTimeout(tip.__ssHide);
   const onScreen = tip.style.display === "flex";
+  tip.__ssGoes = false;
+  const was = { width: tip.offsetWidth, height: tip.offsetHeight };
   tip.classList.toggle("qs-tip-glide", onScreen);
+  tip.classList.add("qs-tooltip-visible");
   tip.style.display = "flex";
   placeTip(tip, anchor);
-  if (onScreen) {
-    tip.classList.add("qs-tooltip-visible");
-  } else {
-    // Start from the resting offset, then fade and drift in.
-    tip.classList.remove("qs-tooltip-visible");
-    void tip.offsetWidth;
-    requestAnimationFrame(() => tip.isConnected && tip.style.display === "flex" && tip.classList.add("qs-tooltip-visible"));
-  }
+  if (onScreen) for (const a of tip.getAnimations()) a.id === "jelly" && a.cancel();
+  if (onScreen) tipTurns(tip, was);
+  else tipIn(tip);
   tipClock.shown();
 }
 
-/** Fade a tooltip out (or drop it at once); keeps the clock warm unless `immediate`. */
+/** A tooltip is drawn back into its tail (or dropped at once); keeps the clock warm unless `immediate`. */
 export function concealTip(tip, immediate = false) {
   if (!tip) return;
-  clearTimeout(tip.__ssHide);
   const wasShowing = tip.classList.contains("qs-tooltip-visible");
   tip.classList.remove("qs-tooltip-visible");
   if (immediate) tipClock.reset();
   else tipClock.hidden();
-  if (immediate || !wasShowing) {
+  const gone = () => {
+    tip.__ssGoes = false;
     tip.style.display = "none";
     tip.classList.remove("qs-tip-glide");
-    return;
-  }
-  tip.__ssHide = setTimeout(() => {
-    if (tip.classList.contains("qs-tooltip-visible")) return;
-    tip.style.display = "none";
-    tip.classList.remove("qs-tip-glide");
-  }, 200);
+    for (const a of tip.getAnimations()) a.id === "jelly" && a.cancel();
+  };
+  if (immediate || (!wasShowing && !tip.__ssGoes)) return gone();
+  if (tip.__ssGoes) return;
+  tip.__ssGoes = true;
+  tipOut(tip).then(() => tip.__ssGoes && gone());
 }
 
 /** Paint a range input's groove up to its value (sets --fill). */

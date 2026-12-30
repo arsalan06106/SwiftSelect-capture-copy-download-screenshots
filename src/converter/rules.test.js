@@ -8,7 +8,7 @@ import {
   validateTargetWeight,
   computeTargetMaxSizeMB,
   normalizePrefs,
-  renameBrowserDefaultFileName,
+  namePasted,
   isGenericImageName,
   formatConverterFilename,
   uniqueOutputNames,
@@ -126,13 +126,9 @@ test("normalizePrefs, naming, and savings behave deterministically", () => {
   assert.equal(prefs.suffix, " - web");
   assert.equal(prefs.namingMode, "template");
 
-  const pasted = renameBrowserDefaultFileName("image.png", "A1B2");
-  assert.equal(pasted.isBrowserDefault, true);
-  assert.equal(pasted.renamedFileName, "image-A1B2.png");
-
-  const normal = renameBrowserDefaultFileName("dashboard.png", "A1B2");
-  assert.equal(normal.isBrowserDefault, false);
-  assert.equal(normal.renamedFileName, "dashboard.png");
+  assert.equal(namePasted("image.png", "A1B2"), "image-A1B2.png");
+  assert.match(namePasted("image.png"), /^image-[0-9A-F]{4}\.png$/);
+  assert.equal(namePasted("dashboard.png", "A1B2"), "dashboard.png");
 
   const names = uniqueOutputNames(
     [

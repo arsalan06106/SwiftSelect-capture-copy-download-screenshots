@@ -93,8 +93,10 @@ npm run release        # both
 | [Quick reference](docs/QUICK_REFERENCE.md) | Commands, messages and stored data |
 | [More docs](docs) | Design system, snapping, loading order, store listing |
 
-Bug reports, ideas and pull requests are welcome in [Issues](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues).
+Bug reports and ideas are welcome in [Issues](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues).
 
 ## License
 
-[MIT](LICENSE.txt) © 2026 [arsalan06106](https://github.com/arsalan06106)
+© 2026 [Muhammad Arsalan](https://github.com/arsalan06106). All rights reserved.
+
+SwiftSelect is proprietary, not open source. You may install and use it, unmodified, from the Chrome Web Store or from the Releases here. Copying, changing, publishing or rebranding it, or using any part of it elsewhere, needs written permission first: see the [license](LICENSE.txt). To ask, [open an issue](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues). Parts by others (Inter, Mediabunny, lamejs, UPNG.js) keep their own licenses, named in it.

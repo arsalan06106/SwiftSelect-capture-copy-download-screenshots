@@ -4,6 +4,7 @@
    nothing but this sheet: our standard glass, and the jelly it moves like. */
 @import "../../design/tokens.css";
 @import "../../design/glass.css";
+@import "../../design/tip.css";
 @import "../../design/icons.css";
 
 :host {
@@ -383,113 +384,69 @@
   border-radius: 99em;
 }
 /* ── The key beside a voice message ── */
+.save-drop {
+  position: relative;
+  width: max-content;
+}
+.save-drop.is-away {
+  visibility: hidden;
+}
 .save {
   --tray-key: 38px;
   pointer-events: auto;
-  transition: scale var(--ss-dur-jelly) var(--ss-jelly), opacity 160ms;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), background-color 260ms;
 }
-.save.is-away {
-  opacity: 0;
-  scale: 0.5;
+.save-drop.is-away > .save {
   pointer-events: none;
 }
-/* On an image it rests as the badge on a video does: small, a faint white sign
-   on hardly any glass. Its glass thins, it is never faded: that would let the
-   picture through sharp. Under the pointer it swells to all of itself, its colour
-   comes, and it runs out into what it will save. */
-.save.is-quiet {
-  --tray-key: 34px;
-  isolation: isolate;
+/* On an image it is one pane, the one the keys of a Gallery card lie on. It
+   rests as the badge on a video does: small, a faint white sign on hardly any
+   glass. The glass thins, it is never faded: that would let the picture through
+   sharp. Awake it has its colour, and grows for the key that copies. */
+.save-pane {
+  --tray-key: 30px;
   display: flex;
-  align-items: center;
-  width: auto;
-  min-width: 34px;
-  border-radius: 99px;
-  overflow: clip;
-  color: #fff;
-  font: 640 12.5px/1 Inter, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  background: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  transform-origin: 17px 50%;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 3px;
+  pointer-events: auto;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), background-color 260ms, box-shadow 260ms;
 }
-.save.is-quiet.is-right {
-  flex-direction: row-reverse;
-  transform-origin: calc(100% - 17px) 50%;
-}
-.save.is-quiet::before,
-.save.is-quiet::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
+.save-drop.is-away > .save-pane {
   pointer-events: none;
-  transition: background-color 260ms, opacity 260ms;
 }
-.save.is-quiet::before {
-  background-color: var(--ss-lg-dark-panel);
-  backdrop-filter: var(--ss-lg-dark-frost-panel);
-  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+.save-pane > .save {
+  --tray-key: 30px;
 }
-.save.is-quiet::after {
-  background: radial-gradient(82% 100% at 50% 116%, rgb(46 204 128), rgb(30 184 112 / 0.5) 52%, transparent);
+.save-pane > .save:hover {
+  scale: 1.07;
 }
-.save.is-quiet > .ssi-bead {
-  flex: none;
-  margin: 1.5px;
+.save-pane > .save > .ssi-bead {
   transition: background-color 180ms, box-shadow 180ms, opacity 260ms;
 }
-.save.is-quiet > span {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  transition: grid-template-columns 420ms var(--ss-flow);
-}
-.save.is-quiet > span > b {
-  min-width: 0;
-  overflow: clip;
-  font-weight: inherit;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-  opacity: 0;
-  transition: opacity 160ms;
-}
-.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) {
-  scale: 1;
-}
-.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) > span {
-  grid-template-columns: 1fr;
-}
-.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) > span > b {
-  opacity: 1;
-  padding: 0 14px 0 7px;
-}
-.save.is-quiet.is-right:is(:hover, :focus-visible, .is-busy, .is-said) > span > b {
-  padding: 0 7px 0 14px;
-}
-.save.is-quiet:active:not(.is-busy) {
-  scale: 0.96;
-}
-.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said, .is-away) {
+.is-quiet:not(.is-awake) > .save-pane {
   scale: 0.8;
-  transition: scale 420ms var(--ss-flow), opacity 160ms;
+  background-color: rgb(20 22 32 / 0.2);
 }
-.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said)::before {
-  background-color: color-mix(in srgb, var(--ss-lg-dark-panel) 42%, transparent);
-  opacity: 0.62;
-}
-.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said)::after {
-  opacity: 0;
-}
-.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) > .ssi-bead:not(#_) {
+.is-quiet:not(.is-awake) > .save-pane > .save > .ssi-bead:not(#_) {
   background: none;
   box-shadow: none;
-  opacity: 0.72;
+  opacity: 0.76;
 }
-.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) .ssi :is(.i2, .i2s) {
+.is-quiet:not(.is-awake) .save .ssi :is(.i2, .i2s) {
   --ib: rgb(24 30 40 / 0.7);
+}
+.save-copy.is-away {
+  display: none;
+}
+/* In a right corner it grows to the left, and the key that saves stays where it is. */
+.save-drop.is-right {
+  position: absolute;
+  right: -36px;
+}
+.is-right > .save-pane {
+  flex-direction: row-reverse;
 }
 
 /* ── Pointing at a box ── */
@@ -499,7 +456,7 @@
   pointer-events: none;
   background: rgb(88 100 255 / 0.14);
   box-shadow: inset 0 0 0 2px rgb(88 100 255 / 0.9), 0 6px 20px rgb(30 34 90 / 0.24);
-  transition: all 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: all 90ms var(--ss-ease-rise);
 }
 .pill {
   all: unset;

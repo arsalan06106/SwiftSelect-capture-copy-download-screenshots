@@ -2,6 +2,7 @@
  * The glass of a tooltip: one piece, bubble and tail, on any side.
  *
  *   tipGlass(tip, side, at)
+ *   tipIn(tip), tipOut(tip)   it swells out of its tail, and is drawn back into it
  *
  * `side` is where the bubble lies from what it speaks about ("top" has its
  * tail below), `at` how far along that edge the tail points, in pixels. The
@@ -9,6 +10,8 @@
  * outline too, round the tail and back, so the arrow is never a second piece
  * stuck on. Colours, and why only the layers fade: design/glass.css.
  */
+import { dropIn, dropOut, stretchTo } from "./jelly.js";
+
 const TAIL = 7; // how far it reaches
 const HALF = 9; // half its foot
 let count = 0;
@@ -69,3 +72,19 @@ export function tipGlass(tip, side, at) {
     `<g mask="url(#${id}m)"><path class="tip-shade" d="${d}"/></g>` +
     `<g clip-path="url(#${id}c)"><path class="tip-inner" d="${d}"/><path class="tip-rim" d="${d}" stroke="url(#${id}r)"/></g></svg>`;
 }
+
+/** Where its tail points, for everything that moves it. */
+function rootOf(tip) {
+  const { side } = tip.dataset;
+  const css = getComputedStyle(tip);
+  const x = parseFloat(css.getPropertyValue("--tail-x")) || tip.offsetWidth / 2;
+  const y = parseFloat(css.getPropertyValue("--tail-y")) || tip.offsetHeight / 2;
+  const shift = new DOMMatrixReadOnly(css.transform === "none" ? "" : css.transform).e; // centred by its rules
+  if (side === "left") return `${tip.offsetWidth + 8 + shift}px ${y}px`;
+  if (side === "right") return `${-8 + shift}px ${y}px`;
+  return `${x + shift}px ${side === "top" ? tip.offsetHeight + 8 : -8}px`;
+}
+export const tipIn = (tip) => dropIn(tip, { duration: 480, origin: rootOf(tip) });
+export const tipOut = (tip) => dropOut(tip, { duration: 180, origin: rootOf(tip) });
+/** It says something else now, and is larger or smaller for it than `was`. */
+export const tipTurns = (tip, was) => stretchTo(tip, was, { origin: rootOf(tip), duration: 560 });

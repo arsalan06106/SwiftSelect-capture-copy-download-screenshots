@@ -1,11 +1,12 @@
 /**
  * The key on an image (imageKey.js): of that one picture the largest there is is
  * found as the pointer comes to the key, so that it can say how large it is, and
- * goes to Downloads at the press, under the name and in the folder the person
+ * goes to Downloads or the clipboard at the press, under the name and in the folder the person
  * chose for images. Runs in the service worker.
  *
  *   lookHere({ url, wide }, { tabId, frame, page }, with)   → { width, height, type, bytes }
  *   saveHere({ url, alt, wide }, …, with)                   the same, and saves it
+ *   pngOf(…)                                                the same as a PNG, for the clipboard: a data URL, or ""
  *   with: { imagesOf, readImage, lend, download }
  */
 import { getSettings } from "../settings.js";
@@ -116,7 +117,13 @@ export async function saveHere(m, where, tools) {
   const best = await whole(m, where, tools).catch(quiet);
   if (!best) return { success: false };
   const s = await getSettings();
-  const name = imagePath({ url: /^https?:/.test(best.from) ? best.from : /^https?:/.test(m.url) ? m.url : "", alt: m.alt || "" }, { page: where.page, folder: s.imageFolder, bySite: s.imageBySite, names: s.imageNames === "own" ? "own" : "site", word: s.imageWord, ext: MIME_EXT[best.made.type] || "" });
+  const name = imagePath({ url: /^https?:/.test(best.from) ? best.from : /^https?:/.test(m.url) ? m.url : "", alt: m.alt || "" }, { page: where.page, folder: s.imageFolder, bySite: false, names: s.imageNames === "own" ? "own" : "site", word: s.imageWord, ext: MIME_EXT[best.made.type] || "" });
   await tools.download(await dataOf(best.made), name);
   return told(best);
+}
+
+export async function pngOf(m, where, tools) {
+  const best = await whole(m, where, tools).catch(quiet);
+  const png = best && (await asType(best.blob, "png").catch(quiet));
+  return png?.type === "image/png" ? dataOf(png) : "";
 }

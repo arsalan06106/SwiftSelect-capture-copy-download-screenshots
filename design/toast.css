@@ -497,7 +497,7 @@
   bottom: 10%;
   border-radius: 50%;
   will-change: transform, opacity;
-  animation: 6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  animation: 6s var(--ss-ease-in-out) infinite alternate;
 }
 .qs-pglow-tint > i:nth-child(1) {
   left: 0;
@@ -518,7 +518,7 @@
   width: 26%;
   border-radius: 40%;
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.18) 60%, transparent);
-  animation: qsTintLight 3.2s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  animation: qsTintLight 3.2s var(--ss-ease-in-out) infinite;
 }
 .qs-pglow-tint > i:nth-child(4) {
   display: none;

@@ -256,5 +256,5 @@ Phases 0 to 2 are the heart: they are what no rival on the store was found to of
 
 ## For the owner to decide
 
-- `src/converter/rules.js` follows MAZANOKE, which is GPL-3.0, while this project is MIT. This was raised for 3.0 and is still open. Do not copy more from it.
+- Settled after 4.6.0: `src/converter/` followed MAZANOKE (GPL-3.0) in places. Those were written anew, and the project is proprietary (`LICENSE.txt`). Take nothing in that is GPL or AGPL.
 - The store upload.

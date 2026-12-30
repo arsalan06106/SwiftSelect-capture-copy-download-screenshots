@@ -10,6 +10,8 @@
  *   smartPage.js          hiding details, video speed, voice messages on a page
  *   unified-editor.js     the Studio, fetched when it is opened
  *   videoEngine.js        fetches videos and puts them together (offscreen.js)
+ *   soundEngine.js        the sound of a video as MP3, M4A or WAV (the Converter)
+ *   mediaParts.js         what these two share
  *   annotatePage.js       redirect for old annotate.html links
  *
  *   npm run build
@@ -70,9 +72,9 @@ await Promise.all([
   script({ entryPoints: ["src/smart/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "smartPage.js" }),
   script({ entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
   // With Mediabunny (MPL-2.0, named in vendor/mediabunny/), which takes apart and puts together.
-  script({ entryPoints: ["src/video/engine.js"], format: "esm", outfile: "videoEngine.js" }),
+  script({ entryPoints: { videoEngine: "src/video/engine.js", soundEngine: "src/converter/soundWorker.js" }, format: "esm", splitting: true, outdir: ".", chunkNames: "mediaParts" }),
   script({ entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
 ]);
 
 const kb = (f) => `${(fs.statSync(at(f)).size / 1024).toFixed(0)} KB`;
-for (const f of ["contentScript.js", "clipPage.js", "smartPage.js", "videoEngine.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);
+for (const f of ["contentScript.js", "clipPage.js", "smartPage.js", "videoEngine.js", "soundEngine.js", "mediaParts.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);

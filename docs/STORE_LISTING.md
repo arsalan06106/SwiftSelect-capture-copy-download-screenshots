@@ -6,17 +6,17 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | :--- | :--- |
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
-| Live version (December 2026) | 3.0.0 |
-| This release | **4.6.0** |
-| Package | `dist/swiftselect-v4.6.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
+| Live version (30 December 2026) | 4.5.0 |
+| This release | **4.7.0** |
+| Package | `dist/swiftselect-v4.7.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
 
 1. Load `dist/store` in Chrome and try each capture once. On a YouTube video the save key must say that YouTube does not allow it.
 2. Open the privacy policy address below once.
-3. Paste every text again: the title, the description, the single purpose and all permission boxes changed since 3.0.0.
-4. Fill in the data usage table and the test instructions, and put the new pictures in place of the old ones.
+3. Paste only what changed since the live version. Since 4.5.0: the description, the boxes **scripting** and **storage**, and the test instructions.
+4. All else stays as it is: title, summary, single purpose, the other boxes, data usage and pictures.
 
 ## How to write here
 
@@ -26,7 +26,7 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 
 ## Package tab
 
-Upload the zip. New since 3.0.0 are `sidePanel`, `webRequest` and the wider use of `declarativeNetRequestWithHostAccess`, and Chrome warns about none of them, so nobody is asked to approve anything new. Chrome 116 is the oldest version supported; recording needs Chrome 126.
+Upload the zip. The permissions are those of 4.5.0, so nobody is asked to approve anything new. Chrome 116 is the oldest version supported; recording needs Chrome 126.
 
 # Store listing tab
 
@@ -80,6 +80,7 @@ Blurring and video speed are off until you turn them on.
 • Mark it up: arrows, steps, text, shapes, blur, crop, and a backdrop
 • Cover private details with one click
 • Save as PNG, JPG, WebP, ICO or PDF, or convert many pictures at once, your own files too
+• Take the sound out of a video as MP3, M4A or WAV
 • Find it in your gallery by title, website or any word in the picture
 • Compare two captures and see what changed
 • Paste it from a small clipboard at the edge of the page
@@ -175,6 +176,8 @@ When the user clicks the toolbar icon, a menu item or a shortcut, this gives acc
 ```text
 Shows the capture toolbar and the selection on the page when the user starts a capture, and lists the images, GIFs and videos of the page when the user opens the Media tab. All scripts are part of the package.
 
+If the user pins the toolbar, it is shown again when that tab is reloaded or opens another page of the same site, until they unpin it, go to another site or close the tab.
+
 Scripts that stay on pages, each with a switch in Settings:
 - The clipboard with the user's captures at the edge of the page (on by default).
 - A save key beside voice messages (on by default), only on Messenger, Facebook, Instagram and Telegram.
@@ -219,7 +222,7 @@ Saves what the user chose to save to the Downloads folder: screenshots, recordin
 
 **storage**
 ```text
-Keeps the user's settings, such as image format, theme, file name pattern and toolbar order, in this browser. Also the kind and place in the window of the last six captures, as numbers, to offer a repeated one as a button, and where the clipboard lies. To put the clipboard on the side that is less in the way, it also keeps two counts of how often the pointer was in the left and in the right third of a page, without the page or the time. None of it leaves this device.
+Keeps the user's settings, such as image format, theme, file name pattern and toolbar order, in this browser. Also the kind and place in the window of the last six captures, as numbers, to offer a repeated one as a button, and where the clipboard lies. While the toolbar is pinned in a tab, the name of that site is kept in memory only, to show it again after a reload. To put the clipboard on the side that is less in the way, it also keeps two counts of how often the pointer was in the left and in the right third of a page, without the page or the time. None of it leaves this device.
 ```
 
 **unlimitedStorage**
@@ -294,7 +297,7 @@ CAPTURE
 5. Click the icon, then the arrow at the end of the toolbar, then Media: the page's images, videos and GIFs, each with a save key.
 
 BEFORE AND AFTER
-6. In the same panel, Settings: "Hide private details" blurs them on the page before a capture. "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, or save it. Both are off at first.
+6. In the same panel, Capture: "Hide private details" blurs them on the page before a capture. Under Settings, "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, or save it. Both are off at first.
 7. Click the icon, then Annotate, to mark up a capture.
 8. The clipboard at the edge of the page holds the captures. It asks once whether it may also remember copied text; until then it does not.
 
@@ -312,7 +315,7 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | | Chrome's store | Open version |
 | :--- | :--- | :--- |
 | Made by | `npm run package:store` | `npm run package` |
-| File | `dist/swiftselect-v4.6.0-chrome-web-store.zip` | `dist/swiftselect-v4.5.0-open.zip` |
+| File | `dist/swiftselect-v4.7.0-chrome-web-store.zip` | `dist/swiftselect-v4.7.0-open.zip` |
 | YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
 | The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
@@ -322,6 +325,35 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.7.0
+
+```text
+SwiftSelect 4.7.0
+
+New
+• The Capture tab is made again: large icons without boxes, a plain switch for everything that is on or off, and Draw beside Annotate
+• The Converter takes the sound out of a video: MP3, M4A or WAV, made on your computer
+• Four ready-made toolbars: All-round, Reading, Design and Teaching. The minus and plus on a key take it off or put it on
+• A second key on images copies them; a small line says resolution, kind and size
+• A single image is saved into the Images folder, as videos are into Videos. Several at once get a folder for their site
+
+Better
+• A pinned toolbar belongs to its tab and its website: it is there after a reload and on the next page, and forgotten once you go to another site
+• Pinned, it is tidier: keys that belong together are one key in two parts, and the key you used last has its name beside it
+• Pinned, its panel folds when you click on the page, unless you are on Media. Unpinning keeps the tool you are using
+• Everything that is on or chosen is clear glass with a soft glow of its color
+• The clipboard goes to rest after half a minute, and looks out when the pointer comes near
+• Pictures in the clipboard are shown whole, with their kind and size
+• Opening, closing and changing moves the same way everywhere
+
+Fixed
+• The bottom corners of cards in the Gallery had a white edge
+• The Gallery key could vanish from the toolbar
+
+License
+• SwiftSelect is now proprietary: free to use as it is, not to be copied, changed or rebranded without permission. See LICENSE.txt
+```
 
 ## 4.6.0
 
@@ -511,6 +543,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.7.0 | December 2026 | The Capture tab made again, sound out of videos, ready-made toolbars, a pinned toolbar that belongs to its tab, copying images from the page, one glass for all that is on, a proprietary license |
 | 4.6.0 | December 2026 | The pinned toolbar stays with its site, edits for one layer in the Studio, a calmer save button on images that tells the size, still lists of images, Capture and Settings tabs sorted out |
 | 4.5.0 | December 2026 | Images and videos on the toolbar, a download button on images, qualities on videos, speed by clicks, arrow keys, Facebook's videos found reliably |
 | 4.4.0 | not yet published | The images and videos of a page, the Media tab, video frame as JPG, blur strength, a new speed badge, speed carried to the next video, clipboard and speed fixes |

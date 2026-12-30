@@ -2,10 +2,10 @@
  * Settings tab of the toolbar's panel: what SwiftSelect does on pages by itself,
  * whether or not anything is captured, a switch for each with a line that says
  * what it is; and SwiftSelect itself, with the way to all other settings. How
- * and what is captured, private details hidden for it too, is in the Capture tab.
+ * a capture is made, and what is hidden in it, is in the Capture tab.
  */
 import { bead, ink } from "./icons/index.js";
-import { bindSettings, choices, row } from "./panelKit.js";
+import { bindSettings, choices, line, row } from "./panelKit.js";
 import { mountStep, optionsKey, standing } from "./panelPage.js";
 import { leaveFor } from "./peek.js";
 
@@ -16,16 +16,13 @@ const ON_PAGES = [
   ["voiceSave", "mic", "Save voice messages", "In Messenger and others"],
   ["clipShelf", "clipboard", "Clipboard at the edge", "What you copied and pinned"],
 ];
-const line = ([key, sign, name, says, more]) => `<div class="qs-set-line"><span class="qs-set-name">${bead(sign)}<span><b>${name}</b><small>${says}</small></span></span>
-  <button type="button" class="ss-switch" role="switch" data-toggle="${key}" aria-label="${name}"></button></div>${more ? optionsKey(key, name) : ""}`;
-
 export function mountSettingsTab(root) {
   root.innerHTML = `
     <div class="qs-set-all">
-      <section class="qs-pn-sheet" aria-labelledby="qs-set-pages"><h3 id="qs-set-pages">On every page</h3>${ON_PAGES.map(line).join("")}</section>
+      <section class="qs-pn-sheet" aria-labelledby="qs-set-pages"><h3 id="qs-set-pages">On every page</h3>${ON_PAGES.map(([key, sign, name, says, more]) => line(key, sign, name, says) + (more ? optionsKey(key, name) : "")).join("")}</section>
       <section class="qs-pn-sheet" aria-labelledby="qs-set-look"><h3 id="qs-set-look">SwiftSelect</h3>
         ${row("Theme", "", choices("userTheme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]))}
-        ${line(["toolbarShortcuts", "keyboard", "Single-key shortcuts", "With this toolbar open: W for text, A to annotate"])}
+        ${line("toolbarShortcuts", "keyboard", "Single-key shortcuts", "With this toolbar open: W for text, A to annotate")}
         <button type="button" class="qs-set-way" data-do="all">${bead("settings")}<span><b>All settings</b><small>Shortcuts, folders, colors</small></span>${ink("external")}</button>
       </section>
     </div>`;

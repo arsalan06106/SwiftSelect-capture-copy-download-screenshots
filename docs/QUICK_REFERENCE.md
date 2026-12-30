@@ -238,7 +238,7 @@ Defined in `src/settings.js`. Always read through `getSettings()`, which normali
 | `clipUsed` | time | none | When the clipboard was last used, on whatever page: after half an hour it sinks to its handle |
 | `clipClosed` | boolean | none | It was closed: off every page until asked for by name |
 | `clipAsked`, `clipReadAsked` | boolean | none | Its two questions were answered, and are not asked again |
-| `imageFolder`, `imageBySite` | string, boolean | `Images`, `true` | Where images of a page are saved in Downloads (empty: Downloads itself), and a folder in it for each site |
+| `imageFolder`, `imageBySite` | string, boolean | `Images`, `true` | Where images of a page are saved in Downloads (empty: Downloads itself), and, for several saved at once, a folder in it for each site |
 | `imageNames`, `imageWord` | string | `site`, empty | `site` (as the site calls them), `number`, or `own`: `imageWord` and a number |
 | `imageType` | string | `same` | `same`, `png`, `jpg`, `webp` |
 | `gifLiked`, `gifSaved` | `[{ url, kind, page, at }]` | none | GIFs liked and saved, 500 of each at most |
@@ -287,7 +287,7 @@ The extension is appended automatically.
 | `ss-gallery-size` | `s`, `m` or `l` (thumbnail size) |
 | `ss-colour`, `ss-last-palette` | Mirror of `uiColour`, and the palette Dynamic used last (so the next one differs) |
 
-`chrome.storage.local.converterPrefs` holds the Batch Converter's choices (`v`, `format`, `quality`, `resize`, `maxW`, `maxH`, `scale`, `suffix`, `bgWhite`). Version 2 moved the default quality to 92.
+`chrome.storage.local.converterPrefs` holds the Batch Converter's choices (`v`, `format`, `quality`, `resize`, `maxW`, `maxH`, `scale`, `suffix`, `bgWhite`, and for the sound of videos `soundFormat`, `soundRate`). Version 2 moved the default quality to 92.
 
 ### IndexedDB
 

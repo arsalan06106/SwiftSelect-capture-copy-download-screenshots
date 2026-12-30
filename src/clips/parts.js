@@ -26,14 +26,15 @@ export function ago(at, now = Date.now()) {
   return days === 1 ? "Yesterday" : `${days} days`;
 }
 
-/** A small picture, painted: a page's rules cannot block it as an address. */
-export async function paint(canvas, dataUrl) {
+/** A small picture, painted: a page's rules cannot block it as an address. `most`: its longer side, for a ground of its colours. */
+export async function paint(canvas, dataUrl, most = 0) {
   const [, mime, data] = /^data:([^;]+);base64,(.*)$/.exec(dataUrl || "") || [];
   if (!data) return;
   const image = await createImageBitmap(new Blob([bytesOf(data)], { type: mime })).catch(() => null);
   if (!image) return;
-  canvas.width = image.width;
-  canvas.height = image.height;
-  canvas.getContext("2d").drawImage(image, 0, 0);
+  const k = most ? Math.min(1, most / Math.max(image.width, image.height)) : 1;
+  canvas.width = Math.max(1, Math.round(image.width * k));
+  canvas.height = Math.max(1, Math.round(image.height * k));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
 }

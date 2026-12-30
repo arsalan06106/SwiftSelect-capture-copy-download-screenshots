@@ -15,7 +15,7 @@ import { barredVideo, callOf, goodWay, isBarred, jobOf, joinTwins, keepVideos, o
 import { dropSaved, KEY, listSaved, putBack } from "../video/saved.js";
 import { createStudy } from "../video/study.js";
 import { lookAt, YOUTUBE } from "../video/youtube.js";
-import { jellyIn, jellyOut } from "../jelly.js";
+import { jellyIn, jellyOut, slideIn } from "../jelly.js";
 import { lend } from "./imageGet.js";
 import { lay, leave, letGoOfLight, lightAnew, turnPage } from "./videoMotion.js";
 
@@ -191,7 +191,7 @@ export function mountVideos(root, { label, kinds, pick }) {
       lightAnew(el);
       // The name sinks to where the bar was.
       const by = name && from - name.getBoundingClientRect().top;
-      if (by && !still()) name.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(0.26, 0.82, 0.14, 1)" });
+      if (by) slideIn([name], 0, by);
       if (row) draw();
     });
   }

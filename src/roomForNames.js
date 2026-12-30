@@ -1,3 +1,5 @@
+import { watchSize } from "./watchSize.js";
+
 /**
  * A bar of signs says their names as well where all of them fit: `is-named` on
  * it, `is-tight` where only these do. Looked at again whenever its width changes; `then` runs after a change.
@@ -23,8 +25,8 @@ export function roomForNames(row, then = () => {}) {
     then();
   };
   // The words themselves can grow after it was measured: their styles or their font arrive.
-  const sees = new ResizeObserver((all) => fit(all.some((one) => one.target !== row)));
-  for (const one of [row, ...row.querySelectorAll(":scope > button")]) sees.observe(one);
+  watchSize(() => fit(), row);
+  watchSize(() => fit(true), ...row.querySelectorAll(":scope > button"));
   document.fonts?.ready?.then(() => fit(true));
   return () => fit(true);
 }

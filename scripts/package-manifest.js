@@ -28,6 +28,8 @@ export const CHROME_STORE_FILES = [
   "clipPage.js",
   "smartPage.js",
   "videoEngine.js",
+  "soundEngine.js",
+  "mediaParts.js",
   "annotatePage.js",
   "unified-editor.js",
 
@@ -191,6 +193,8 @@ export const CHROME_STORE_FILES = [
   "src/convertRedirect.js",
   "src/converter/rules.js",
   "src/converter/engine.js",
+  "src/converter/sound.js",
+  "src/converter/soundRules.js",
   "src/pdf.js",
   "src/pdfText.js",
 
@@ -211,12 +215,17 @@ export const CHROME_STORE_FILES = [
   "fonts/LICENSE-Inter.txt",
 
   // Local offline PNG optimizer (zero CDN calls)
-  "vendor/mazanoke/upng.js",
-  "vendor/mazanoke/ATTRIBUTIONS.md",
+  "vendor/upng/upng.js",
+  "vendor/upng/LICENSE",
+  "vendor/upng/NOTICE.md",
 
   // The library in videoEngine.js: its licence, and where its source is
   "vendor/mediabunny/LICENSE",
   "vendor/mediabunny/NOTICE.md",
+  "vendor/lamejs/LICENSE",
+  "vendor/lamejs/COPYING",
+  "vendor/lamejs/COPYING.LESSER",
+  "vendor/lamejs/NOTICE.md",
 ];
 
 /** Sources that ship inside contentScript.js, unified-editor.js or studio.css. */
@@ -361,7 +370,7 @@ export function extractJsModuleRefs(code, jsFile) {
     if (resolved) refs.add(resolved);
   }
 
-  // Local vendor asset string literals (e.g. "vendor/mazanoke/upng.js")
+  // Local vendor asset string literals (e.g. "vendor/upng/upng.js")
   const vendorRe = /["'](vendor\/[^"']+\.(?:js|wasm|css))["']/g;
   while ((m = vendorRe.exec(code))) {
     refs.add(path.posix.normalize(m[1]));

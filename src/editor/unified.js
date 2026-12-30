@@ -11,7 +11,7 @@
  * Glass Left & Right Wings + collapsible Drawers (Layers, Add from Device, Add from
  * Gallery, Design (looks and frame), Adjust).
  */
-import { jellyOut, softKeys } from "../jelly.js";
+import { jellyOut, softKeys, EASE, FLOW } from "../jelly.js";
 import { createDocument } from "./model.js";
 import { studio } from "./state.js";
 import { IMAGE_TYPES } from "./catalog.js";
@@ -56,7 +56,7 @@ function buildUI() {
       user-select: none;
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SS Inter', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, sans-serif;
       opacity: 0;
-      transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1);`;
+      transition: opacity 0.16s ${FLOW};`;
 
     if (studio.adapter?.cssText) {
       const styleTag = document.createElement("style");
@@ -156,7 +156,7 @@ export function closeUnifiedEditor({ force = false } = {}) {
   }
   // Both the floating studio and the one inside the gallery fade away
   // together with their bar, instead of the gallery's vanishing at once.
-  studio.root.style.transition = "opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)";
+  studio.root.style.transition = `opacity 0.2s ${EASE.inOut}`;
   studio.root.style.opacity = "0";
 
   const closingRoot = studio.root;

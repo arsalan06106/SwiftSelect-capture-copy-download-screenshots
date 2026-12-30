@@ -794,24 +794,29 @@ export const clipboard = {
     assert.deepEqual(seen.at(-1), [19, 50]);
   },
 
-  "left alone for half an hour it sinks to its handle, and what comes wakes it": async (b) => {
+  "left alone for half a minute it sinks to its handle, and what comes wakes it": async (b) => {
     await bare(b);
     await add(b, "slow train");
     const ago = (ms) => b.ctl.evaluate((ms) => chrome.storage.local.set({ clipPlace: { side: "right", x: 1, y: 0.5 }, clipUsed: Date.now() - ms }), ms);
     await b.set({ clipShelf: true });
-    await ago(10 * 60000);
+    await ago(5000);
     const p = await b.open(LAB);
     await p.mouse.move(300, 300);
     await inState(p, "ear");
     await sleep(900);
     const hill = (await glass(p)).w;
-    await ago(31 * 60000);
+    await ago(31000);
     const q = await b.open(LAB);
     await q.mouse.move(300, 300);
     await inState(q, "ear");
     await sleep(900);
     const handle = await glass(q);
     assert.ok(handle.w < 13 && hill > 15, `${handle.w} of ${hill}`);
+    // The pointer is near, not on it: its papers look out, and go in again after it.
+    await q.mouse.move(handle.cx - 100, handle.cy + 20, { steps: 5 });
+    await until("the hill", async () => (await glass(q)).w === hill);
+    await q.mouse.move(300, 300);
+    await until("the handle again", async () => (await glass(q)).w < 13);
     // The pointer comes close: it is there, and afterwards it is the hill again.
     await q.mouse.move(handle.cx - 12, handle.cy, { steps: 4 });
     await inState(q, "drop");
@@ -820,7 +825,7 @@ export const clipboard = {
     await sleep(900);
     assert.equal((await glass(q)).w, hill);
     // Asleep once more, and something is copied into it.
-    await ago(31 * 60000);
+    await ago(31000);
     await q.reload();
     await inState(q, "ear");
     await sleep(900);

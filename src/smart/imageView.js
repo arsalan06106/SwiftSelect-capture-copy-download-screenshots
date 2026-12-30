@@ -5,6 +5,7 @@
  *
  *   mountImages(root, bar) → { look(tab), bar }   `bar`: { label, kinds, pick } of the one bar of the media
  */
+import { watchSize } from "../watchSize.js";
 import { bead, send, toast } from "../pageKit.js";
 import { columnsIn, make, mountBar } from "../sideParts.js";
 import { addCapture } from "../storage.js";
@@ -75,7 +76,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
         ${line("Names", seg("imageNames", "Names", [["site", "As on site"], ["number", "1, 2, 3"], ["own", "Your word"]]))}
         <input type="text" class="input" data-field="imageWord" aria-label="Your word for their names" placeholder="Your word, then 001, 002 …" maxlength="60" spellcheck="false" hidden>
         ${line("Folder", '<input type="text" class="input" data-field="imageFolder" aria-label="Folder in Downloads" maxlength="80" spellcheck="false">')}
-        <div class="im-line"><b id="im-by">A folder for each site</b><button type="button" class="ss-switch" role="switch" data-flip="imageBySite" aria-labelledby="im-by"></button></div>
+        <div class="im-line"><b id="im-by">Several go in their site's folder</b><button type="button" class="ss-switch" role="switch" data-flip="imageBySite" aria-labelledby="im-by"></button></div>
       </div>
     </div>
     <article class="im-look" tabindex="-1" hidden aria-label="One image"></article>`;
@@ -503,9 +504,10 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   // ── What is done with them ──
   let busy = false;
   const lost = (n = 1) => toast(n === 1 ? "The site does not give this image away" : `${n} could not be read`, { error: true });
-  const nameFor = (it, blob, at) => {
+  /** One by itself lies in the images' folder, as a video does in that of the videos; several get the folder of their site in it. */
+  const nameFor = (it, blob, at, several = false) => {
     const ext = MIME_EXT[blob.type] || typeOf(it) || "jpg";
-    return imagePath(it, { page: now.page, folder: settings.imageFolder, bySite: settings.imageBySite, names: settings.imageNames, word: settings.imageWord, at, ext });
+    return imagePath(it, { page: now.page, folder: settings.imageFolder, bySite: several && settings.imageBySite, names: settings.imageNames, word: settings.imageWord, at, ext });
   };
   /** The larger one may be named and still not be given: then the one the page shows is taken. */
   async function fileOf(it, said = {}) {
@@ -540,7 +542,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
         const blob = await fileOf(it).catch(() => null);
         if (!blob) left.add(it.url);
         else if (zip) files[i] = { name: nameFor(it, blob, i + 1).split("/").pop(), blob, date: new Date() };
-        else if (!(await download(blob, nameFor(it, blob, i + 1)))) left.add(it.url);
+        else if (!(await download(blob, nameFor(it, blob, i + 1, some.length > 1)))) left.add(it.url);
         b.textContent = `${++done} of ${some.length}`;
       });
       if (zip) {
@@ -787,10 +789,10 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   chrome.storage.onChanged.addListener((changes, area) => area === "local" && Object.keys(changes).some((k) => k.startsWith("image")) && read());
   read();
   let wide = 0;
-  new ResizeObserver(() => {
+  watchSize(() => {
     const n = list.clientWidth && columnsIn(list);
     if (n && n !== wide) wide && draw(), (wide = n);
-  }).observe(list);
+  }, list);
   setInterval(() => !document.hidden && root.checkVisibility() && !searching && find(), 2500);
 
   return {

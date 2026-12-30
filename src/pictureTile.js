@@ -3,7 +3,7 @@
  * it says that it worked, then it shows what came of it. From there the
  * picture can be dragged into a page, another program or a folder.
  */
-import { JELLY_BIG, JELLY, reducedMotion } from "./jelly.js";
+import { JELLY_BIG, JELLY, reducedMotion, EASE } from "./jelly.js";
 import { dragFile, dragDone } from "./dragOut.js";
 import { pictureGhost } from "./dragGhost.js";
 import { extFromBlob } from "./downloadFile.js";
@@ -98,8 +98,8 @@ export function splash(tile) {
     drop
       .animate(
         [
-          { translate: "0 0", scale: "0.2", opacity: 0, easing: "cubic-bezier(0.16, 0.8, 0.4, 1)" },
-          { translate: `${x * 0.75}px ${up}px`, scale: "1 1.12", opacity: 1, offset: 0.36, easing: "cubic-bezier(0.5, 0, 0.9, 0.5)" },
+          { translate: "0 0", scale: "0.2", opacity: 0, easing: EASE.rise },
+          { translate: `${x * 0.75}px ${up}px`, scale: "1 1.12", opacity: 1, offset: 0.36, easing: EASE.fall },
           { translate: `${x * 1.15}px ${up + 104}px`, scale: "0.7 0.9", opacity: 0 },
         ],
         { duration: 1150 + ((i * 53) % 260), delay: (i * 17) % 90, fill: "both" },

@@ -39,7 +39,7 @@ import { noteLies, pinToolbar, staying, unpinToolbar } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
 import { bead, icon, tabSign, hueOf, kindMark } from "./icons/index.js";
-import { FLOW, reducedMotion, glide } from "./jelly.js";
+import { reducedMotion, glide, resize, slideIn } from "./jelly.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
 import { watchSize } from "./watchSize.js";
@@ -285,17 +285,21 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   beside.setAttribute("aria-label", "Open the side panel");
   attachTooltip(beside, "Side Panel", () => (s.tab === "media" ? "The same images and videos, beside the page." : "SwiftSelect beside the page: Gallery, clipboard, media and settings."), "", 700);
   beside.addEventListener("click", toSide);
-  const stay = el("button", "qs-peek-open qs-peek-stay", bead("pin"));
+  const stay = el("button", "qs-peek-open qs-peek-stay ss-pin", bead("pin"));
   stay.type = "button";
   stay.dataset.hue = hueOf("pin");
   stay.setAttribute("aria-label", "Pin the toolbar");
   stay.setAttribute("aria-pressed", String(staying()));
-  attachTooltip(stay, "Pin the toolbar", "It stays on this website, also when you reload it or open its next page, until you let it go.", "", 700);
+  attachTooltip(stay, "Pin the toolbar", "It stays while you are on this website, also when you reload or open its next page. Go to another site, and it is gone.", "", 700);
   stay.addEventListener("click", () => {
     if (staying()) return unpinToolbar();
     s.detached = false; // it is pinned now: the panel shuts by itself, the bar stays
     s.guide.classList.remove("qs-grow-detached");
+    // Set up in Capture or Settings, it is wanted small on the page. The Gallery stays
+    // until the page is pressed, the media until they are shut.
+    const folds = s.tab === "capture" || s.tab === "settings";
     pinToolbar();
+    if (folds) closePeek({ byHand: true });
   });
   head.append(tabs, beside, stay);
 
@@ -349,7 +353,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   if (resp?.success && resp.items?.length) prefetch(gen);
 }
 
-/** On a page that has just come: as it was on the one before. */
+/** On a page of the same site that has just come: as it was on the one before. */
 export function putPanel({ panel, tab }) {
   s.kept = !!panel;
   if (TABS[tab]) s.lastTab = tab;
@@ -400,18 +404,12 @@ function showTab(tab, { instant = false } = {}) {
   // glides in from the side of the tab it came from.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
-    p.body.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 380, easing: FLOW });
+    resize(p.body, { height: before }, { height: after });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
   s.prevTab = tab;
-  p[tab].animate(
-    [
-      { opacity: 0, translate: `${dir * 14}px 0` },
-      { opacity: 1, translate: "0 0" },
-    ],
-    { duration: 380, easing: FLOW },
-  );
+  slideIn([p[tab]], dir * 18, 0, { fade: true });
 }
 
 /**
@@ -787,12 +785,17 @@ function wireTray(tray, strip) {
   // A press anywhere else puts the tray away (selection starts, or the
   // person clicks into the page to paste).
   s.onOutside = (e) => {
-    if (!s.open || s.dragging || staying()) return;
+    if (!s.open || s.dragging) return;
+    // Pinned, only the media are used beside the page: the rest shuts, and the bar stays.
+    if (staying() && s.tab === "media") return;
     const path = e.composedPath?.() || [];
     if (path.includes(s.guide) || (s.host && path.includes(s.host))) return;
-    closePeek({ finish: s.detached });
+    closePeek({ finish: s.detached, byHand: staying() });
   };
   window.addEventListener("pointerdown", s.onOutside, true);
+  // A press into a frame of the page is only heard as the focus going there.
+  s.onAway = () => staying() && document.activeElement?.tagName === "IFRAME" && s.onOutside({});
+  window.addEventListener("blur", s.onAway);
 }
 
 /**
@@ -840,8 +843,8 @@ export function closePeek({ immediate = false, finish = false, byHand = false } 
 function teardown(silent = false) {
   if (s.onKey) window.removeEventListener("keydown", s.onKey, true);
   if (s.onOutside) window.removeEventListener("pointerdown", s.onOutside, true);
-  s.onKey = null;
-  s.onOutside = null;
+  if (s.onAway) window.removeEventListener("blur", s.onAway);
+  s.onKey = s.onOutside = s.onAway = null;
   s.tray?.remove();
   const g = s.guide;
   if (g) {

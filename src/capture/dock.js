@@ -20,7 +20,7 @@
 import { makeShadowOverlay } from "../overlay.js";
 import { applyElementTheme, currentUserTheme } from "../theme.js";
 import { bead, hueOf, icon, white } from "../icons/index.js";
-import { FLOW, SPRING, reducedMotion, softBody } from "../jelly.js";
+import { FLOW, SPRING, reducedMotion, softBody, dropIn } from "../jelly.js";
 import { COLOR_NAMES } from "../editor/catalog.js";
 import { FAINT, INKS, SEAL, sealDots } from "../record/seal.js";
 import { TOOLS } from "./ink.js";
@@ -39,6 +39,7 @@ export function makeDock({ onDo, onMove, onHover, at }) {
   const { host, el } = makeShadowOverlay("qs-dock");
   el.setAttribute("role", "toolbar");
   el.setAttribute("aria-label", "Recording");
+  el.dataset.still = ""; // it moves its own parts, and its glass around them
   el.innerHTML = `
     <div class="qs-dock-row">
       <div class="qs-dock-now"><i class="qs-film-dot"></i><span><b role="timer">0:00</b><small></small></span></div>
@@ -186,7 +187,7 @@ export function makeDock({ onDo, onMove, onHover, at }) {
     $(".qs-dock-seal").style.setProperty("--ground", ground);
     $(".qs-dock-seal").style.setProperty("--dot", dot);
     if (still || reducedMotion()) return;
-    if (was === "away") return void el.animate({ scale: ["0.9", "1"], opacity: [0, 1] }, { duration: 240, easing: FLOW });
+    if (was === "away") return void dropIn(el, { duration: 460 });
     if (Math.abs(from.width - to.width) < 2 && Math.abs(from.height - to.height) < 2) return;
     // Going, it keeps its keys until it is small.
     if (was === "open") el.dataset.mode = "open";

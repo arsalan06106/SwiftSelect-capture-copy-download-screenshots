@@ -67,6 +67,12 @@ for (const f of sheets) {
   if (f !== "design/parts.css") own(f, text, /::-webkit-slider-(?:thumb|runnable-track)/g, "a slider of its own; use .ss-range (design/parts.css)");
   if (f !== "design/tokens.css") own(f, text, /cubic-bezier\([^,]+,\s*(?:-|1\.\d)|cubic-bezier\([^,]+,[^,]+,[^,]+,\s*(?:-|1\.\d)|linear\(0[,\s]/g, "a spring of its own; use --ss-jelly or --ss-spring");
 }
+/* One set of curves for everything that moves: --ss-* in the stylesheets,
+   EASE, FLOW and the springs of src/jelly.js in the scripts. */
+for (const f of [...sheets, "src/smart/smart.css"]) if (f !== "design/tokens.css") own(f, read(f), /cubic-bezier\(/g, "a curve of its own; use --ss-jelly, --ss-flow or --ss-ease-* (design/tokens.css)");
+for (const f of files) if (/^(src|[^/]+$)/.test(f) && !/^src\/jelly(\.test)?\.js$/.test(f)) own(f, code.get(f), /cubic-bezier\(/g, "a curve of its own; use src/jelly.js");
+/* Sizes are watched in one place, or Chrome reports a loop. */
+for (const f of files) if (/^(src|[^/]+$)/.test(f) && f !== "src/watchSize.js") own(f, code.get(f), /new ResizeObserver/g, "a size watcher of its own; use watchSize (src/watchSize.js)");
 /* A light that runs through a key under the pointer is a flash. */
 for (const f of sheets) own(f, read(f), /transition[^;{}]*background-position/g, "a light that moves on hover; Copy has none (design/glass.css)");
 /* Our standard glass comes first: its frost is --ss-lg-*. These are the blurs

@@ -10,6 +10,7 @@
  * Search    By title, address, kind, size, and any word in the captures.
  * Sizes     Small, medium and large thumbnails (−/+ keys, Ctrl+wheel).
  */
+import { EASE } from "./src/jelly.js";
 import {
   addCapture,
   addText,
@@ -102,7 +103,7 @@ const FILTER_TITLE = {
 /** Views that are tools in this window rather than lists of captures. */
 const TOOL_VIEWS = {
   settings: { el: "settings-view", title: "Settings" },
-  convert: { el: "convert-view", title: "Batch Converter", sub: "Convert, resize and compress. Nothing leaves this device." },
+  convert: { el: "convert-view", title: "Batch Converter", sub: "Images in any format, and videos to MP3. Nothing leaves this device." },
 };
 const isToolView = (filter = state.filter) => filter in TOOL_VIEWS;
 const isAnnotateOpen = () => !$("annotate-view")?.hidden;
@@ -644,7 +645,7 @@ function renderBulkBar() {
     [copyKey, !(n === 1 && pictures) && !chosen.every(isText)],
     [compareKey, n !== 2 || !pictures],
     [bar.querySelector('[data-bulk="annotate"]'), !pictures],
-    [bar.querySelector('[data-bulk="convert"]'), !pictures],
+    [bar.querySelector('[data-bulk="convert"]'), chosen.some(isText)],
   ];
   const swap = () => away.forEach(([key, hidden]) => (key.hidden = hidden));
   if (away.some(([key, hidden]) => key.hidden !== hidden)) {
@@ -1267,7 +1268,8 @@ function syncLightbox() {
   $("lb-trash").hidden = !!r.deletedAt;
   $("lb-annotate").hidden = !!r.deletedAt;
   $("lb-convert").hidden = !!r.deletedAt;
-  if (isRecording(r)) for (const id of ["lb-copy", "lb-pdf", "lb-annotate", "lb-convert"]) $(id).hidden = true;
+  $("lb-convert").dataset.tip = isRecording(r) ? "Take its sound, as MP3" : "Optimize or change format";
+  if (isRecording(r)) for (const id of ["lb-copy", "lb-pdf", "lb-annotate"]) $(id).hidden = true;
   else for (const id of ["lb-copy", "lb-pdf"]) $(id).hidden = false;
   $("lb-fit").dataset.tip = isRecording(r) ? "Full screen" : "Fit / actual size";
   const shown = lightboxRecords();
@@ -1580,7 +1582,7 @@ async function mountTool(filter, section = "") {
 }
 
 async function openConverterWith(ids) {
-  ids = ids.filter((id) => isPicture(byId(id)));
+  ids = ids.filter((id) => byId(id) && !isText(byId(id)));
   clearSelection();
   setFilter("convert");
   converterModule ||= await import("./convert.js");
@@ -1599,7 +1601,7 @@ function closeAnnotateOverlay() {
     if (!overlay.classList.contains("is-open")) overlay.hidden = true;
   };
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !overlay.animate) hide();
-  else overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }).finished.then(hide, hide);
+  else overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: EASE.inOut }).finished.then(hide, hide);
   try {
     const cleanHash = state.filter === "all" ? location.pathname : `${location.pathname}#${state.filter}`;
     if (location.hash.startsWith("#annotate")) history.replaceState(null, "", cleanHash);

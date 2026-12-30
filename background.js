@@ -13,18 +13,18 @@ import { buildFilename, getSettings, normalizeTheme, normalizeSettings, wantsDow
 import { peekList, peekChunk, peekMarks } from "./src/peekData.js";
 import { REMEMBERS } from "./src/edition.js";
 import { recordIssue } from "./src/issues.js";
-import { chooseInMenu, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSmart } from "./src/smart/worker.js";
+import { chooseInMenu, imagePng, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSmart } from "./src/smart/worker.js";
 import { fetching, videoHandlers } from "./src/video/worker.js";
 import { watchVideos } from "./src/video/watch.js";
 import { rememberIcon } from "./src/siteIcons.js";
-import { changesPins, syncPins } from "./src/pins.js";
+import { changesPins, dropOldPins, forgetPin, PIN_HANDLERS, syncPins } from "./src/pins.js";
 import { whyClosed } from "./src/usableTabs.js";
 import { sanitizeDownloadFilename } from "./src/downloadFile.js";
 import { isRestrictedUrl } from "./src/shared.js";
 import { anyParts } from "./src/record/parts.js";
 import { shortClock } from "./src/record/video.js";
 import { isSecret } from "./src/clips/rules.js";
-import { tidyClips } from "./src/clips/store.js";
+import { renewThumbs, tidyClips } from "./src/clips/store.js";
 import { CLIP_HANDLERS, syncShelf, takeCopied, takeOutside, takePicture, takeWaiting, whatWaits } from "./src/clips/worker.js";
 import { endWork, showWork } from "./src/workIcon.js";
 import { ACTIONS, MENU_CHOICES, MODES, actionForCommand } from "./src/actions.js";
@@ -109,10 +109,11 @@ async function dressAllIcons() {
   for (const tab of await chrome.tabs.query({})) dressIcon(tab);
 }
 
-// A site the toolbar is pinned to, or no longer.
+// A tab the toolbar is pinned in, or no longer.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changesPins(changes)) syncPins().catch(quiet);
+  if (area === "session" && changesPins(changes)) syncPins().catch(quiet);
 });
+chrome.tabs.onRemoved.addListener((tabId) => forgetPin(tabId, "").catch(quiet));
 
 chrome.action.onClicked.addListener((tab) => start(tab, "region"));
 
@@ -152,6 +153,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   // Titles and favicons also land here; only a new page matters.
   if (change.url || change.status === "loading") dressIcon(tab);
   if (change.status === "loading") endWork(tabId);
+  if (change.url || change.status) forgetPin(tabId, tab.url).catch(quiet);
   if (change.status === "complete") {
     filmOn(tabId);
     drawOn(tab);
@@ -601,6 +603,7 @@ function scheduleRetention(delay = 1500) {
 // throws becomes { success: false, error }.
 
 const HANDLERS = {
+  ...PIN_HANDLERS,
   // Captures
   "capture-visible-tab": async (m, sender) => ({ success: true, dataUrl: await captureTab(sender.tab) }),
 
@@ -752,6 +755,10 @@ const HANDLERS = {
 
   // The clipboard
   ...SMART_HANDLERS,
+  "smart-image-copy": async (m, sender) => {
+    const dataUrl = await imagePng(m, sender);
+    return dataUrl ? HANDLERS["write-image-to-clipboard"]({ dataUrl }) : { success: false };
+  },
   // Chrome opens it only right after a press, so nothing is waited for first.
   "open-side-panel": (message, { tab }) => {
     chrome.sidePanel.open(tab?.id ? { tabId: tab.id } : { windowId: message.windowId }).catch(quiet);
@@ -897,6 +904,8 @@ async function settleIn() {
   recoverRecording().catch(quiet);
   syncShelf({ now: true }).catch(quiet);
   syncSmart({ now: true }).catch(quiet);
+  dropOldPins().catch(quiet);
+  renewThumbs().catch(quiet);
   syncPins().catch(quiet);
 }
 

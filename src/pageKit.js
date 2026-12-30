@@ -10,7 +10,7 @@ import { showToast } from "./toastKit.js";
 import { keyDone } from "./doneKey.js";
 import { bead, ink, white } from "./icons/index.js";
 import { logo } from "./icons/logo.js";
-import { tipGlass } from "./tipGlass.js";
+import { tipGlass, tipIn, tipOut } from "./tipGlass.js";
 export { showToast };
 import { sendMessage, formatNumber } from "./shared.js";
 
@@ -208,8 +208,15 @@ export function hideTooltip() {
   clearTimeout(_tipShowTimer);
   _tipShowTimer = 0;
   if (_tipEl?.classList.contains("is-open")) {
-    _tipEl.classList.remove("is-open");
-    _tipEl.setAttribute("aria-hidden", "true");
+    const tip = _tipEl;
+    tip.classList.remove("is-open");
+    tip.classList.add("is-going");
+    tip.setAttribute("aria-hidden", "true");
+    tipOut(tip).then(() => {
+      if (tip.classList.contains("is-open")) return;
+      tip.classList.remove("is-going");
+      for (const a of tip.getAnimations()) a.cancel();
+    });
     _tipLastHiddenAt = performance.now();
   }
   _tipTarget = null;
@@ -232,7 +239,9 @@ export function enableTooltips() {
     _tipShowTimer = setTimeout(() => {
       if (_tipTarget !== target || isTipSuppressed(target)) return;
       if (placeTooltip(target)) {
+        _tipEl.classList.remove("is-going");
         _tipEl.classList.add("is-open");
+        tipIn(_tipEl);
         _tipEl.setAttribute("aria-hidden", "false");
       }
     }, delay);

@@ -10,7 +10,7 @@
 import { attachTooltip } from "./tooltip.js";
 import { bead, icon, ink, pointAt } from "./icons/index.js";
 import { bindSettings, choices } from "./panelKit.js";
-import { FLOW, glide, reducedMotion } from "./jelly.js";
+import { glide, resize, slideIn } from "./jelly.js";
 import { rangeFill, sendMessage } from "./shared.js";
 import { leaveFor } from "./peek.js";
 import { HIDE, HIDE_BLUR } from "./smart/settings.js";
@@ -93,9 +93,8 @@ export function mountStep(root, all, key, { name }) {
     const seen = on ? [one] : all;
     for (const part of seen) for (const group of part.querySelectorAll("[data-key]")) if (group.matches('[role="radiogroup"]')) glide(group, group.querySelector('[aria-checked="true"]'), { still: true });
     (on ? one.querySelector('[data-do="back"]') : root.querySelector(`[data-open="${key}"]`)).focus({ preventScroll: true });
-    if (reducedMotion()) return;
-    root.animate([{ height: `${before}px` }, { height: `${root.offsetHeight}px` }], { duration: 340, easing: FLOW });
-    for (const part of seen) part.animate([{ translate: `${on ? 22 : -22}px 0` }, { translate: "0 0" }], { duration: 340, easing: FLOW });
+    resize(root, { height: before }, { height: root.offsetHeight });
+    slideIn(seen, on ? 22 : -22);
   }
   root.addEventListener("click", (e) => e.target.closest("button")?.dataset.open === key && turn(true));
   return turn;

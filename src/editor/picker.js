@@ -4,7 +4,7 @@
 import { bead, ink, kindMark, white } from "../icons/index.js";
 import { TYPE_LABEL } from "../shared.js";
 import { studio } from "./state.js";
-import { jellyIn, jellyOut } from "../jelly.js";
+import { jellyIn, jellyOut, EASE } from "../jelly.js";
 import { hasWorkspaceContent, isRecentRecord, notify, syncDetachedTheme } from "./base.js";
 import { ingestItems } from "./content.js";
 import { closePopovers, syncWingsAndDrawers } from "./panels.js";
@@ -33,7 +33,7 @@ export function closeGalleryPicker() {
   // The sheet sinks back and the veil clears, then it is put away.
   const modal = el.querySelector(".qs-gp-modal");
   if (modal) jellyOut(modal, { to: "0.9 0.8", shift: "0 14px", duration: 190 });
-  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" })
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: EASE.inOut, fill: "forwards" })
     .finished.then(done, done)
     .finally(() => {
       el.getAnimations({ subtree: true }).forEach((anim) => anim.cancel());

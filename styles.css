@@ -2,6 +2,7 @@
    import into studio.css and the content script (scripts/build.js). */
 @import "design/tokens.css";
 @import "design/glass.css";
+@import "design/tip.css";
 @import "design/icons.css";
 @import "design/parts.css";
 @import "design/toast.css";
@@ -719,60 +720,6 @@
 /* ... (Keep existing complex animations) ... */
 
 /* Custom Menu Tooltip - Modern Liquid Glass Floating Card */
-.qs-custom-tooltip {
-  position: fixed;
-  z-index: 2147483649;
-  pointer-events: none;
-  display: none;
-  flex-direction: column;
-
-  box-sizing: border-box;
-  white-space: normal;
-}
-
-.qs-custom-tooltip.qs-tooltip-visible {
-  display: flex;
-}
-
-.qs-custom-tooltip.qs-tooltip-compact .qs-tooltip-title {
-  white-space: nowrap !important;
-}
-
-.qs-tooltip-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.qs-tooltip-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: inherit;
-  letter-spacing: -0.25px;
-}
-
-.qs-tooltip-key {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 10px;
-
-  background: rgba(0, 0, 0, 0.06);
-  color: inherit;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  letter-spacing: 0.3px;
-  line-height: 1.2;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.qs-tooltip-desc {
-  font-size: 12.5px;
-  color: inherit;
-  opacity: 0.86;
-  font-weight: 400;
-  line-height: 1.48;
-}
-
 /* Liquid Glass Variant for Tooltip — authentic 10-layer optical refraction */
 
 .qs-theme-glass:not(.qs-theme-glass-dark) .qs-tooltip-key {
@@ -3865,7 +3812,7 @@
   justify-content: center;
   user-select: none;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SS Inter", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
-  transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.16s var(--ss-flow);
   box-sizing: border-box;
 }
 #swiftselect-annotate-root *,
@@ -4676,93 +4623,6 @@
    tail on a soft spring; once one is showing, the next control's tip
    follows at once and the bubble glides there (.qs-tip-glide).
    ========================================================================== */
-.qs-custom-tooltip:not(#_) {
-  --tip-bg: var(--ss-tip-light-bg);
-  --tip-frost: var(--ss-tip-light-frost);
-  --tip-text: var(--ss-tip-light-text);
-  --tip-muted: var(--ss-tip-light-muted);
-  --tip-key-bg: var(--ss-tip-light-key-bg);
-  --tip-key-edge: var(--ss-tip-light-key-edge);
-  --tip-inner: rgb(0 0 0 / 0.16);
-  --tip-lit: 0.95;
-  --tip-dim: 0.3;
-  --tip-back: 0.8;
-  --tip-shade: rgb(0 0 0 / 0.13);
-  min-width: 0 !important;
-  width: max-content !important;
-  max-width: min(268px, calc(100vw - 20px)) !important;
-
-  gap: 4px !important;
-  border: 0 !important;
-
-  color: var(--tip-text) !important;
-  background: none !important;
-
-  filter: none !important;
-
-  font: 500 12.5px/1.35 var(--ss-font) !important;
-  letter-spacing: -0.005em;
-  overflow: visible !important;
-
-  transform-origin: var(--tail-x, 50%) -8px;
-}
-.qs-custom-tooltip[data-side="top"]:not(#_) {
-  transform-origin: var(--tail-x, 50%) calc(100% + 8px);
-}
-
-/* Its parts fade, never the bubble: see design/glass.css. */
-.qs-custom-tooltip:not(#_) :is(.qs-tooltip-header, .qs-tooltip-desc, .tip-frost, .tip-edge) {
-  opacity: 0;
-  transition: opacity 120ms var(--ss-ease-standard);
-}
-.qs-custom-tooltip.qs-tooltip-visible:not(#_) :is(.qs-tooltip-header, .qs-tooltip-desc, .tip-frost, .tip-edge) {
-  opacity: 1;
-}
-:is(.qs-custom-tooltip.qs-theme-glass-dark):not(#_) {
-  --tip-bg: var(--ss-tip-dark-bg);
-  --tip-frost: var(--ss-tip-dark-frost);
-  --tip-text: var(--ss-tip-dark-text);
-  --tip-muted: var(--ss-tip-dark-muted);
-  --tip-key-bg: var(--ss-tip-dark-key-bg);
-  --tip-key-edge: var(--ss-tip-dark-key-edge);
-  --tip-inner: rgb(0 0 0 / 0.22);
-  --tip-lit: 0.56;
-  --tip-dim: 0.1;
-  --tip-back: 0.42;
-  --tip-shade: rgb(0 0 0 / 0.42);
-}
-.qs-custom-tooltip:not(#_)::after {
-  display: none !important;
-}
-.qs-custom-tooltip:not(#_) :is(.qs-tooltip-header, .qs-tooltip-title, .qs-tooltip-desc) {
-  color: inherit !important;
-  font-family: inherit !important;
-}
-.qs-custom-tooltip:not(#_) .qs-tooltip-header {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-}
-.qs-custom-tooltip:not(#_) .qs-tooltip-title {
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  line-height: 1.35 !important;
-}
-.qs-custom-tooltip:not(#_) .qs-tooltip-desc {
-  color: var(--tip-muted) !important;
-  font-size: 12px !important;
-  font-weight: 450 !important;
-  line-height: 1.4 !important;
-}
-.qs-custom-tooltip:not(#_) .qs-tooltip-key {
-  margin-left: auto !important;
-  padding: 1px 6px !important;
-  color: inherit !important;
-  background: var(--tip-key-bg) !important;
-  border: 0 !important;
-  box-shadow: inset 0 0 0 1px var(--tip-key-edge) !important;
-  font: 600 11px/1.5 var(--ss-mono) !important;
-}
 
 /* ==========================================================================
    20. LIQUID GLASS · bars and panels
@@ -5405,7 +5265,7 @@
 .qs-guide {
   /* It gathers way before it runs: one that is nearly open after a few frames
      looks as if it jumped. */
-  --fold: 460ms cubic-bezier(0.36, 0.34, 0, 1);
+  --fold: 460ms var(--ss-flow);
 }
 .qs-grow .qs-peek-drawer:not(#_) {
   min-width: 0;
@@ -5431,7 +5291,7 @@
 .qs-guide.qs-grow.qs-grow-out > .qs-glass-surface:not(#_) {
   transition:
     border-radius var(--fold),
-    background-color 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 360ms var(--ss-ease-in-out),
     opacity 160ms ease !important;
 }
 /* Opening folds the same keys on the open curve. Without this the glass
@@ -5860,27 +5720,6 @@
 }
 .qs-dl-opt:is(.is-done):not(#_):not(#__) {
   background: color-mix(in srgb, #22c55e 12%, transparent) !important;
-}
-
-/* ── Tooltips: one soft bubble, one gentle motion ──────────────────────── */
-.qs-custom-tooltip:not(#_):not(#__) {
-  padding: 8px 13px 9px !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  transform: translate3d(-50%, -3px, 0) scale(var(--ss-jelly-shut)) !important;
-  transition: transform var(--ss-dur-5) var(--ss-jelly) !important;
-}
-.qs-custom-tooltip[data-side="top"]:not(#_):not(#__) {
-  transform: translate3d(-50%, 3px, 0) scale(var(--ss-jelly-shut)) !important;
-}
-.qs-custom-tooltip.qs-tip-glide:not(#_):not(#__) {
-  transition:
-    transform var(--ss-dur-5) var(--ss-jelly),
-    left var(--ss-dur-jelly) var(--ss-spring),
-    top var(--ss-dur-jelly) var(--ss-spring) !important;
-}
-.qs-custom-tooltip.qs-tooltip-visible:not(#_):not(#__) {
-  transform: translate3d(-50%, 0, 0) scale(1) !important;
 }
 
 /* ── Full-page progress: the figure counts, it does not jitter ─────────── */
@@ -6743,99 +6582,89 @@
 /* ── Ways to capture ── */
 .qs-pn-tools:not(#_) {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 10px 8px;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  gap: 2px 0;
+  margin: 2px -4px;
 }
-/* The same pieces of glass as the bar's own keys: the tile, then its name */
+/* Large pictures on the panel's own glass, their names under them: no box. */
 .qs-pn-tool:not(#_) {
   all: unset;
   position: relative;
+  isolation: isolate;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
   gap: 8px;
-  grid-column: span var(--span, 3);
+  grid-column: var(--from, auto) / span 12;
   min-width: 0;
-  height: 48px;
-  padding: 0 10px 0 7px;
-  border-radius: 99px;
-  text-align: left;
+  height: 84px;
+  margin: 0 3px;
+  border-radius: 28px;
+  text-align: center;
   color: var(--pk-text);
-  background: var(--pane-fill);
-  box-shadow: var(--pane-edge);
   cursor: pointer;
-  transition:
-    background-color var(--ss-dur-2) var(--ss-ease-standard),
-    box-shadow var(--ss-dur-3) var(--ss-ease-standard),
-    scale var(--ss-dur-jelly) var(--ss-jelly);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-.qs-pn-tool:hover:not(#_) {
-  background: var(--pane-fill-hot);
-  box-shadow: var(--pane-edge-hot);
+/* Under the pointer half a glow of its colour comes out under its picture, and is gone
+   before it comes to an edge. In use, that glow lies in a pane of glass. */
+.qs-pn-tool:not(#_)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(50% 40% at 50% 60%, color-mix(in oklab, var(--ia) 70%, transparent) 20%, color-mix(in oklab, var(--ib) 34%, transparent) 52%, color-mix(in oklab, var(--ib) 9%, transparent) 80%, transparent);
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 50% 50%;
+  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-pn-tool:is(:hover, :focus-visible):not(#_)::before {
+  opacity: 1;
+  scale: 1;
 }
 .qs-pn-tool > .ssi-bead:not(#_) {
-  --bead: 34px;
+  --bead: 44px;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-pn-tool:is(:hover, :focus-visible):not(#_) > .ssi-bead:not(#_) {
+  scale: 1.09;
+  translate: 0 -2px;
 }
 .qs-pn-tool > span:not(#_) {
   display: grid;
-  gap: 1px;
   min-width: 0;
+  max-width: 100%;
 }
-.qs-pn-tool b:not(#_) {
-  font-size: 13px;
-  white-space: nowrap;
-  font-weight: 600;
+.qs-pn-tool :is(b, .qs-pn-now):not(#_) {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 580;
   line-height: 1.2;
   letter-spacing: -0.005em;
-}
-.qs-pn-tool small:not(#_) {
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.3;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--pk-soft);
+  color: var(--pk-text);
 }
-/* The one in use: chosen glass, a ring in its own colour, and what to do
-   next in place of what it is. */
-.qs-pn-tool .qs-pn-now:not(#_),
-.qs-pn-tool[aria-pressed="true"] small:not(.qs-pn-now):not(#_) {
+/* The one in use says what to do next in place of what it is. */
+.qs-pn-tool .qs-pn-now:not(#_):not(#__),
+.qs-pn-tool[aria-pressed="true"] b:has(+ .qs-pn-now):not(#_) {
   display: none;
 }
-.qs-pn-tool[aria-pressed="true"] .qs-pn-now:not(#_) {
+.qs-pn-tool[aria-pressed="true"] .qs-pn-now:not(#_):not(#__) {
   display: block;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--ib) 74%, #10131f);
-}
-.qs-theme-glass-dark .qs-pn-tool[aria-pressed="true"] .qs-pn-now:not(#_) {
-  color: color-mix(in srgb, var(--ia) 80%, #fff);
 }
 .qs-pn-tool[aria-pressed="true"]:not(#_) {
   background: var(--lit-fill);
   box-shadow: var(--lit-edge);
 }
-/* A lamp in its corner: it is on */
-.qs-pn-tool[aria-pressed]:not(#_)::after {
-  content: "";
-  position: absolute;
-  top: 9px;
-  right: 14px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ib);
-  opacity: 0;
-  scale: 0.2;
-  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+.qs-pn-tool[aria-pressed="true"]:not(#_)::before {
+  content: none;
 }
-.qs-pn-tool[aria-pressed="true"]:not(#_)::after {
-  opacity: 1;
-  scale: 1;
-  animation: qsLamp 1.6s ease-in-out 0.4s infinite;
-}
-@keyframes qsLamp {
-  50% { opacity: 0.35; }
+.qs-pn-area[hidden]:not(#_):not(#__) {
+  display: none;
 }
 
 /* ── Sheets and rows ── */
@@ -6905,13 +6734,6 @@
 /* On and off: the Settings page's own switch */
 
 /* On and off, as keys that glow (.ss-flip) */
-.qs-pn-flips:not(#_) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 /* What is off keeps its shape and gives up its colour. */
 .qs-sm-kind[aria-checked="false"] > .ssi-bead:not(#_) {
   filter: grayscale(0.9);
@@ -7360,7 +7182,7 @@
 
 @media (max-width: 580px) {
   .qs-pn-tools:not(#_) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .qs-pn-tool:not(#_) {
     grid-column: auto;
@@ -7471,6 +7293,23 @@
 .qs-arrange .qs-select:not(#_):not(#__):not(#___) {
   display: none;
 }
+.qs-arrange .is-paired[data-action="capture-visible"]:not(#_):not(#__):not(#___):not(#____) {
+  border-radius: 24px !important;
+}
+/* Pinned, the pin and the way into the panel are one key too. With the panel
+   open the pin is in its head, and the arrow is round again. */
+.qs-guide:not(.qs-grow-in) .qs-stay.is-paired + .qs-expand-btn:not(#_):not(#__):not(#___) {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 48px !important;
+}
+.qs-grow-in .qs-stay.is-paired + .qs-expand-btn:not(#_):not(#__):not(#___):not(#____) {
+  margin-left: 0 !important;
+  border-radius: 24px !important;
+}
+.qs-guide-buttons.is-joining > .qs-guide-btn:not(#_):not(#__):not(#___):not(#____) {
+  transition: border-radius 520ms var(--ss-flow) 60ms, width 420ms var(--ss-flow), min-width 420ms var(--ss-flow), max-width 420ms var(--ss-flow), margin 420ms var(--ss-flow), background-color 160ms ease, box-shadow 160ms ease !important;
+}
 /* Text and its ways: one long key in four parts. The first is lit; the others
    are made of the same amber, clearer. */
 .is-text .qs-guide-buttons > [data-action="capture-text"]:not(#_):not(#__):not(#___) {
@@ -7573,8 +7412,18 @@
 .qs-pn-do.is-main:active:not(#_) {
   scale: none;
 }
+.qs-pn-sets:not(#_) {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--pk-text);
+}
 .qs-pn-arrange:not(#_) {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 56px;
@@ -7590,7 +7439,7 @@
   text-wrap: pretty;
   color: var(--pk-text);
 }
-.qs-arrange :is(.qs-pn-sheet:not(.qs-pn-arrange), .qs-pn-end):not(#_):not(#__) {
+.qs-arrange :is(.qs-cap-how, .qs-pn-end, .qs-pn-area):not(#_):not(#__):not(#___) {
   display: none;
 }
 .qs-arrange .qs-peek-head:not(#_):not(#__) {
@@ -7627,13 +7476,28 @@
   color: #2b2f45;
   background: rgb(255 255 255 / 0.94);
   box-shadow: 0 2px 6px -1px rgb(20 24 50 / 0.35);
-  pointer-events: none;
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+/* Small to look at, large enough to press. */
+.qs-move-mark::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.qs-move-mark:not(.is-lock):hover {
+  scale: 1.22;
+}
+.qs-move-mark:not(.is-lock):active {
+  scale: 0.9;
 }
 .qs-move-mark > svg:not(#_):not(#__):not(#___) {
   width: 12px !important;
   height: 12px !important;
 }
-.qs-pn-tool > .qs-move-mark {
+.qs-pn-tool > .qs-move-mark:not(#_):not(#__) {
+  position: absolute;
   top: -3px;
   right: 2px;
 }
@@ -7805,25 +7669,6 @@
 /* The drop of red glass under the chosen one: it runs from one to the next. */
 .qs-record-ways > .ss-pill {
   --pill-r: 26px 22px 28px 22px / 22px 28px 22px 26px;
-  --ss-chosen-fill:
-    radial-gradient(90% 55% at 50% 108%, rgb(255 96 120 / 0.5), transparent),
-    radial-gradient(110% 70% at 50% 0%, rgb(255 255 255 / 0.72), transparent 75%),
-    linear-gradient(rgb(255 122 138 / 0.24), rgb(255 90 120 / 0.2));
-  --ss-chosen-edge:
-    inset 2px 3px 2px -2px #fff,
-    inset -2px -3px 2px -2px rgb(255 214 220 / 0.95),
-    inset 0 -6px 8px -6px rgb(230 40 70 / 0.5),
-    0 8px 18px -10px rgb(230 40 70 / 0.75);
-}
-.qs-theme-glass-dark .qs-record-ways > .ss-pill {
-  --ss-chosen-fill:
-    radial-gradient(90% 60% at 50% 108%, rgb(255 90 114 / 0.6), transparent),
-    radial-gradient(110% 60% at 50% 0%, rgb(255 180 190 / 0.24), transparent 75%),
-    linear-gradient(rgb(240 68 88 / 0.22), rgb(240 68 88 / 0.2));
-  --ss-chosen-edge:
-    inset 2px 3px 2px -2px rgb(255 214 220 / 0.9),
-    inset -2px -3px 2px -2px rgb(255 160 174 / 0.8),
-    0 8px 20px -10px rgb(255 50 84 / 0.8);
 }
 .qs-record .qs-record-ways > [aria-checked="true"]:not(#_) {
   background: none;
@@ -8564,14 +8409,15 @@
 }
 .qs-set-one[hidden],
 .qs-set-all[hidden],
-.qs-pane > :is(.qs-pn-tools, .qs-pn-sheet)[hidden]:not(#_):not(#__) {
+.qs-pane > :is(.qs-pn-tools, .qs-cap-how, .qs-pn-end)[hidden]:not(#_):not(#__):not(#___) {
   display: none;
 }
 .qs-set-all > .qs-pn-sheet:not(#_):not(#__) {
   align-content: start;
   padding: 12px 14px 8px;
 }
-.qs-set-all h3:not(#_) {
+.qs-set-all h3:not(#_),
+.qs-cap-how h3:not(#_) {
   all: unset;
   display: block;
   margin: 0 0 6px;
@@ -8662,17 +8508,112 @@
   translate: 2px -2px;
   opacity: 1;
 }
-/* In a row of the Capture tab the way to the options lies before the key. */
-.qs-pn-hide:not(#_) {
-  display: flex;
-  align-items: center;
+/* The Capture tab: two parts beside each other and one line under both. */
+.qs-cap-how:not(#_) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.qs-cap-how > .qs-pn-sheet:not(#_):not(#__) {
+  padding: 12px 14px 8px;
+}
+.qs-cap-how .qs-set-line:not(#_):not(#__) {
+  height: 42px;
+}
+.qs-cap-how .qs-pn-row:not(#_):not(#__):not([hidden]) {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
   gap: 8px;
+  min-height: 46px;
+  padding: 0;
+}
+.qs-cap-how .qs-pn-row[hidden]:not(#_):not(#__) {
+  display: none;
+}
+.qs-cap-how .qs-pn-range:not(#_):not(#__),
+.qs-cap-how .qs-pn-range > input:not(#_):not(#__) {
   min-width: 0;
 }
-.qs-pn-hide > .qs-set-more:not(#_):not(#__) {
+.qs-cap-how .qs-pn-range > input:not(#_):not(#__) {
+  flex: 1;
+  width: 0;
+}
+.qs-cap-how .qs-pn-size:not(#_):not(#__):not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.qs-cap-how .qs-pn-seg:not(#_):not(#__) {
+  min-width: 0;
+  width: 100%;
+}
+.qs-cap-how .qs-pn-seg > button:not(#_):not(#__):not(#___):not(#____) {
+  flex: 1 1 auto;
+  min-width: 0 !important;
+  padding: 0 2px !important;
+  font-size: 12.5px;
+}
+.qs-cap-how .qs-pn-sizes:not(#_):not(#__) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.qs-cap-how .qs-pn-sizes > button:not(#_):not(#__) {
+  text-align: center;
+}
+.qs-cap-how > .qs-cap-hide:not(#_):not(#__):not(#___) {
+  grid-column: 1 / -1;
+  padding: 4px 14px;
+}
+.qs-cap-hide > .qs-set-line:not(#_):not(#__):not(#___) {
+  height: 52px;
+}
+.qs-cap-hide .qs-set-more:not(#_):not(#__) {
+  flex: none;
   width: auto;
-  height: 38px;
-  margin: 0;
+  height: 36px;
+  margin: 0 4px 0 0;
+}
+/* It takes no picture, it sets up the bar: a quiet line at the foot, no tile. */
+.qs-pn-end:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 14px 0 17px;
+  border-radius: 17px;
+  font: 500 12.5px/1.2 var(--ss-font);
+  color: var(--pk-soft);
+  cursor: pointer;
+  transition: color var(--ss-dur-2), background-color var(--ss-dur-2);
+}
+.qs-pn-end > b:not(#_) {
+  font-weight: 620;
+  color: var(--pk-text);
+}
+.qs-pn-end > span:not(#_) {
+  flex: 1;
+}
+.qs-pn-end > .ssi:not(#_):not(#__) {
+  --ink: currentColor;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-pn-end:hover:not(#_) {
+  color: var(--pk-text);
+  background: var(--pane-fill);
+}
+.qs-pn-end:hover > .ssi:last-child:not(#_):not(#__) {
+  translate: 3px 0;
+}
+.qs-pn-end:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
 }
 .qs-set-line > .ss-switch:not(#_) {
   --sw: 26px;
@@ -8811,7 +8752,8 @@
   min-width: 0;
 }
 @media (max-width: 580px) {
-  .qs-set-all:not([hidden]) {
+  .qs-set-all:not([hidden]),
+  .qs-cap-how:not(#_):not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

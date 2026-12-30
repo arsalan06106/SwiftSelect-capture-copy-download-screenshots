@@ -1,7 +1,8 @@
 /**
  * One entry on the clipboard. It is as tall as what is in it: a word or an
- * address takes one line, a paragraph up to five, a wide picture is shown
- * whole, and a tall or tiny one lies small beside its name.
+ * address takes one line, a paragraph up to five. A strip of a picture takes
+ * the whole width; every other one is a tile as in the Gallery, two beside
+ * each other, all of it seen on a ground of its own colours.
  *
  * A press copies it. Its other keys come with the pointer, and it can be
  * dragged out of the card into the page.
@@ -11,6 +12,8 @@ import { kindOfText, placeName, shapeOfPicture } from "./rules.js";
 import { previewOf } from "../rich/form.js";
 import { ago, button, make, paint } from "./parts.js";
 import { jellyIn } from "../jelly.js";
+import { fileTag } from "../labels.js";
+import { MIME_EXT } from "../smart/imageRules.js";
 import { keyDone } from "../doneKey.js";
 import { dragDone, dragFile, dragWords } from "../dragOut.js";
 import { pictureGhost, textGhost } from "../dragGhost.js";
@@ -40,12 +43,14 @@ export function makeRow(clip, on) {
     if (shape === "wide") canvas.style.aspectRatio = `${clip.width} / ${Math.min(clip.height, clip.width * 0.5)}`;
     body.append(canvas);
     if (shape === "shot") body.append(make("span", "clip-film", clip.film ? `${ink("play")}<b>${clip.film}</b>` : ""));
-    else if (shape !== "wide") {
-      const names = make("p", "", "<b></b><span></span>");
-      names.firstChild.textContent = clip.name || "Picture";
-      names.lastChild.textContent = `${clip.width.toLocaleString()} × ${clip.height.toLocaleString()}`;
-      body.append(names);
+    if (shape === "tile") {
+      const face = make("span", "clip-face-of");
+      const ground = make("canvas", "clip-ground");
+      face.append(ground, canvas);
+      body.prepend(face);
+      paint(ground, clip.thumb, 24);
     }
+    if (clip.name) act.title = clip.name;
     paint(canvas, clip.thumb);
     act.setAttribute("aria-label", clip.film ? `Watch the recording, ${clip.film}, ${clip.name}` : `Copy the picture, ${clip.width} by ${clip.height}${clip.name ? `, ${clip.name}` : ""}`);
   } else {
@@ -127,17 +132,20 @@ export function makeRow(clip, on) {
 /** What may change about an entry: how old it is, and whether it is kept. */
 export function tellRow(row, clip) {
   row.clip = clip;
-  const wide = row.classList.contains("is-wide");
+  const tile = row.classList.contains("is-tile");
+  const wide = tile || row.classList.contains("is-wide");
   const long = clip.kind === "text" && (clip.length > 60 || clip.text.includes("\n")) && !["link", "colour"].includes(row.dataset.kind);
   row.classList.toggle("is-long", long);
   const facts = [
     wide && `${clip.width.toLocaleString()} × ${clip.height.toLocaleString()}`,
     clip.length > 600 && `${clip.length.toLocaleString()} letters`,
-    (wide || long) && placeName(clip.host, chrome.runtime.id),
+    ((wide && !tile) || long) && placeName(clip.host, chrome.runtime.id),
     ago(clip.at),
   ];
   const info = row.querySelector(".clip-info");
   info.innerHTML = clip.kept ? ink("star") : "";
+  const format = wide && MIME_EXT[clip.mime];
+  if (format) info.append(fileTag(format));
   const words = make("span");
   words.textContent = facts.filter(Boolean).join(" · ");
   if (clip.host && clip.host !== placeName(clip.host, chrome.runtime.id)) words.title = clip.host;

@@ -10,7 +10,7 @@
  * when they fit. Looks: design/glass.css.
  */
 import { white } from "./icons/index.js";
-import { reducedMotion, wobble } from "./jelly.js";
+import { reducedMotion, wobble, EASE } from "./jelly.js";
 
 const running = new WeakMap();
 let press = null; // { key, x, y } of the last press, to well up from there
@@ -44,8 +44,8 @@ export function keyDone(key, label = "", { hold = 1500, hue = "green", icon = "c
   const calm = reducedMotion();
   if (calm) fill.animate({ opacity: [0, 1] }, 120);
   else {
-    fill.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }], { duration: 380, easing: "cubic-bezier(0.3, 0, 0.2, 1)" });
-    fill.querySelector(".i1s")?.animate([{ strokeDasharray: 26, strokeDashoffset: 26 }, { strokeDasharray: 26, strokeDashoffset: 0 }], { duration: 320, delay: 170, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "backwards" });
+    fill.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }], { duration: 380, easing: EASE.inOut });
+    fill.querySelector(".i1s")?.animate([{ strokeDasharray: 26, strokeDashoffset: 26 }, { strokeDasharray: 26, strokeDashoffset: 0 }], { duration: 320, delay: 170, easing: EASE.inOut, fill: "backwards" });
     fill.querySelector("svg").animate([{ scale: 0.5 }, { scale: 1.22, offset: 0.5 }, { scale: 0.94, offset: 0.75 }, { scale: 1 }], { duration: 560, delay: 150, easing: "ease-in-out", fill: "backwards" });
     fill.querySelector("b")?.animate({ opacity: [0, 1], translate: ["6px 0", "0 0"] }, { duration: 300, delay: 170, easing: "ease-out", fill: "backwards" });
     wobble(key, { x: 0.05, y: -0.05, delay: 120 });
@@ -64,7 +64,7 @@ export function keyDone(key, label = "", { hold = 1500, hue = "green", icon = "c
     const timer = setTimeout(async () => {
       const away = calm
         ? fill.animate({ opacity: [1, 0] }, { duration: 120, fill: "forwards" })
-        : fill.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.92 }], { duration: 240, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+        : fill.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.92 }], { duration: 240, easing: EASE.in, fill: "forwards" });
       await Promise.race([away.finished.catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
       end();
     }, hold);

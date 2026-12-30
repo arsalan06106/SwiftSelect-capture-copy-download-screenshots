@@ -74,10 +74,10 @@ test("it is put to its own side, or to the nearer one", () => {
 });
 
 test("a picture gets the room its shape needs", () => {
-  assert.equal(shapeOfPicture({ width: 1600, height: 900, scale: 1 }), "wide");
-  assert.equal(shapeOfPicture({ width: 600, height: 1800, scale: 1 }), "tall");
-  assert.equal(shapeOfPicture({ width: 64, height: 64 }), "small");
-  assert.equal(shapeOfPicture({ width: 300, height: 200, scale: 2 }), "small");
+  assert.equal(shapeOfPicture({ width: 1600, height: 500, scale: 1 }), "wide");
+  assert.equal(shapeOfPicture({ width: 600, height: 1800, scale: 1 }), "tile");
+  assert.equal(shapeOfPicture({ width: 64, height: 64 }), "tile");
+  assert.equal(shapeOfPicture({ width: 300, height: 200, scale: 2 }), "tile");
 });
 
 test("nobody put it anywhere: it lies at the left, or where the pointer is less", () => {

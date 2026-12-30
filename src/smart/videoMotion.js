@@ -10,7 +10,7 @@
  *   arrive(list, was)    the same for a wall of images or GIFs, whose places are set already
  *   turnPage(el, dir)    another view of the same place comes in from its side
  */
-import { FLOW, jellyIn, jellyOut, reducedMotion, wobble } from "../jelly.js";
+import { jellyIn, jellyOut, reducedMotion, wobble, EASE, slideIn } from "../jelly.js";
 import { flip } from "../motion.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,8 +24,8 @@ export async function letGoOfLight(el) {
   // Drawn in by its outline, not squeezed: its ends stay round, down to a drop.
   line.animate(
     [
-      { scale: "1 1", clipPath: "inset(0 0 0 0% round 9px)", easing: "cubic-bezier(0.3, 0, 0.4, 1)" },
-      { scale: "1 1.5", clipPath: "inset(0 0 0 0% round 9px)", offset: 0.22, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+      { scale: "1 1", clipPath: "inset(0 0 0 0% round 9px)", easing: EASE.inOut },
+      { scale: "1 1.5", clipPath: "inset(0 0 0 0% round 9px)", offset: 0.22, easing: EASE.fall },
       { scale: "1 1.3", clipPath: "inset(0 9px 0 calc(100% - 21px) round 9px)", translate: "0 0", offset: 0.74, easing: "ease-in" },
       { scale: "1 1", clipPath: "inset(0 13px 0 calc(100% - 17px) round 9px)", translate: "0 20px" },
     ],
@@ -33,8 +33,8 @@ export async function letGoOfLight(el) {
   );
   glow.animate(
     [
-      { scale: "1 1", opacity: 1, easing: "cubic-bezier(0.3, 0, 0.4, 1)" },
-      { scale: "1 1.22", opacity: 1, offset: 0.26, easing: "cubic-bezier(0.5, 0, 0.7, 0.6)" },
+      { scale: "1 1", opacity: 1, easing: EASE.inOut },
+      { scale: "1 1.22", opacity: 1, offset: 0.26, easing: EASE.fall },
       { scale: "1 0.3", opacity: 0.7, offset: 0.7, easing: "ease-in" },
       { scale: "1 0", opacity: 0 },
     ],
@@ -76,6 +76,5 @@ export async function leave(el) {
 }
 
 export function turnPage(el, dir) {
-  if (reducedMotion() || !el) return;
-  el.animate([{ translate: `${dir * 26}px 0`, opacity: 0.2 }, { translate: "0 0", opacity: 1 }], { duration: 380, easing: FLOW });
+  if (el) slideIn([el], dir * 26, 0, { fade: true });
 }

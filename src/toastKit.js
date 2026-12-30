@@ -18,7 +18,7 @@
  * built from toastTile / playTile / runRing and wears the same classes.
  */
 import { liquidEnter, liquidLeave, flip, turnInto, reducedMotion } from "./motion.js";
-import { JELLY } from "./jelly.js";
+import { JELLY, EASE } from "./jelly.js";
 import { hueOf, play, white } from "./icons/index.js";
 import { secondLine } from "./labels.js";
 
@@ -92,7 +92,7 @@ export function playTile(tile, { delay = 90, turning = false } = {}) {
   const at = delay + (turning ? 20 : 120);
   tag(glyph.animate([{ scale: 0.4, opacity: 0 }, { scale: 1.2, opacity: 1, offset: 0.45 }, { scale: 0.94, offset: 0.72 }, { scale: 1 }], { duration: 560, delay: at, easing: "ease-in-out", fill: "backwards" }));
   const stroke = tile.dataset.sign === "check" && glyph.querySelector(".i1s");
-  if (stroke) tag(stroke.animate([{ strokeDasharray: 26, strokeDashoffset: 26 }, { strokeDasharray: 26, strokeDashoffset: 0 }], { duration: 340, delay: at + 60, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "backwards" }));
+  if (stroke) tag(stroke.animate([{ strokeDasharray: 26, strokeDashoffset: 26 }, { strokeDasharray: 26, strokeDashoffset: 0 }], { duration: 340, delay: at + 60, easing: EASE.inOut, fill: "backwards" }));
   // An X that turns looks like something still going on: it just arrives.
   else if (tile.dataset.sign !== "close") setTimeout(() => tile.isConnected && play(glyph, 1100), at + 380);
 }
@@ -100,7 +100,7 @@ export function playTile(tile, { delay = 90, turning = false } = {}) {
 /** The tile leaves a beat ahead of its glass. */
 export function leaveTile(tile) {
   if (!tile || !tile.isConnected || reducedMotion()) return;
-  tag(tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.85", opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }));
+  tag(tile.animate([{ scale: "1", opacity: 1 }, { scale: "0.85", opacity: 0 }], { duration: 200, easing: EASE.in, fill: "forwards" }));
 }
 
 /**

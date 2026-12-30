@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BAR_KEYS, DEFAULT_BAR, LOCKED, MOST_KEYS, moveKey, normalizeBar } from "./barKeys.js";
+import { BAR_KEYS, DEFAULT_BAR, LOCKED, MOST_KEYS, SETS, moveKey, normalizeBar } from "./barKeys.js";
 import { addStep, habitOf } from "./habit.js";
 
 test("whatever was stored, the bar can be shown", () => {
@@ -34,4 +34,10 @@ test("the same spot twice in a row is offered, until something else is done", ()
   assert.equal(after(at(100), at(100), { do: "full", at: 1000 }), null, "gone after any other step");
   assert.equal(after({ do: "full", at: 1000 }, { do: "full", at: 1000 }), null, "never a whole way to capture");
   assert.equal(habitOf([at(100), at(100)], 1000 + 31 * 60000), null, "and not for ever");
+});
+
+test("the ready-made bars can all be shown as they are", () => {
+  assert.ok(SETS.length >= 4);
+  for (const { bar } of SETS) assert.deepEqual(normalizeBar(bar), [...bar]);
+  assert.equal(new Set(SETS.map(({ bar }) => String(bar))).size, SETS.length);
 });

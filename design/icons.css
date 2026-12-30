@@ -159,8 +159,8 @@
 .ss-logo.is-waiting .lg-through { animation: ss-float-through 1700ms ease-in-out infinite alternate; }
 @keyframes ss-toss {
   0% { transform: translateY(0); animation-timing-function: ease-out; }
-  12% { transform: translateY(3.91%) scale(1.05, 0.88); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-  36% { transform: translateY(-11.72%) scale(0.95, 1.06) rotate(-3deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  12% { transform: translateY(3.91%) scale(1.05, 0.88); animation-timing-function: var(--ss-ease-rise); }
+  36% { transform: translateY(-11.72%) scale(0.95, 1.06) rotate(-3deg); animation-timing-function: var(--ss-ease-fall); }
   54% { transform: translateY(5.47%) scale(1.07, 0.86); animation-timing-function: ease-in-out; }
   70% { transform: translateY(-3.12%) scale(0.98, 1.04); animation-timing-function: ease-in-out; }
   84% { transform: translateY(1.17%) scale(1.01, 0.98); animation-timing-function: ease-in-out; }

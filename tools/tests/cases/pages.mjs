@@ -45,6 +45,46 @@ export const pages = {
     await until("the stored value", async () => (await b.ctl.evaluate(() => chrome.storage.local.get("saveToGallery"))).saveToGallery === false);
   },
 
+  "the converter takes the sound out of a video: MP3, M4A and WAV": async (b) => {
+    const p = await b.page("gallery.html#convert");
+    await p.waitForSelector("#cv-file");
+    await sleep(300);
+    const is = (id) => p.$eval(id, (e) => !e.hidden);
+    assert.ok((await is("#cv-sound-group")) && (await is("#cv-image-group")), "all settings while there is nothing yet");
+    await (await p.$("#cv-file")).uploadFile(path.join(import.meta.dirname, "../site/video/fox_360p.mp4"));
+    const row = () => p.$eval("#cv-list li", (e) => ({ state: e.dataset.state, says: e.innerText.replace(/\s+/g, " "), stale: e.dataset.stale }));
+    await until("the MP3", async () => (await row().catch(() => ({}))).state === "done", 20000);
+    assert.match((await row()).says, /\.mp3.*0:\d\d.*640 × 360/i);
+    assert.ok(!(await is("#cv-image-group")) && !(await is("#cv-save-gallery")), "only what there is something for");
+    if (process.env.SHOTS) await sleep(700), await p.screenshot({ path: `${process.env.SHOTS}/sound.png` });
+    const get = async (as) => {
+      await sleep(500);
+      await p.click('#cv-list [data-act="download"]');
+      return (await b.saved(as)).bytes;
+    };
+    // Chrome reads each of them, and it is as long as the video and not silent.
+    const heard = (bytes) => p.evaluate(async (b64) => {
+      const sound = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+      return { long: sound.duration, loud: Math.max(...sound.getChannelData(0).filter((_, i) => i % 50 === 0)) };
+    }, bytes.toString("base64"));
+    for (const kind of ["mp3", "m4a", "wav"]) {
+      if (kind !== "mp3") {
+        await p.click(`[data-key="soundFormat"] [data-value="${kind}"]`);
+        await until("it to be of other settings", async () => (await row()).stale === "true");
+        await p.click('#cv-list [data-act="reconvert"]');
+        await until(`the ${kind}`, async () => { const r = await row(); return r.state === "done" && r.stale === "false"; }, 20000);
+      }
+      const { long, loud } = await heard(await get(/./)); // driven like this, Chrome chooses the name itself
+      assert.ok((await row()).says.includes(`.${kind} `), "its own name");
+      assert.ok(Math.abs(long - 8) < 0.5, `${kind}: ${long} s`);
+      assert.ok(loud > 0.01, `${kind} is not silent: ${loud}`);
+    }
+    // It is heard in its row.
+    await p.click(".cv-thumb");
+    await until("it plays", () => p.$eval(".cv-thumb", (e) => e.classList.contains("is-playing")));
+    await p.click(".cv-thumb");
+  },
+
   "the converter turns a PNG into WebP": async (b) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ss-"));
     const file = path.join(dir, "dot.png");

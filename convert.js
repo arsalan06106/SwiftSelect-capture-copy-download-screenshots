@@ -1,5 +1,6 @@
 /**
- * Batch Converter: convert, resize and compress images as a view of the
+ * Batch Converter: convert, resize and compress images, and take the sound out
+ * of videos (src/converter/sound.js), as a view of the
  * Gallery (gallery.html#convert), mounted on first visit like Settings.
  *
  * Lean local conversion pipeline (100% on-device, EXIF always stripped):
@@ -22,7 +23,7 @@ import {
   isSupportedImageFile,
   cleanBaseName,
   isGenericImageName,
-  renameBrowserDefaultFileName,
+  namePasted,
   formatConverterFilename,
   uniqueOutputNames,
   computeSavings,
@@ -32,6 +33,8 @@ import {
   conversionSettingsKey,
 } from "./src/converter/rules.js";
 import { ingestImageFile, convertImageItem } from "./src/converter/engine.js";
+import { forgetSounds, lookAtSound, makeSound } from "./src/converter/sound.js";
+import { clock, isSoundFile, SOUNDS, soundKey } from "./src/converter/soundRules.js";
 
 // Every element of the view carries a cv- prefix: Settings shares the page.
 const $ = (id) => document.getElementById(`cv-${id}`);
@@ -50,8 +53,14 @@ let working = false;
 let activeController = null;
 const pills = {};
 
-function isItemStale(item) {
-  return item.state === "done" && !!item.settingsKey && item.settingsKey !== conversionSettingsKey(prefs, item.inputMime);
+const keyOf = (item, now = prefs) => (item.sound ? soundKey(now) : conversionSettingsKey(now, item.inputMime));
+const isItemStale = (item) => item.state === "done" && !!item.settingsKey && item.settingsKey !== keyOf(item);
+const extOf = (item) => item.outExt || (item.sound ? SOUNDS[prefs.soundFormat].ext : FORMATS[prefs.format]?.ext) || "png";
+/** "3 images", "2 sounds", or "5 files" where there are both. */
+function countOf(list) {
+  const sounds = list.filter((i) => i.sound).length;
+  const what = !sounds ? "image" : sounds === list.length ? "sound" : "file";
+  return `${formatNumber(list.length)} ${what}${list.length === 1 ? "" : "s"}`;
 }
 
 // ─── Settings ────────────────────────────────────────────────────────
@@ -146,17 +155,32 @@ function syncControls() {
       c.classList.toggle("is-on", Number(c.dataset.value) === prefs.maxW && Number(c.dataset.value) === prefs.maxH);
     });
 
+  const { rated } = SOUNDS[prefs.soundFormat];
+  $("sound-note").textContent = { m4a: "The sound as it is in most videos, without any loss.", wav: "Without any loss, for editing. A large file.", mp3: "" }[prefs.soundFormat];
+  show($("sound-note"), !rated);
+  show($("sound-rate"), rated);
+  showGroups();
   updatePngTip();
 
   // Re-measure gliding segmented pills after visibility changes.
   requestAnimationFrame(() => Object.values(pills).forEach((sync) => sync()));
 }
 
+/** Only the settings that there is something for; all of them while there is nothing yet. */
+function showGroups() {
+  const sounds = items.some((i) => i.sound);
+  const images = items.some((i) => !i.sound);
+  $("sound-group").hidden = images && !sounds;
+  $("image-group").hidden = sounds && !images;
+  $("size-row").hidden = sounds && !images;
+  if (sounds && !images) for (const id of ["fit-row", "scale-row"]) $(id).hidden = true;
+}
+
 function updateNamingPreview() {
   const el = $("name-preview");
   if (!el) return;
   const sampleItem = items[0] || { name: "design-shot", sourceUrl: "https://example.com", addedAt: Date.now() };
-  const ext = sampleItem.outExt || FORMATS[prefs.format]?.ext || "jpg";
+  const ext = extOf(sampleItem);
   el.textContent = formatConverterFilename(sampleItem, {
     namingMode: prefs.namingMode,
     template: namingTemplate,
@@ -192,7 +216,7 @@ function changed(patch) {
 // ─── Converting queue ────────────────────────────────────────────────
 
 async function saveSingleToGallery(item) {
-  if (!item?.out || item.savedToGallery) return false;
+  if (!item?.out || item.sound || item.savedToGallery) return false; // the Gallery has no place for a sound
   try {
     const rawStem = cleanBaseName(item.name);
     const outFileName = outName(item);
@@ -230,7 +254,7 @@ async function pump() {
       if (!item) break;
 
       const runPrefs = { ...prefs };
-      const runKey = conversionSettingsKey(runPrefs, item.inputMime);
+      const runKey = keyOf(item, runPrefs);
 
       item.state = "working";
       item.progress = 8;
@@ -242,7 +266,7 @@ async function pump() {
       const { signal } = activeController;
 
       try {
-        const out = await convertImageItem(item, runPrefs, {
+        const out = await (item.sound ? makeSound : convertImageItem)(item, runPrefs, {
           signal,
           onProgress: (pct) => {
             if (gen !== generation) return;
@@ -330,7 +354,7 @@ function abortBatch() {
 }
 
 function reconvertItems(targetItems) {
-  const list = targetItems.filter((item) => item.width && item.height);
+  const list = targetItems.filter((item) => item.sound || (item.width && item.height));
   if (!list.length) return;
   for (const item of list) {
     item.state = "queued";
@@ -352,17 +376,19 @@ function reconvertStale() {
 
 async function addBlobs(list, { fromPaste = false } = {}) {
   const incoming = [...(list || [])];
-  const files = incoming.filter((f) => f && isSupportedImageFile(f));
+  const files = incoming.filter((f) => f && (isSoundFile(f) || isSupportedImageFile(f)));
   if (!files.length) {
-    if (incoming.length) toast("Unsupported file type — drop PNG, JPG, WebP, AVIF, GIF, SVG, BMP, or ICO", { error: true });
+    if (incoming.length) toast("Only images, videos and sounds can be converted", { error: true });
     return;
   }
 
   let failed = 0;
+  let why = "";
   for (const file of files) {
     try {
-      const displayFileName = fromPaste ? renameBrowserDefaultFileName(file.name).renamedFileName : file.name;
-      const ingested = await ingestImageFile(file);
+      const displayFileName = fromPaste ? namePasted(file.name) : file.name;
+      const sound = isSoundFile(file) && (await lookAtSound(file));
+      const ingested = sound ? { inputMime: file.type, previewBlob: sound.picture, width: sound.width || 0, height: sound.height || 0 } : await ingestImageFile(file);
       const item = {
         id: nextId++,
         name: cleanBaseName(displayFileName),
@@ -373,7 +399,8 @@ async function addBlobs(list, { fromPaste = false } = {}) {
         rasterBlob: ingested.rasterBlob,
         width: ingested.width,
         height: ingested.height,
-        url: URL.createObjectURL(ingested.previewBlob),
+        sound: sound ? { seconds: sound.seconds } : null,
+        url: ingested.previewBlob ? URL.createObjectURL(ingested.previewBlob) : "",
         out: null,
         outUrl: "",
         outW: 0,
@@ -391,11 +418,12 @@ async function addBlobs(list, { fromPaste = false } = {}) {
     } catch (err) {
       console.warn("SwiftSelect converter: could not read file", file?.name, err);
       failed++;
+      if (isSoundFile(file)) why = err?.message;
     }
   }
 
   if (failed) {
-    toast(failed === 1 ? "One image could not be decoded" : `${formatNumber(failed)} images could not be decoded`, { error: true });
+    toast(failed === 1 ? why || "One image could not be decoded" : `${formatNumber(failed)} files could not be read`, { error: true });
   }
   renderSummary();
   pump();
@@ -410,6 +438,7 @@ function removeItem(item) {
   const index = items.indexOf(item);
   if (index === -1) return;
   items.splice(index, 1);
+  if (playing === item) play(null);
   const el = item.el;
   if (el) {
     el.classList.add("is-leaving");
@@ -446,6 +475,7 @@ function clearAll() {
   if (!items.length) return;
   generation++;
   activeController?.abort();
+  play(null);
   const snapshot = [...items];
   items = [];
   $("list").replaceChildren();
@@ -456,7 +486,7 @@ function clearAll() {
     if (!restored) snapshot.forEach(revokeItemUrls);
   }, 6500);
 
-  toast(snapshot.length === 1 ? "Cleared 1 image" : `Cleared ${formatNumber(snapshot.length)} images`, {
+  toast(`Cleared ${countOf(snapshot)}`, {
     icon: "trash",
     action: "Undo",
     onAction: () => {
@@ -475,6 +505,22 @@ function clearAll() {
   });
 }
 
+// ─── A sound is heard in its row ─────────────────────────────────────
+
+let playing = null; // the item
+const player = new Audio();
+player.addEventListener("ended", () => play(null));
+function play(item) {
+  const was = playing;
+  playing = item === was || item?.state !== "done" ? null : item;
+  player.pause();
+  if (playing) {
+    player.src = playing.outUrl;
+    player.play().catch(() => play(null));
+  }
+  for (const one of [was, playing]) if (one?.el) renderRow(one);
+}
+
 // ─── Rendering ───────────────────────────────────────────────────────
 
 function buildRow(item) {
@@ -482,7 +528,7 @@ function buildRow(item) {
   li.className = "cv-item glass is-entering";
   li.style.setProperty("--i", Math.min(items.length, 8));
   li.innerHTML = `
-    <button type="button" class="cv-thumb" data-act="preview" aria-label="Inspect and compare image quality" data-tip="Inspect &amp; compare"><img alt="" /><span class="cv-thumb-lens" aria-hidden="true">${icon("search")}</span></button>
+    <button type="button" class="cv-thumb" data-act="preview" aria-label="Inspect and compare image quality" data-tip="Inspect &amp; compare">${item.url ? '<img alt="" />' : bead("music")}<span class="cv-thumb-lens" aria-hidden="true">${icon("search")}</span></button>
     <div class="cv-info">
       <div class="cv-name-line">
         <b class="cv-name"></b>
@@ -510,10 +556,12 @@ function buildRow(item) {
   setTimeout(finishEnter, 420);
 
   const img = li.querySelector("img");
-  img.src = item.url;
-  img.dataset.srcKey = item.url;
+  if (img) {
+    img.src = item.url;
+    img.dataset.srcKey = item.url;
+  }
 
-  li.querySelector('[data-act="preview"]').onclick = () => openCompare(item);
+  li.querySelector('[data-act="preview"]').onclick = () => (item.sound ? play(item) : openCompare(item));
   li.querySelector('[data-act="download"]').onclick = () => downloadItems([item]);
   li.querySelector('[data-act="remove"]').onclick = () => removeItem(item);
   li.querySelector('[data-act="reconvert"]').onclick = () => reconvertItems([item]);
@@ -524,7 +572,7 @@ function buildRow(item) {
 }
 
 function outName(item) {
-  const ext = item.outExt || FORMATS[prefs.format]?.ext || "png";
+  const ext = extOf(item);
   return formatConverterFilename(item, {
     namingMode: prefs.namingMode,
     template: namingTemplate,
@@ -572,6 +620,16 @@ function renderRow(item) {
   if (staleTag) staleTag.hidden = !stale;
 
   const dims = `${formatNumber(item.width)} × ${formatNumber(item.height)}`;
+  const facts = item.sound ? [label(clock(item.sound.seconds), "red"), ...(item.width ? [label(dims, "indigo")] : [])] : [label(dims, "indigo")];
+  if (item.sound) {
+    const key = el.querySelector(".cv-thumb");
+    const sign = playing === item ? "pause" : "play";
+    key.classList.toggle("is-playing", playing === item);
+    key.disabled = item.state !== "done";
+    key.setAttribute("aria-label", playing === item ? "Stop" : "Listen to it");
+    key.dataset.tip = playing === item ? "Stop" : "Listen";
+    if (key.dataset.sign !== sign) key.lastElementChild.innerHTML = icon((key.dataset.sign = sign));
+  }
   const size = el.querySelector(".cv-size");
   const delta = el.querySelector(".cv-delta");
   const meta = el.querySelector(".cv-meta");
@@ -588,23 +646,24 @@ function renderRow(item) {
   }
 
   // Only swap preview thumbnail when the URL genuinely changes, pre-decoding first to guarantee zero blink.
-  const desiredThumb = item.state === "done" && item.outUrl && item.outExt !== "ico" ? item.outUrl : item.url;
+  const desiredThumb = !item.sound && item.state === "done" && item.outUrl && item.outExt !== "ico" ? item.outUrl : item.url;
   swapThumbSmoothly(el.querySelector(".cv-thumb img"), desiredThumb);
 
   delta.className = "cv-delta";
   delete delta.dataset.hue;
 
   if (item.state === "done") {
-    const resized = item.outW !== item.width || item.outH !== item.height;
+    const resized = !item.sound && (item.outW !== item.width || item.outH !== item.height);
     meta.replaceChildren(
-      label(dims, "indigo"),
+      ...facts,
       ...(resized ? ["→", label(`${formatNumber(item.outW)} × ${formatNumber(item.outH)}`, "indigo")] : []),
       label(`was ${formatBytes(item.blob.size)}`, "slate"),
     );
     size.textContent = formatBytes(item.out.size);
     const saved = computeSavings(item.blob.size, item.out.size);
-    delta.textContent = saved.label;
-    if (saved.direction !== "same") {
+    // Without its picture a video is always smaller: that says nothing.
+    delta.textContent = item.sound ? "" : saved.label;
+    if (!item.sound && saved.direction !== "same") {
       delta.classList.add("ss-label", "is-small");
       delta.dataset.hue = saved.direction === "smaller" ? "green" : "amber";
     }
@@ -613,7 +672,7 @@ function renderRow(item) {
     size.textContent = "—";
     delta.textContent = item.state === "aborted" ? "Stopped" : "Failed";
   } else {
-    meta.replaceChildren(label(dims, "indigo"), label(formatBytes(item.blob.size), "slate"));
+    meta.replaceChildren(...facts, label(formatBytes(item.blob.size), "slate"));
     size.textContent = item.state === "working" ? `${item.progress || 0}%` : "—";
     delta.textContent = item.state === "working" ? "Converting" : "Queued";
   }
@@ -626,6 +685,7 @@ function renderSummary() {
   $("summary").hidden = n === 0;
   $("drop").classList.toggle("is-compact", n > 0);
   updatePngTip();
+  showGroups();
   updateNamingPreview();
   if (!n) {
     dock?.classList.remove("is-stuck");
@@ -639,7 +699,8 @@ function renderSummary() {
   const busy = working || items.some((i) => i.state === "queued" || i.state === "working");
   const before = items.reduce((s, i) => s + i.blob.size, 0);
   const after = done.reduce((s, i) => s + i.out.size, 0);
-  const beforeDone = done.reduce((s, i) => s + i.blob.size, 0);
+  const pictures = done.filter((i) => !i.sound);
+  const sumOf = (list, of) => list.reduce((s, i) => s + of(i), 0);
 
   const overallPct = n
     ? Math.round(
@@ -647,7 +708,7 @@ function renderSummary() {
       )
     : 0;
 
-  $("sum-title").textContent = `${formatNumber(n)} ${n === 1 ? "image" : "images"}`;
+  $("sum-title").textContent = countOf(items);
   $("sum-detail").textContent = busy
     ? active
       ? `Converting ${active.name} (${overallPct}%)…`
@@ -657,8 +718,8 @@ function renderSummary() {
       : `${formatBytes(before)} → ${formatBytes(after)}`;
 
   const saving = $("sum-saving");
-  const stats = computeSavings(beforeDone, after);
-  saving.hidden = busy || !done.length || stats.direction === "same";
+  const stats = computeSavings(sumOf(pictures, (i) => i.blob.size), sumOf(pictures, (i) => i.out.size));
+  saving.hidden = busy || !pictures.length || stats.direction === "same";
   saving.textContent = stats.direction === "smaller" ? `${stats.pct}% smaller` : `${stats.pct}% larger`;
   saving.dataset.hue = stats.direction === "larger" ? "amber" : "green";
 
@@ -676,7 +737,8 @@ function renderSummary() {
   }
 
   $("download-all").disabled = !done.length || busy;
-  $("save-gallery").disabled = !done.length || busy;
+  $("save-gallery").hidden = items.every((i) => i.sound);
+  $("save-gallery").disabled = !pictures.length || busy;
   $("zip").hidden = done.length < 2;
   $("zip").disabled = busy;
   const dlLabel = $("download-label");
@@ -816,7 +878,7 @@ async function downloadZip(list) {
 
 let _savingToGallery = false;
 async function saveToGallery() {
-  const ready = items.filter((i) => i.state === "done");
+  const ready = items.filter((i) => i.state === "done" && !i.sound);
   if (!ready.length || _savingToGallery) return;
   const unsaved = ready.filter((i) => !i.savedToGallery);
   if (!unsaved.length) {
@@ -853,8 +915,8 @@ export async function addCaptureIds(ids = []) {
   for (const id of ids) {
     try {
       const r = await getCapture(id);
-      if (!r?.blob?.type.startsWith("image/")) continue;
-      const ext = (r.blob.type.split("/")[1] || "png").replace("jpeg", "jpg");
+      if (!/^(image|video)\//.test(r?.blob?.type)) continue;
+      const ext = (/\/(\w+)/.exec(r.blob.type)?.[1] || "png").replace("jpeg", "jpg");
       const file = new File([r.blob], `${r.title || "capture"}.${ext}`, { type: r.blob.type || "image/png" });
       if (r.url) file._sourceUrl = r.url;
       blobs.push(file);
@@ -874,6 +936,7 @@ export function mountConverter() {
 
 async function setup() {
   hydrateIcons(view());
+  forgetSounds().catch(() => {});
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("compare").hidden) closeCompare();

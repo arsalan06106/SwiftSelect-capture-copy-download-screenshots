@@ -1,15 +1,14 @@
 /**
  * What the tabs of the toolbar's panel are made of: rows with a name on the
  * left and what it can be on the right, and the one listener that works them
- * all. What is on or off is a small key that glows (.ss-flip); what it does is
- * said in its tooltip, so it takes no room.
+ * all. What is on or off is a line with a switch: everybody can read that.
  *
  * A control says what it sets in its own markup:
  *   data-key + data-value    one of a few choices
  *   data-toggle              on or off
  */
 import { getSettings, setSettings } from "./settings.js";
-import { bead, hueOf } from "./icons/index.js";
+import { bead } from "./icons/index.js";
 import { glide } from "./jelly.js";
 import { attachTooltip } from "./tooltip.js";
 
@@ -21,13 +20,8 @@ export const choices = (key, name, options) =>
     .map(([value, text]) => `<button type="button" role="radio" data-value="${value}">${text}</button>`)
     .join("")}</div>`;
 
-export const toggle = (key, name) => `<button type="button" class="ss-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button>`;
-
-/** On or off as a key: `word` stands on it, `name` and `says` are its tooltip. */
-export const flip = (key, icon, word, name, says) =>
-  `<button type="button" class="ss-flip" role="switch" data-toggle="${key}" data-hue="${hueOf(icon)}" data-name="${name}" data-says="${says}" aria-label="${name}">${bead(icon)}<b>${word}</b></button>`;
-
-export const flips = (name, all) => row(name, "", `<div class="qs-pn-flips" role="group" aria-label="${name}">${all.map((one) => flip(...one)).join("")}</div>`);
+/** What can be on or off, as a line: its sign, its name, in small what it does, and a switch. */
+export const line = (key, sign, name, says = "", more = "") => `<div class="qs-set-line"><span class="qs-set-name">${bead(sign)}<span><b>${name}</b>${says ? `<small>${says}</small>` : ""}</span></span>${more}<button type="button" class="ss-switch" role="switch" data-toggle="${key}" aria-label="${name}"></button></div>`;
 
 /**
  * Keep the controls in `root` and the settings the same, both ways, for as

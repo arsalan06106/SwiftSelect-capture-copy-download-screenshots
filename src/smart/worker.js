@@ -11,7 +11,7 @@ import { findGifs } from "./gifFind.js";
 import { gifName } from "./gifName.js";
 import { deepImages } from "./imageDeep.js";
 import { findImages } from "./imageFind.js";
-import { lookHere, saveHere } from "./imageHere.js";
+import { lookHere, pngOf, saveHere } from "./imageHere.js";
 import { SCRIPTS } from "../video/youtube.js";
 
 const quiet = () => {};
@@ -155,6 +155,9 @@ export async function lendAddress({ host, page, origin = false }) {
   });
   return { success: true };
 }
+
+/** The picture a message from a page is about, as a PNG for the clipboard. */
+export const imagePng = (m, { tab, frameId }) => pngOf(m, { tabId: tab.id, frame: frameId, page: tab.url || "" }, { imagesOf, readImage, lend: lendAddress });
 
 export const SMART_HANDLERS = {
   "smart-save": (m) => (m.kind === "voice" ? saveVoice(m) : m.kind === "frame" ? saveFrame(m) : m.kind === "image" ? saveImage(m) : saveGif(m)),

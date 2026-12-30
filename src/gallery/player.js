@@ -17,7 +17,7 @@
  */
 import { bead, keyIcon, toast, confirmButton, formatNumber } from "../pageKit.js";
 import { icon as sign, hueOf, white } from "../icons/index.js";
-import { FLOW, jellyIn, pulledHandle, reducedMotion } from "../jelly.js";
+import { jellyIn, pulledHandle } from "../jelly.js";
 import { addCapture, trashCaptures } from "../storage.js";
 import { finishMp4 } from "../record/mp4.js";
 import { GIF_MOST, clock, gifOf, openFilm, pictureAt, stillOf } from "../record/video.js";
@@ -342,7 +342,7 @@ export function openPlayer(host, record, { title, poster, reload, open }) {
     const i = cuts.gaps.findIndex(([a]) => Math.abs(a - gap[0]) < 0.02);
     const made = $(".film-gaps").children[i];
     if (!made) return;
-    if (!reducedMotion()) made.animate({ transform: ["scaleX(0.2)", "none"], opacity: [0, 1] }, { duration: 240, easing: FLOW });
+    jellyIn(made, { from: "0.2 1", duration: 420 });
     made.lastElementChild.focus({ focusVisible: false });
     say("Pull its edges");
   }

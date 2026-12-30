@@ -13,7 +13,7 @@ export const BAR_KEYS = Object.freeze([
   { id: "capture-text", icon: "words", text: "Text", name: "Copy Text", mode: "text", says: "Drag over words", now: "Drag over it", hint: "Drag over any text on the page, or take the whole article." },
   { id: "annotate", icon: "annotate", text: "Annotate", says: "In the Studio", hint: "A picture of this page, opened in the Studio: arrows, steps, blur." },
   { id: "draw", icon: "brush", text: "Draw", name: "Draw on the Page", says: "On the page", hint: "Right on the live page, for a call or a lesson. It still scrolls and works." },
-  { id: "convert", icon: "convert", text: "Converter", name: "Batch Converter", says: "Opens in a tab", hint: "Opens in a new tab: drop images, convert, resize, compress.", soon: true },
+  { id: "convert", icon: "convert", text: "Converter", name: "Batch Converter", says: "Images, video to MP3", hint: "Opens in a new tab: convert, resize and compress images, or take the sound out of a video.", soon: true },
   { id: "gallery", icon: "gallery", text: "Gallery", says: "Recent captures", hint: "Recent captures, ready to drag into the page or copy.", soon: true },
   { id: "several", icon: "several", text: "Several Areas", mode: "several", says: "In one picture", now: "Drag the first", hint: "Drag one area after another. They become one picture." },
   { id: "panel", icon: "panel", text: "Whole Panel", mode: "panel", says: "Of a long chat", now: "Now click on it", hint: "All of a chat, a table or a code box, also what is scrolled out of view." },
@@ -29,6 +29,13 @@ export const BAR_KEYS = Object.freeze([
 
 /** What is done with the page in front of you: taken, marked up, its media saved. Drawing, the Converter and the Gallery are a press away in the panel. */
 export const DEFAULT_BAR = Object.freeze(["capture-visible", "capture-full", "capture-text", "annotate", "images", "videos", "record"]);
+/** Bars ready made, for what somebody mostly does (arrange.js). */
+export const SETS = Object.freeze([
+  { id: "all", name: "All-round", says: "A bit of everything.", bar: DEFAULT_BAR },
+  { id: "read", name: "Reading", says: "Text first, then pages and long chats.", bar: ["capture-visible", "capture-text", "capture-full", "panel", "annotate"] },
+  { id: "design", name: "Design", says: "The page's images and videos, the Studio and the Converter.", bar: ["capture-visible", "capture-full", "images", "videos", "annotate", "convert"] },
+  { id: "teach", name: "Teaching", says: "Mark up, draw on the live page and record it.", bar: ["capture-visible", "annotate", "draw", "record", "timer"] },
+]);
 /** This many of them have their names beside them; the others say theirs when the pointer rests on them. */
 export const NAMED = 2;
 /** How it stood before that. Whoever has one of these never arranged it. */

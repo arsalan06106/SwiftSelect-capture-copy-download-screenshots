@@ -209,7 +209,7 @@ export const smart = {
     await p.goto("https://www.facebook.com/messages");
     await p.mouse.move(300, 222);
     await p.mouse.move(330, 224);
-    await until("its key", () => b.own(p, "qs-save-key", (r) => !!r.querySelector("button:not(.is-away)")));
+    await until("its key", () => b.own(p, "qs-save-key", (r) => !!r.querySelector(".save-drop:not(.is-away)")));
     await b.own(p, "qs-save-key", (r) => r.querySelector("button").click());
     const file = await b.saved(/\.wav$/); // driven like this, Chrome gives names of its own
     assert.equal(file.bytes.length, 44 + 19200);
@@ -347,7 +347,7 @@ export const smart = {
       document.body.innerHTML = `<div style="position:relative;width:700px;height:420px"><video style="width:700px;height:420px;background:#222"></video>${row("sound", "left:10px;top:10px", slider("Ton"))}</div>
         <div style="position:fixed;left:380px;top:150px;width:280px;height:200px;background:#fff">${row("voice", "left:10px;top:60px", slider("Audio"))}</div>`;
     });
-    const shows = () => p.evaluate(() => { const k = document.querySelector('[data-qs-role="qs-save-key"]')?.shadowRoot.querySelector("button"); return !!k && !k.classList.contains("is-away"); });
+    const shows = () => p.evaluate(() => { const k = document.querySelector('[data-qs-role="qs-save-key"]')?.shadowRoot.querySelector("button"); return !!k && !k.closest(".save-drop").classList.contains("is-away"); });
     await until("it to come to the message", async () => { await p.hover("#voice"); await p.hover("#voice [role=slider]"); await sleep(150); return shows(); });
     await p.mouse.move(800, 600);
     await until("it to go", async () => !(await shows()));
@@ -411,7 +411,7 @@ export const smart = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await until("the tabs", () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll("[data-tab].qs-panel-tab")].map((t) => t.textContent.trim()).join() === "Capture,Gallery,Media,Settings"));
-    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-pn-hide [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
+    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-cap-hide [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
     if (process.env.SHOTS) await sleep(900), await p.screenshot({ path: `${process.env.SHOTS}/tab-capture.png` });
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="hideLive"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-sm-head [data-toggle="hideLive"]').click());
@@ -419,7 +419,7 @@ export const smart = {
     await b.own(p, "qs-guide", (r) => { r.querySelector(".qs-pn-word input").value = "Acme"; r.querySelector(".qs-pn-word").requestSubmit(); });
     await until("all of it to be kept", () => b.ctl.evaluate(async () => { const s = await chrome.storage.local.get(["hideLive", "hideKinds", "hideWords"]); return s.hideLive && !s.hideKinds.includes("phones") && s.hideWords[0] === "Acme"; }));
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-pane="hideLive"] [data-do="back"]').click());
-    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-pn-hide [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
+    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-cap-hide [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
     await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
     await until("the other tab", () => b.own(p, "qs-guide", (r) => !!r.querySelector('.qs-set-all [data-toggle="imageKey"][aria-checked]')));
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
@@ -784,7 +784,7 @@ export const smart = {
     await b.set({ imageKey: true });
     const p = await b.open("lab.example/media.html");
     const middle = (sel) => p.evaluate((sel) => { const e = document.querySelector(sel); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
-    const key = () => p.evaluate(() => { const h = document.querySelector('[data-qs-role="qs-save-key"]'); const k = h?.shadowRoot.querySelector("button"); if (!k) return null; const r = k.getBoundingClientRect(); return { away: k.classList.contains("is-away"), says: k.querySelector("span")?.textContent || "", wide: r.width, at: [r.x + r.width / 2, r.y + r.height / 2] }; });
+    const key = () => p.evaluate(() => { const h = document.querySelector('[data-qs-role="qs-save-key"]'); const k = h?.shadowRoot.querySelector("button"); if (!k) return null; const [r, tip, copy] = [k.getBoundingClientRect(), h.shadowRoot.querySelector(".qs-custom-tooltip"), h.shadowRoot.querySelector(".save-copy")]; const c = copy.getBoundingClientRect(); return { away: h.shadowRoot.querySelector(".save-drop").classList.contains("is-away"), tip: tip?.checkVisibility() ? tip.innerText.replace(/\s+/g, " ").trim() : "", tag: tip?.querySelector(".ss-file-tag")?.dataset.hue, copies: copy.checkVisibility({ visibilityProperty: true }), wide: r.width, at: [r.x + r.width / 2, r.y + r.height / 2], copyAt: [c.x + c.width / 2, c.y + c.height / 2] }; });
     const here = p.url();
     await until("the key", async () => { await p.mouse.move(2, 2); await p.mouse.move(...(await middle(".face"))); await sleep(200); await p.mouse.move(...(await middle('a > img[alt="Bowls on a shelf"]'))); await sleep(250); return (await key())?.away === false; });
     await sleep(700);
@@ -796,13 +796,21 @@ export const smart = {
     await p.mouse.move(...at, { steps: 5 });
     await sleep(400);
     assert.equal((await key()).away, false, "it waits for the pointer");
-    assert.ok(rest.wide < 30, `at rest only a small sign: ${rest.wide}`);
-    await until("how large it is", async () => /^\d{3,4} × \d{3,4} · JPG · [\d.]+ [KM]B$/.test((await key()).says), 15000);
-    await until("it beside its sign", async () => (await key()).wide > 120);
+    assert.ok(rest.wide < 30 && !rest.tip && !rest.copies, `at rest only a small sign: ${rest.wide}`);
+    await until("how large it is", async () => /^[\d,]{3,5} × [\d,]{3,5} JPG [\d.]+ [KM]B$/.test((await key()).tip), 15000);
+    await sleep(600);
+    assert.ok((await key()).wide < 45, "the key itself stays as it is");
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/imagekey-full.png`, captureBeyondViewport: false });
     await p.mouse.click(...at);
-    await until("it to say so", async () => /^Saved/.test((await key()).says), 15000);
+    await until("it to say so", async () => /^Saved/.test((await key()).tip), 15000);
     assert.equal(p.url(), here, "the link was not followed");
+    await until("what it is again", async () => /^[\d,]+ ×/.test((await key()).tip), 6000);
+    const { copyAt, tag } = await key();
+    assert.ok(tag, "the format has its colour");
+    await p.mouse.move(...copyAt, { steps: 6 });
+    await p.mouse.click(...copyAt);
+    await until("it copied", async () => /^Copied/.test((await key()).tip), 15000);
+    assert.equal(p.url(), here);
     await until("the whole picture", () => fs.readdirSync(b.downloads, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && fs.statSync(path.join(f.parentPath, f.name)).size > 20000));
     await p.mouse.move(...(await middle(".face")));
     await until("it to go from there", async () => (await key()).away, 6000);

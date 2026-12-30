@@ -2,7 +2,7 @@
  * A small hurrah: drops in the product's colours leap out from behind
  * something, turn over and fall. Once, when something is really finished.
  */
-import { reducedMotion } from "./jelly.js";
+import { reducedMotion, EASE } from "./jelly.js";
 
 const COLOURS = [["#ff928f", "#e63844"], ["#74a5ff", "#2a5cf0"], ["#6be3a1", "#12a55c"], ["#ffc95c", "#ef8a10"], ["#b79aff", "#7a45ee"], ["#5fe3cd", "#0b9f8b"]];
 
@@ -33,8 +33,8 @@ export function cheer(from, count = 22) {
     drop
       .animate(
         [
-          { transform: "translate(0, 0) scale(0.2)", easing: "cubic-bezier(0.1, 0.8, 0.3, 1)" },
-          { transform: `translate(${x}px, ${y}px) scale(1) rotate(${spin * 0.6}deg)`, offset: 0.4, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" },
+          { transform: "translate(0, 0) scale(0.2)", easing: EASE.rise },
+          { transform: `translate(${x}px, ${y}px) scale(1) rotate(${spin * 0.6}deg)`, offset: 0.4, easing: EASE.fall },
           { transform: `translate(${x * 1.25}px, ${y + 260 + Math.random() * 120}px) scale(0.7) rotate(${spin}deg)`, opacity: 0 },
         ],
         { duration: 1300 + Math.random() * 500, delay: Math.random() * 90, fill: "backwards" },

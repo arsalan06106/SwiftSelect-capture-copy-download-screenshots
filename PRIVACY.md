@@ -2,7 +2,7 @@
 
 **SwiftSelect: Capture, Copy & Download Media** (Chrome extension)
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests, except to fetch what you ask it for: the film on the tour page, which YouTube sends once you press Play, the images and videos of a page when you open their tabs, and a picture, video, GIF or voice message of a page when you save it. Those come from the site they are on. Nothing you capture is sent to the developer or to anyone else.
 
@@ -33,7 +33,7 @@ SwiftSelect works entirely on your device. It has no server, no account, no anal
 | Pictures you pin, on SwiftSelect's own clipboard | When you pin one | This browser, on this device: the latest 60 entries, for a week, or as many and as long as you choose in Settings; those you keep, until you remove them | So you can use them again |
 | Text and pictures you copy on web pages, captures you copy, and the name of the website each came from | When you copy, while these are on. Captures and text you copy with SwiftSelect: "Clipboard on every page". Everything else you copy: "Remember what you copy". The first is on when you install SwiftSelect. The second is off in the version from the Chrome Web Store until you say yes, and on in the open version from GitHub. You can switch both at any time | The same place, for as long | So you can paste something you copied earlier |
 | Your settings (the shape and size you choose for areas included), the position of the last area you captured, and your last six steps: what was done and where in the window, so that what you do again and again can be offered as one key. Never which page it was or what was on it | When you change or use them | This browser, on this device | So SwiftSelect behaves as you set it |
-| The names of websites you pinned the toolbar to, with where it lies and whether its panel is open | When you pin it, except in an Incognito window. Taken off when you let it go | This browser, on this device | So the toolbar is there again when you reload the page or open the next one |
+| The name of the website a tab is on while you have the toolbar pinned there, with where it lies and whether its panel is open | When you pin it. Forgotten when you let it go, go to another site, or close the tab or Chrome | Chrome's memory, never on the disk | So the toolbar is there again when you reload the page or open the next one |
 | The day you installed SwiftSelect, and whether you have seen the tour and the one request for a review | On installing, and when they are shown | This browser, on this device | To show each of them only once |
 | Notices about captures that failed, with the page's address | When a capture fails | This browser, on this device, 30 at most | To tell you what went wrong |
 

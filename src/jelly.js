@@ -9,12 +9,18 @@
  *   JELLY, JELLY_BIG,      the three in use: loose for keys, tiles and small
  *   SPRING                 parts, slower to swing for large surfaces, firm
  *                          for what travels far or must stay in its bounds
+ *   EASE                   the few plain curves between the swings of a motion
  *   jellyIn, jellyOut      a surface appears and goes
+ *   dropIn, dropOut        a small piece swells out of nothing and is sucked in again
+ *   stretchTo(el, was)     it has another size now, and gets there like a drop
+ *   resize(el, from, to)   its box grows or folds
+ *   slideIn(parts, x, y)   what is on it comes from the side
  *   wobble(el, by)         something bumped into it
  *   glide(row, chosen)     the drop under what is chosen runs to the next one
  *   pullPill(el, dx, dy)   …and is pulled along like this
  *   softBody(el)           it is being carried by the pointer
- *   softKeys(root)         every key in there gives under a press
+ *   softKeys(root)         every key in there gives under a press, and what is
+ *                          shown or hidden in there comes and goes as jelly
  *
  * The stylesheets move the same way: --ss-jelly, --ss-jelly-big, --ss-spring
  * and the keyframes ss-jelly-in and ss-jelly-out in design/tokens.css
@@ -46,6 +52,13 @@ export const JELLY_BIG = springCurve(DAMPING.big);
 export const SPRING = springCurve(DAMPING.spring);
 /** For a surface that grows or folds: it never runs past its new size. --ss-flow in the stylesheets. */
 export const FLOW = "cubic-bezier(0.26, 0.82, 0.14, 1)";
+/** Plain curves, for what lies between two swings. The same in the stylesheets: --ss-ease-*. No other is written anywhere (npm run lint). */
+export const EASE = Object.freeze({
+  rise: "cubic-bezier(0.2, 0.7, 0.3, 1)", // thrown out: quick, and slower towards its place
+  fall: "cubic-bezier(0.5, 0, 0.9, 0.5)", // drawn in: slow, then gone
+  in: "cubic-bezier(0.4, 0, 1, 1)",
+  inOut: "cubic-bezier(0.45, 0, 0.55, 1)",
+});
 
 const ID = "jelly";
 
@@ -117,7 +130,7 @@ export function jellyIn(el, { from = "0.72 0.5", shift = "0 0", duration = 620, 
     return play(
       el,
       around(el, [
-        { opacity: 0, scale: "0.93 0.93", translate: half(shift), easing: "cubic-bezier(0.16, 0.84, 0.3, 1)" },
+        { opacity: 0, scale: "0.93 0.93", translate: half(shift), easing: EASE.rise },
         { opacity: 1, offset: 0.36 },
         { scale: "1.006 1.006", translate: "0 0", offset: 0.62, easing: "ease-in-out" },
         { opacity: 1, scale: "1 1", translate: "0 0" },
@@ -129,7 +142,7 @@ export function jellyIn(el, { from = "0.72 0.5", shift = "0 0", duration = 620, 
   return play(
     el,
     around(el, [
-      { opacity: 0, scale: from, translate: shift, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" },
+      { opacity: 0, scale: from, translate: shift, easing: EASE.rise },
       { opacity: 1, scale: `${1 + give.x} ${1 - give.y * 0.6}`, translate: "0 0", offset: 0.32, easing: "ease-in-out" },
       { scale: `${1 - give.x * 0.5} ${1 + give.y * 0.7}`, offset: 0.55, easing: "ease-in-out" },
       { scale: `${1 + give.x * 0.16} ${1 - give.y * 0.24}`, offset: 0.78, easing: "ease-in-out" },
@@ -145,18 +158,91 @@ export function jellyIn(el, { from = "0.72 0.5", shift = "0 0", duration = 620, 
  */
 export function jellyOut(el, { to = "0.8 0.5", shift = "0 0", duration = 240, into = false } = {}) {
   if (!el?.isConnected) return Promise.resolve();
+  handled.set(el, performance.now() + duration + 400);
   const calm = !into && el.offsetHeight > HOLDS_WORDS;
   const time = calm ? Math.min(duration, 200) : duration;
   const frames = calm
-    ? [{ opacity: 1, scale: "1 1", translate: "0 0", easing: "cubic-bezier(0.4, 0, 1, 1)" }, { opacity: 0, scale: "0.95 0.95", translate: half(shift) }]
+    ? [{ opacity: 1, scale: "1 1", translate: "0 0", easing: EASE.in }, { opacity: 0, scale: "0.95 0.95", translate: half(shift) }]
     : [
         { opacity: 1, scale: "1 1", translate: "0 0", easing: "ease-out" },
-        { opacity: 1, scale: "1.015 1.03", translate: "0 0", offset: 0.26, easing: "cubic-bezier(0.5, 0, 0.9, 0.5)" },
+        { opacity: 1, scale: "1.015 1.03", translate: "0 0", offset: 0.26, easing: EASE.fall },
         { opacity: 0, scale: to, translate: shift },
       ];
   const anim = reducedMotion() ? play(el, { opacity: [1, 0] }, { duration: 100, fill: "forwards" }) : play(el, around(el, frames), { duration: time, fill: "forwards" });
   // A window that is covered draws nothing, and its animations never end.
   return Promise.race([anim.finished.catch(() => {}), new Promise((r) => setTimeout(r, time + 260))]);
+}
+
+/**
+ * A small piece swells out of nothing at its own place, runs past and comes to
+ * rest. It is never faded: half-faded glass lets what lies under it through
+ * sharp. `origin`: the point it comes out of, where that is not its middle.
+ */
+export function dropIn(el, { duration = 560, delay = 0, origin = "" } = {}) {
+  if (!el?.isConnected) return null;
+  if (reducedMotion()) return null;
+  const { x, y } = giveOf(el.offsetWidth || 32, el.offsetHeight || 32, 5);
+  const frames = [
+    { scale: "0 0", easing: EASE.rise },
+    { scale: `${1 + x} ${1 + y * 0.5}`, offset: 0.36, easing: "ease-in-out" },
+    { scale: `${1 - x * 0.7} ${1 + y * 0.7}`, offset: 0.57, easing: "ease-in-out" },
+    { scale: `${1 + x * 0.35} ${1 - y * 0.3}`, offset: 0.79, easing: "ease-in-out" },
+    { scale: "1 1" },
+  ];
+  return play(el, origin ? frames.map((f) => ({ ...f, transformOrigin: origin })) : around(el, frames), { duration, delay, fill: "backwards" });
+}
+
+/** …and goes the same way. Resolves when it is gone, `true` unless it has come back meanwhile; it stays gone until cancelled or shown again. */
+export function dropOut(el, { duration = 240, origin = "" } = {}) {
+  if (!el?.isConnected) return Promise.resolve(true);
+  handled.set(el, performance.now() + duration + 400);
+  if (reducedMotion()) return Promise.resolve(true);
+  const { x, y } = giveOf(el.offsetWidth || 32, el.offsetHeight || 32, 5);
+  const frames = [
+    { scale: "1 1", easing: "ease-out" },
+    { scale: `${1 + x} ${1 - y * 0.5}`, offset: 0.3, easing: EASE.fall },
+    { scale: "0 0" },
+  ];
+  const anim = play(el, origin ? frames.map((f) => ({ ...f, transformOrigin: origin })) : around(el, frames), { duration, fill: "forwards" });
+  return Promise.race([anim.finished.then(() => true, () => false), new Promise((r) => setTimeout(r, duration + 260, true))]);
+}
+
+/** It has another size than `was` ({ width, height }) and gets there like a drop: only pulled, so its glass and its edge go along. */
+export function stretchTo(el, was, { origin = "", duration = 620 } = {}) {
+  const [w, h] = [el?.offsetWidth, el?.offsetHeight];
+  if (!w || !was?.width || reducedMotion() || (Math.abs(w - was.width) < 2 && Math.abs(h - was.height) < 2)) return null;
+  return play(el, { scale: [`${was.width / w} ${was.height / h}`, "1 1"], ...(origin && { transformOrigin: [origin, origin] }) }, { duration, easing: JELLY });
+}
+
+/** Its box grows or folds: `from` and `to` are { width } or { height } in pixels, or both. */
+export function resize(el, from, to, { duration = 420, clip = false } = {}) {
+  if (!el?.isConnected || reducedMotion()) return null;
+  const px = (box) => ({ ...Object.fromEntries(Object.entries(box).map(([k, v]) => [k, `${v}px`])), ...(clip && { overflow: "clip" }) });
+  return play(el, [px(from), px(to)], { duration, easing: FLOW }, "resize");
+}
+
+/** Parts come from the side to where they lie. `fade`: they were not there before. */
+export function slideIn(parts, x, y = 0, { duration = 380, fade = false } = {}) {
+  if (reducedMotion()) return;
+  for (const el of parts) play(el, { translate: [`${x}px ${y}px`, "0 0"], ...(fade && { opacity: [0.2, 1] }) }, { duration, easing: FLOW }, "slide");
+}
+
+/**
+ * Two keys become one in two parts: they come at each other like drops, press
+ * flat where they touch and swing to rest. Their corners are the rules' part.
+ */
+export function joinUp(left, right, { delay = 0, duration = 680 } = {}) {
+  if (!left?.isConnected || !right?.isConnected || reducedMotion()) return;
+  for (const [el, way] of [[left, -1], [right, 1]]) {
+    const { x, y } = giveOf(el.offsetWidth || 48, el.offsetHeight || 48, 5);
+    play(el, [
+      { translate: "0", scale: "1 1", easing: "ease-out" },
+      { translate: `${way * 7}px`, scale: `${1 + x * 0.7} ${1 - y * 0.6}`, offset: 0.2, easing: EASE.fall },
+      { translate: `${way * -1.5}px`, scale: `${1 - x} ${1 + y}`, offset: 0.42, easing: "ease-in-out" },
+      { translate: `${way * 1.5}px`, scale: `${1 + x * 0.4} ${1 - y * 0.4}`, offset: 0.66, easing: "ease-in-out" },
+      { translate: "0", scale: "1 1" },
+    ], { duration, delay, composite: "add" }, "join");
+  }
 }
 
 /** A bump: positive `x` stretches it sideways first, and so flattens it. */
@@ -363,6 +449,93 @@ export function pulledHandle(el) {
 
 // ─── Keys ────────────────────────────────────────────────────────────
 
+/** Elements whose going is somebody's work already, and until when. */
+const handled = new WeakMap();
+/** For motion that is not made here: what is hidden after it needs no other. */
+export const handles = (el, ms = 600) => void handled.set(el, performance.now() + ms);
+
+const QUIET_AT_FIRST = 500; // a page that is just being put together does not jump about
+const LARGEST = { width: 900, height: 620 }; // a whole view is no part
+const MOST = 12;
+
+/**
+ * Whatever is shown or hidden in `root` with `hidden` comes and goes as jelly,
+ * now and later, without a word where it happens; what lies beside it glides
+ * to its new place. Left alone: what is moved by its own code already, what is
+ * in something that was not there either, whole views, and [data-still].
+ *
+ * The change is seen before it is painted. So both states can be measured, and
+ * what goes keeps its place for the moment it takes: only its look, to every
+ * script it is hidden at once.
+ */
+function softParts(root) {
+  const since = performance.now();
+  const going = new Map(); // element → puts it back
+  const boxOf = (el) => el.getBoundingClientRect();
+  const sees = new MutationObserver((list) => {
+    const was = new Map();
+    for (const { target, oldValue } of list) if (!was.has(target)) was.set(target, oldValue !== null);
+    if (reducedMotion() || document.hidden || performance.now() - since < QUIET_AT_FIRST) return;
+    const now = performance.now();
+    const all = [...was].filter(([el, hid]) => hid !== el.hidden && el.isConnected);
+    const seen = new Set(all.map(([el]) => el));
+    const parts = [];
+    for (const [el, hid] of all) {
+      going.get(el)?.();
+      if (el.closest("[data-still]") || el.matches("i, input, canvas, video, iframe, [popover]") || handled.get(el) > now) continue;
+      if (el.getAnimations().some((a) => a.id)) continue; // its own code moves it
+      let up = el.parentElement;
+      while (up && !seen.has(up)) up = up.parentElement;
+      if (!up) parts.push([el, hid]);
+    }
+    if (!parts.length || parts.length > MOST) return;
+    // As it was, for as long as it takes to look; nothing of it is painted.
+    for (const [el, hid] of parts) el.hidden = hid;
+    const beside = new Map();
+    for (const [el] of parts) {
+      const kids = el.parentElement ? [...el.parentElement.children] : [];
+      if (kids.length <= MOST * 2) for (const kid of kids) if (!seen.has(kid) && kid.offsetWidth) beside.set(kid, boxOf(kid));
+    }
+    const places = new Map();
+    for (const [el, hid] of parts) {
+      if (hid || !el.offsetWidth || el.offsetHeight > HOLDS_WORDS) continue;
+      const css = getComputedStyle(el);
+      places.set(el, { display: css.display, position: css.position, left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
+    }
+    for (const [el, hid] of parts) el.hidden = !hid;
+    for (const [kid, a] of beside) {
+      if (!kid.offsetWidth || kid.getAnimations().some((m) => m.id)) continue;
+      const b = boxOf(kid);
+      const [dx, dy] = [a.left - b.left, a.top - b.top];
+      if (Math.hypot(dx, dy) > 1 && Math.hypot(dx, dy) < 500) kid.animate({ translate: [`${dx}px ${dy}px`, "0 0"] }, { duration: 460, easing: SPRING, composite: "add" });
+    }
+    let nth = 0;
+    for (const [el, hid] of parts) {
+      if (hid) {
+        const { width, height } = boxOf(el);
+        // Made ready out of sight, it stays there: its arrival would show it.
+        if (width && width <= LARGEST.width && height <= LARGEST.height && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) jellyIn(el, { from: "0.6 0.4", duration: 560, delay: Math.min(120, 18 * nth++) });
+        continue;
+      }
+      const at = places.get(el);
+      if (!at) continue;
+      const kept = el.getAttribute("style");
+      const lies = at.position === "static" || at.position === "relative" ? { position: "absolute", left: `${at.left}px`, top: `${at.top}px`, right: "auto", bottom: "auto", width: `${at.width}px`, height: `${at.height}px`, margin: "0" } : {};
+      for (const [name, value] of Object.entries({ display: at.display, "pointer-events": "none", ...lies })) el.style.setProperty(name, value, "important");
+      const back = () => {
+        if (going.get(el) !== back) return;
+        going.delete(el);
+        for (const a of el.getAnimations()) if (a.id === ID) a.cancel();
+        kept === null ? el.removeAttribute("style") : el.setAttribute("style", kept);
+      };
+      going.set(el, back);
+      jellyOut(el, { to: "0.6 0.4", duration: 200 }).then(back);
+    }
+    sees.takeRecords(); // our own looking
+  });
+  sees.observe(root === document ? document.documentElement : root, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+}
+
 const KEYS = 'button, summary, a[href], [role="button"], [role="switch"], [role="tab"], [role="radio"], [role="option"], [role="menuitem"], .btn, .ss-tinted, [data-soft]';
 
 const felt = new WeakSet(); // presses, by the innermost of two roots
@@ -371,9 +544,10 @@ const felt = new WeakSet(); // presses, by the innermost of two roots
  * Every key in `root` gives under a press, flat and wide, and swings back
  * when it is let go: one listener for all of them, now and later. A key can
  * stay out of it with data-firm, or have what it lies on give in its place
- * with data-gives.
+ * with data-gives. With it comes how parts are shown and hidden (softParts).
  */
 export function softKeys(root) {
+  softParts(root);
   let held = null; // { key, press, x, y }
   const keyOf = (e) => {
     for (const n of e.composedPath()) {
@@ -400,7 +574,7 @@ export function softKeys(root) {
     press.cancel();
     if (!key.isConnected) return;
     // From where it is pressed to, past its own height, and to rest.
-    play(key, [{ scale: `${1 + x} ${1 - y}`, easing: "cubic-bezier(0.3, 0, 0.5, 1)" }, ...swings(-x * 0.8, y * 0.9, [0.24, 0.48, 0.72])], { duration: 560, composite: "add" }, "wobble");
+    play(key, [{ scale: `${1 + x} ${1 - y}`, easing: EASE.inOut }, ...swings(-x * 0.8, y * 0.9, [0.24, 0.48, 0.72])], { duration: 560, composite: "add" }, "wobble");
   };
   root.addEventListener("pointerdown", down, { passive: true, capture: true });
   for (const type of ["pointerup", "pointercancel", "dragstart"]) root.addEventListener(type, up, { passive: true, capture: true });
