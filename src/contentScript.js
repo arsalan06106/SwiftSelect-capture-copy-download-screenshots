@@ -10,7 +10,9 @@ import * as theme from "./theme.js";
 import * as ui from "./ui.js";
 import * as events from "./events.js";
 import { run } from "./run.js";
-import { setStaying } from "./stay.js";
+import { setStaying, stayOnSite } from "./stay.js";
+import { putAt } from "./toolbar.js";
+import { putPanel } from "./peek.js";
 import { drawOnPage, stopDrawing } from "./capture/drawBar.js";
 import { handleStreamRequest } from "./capture/fullpage.js";
 import { filming, sayRecorded } from "./capture/record.js";
@@ -83,5 +85,10 @@ if (window === window.top && !window.__swiftSelect) {
       }
     })();
     return true;
+  });
+
+  stayOnSite((pin) => {
+    putAt(pin.place);
+    putPanel(pin);
   });
 }

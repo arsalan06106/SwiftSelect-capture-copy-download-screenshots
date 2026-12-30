@@ -170,7 +170,7 @@ export function readMarks(kept, has) {
   if (kept?.blankSize) doc.blankSize = { width: Math.max(1, num(kept.blankSize.width, 1440)), height: Math.max(1, num(kept.blankSize.height, 900)) };
   doc.baseImages = (Array.isArray(kept?.baseImages) ? kept.baseImages : [])
     .filter((i) => has(i?.assetId))
-    .map((i) => ({ assetId: i.assetId, name: str(i.name), width: Math.max(1, num(i.width, 1)), height: Math.max(1, num(i.height, 1)), scale: Math.max(0, num(i.scale)) }));
+    .map((i) => ({ assetId: i.assetId, name: str(i.name), width: Math.max(1, num(i.width, 1)), height: Math.max(1, num(i.height, 1)), scale: Math.max(0, num(i.scale)), ...(i.filters && { filters: plain(i.filters, fresh.filters) }) }));
   if (!doc.baseImages.length && !doc.blankSize) return null;
 
   for (const l of Array.isArray(kept.layers) ? kept.layers : []) {
@@ -204,6 +204,15 @@ export function readMarks(kept, has) {
     if (l.type === "magnify") layer.from = box(l.from);
     if (l.type === "counter") Object.assign(layer, { number: Math.round(num(l.number, 1)), radius: Math.max(4, num(l.radius, 18)) });
     if (l.type === "image") Object.assign(layer, { assetId: l.assetId, radius: num(l.radius), shadow: num(l.shadow), filters: plain(l.filters, fresh.filters) });
+    if (l.type === "image" && l.frame && l.own) {
+      const { width, height } = box(l.own);
+      layer.own = { width, height };
+      layer.frame = plain(l.frame, { ...fresh.frame, windowTitle: "", lookId: "" });
+      layer.frame.customColor = colour(layer.frame.customColor, "#3b82f6");
+      layer.frame.customColor2 = colour(layer.frame.customColor2, "#8b5cf6");
+      layer.transform = plain(l.transform, fresh.transform);
+    }
+    if (l.lift) layer.lift = Math.max(0, Math.min(100, num(l.lift)));
     if (l.type === "text" || l.type === "callout") {
       Object.assign(layer, { text: str(l.text, 5000), fontSize: Math.max(6, num(l.fontSize, 28)), font: oneOf(l.font, ["sans", "serif", "mono", "hand"], "sans"), bold: l.bold !== false, italic: !!l.italic, align: oneOf(l.align, ["left", "center"], "left") });
     }

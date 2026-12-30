@@ -17,6 +17,7 @@ import { chooseInMenu, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSm
 import { fetching, videoHandlers } from "./src/video/worker.js";
 import { watchVideos } from "./src/video/watch.js";
 import { rememberIcon } from "./src/siteIcons.js";
+import { changesPins, syncPins } from "./src/pins.js";
 import { whyClosed } from "./src/usableTabs.js";
 import { sanitizeDownloadFilename } from "./src/downloadFile.js";
 import { isRestrictedUrl } from "./src/shared.js";
@@ -107,6 +108,11 @@ async function dressAllIcons() {
   await chrome.action.setPopup({ popup: actionClick === "menu" ? POPUP : "" }).catch(quiet);
   for (const tab of await chrome.tabs.query({})) dressIcon(tab);
 }
+
+// A site the toolbar is pinned to, or no longer.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changesPins(changes)) syncPins().catch(quiet);
+});
 
 chrome.action.onClicked.addListener((tab) => start(tab, "region"));
 
@@ -891,6 +897,7 @@ async function settleIn() {
   recoverRecording().catch(quiet);
   syncShelf({ now: true }).catch(quiet);
   syncSmart({ now: true }).catch(quiet);
+  syncPins().catch(quiet);
 }
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {

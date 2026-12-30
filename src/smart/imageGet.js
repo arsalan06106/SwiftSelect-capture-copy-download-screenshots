@@ -10,14 +10,15 @@ const picture = async (r) => {
   const blob = await r.blob();
   return blob.size && !/^(?:text\/html|application\/json)/.test(blob.type) ? blob : null;
 };
-const from = (url) => fetch(url, { credentials: "include" }).then(picture).catch(() => null);
+/** A site that answers nothing must not hold up all the others. */
+const from = (url) => fetch(url, { credentials: "include", ...(/^http/.test(url) ? { signal: AbortSignal.timeout(45000) } : {}) }).then(picture).catch(() => null);
 
 /** Some sites give their pictures only to their own pages; then we say which page asks. */
 const lent = new Map(); // host → that it was arranged
 export function lend(url, page) {
   const host = URL.parse(url)?.host;
   if (!host || !/^https?:/.test(url)) return Promise.resolve(false);
-  if (!lent.has(host)) lent.set(host, send({ type: "smart-image-lend", host: host.split(":")[0], page }).then((r) => !!r?.success).catch(() => false));
+  if (!lent.has(host)) lent.set(host, send({ type: "smart-image-lend", host: host.split(":")[0], page }).then((r) => !!r?.success).catch(() => false).then((ok) => ok || (lent.delete(host), false)));
   return lent.get(host);
 }
 

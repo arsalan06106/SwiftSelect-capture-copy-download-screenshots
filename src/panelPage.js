@@ -1,13 +1,16 @@
 /**
  * What a feature that works on the pages has to set, as a sheet of its own in
- * the panel's Settings tab: hiding private details, or the speed of videos.
+ * the toolbar's panel: hiding private details (from the Capture tab), or the
+ * speed of videos (from Settings).
  *
- *   mountFeature(root, { back }) → { open(key), now() }   `key`: "hideLive" or "videoSpeed"
+ *   mountStep(root, all, key, { name }) → turn(on)   steps from `all`, what the tab is
+ *                         made of, into the sheet of `key` and back; `name`: of the tab
+ *   optionsKey(key, name) the key that leads there; it says how things stand (`standing`)
  */
 import { attachTooltip } from "./tooltip.js";
 import { bead, icon, ink, pointAt } from "./icons/index.js";
 import { bindSettings, choices } from "./panelKit.js";
-import { glide } from "./jelly.js";
+import { FLOW, glide, reducedMotion } from "./jelly.js";
 import { rangeFill, sendMessage } from "./shared.js";
 import { leaveFor } from "./peek.js";
 import { HIDE, HIDE_BLUR } from "./smart/settings.js";
@@ -29,6 +32,17 @@ const opens = (what, sign, name, says) => `<button type="button" class="qs-sm-li
 const steps = (key, name, says) => `<div class="qs-sm-line" role="group" aria-label="${name}"><span${tip(name, says)}>${name}</span><div class="qs-sm-step" data-step="${key}"><button type="button" data-by="-1" aria-label="Less">${ink("minus")}</button><output></output><button type="button" data-by="1" aria-label="More">${ink("plus")}</button></div></div>`;
 const holds = (name, control) => `<div class="qs-sm-line"><span>${name}</span>${control}</div>`;
 const lines = (...all) => `<div class="qs-sm-lines">${all.join("")}</div>`;
+
+/** The key under a name that leads to its sheet. */
+export const optionsKey = (key, name) => `<button type="button" class="qs-set-more" data-open="${key}" aria-label="Options of ${name}"><span></span><b>Options</b>${icon("chevron")}</button>`;
+/** How each stands, in the words of its sheet. */
+export const standing = {
+  hideLive: (s) => {
+    const [n, all] = [s.hideKinds.length, Object.keys(HIDE).length];
+    return `${n === all ? `All ${n}` : `${n} of ${all}`} kinds, ${s.hideLook === "solid" ? "covered" : "blurred"}`;
+  },
+  videoSpeed: () => "Badge and keys",
+};
 
 /** The setting that turns it on, its sign, its name, and what it is for. */
 const FEATURES = [
@@ -62,45 +76,81 @@ const PANES = {
     )}`,
 };
 
-export function mountFeature(root, { back }) {
-  root.innerHTML = `<div class="qs-pn-sheet qs-sm-sheet">${FEATURES.map(([key, sign, name, says]) => `<section class="qs-sm-pane" id="qs-sm-${key}" data-pane="${key}" aria-label="${name}" hidden><header class="qs-sm-head"><button type="button" class="qs-sm-back" data-do="back" aria-label="Back to Settings">${ink("prev")}</button>${bead(sign)}<div><b>${name}</b><p>${says}</p></div><button type="button" class="ss-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button></header><div class="qs-sm-set">${PANES[key]()}</div></section>`).join("")}</div>`;
-
-  const sheet = root.firstElementChild;
-  let chosen = "";
-  function choose(key) {
-    chosen = key;
-    for (const pane of sheet.children) pane.hidden = pane.dataset.pane !== key;
+/** The panel takes the height of what is open, and that slides in from its side. */
+export function mountStep(root, all, key, { name }) {
+  const one = document.createElement("div");
+  one.className = "qs-set-one";
+  one.hidden = true;
+  root.append(one);
+  let there = false;
+  function turn(on) {
+    const before = root.offsetHeight;
+    for (const part of all) part.hidden = on;
+    one.hidden = !on;
+    if (on && !there) mountFeature(one, key, { back: () => turn(false), name });
+    there ||= on;
     // What was hidden had no width: its chosen ones find their place now.
-    for (const group of sheet.querySelectorAll(`[data-pane="${key}"] [data-key]`)) glide(group, group.querySelector('[aria-checked="true"]'), { still: true });
-    sheet.querySelector(`[data-pane="${key}"] [data-do="back"]`).focus({ preventScroll: true });
+    const seen = on ? [one] : all;
+    for (const part of seen) for (const group of part.querySelectorAll("[data-key]")) if (group.matches('[role="radiogroup"]')) glide(group, group.querySelector('[aria-checked="true"]'), { still: true });
+    (on ? one.querySelector('[data-do="back"]') : root.querySelector(`[data-open="${key}"]`)).focus({ preventScroll: true });
+    if (reducedMotion()) return;
+    root.animate([{ height: `${before}px` }, { height: `${root.offsetHeight}px` }], { duration: 340, easing: FLOW });
+    for (const part of seen) part.animate([{ translate: `${on ? 22 : -22}px 0` }, { translate: "0 0" }], { duration: 340, easing: FLOW });
   }
+  root.addEventListener("click", (e) => e.target.closest("button")?.dataset.open === key && turn(true));
+  return turn;
+}
 
+function mountFeature(root, key, { back, name: tab }) {
+  const [, sign, name, says] = FEATURES.find(([id]) => id === key);
+  root.innerHTML = `<div class="qs-pn-sheet qs-sm-sheet"><section class="qs-sm-pane" data-pane="${key}" aria-label="${name}"><header class="qs-sm-head"><button type="button" class="qs-sm-back" data-do="back" aria-label="Back to ${tab}">${ink("prev")}</button>${bead(sign)}<div><b>${name}</b><p>${says}</p></div><button type="button" class="ss-switch" role="switch" aria-label="${name}" data-toggle="${key}"></button></header><div class="qs-sm-set">${PANES[key]()}</div></section></div>`;
+  const pane = root.querySelector(".qs-sm-pane");
+  const does = { hideLive: hiding, videoSpeed: speeding }[key](root);
+  const { save, settings } = bindSettings(root, {
+    ...does.binds,
+    render(now) {
+      pane.classList.toggle("is-off", !now[key]); // off, its options are still there, without their colour
+      does.render(now);
+    },
+  });
+  /** Its script is on the page only while it is on: turn it on, and wait for it. */
+  let waking = null;
+  function wake() {
+    if (settings()[key]) return waking;
+    save({ [key]: true });
+    waking = (async () => {
+      for (let i = 0; i < 25 && !(await ask("state"))?.on?.[key]; i++) await new Promise((done) => setTimeout(done, 80));
+    })();
+    return waking;
+  }
+  does.start({ save, settings, wake });
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !settings()) return;
+    if (b.dataset.do === "back") back();
+    else does.press(b, settings());
+  });
+  // What is typed here is not a shortcut of the page.
+  for (const field of root.querySelectorAll("input")) for (const type of ["keydown", "keypress", "keyup"]) field.addEventListener(type, (e) => e.key !== "Escape" && e.stopPropagation());
+}
+
+// ── Hiding ──
+function hiding(root) {
   const input = root.querySelector(".qs-pn-word input");
   const list = root.querySelector(".qs-pn-words");
+  const blur = root.querySelector('[data-range="hideBlur"]');
   const without = (all, one) => all.filter((x) => x !== one);
-  const { save, settings } = bindSettings(root, {
-    read: { hideHere: (s) => !s.hideOff.includes(here) },
-    write: { hideHere: (s) => ({ hideOff: s.hideOff.includes(here) ? without(s.hideOff, here) : [...s.hideOff, here] }) },
+  let save, settings, wake;
+  return {
+    binds: {
+      read: { hideHere: (s) => !s.hideOff.includes(here) },
+      write: { hideHere: (s) => ({ hideOff: s.hideOff.includes(here) ? without(s.hideOff, here) : [...s.hideOff, here] }) },
+    },
     render(now) {
-      // Off, its options are still there, without their colour.
-      for (const [key] of FEATURES) sheet.querySelector(`[data-pane="${key}"]`).classList.toggle("is-off", !now[key]);
-      // Its keys, as they are set now, in one quiet line.
-      const { slower, faster, reset, rewind, forward } = now.speedKeys;
-      root.querySelector('[data-pane="videoSpeed"] p').innerHTML = [[slower, "slower"], [faster, "faster"], [reset, "normal"], [rewind, "back"], [forward, "on"]].filter(([key]) => key).map(([key, does]) => `<span><kbd>${key.replace(/[<&]/g, "")}</kbd> ${does}</span>`).join("");
-      for (const group of root.querySelectorAll("[data-step]")) {
-        const all = STEPS[group.dataset.step];
-        const at = now[group.dataset.step];
-        group.querySelector("output").textContent = group.dataset.step === "speedStep" ? `${at}×` : `${at} s`;
-        group.firstElementChild.disabled = at <= all[0];
-        group.lastElementChild.disabled = at >= all.at(-1);
-      }
-      const blur = root.querySelector('[data-range="hideBlur"]');
       if (!blur.matches(":active")) blur.value = now.hideBlur;
       blur.nextElementSibling.textContent = blur.value;
       rangeFill(blur);
       root.querySelector("[data-blur]").hidden = now.hideLook !== "blur";
-      if (!now.videoSpeed) playing = 0;
-      if (!playing) dial(now.speedPreferred);
       for (const b of root.querySelectorAll("[data-kind]")) b.setAttribute("aria-checked", String(now.hideKinds.includes(b.dataset.kind)));
       list.replaceChildren(...now.hideWords.toReversed().map((word) => {
         const b = document.createElement("button");
@@ -111,15 +161,36 @@ export function mountFeature(root, { back }) {
         b.firstElementChild.textContent = word;
         return b;
       }));
-      if (now.videoSpeed) setTimeout(tell, 60);
     },
-  });
+    start(tools) {
+      ({ save, settings, wake } = tools);
+      blur.addEventListener("input", () => settings() && save({ hideBlur: Number(blur.value) }));
+      root.querySelector("form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const words = input.value.split(",").map((w) => w.trim()).filter(Boolean);
+        input.value = "";
+        if (words.length) save({ hideWords: [...new Set([...settings().hideWords, ...words])] });
+      });
+    },
+    async press({ dataset: { kind, word, do: what } }, now) {
+      if (kind) save({ hideKinds: now.hideKinds.includes(kind) ? without(now.hideKinds, kind) : [...now.hideKinds, kind] });
+      if (word) save({ hideWords: without(now.hideWords, word) });
+      if (what !== "pick") return;
+      await wake();
+      leaveFor("smart-ask", { does: "pick" });
+    },
+  };
+}
 
-  // ── The speed: of the video here or, without one, your own (its key goes there) ──
+// ── The speed: of the video here or, without one, your own (its key goes there) ──
+function speeding(root) {
   const slider = root.querySelector(".qs-sm-track input");
+  const box = slider.closest(".qs-sm-dial");
+  let save;
+  let settings = () => null;
+  let wake;
   let playing = 0;
   function dial(speed) {
-    const box = slider.closest(".qs-sm-dial");
     box.style.setProperty("--at", along(speed));
     pointAt(root, speed);
     box.querySelector(".qs-sm-jelly b").textContent = `${Number(speed.toFixed(2))}×`;
@@ -128,16 +199,6 @@ export function mountFeature(root, { back }) {
     slider.value = speed;
     slider.setAttribute("aria-valuetext", `${speed} times`);
     for (const b of box.querySelectorAll("[data-speed]")) b.setAttribute("aria-pressed", String(Math.abs(Number(b.dataset.speed) - speed) < 0.005));
-  }
-  /** Its script is on the page only while it is on: turn it on, and wait for it. */
-  let waking = null;
-  function wake(key) {
-    if (settings()[key]) return waking;
-    save({ [key]: true });
-    waking = (async () => {
-      for (let i = 0; i < 25 && !(await ask("state"))?.on?.[key]; i++) await new Promise((done) => setTimeout(done, 80));
-    })();
-    return waking;
   }
   let told = 0;
   async function tell() {
@@ -148,55 +209,56 @@ export function mountFeature(root, { back }) {
     dial(playing || settings().speedPreferred);
   }
   async function goTo(speed) {
-    await wake("videoSpeed");
+    await wake();
     dial(speed);
     const said = await ask("speed", { to: speed });
     playing = said?.speed?.speed || 0;
     if (!playing) save({ speedPreferred: speed });
   }
-  let sent = 0;
-  slider.addEventListener("input", () => {
-    // Under the finger it holds on to the usual ones a little.
-    const near = slider.matches(":active") && SPEEDS.find((v) => Math.abs(v - slider.value) < 0.06);
-    const speed = near || Number(slider.value);
-    dial(speed);
-    clearTimeout(sent);
-    sent = setTimeout(goTo, 60, speed);
-  });
-  // What a key or the badge does meanwhile is seen here, too.
-  const watch = setInterval(() => {
-    if (!root.isConnected) return clearInterval(watch);
-    if (chosen === "videoSpeed" && root.checkVisibility() && settings()?.videoSpeed) tell();
-  }, 700);
-
-  root.addEventListener("click", async (e) => {
-    const b = e.target.closest("button");
-    if (!b || !settings()) return;
-    const { kind, word, speed, by, do: what } = b.dataset;
-    const now = settings();
-    if (kind) save({ hideKinds: now.hideKinds.includes(kind) ? without(now.hideKinds, kind) : [...now.hideKinds, kind] });
-    if (word) save({ hideWords: without(now.hideWords, word) });
-    if (what === "back") back();
-    if (speed) goTo(Number(speed));
-    if (by) {
-      const key = b.parentElement.dataset.step;
-      const all = STEPS[key];
-      const next = by > 0 ? all.find((v) => v > now[key]) : all.findLast((v) => v < now[key]);
-      if (next) save({ [key]: next });
-    }
-    if (what === "pick") await wake("hideLive");
-    if (what === "pick") leaveFor("smart-ask", { does: "pick" });
-    if (what === "keys") leaveFor("open-settings", { hash: "set-speed" });
-  });
-  root.addEventListener("input", (e) => {
-    if (e.target.dataset.range === "hideBlur" && settings()) save({ hideBlur: Number(e.target.value) });
-  });
-  root.querySelector("form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const words = input.value.split(",").map((w) => w.trim()).filter(Boolean);
-    input.value = "";
-    if (words.length) save({ hideWords: [...new Set([...settings().hideWords, ...words])] });
-  });
-  for (const type of ["keydown", "keypress", "keyup"]) for (const field of [input, slider]) field.addEventListener(type, (e) => e.key !== "Escape" && e.stopPropagation());
-  return { open: choose, now: () => chosen };
+  return {
+    binds: {},
+    render(now) {
+      // Its keys, as they are set now, in one quiet line.
+      const { slower, faster, reset, rewind, forward } = now.speedKeys;
+      root.querySelector(".qs-sm-head p").innerHTML = [[slower, "slower"], [faster, "faster"], [reset, "normal"], [rewind, "back"], [forward, "on"]].filter(([key]) => key).map(([key, does]) => `<span><kbd>${key.replace(/[<&]/g, "")}</kbd> ${does}</span>`).join("");
+      for (const group of root.querySelectorAll("[data-step]")) {
+        const all = STEPS[group.dataset.step];
+        const at = now[group.dataset.step];
+        group.querySelector("output").textContent = group.dataset.step === "speedStep" ? `${at}×` : `${at} s`;
+        group.firstElementChild.disabled = at <= all[0];
+        group.lastElementChild.disabled = at >= all.at(-1);
+      }
+      if (!now.videoSpeed) playing = 0;
+      if (!playing) dial(now.speedPreferred);
+      if (now.videoSpeed) setTimeout(tell, 60);
+    },
+    start(tools) {
+      ({ save, settings, wake } = tools);
+      let sent = 0;
+      slider.addEventListener("input", () => {
+        // Under the finger it holds on to the usual ones a little.
+        const near = slider.matches(":active") && SPEEDS.find((v) => Math.abs(v - slider.value) < 0.06);
+        const speed = near || Number(slider.value);
+        dial(speed);
+        clearTimeout(sent);
+        sent = setTimeout(goTo, 60, speed);
+      });
+      // What a key or the badge does meanwhile is seen here, too.
+      const watch = setInterval(() => {
+        if (!root.isConnected) return clearInterval(watch);
+        if (root.checkVisibility() && settings()?.videoSpeed) tell();
+      }, 700);
+    },
+    press(b, now) {
+      const { speed, by, do: what } = b.dataset;
+      if (speed) goTo(Number(speed));
+      if (by) {
+        const key = b.parentElement.dataset.step;
+        const all = STEPS[key];
+        const next = by > 0 ? all.find((v) => v > now[key]) : all.findLast((v) => v < now[key]);
+        if (next) save({ [key]: next });
+      }
+      if (what === "keys") leaveFor("open-settings", { hash: "set-speed" });
+    },
+  };
 }

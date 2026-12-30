@@ -420,8 +420,8 @@ export function readWindow(rect = { x: 0, y: 0, width: innerWidth, height: inner
   return reader.words;
 }
 
-/** The first line of some words, for a message. */
-export function firstLine(words, max = 60) {
+/** The first few words, for a message: enough to know them by, not to read. */
+export function firstLine(words, max = 28) {
   const text = toLines(words)[0]?.words.map((w) => w.text).join(" ") || "";
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

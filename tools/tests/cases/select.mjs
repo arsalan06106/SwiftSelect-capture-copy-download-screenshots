@@ -397,6 +397,42 @@ export const select = {
     await p.keyboard.press("Escape");
   },
 
+  "pinned, the toolbar stays with the site: after a reload, on its next page, and until it is let go in any tab": async (b) => {
+    const p = await open(b);
+    const bar = (what, on = p) => b.own(on, "qs-guide", what).catch(() => null);
+    await bar((root) => root.querySelector('[data-action="expand"]').click());
+    await sleep(700);
+    await bar((root) => root.querySelector('[data-tab="settings"]').click());
+    await bar((root) => root.querySelector(".qs-peek-stay").click());
+    const from = await bar((root) => { const r = root.querySelector(".qs-guide-buttons").getBoundingClientRect(); return [r.x + 3, r.y + r.height / 2, r.x]; });
+    await drag(p, from.slice(0, 2), [from[0] - 150, from[1] + 40]);
+    await sleep(500);
+    const at = (on = p) => bar((root) => { const r = root.querySelector(".qs-guide").getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; }, on);
+    const was = await at();
+    const there = (on = p) => until("the toolbar with its panel", () => bar((root) => !!root.querySelector(".qs-grow-in") && !root.querySelector(".qs-stay.is-away") && root.querySelector('.qs-panel-tab[aria-selected="true"]')?.dataset.tab === "settings", on));
+    const same = async (on = p) => { await sleep(900); const now = await at(on); assert.ok(near(now, was, 3), `${now}, was ${was}`); };
+    await p.reload();
+    await there();
+    await same();
+    assert.ok(await p.evaluate(() => !document.querySelector("[data-qs-role=qs-ovl], #qs-cursor-style")), "at rest");
+    await p.goto("http://lab.example/words.html");
+    await there();
+    await same();
+    const other = await b.open("strict.example/lab.html");
+    await sleep(700);
+    assert.ok(await other.evaluate(() => !document.querySelector("#qs-guide-host")), "not on another site");
+    await other.close();
+    const second = await b.open("lab.example/media.html");
+    await there(second);
+    await second.evaluate(() => 1);
+    await bar((root) => root.querySelector('[data-action="stay"]').click(), second);
+    await p.bringToFront();
+    await until("it gone in the first tab too", () => p.evaluate(() => !document.querySelector("#qs-guide-host")));
+    await p.reload();
+    await sleep(900);
+    assert.ok(await p.evaluate(() => !document.querySelector("#qs-guide-host")), "and it does not come again");
+  },
+
   "a pinned toolbar leaves the page alone, keeps its panel, and chooses an area by its Select key": async (b) => {
     const p = await open(b);
     const bar = (what, ...args) => b.own(p, "qs-guide", what, ...args);

@@ -403,7 +403,7 @@ export const smart = {
     await until("it back", async () => (await shown())?.length === 1);
   },
 
-  "The Settings tab of the toolbar's panel: a switch for each, and hiding and speed with all they have, one step in and back": async (b) => {
+  "The toolbar's panel: hiding is in Capture, what works on pages in Settings, each with all it has one step in and back": async (b) => {
     const p = await b.open(LAB);
     await video(p);
     await b.set({ hideLive: false, videoSpeed: true, hideWords: [] });
@@ -411,17 +411,20 @@ export const smart = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await until("the tabs", () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll("[data-tab].qs-panel-tab")].map((t) => t.textContent.trim()).join() === "Capture,Gallery,Media,Settings"));
-    await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
-    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
-    await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
-    await until("the switch to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey === true));
+    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-pn-hide [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
+    if (process.env.SHOTS) await sleep(900), await p.screenshot({ path: `${process.env.SHOTS}/tab-capture.png` });
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="hideLive"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-sm-head [data-toggle="hideLive"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-kind="phones"]').click());
     await b.own(p, "qs-guide", (r) => { r.querySelector(".qs-pn-word input").value = "Acme"; r.querySelector(".qs-pn-word").requestSubmit(); });
     await until("all of it to be kept", () => b.ctl.evaluate(async () => { const s = await chrome.storage.local.get(["hideLive", "hideKinds", "hideWords"]); return s.hideLive && !s.hideKinds.includes("phones") && s.hideWords[0] === "Acme"; }));
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-pane="hideLive"] [data-do="back"]').click());
-    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-set-all [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
+    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-pn-hide [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
+    await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
+    await until("the other tab", () => b.own(p, "qs-guide", (r) => !!r.querySelector('.qs-set-all [data-toggle="imageKey"][aria-checked]')));
+    await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
+    await until("the switch to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey === true));
+    if (process.env.SHOTS) { await sleep(700); await p.screenshot({ path: `${process.env.SHOTS}/tab-settings.png` }); }
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="videoSpeed"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-speed="1.5"]').click());
     await until("the speed", () => p.evaluate(() => Math.abs(document.querySelector("#v").playbackRate - 1.5) < 0.01));
@@ -515,8 +518,6 @@ export const smart = {
     await b.run("lab", "region");
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
-    await until("the tabs", () => b.own(p, "qs-guide", (r) => !!r.querySelector("[data-tab=settings]")));
-    await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
     await until("the list", () => b.own(p, "qs-guide", (r) => !!r.querySelector("[data-open=hideLive]")));
     await b.own(p, "qs-guide", (r) => r.querySelector("[data-open=hideLive]").click());
     await until("the options", () => b.own(p, "qs-guide", (r) => r.querySelector('[data-kind="emails"]')?.offsetHeight > 0 && r.querySelector('[data-do="pick"]').offsetHeight > 0));
@@ -525,7 +526,9 @@ export const smart = {
     const kept = () => b.ctl.evaluate(() => chrome.storage.local.get(["hideLive", "videoSpeed", "hideKinds"]));
     assert.ok(!(await kept()).hideLive, "an option alone does not turn it on");
     const turnTo = async (key) => {
-      await b.own(p, "qs-guide", (r) => r.querySelector(".qs-sm-pane:not([hidden]) [data-do=back]").click());
+      await b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-sm-pane [data-do=back]")].find((k) => k.checkVisibility()).click());
+      await b.own(p, "qs-guide", (r, tab) => r.querySelector(`[data-tab=${tab}]`).click(), key === "hideLive" ? "capture" : "settings");
+      await until("its key", () => b.own(p, "qs-guide", (r, key) => !!r.querySelector(`[data-open=${key}]`)?.offsetHeight, key));
       await b.own(p, "qs-guide", (r, key) => r.querySelector(`[data-open=${key}]`).click(), key);
     };
     await turnTo("videoSpeed");
@@ -781,17 +784,24 @@ export const smart = {
     await b.set({ imageKey: true });
     const p = await b.open("lab.example/media.html");
     const middle = (sel) => p.evaluate((sel) => { const e = document.querySelector(sel); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
-    const key = () => p.evaluate(() => { const h = document.querySelector('[data-qs-role="qs-save-key"]'); const k = h?.shadowRoot.querySelector("button"); if (!k) return null; const r = k.getBoundingClientRect(); return { away: k.classList.contains("is-away"), title: k.title, at: [r.x + r.width / 2, r.y + r.height / 2] }; });
+    const key = () => p.evaluate(() => { const h = document.querySelector('[data-qs-role="qs-save-key"]'); const k = h?.shadowRoot.querySelector("button"); if (!k) return null; const r = k.getBoundingClientRect(); return { away: k.classList.contains("is-away"), says: k.querySelector("span")?.textContent || "", wide: r.width, at: [r.x + r.width / 2, r.y + r.height / 2] }; });
     const here = p.url();
     await until("the key", async () => { await p.mouse.move(2, 2); await p.mouse.move(...(await middle(".face"))); await sleep(200); await p.mouse.move(...(await middle('a > img[alt="Bowls on a shelf"]'))); await sleep(250); return (await key())?.away === false; });
-    const { at } = await key();
+    await sleep(700);
+    const rest = await key();
+    const { at } = rest;
     const box = await p.evaluate(() => { const r = document.querySelector('a > img[alt="Bowls on a shelf"]').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
     assert.ok(at[0] > box[0] && at[0] < box[2] && at[1] > box[1] && at[1] < box[3], `on its picture: ${at} in ${box}`);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/imagekey-rest.png`, captureBeyondViewport: false });
     await p.mouse.move(...at, { steps: 5 });
     await sleep(400);
     assert.equal((await key()).away, false, "it waits for the pointer");
+    assert.ok(rest.wide < 30, `at rest only a small sign: ${rest.wide}`);
+    await until("how large it is", async () => /^\d{3,4} × \d{3,4} · JPG · [\d.]+ [KM]B$/.test((await key()).says), 15000);
+    await until("it beside its sign", async () => (await key()).wide > 120);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/imagekey-full.png`, captureBeyondViewport: false });
     await p.mouse.click(...at);
-    await until("it to say so", async () => (await key()).title === "Saved", 15000);
+    await until("it to say so", async () => /^Saved/.test((await key()).says), 15000);
     assert.equal(p.url(), here, "the link was not followed");
     await until("the whole picture", () => fs.readdirSync(b.downloads, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && fs.statSync(path.join(f.parentPath, f.name)).size > 20000));
     await p.mouse.move(...(await middle(".face")));

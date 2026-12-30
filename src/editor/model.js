@@ -6,6 +6,7 @@
  * verified deterministically via `node:test`.
  */
 
+import { pictureInLayer } from "./dress.js";
 import { cutWords } from "../words.js";
 
 import { arrowCurve, arrowPoints, bendTo } from "./marks.js";
@@ -689,9 +690,7 @@ export function picturesWithText(doc, texts) {
   for (const holder of doc.layers) {
     const text = holder.type === "image" && holder.visible && texts.get(holder.assetId);
     if (!text) continue;
-    const b = getLayerBounds(holder);
-    const place = { ...placeImage(text.width, text.height, null, b.width, b.height), rot: Number(holder.rotation) || 0 };
-    out.push({ holder, text, place, cx: b.x + b.width / 2, cy: b.y + b.height / 2 });
+    out.push({ holder, text, ...pictureInLayer(holder, text) });
   }
   return out;
 }

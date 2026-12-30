@@ -202,7 +202,7 @@ async function take(have, { what, none, around = false }) {
   const n = wordsIn(blocks);
   ui().setStatus(copied ? what : "The clipboard refused the text", 7000, copied ? "success" : "error", false, {
     icon: "article",
-    detail: `${n.toLocaleString()} word${n === 1 ? "" : "s"}${title ? ` · ${title}` : ""}`,
+    detail: `${n.toLocaleString()} word${n === 1 ? "" : "s"}${title ? ` · ${title.length > 24 ? `${title.slice(0, 23).trimEnd()}…` : title}` : ""}`,
     keys: [
       { label: "View & edit", icon: bead("words"), wide: true, onClick: show(false) },
       { label: "Save as PDF, Markdown, text", icon: bead("download"), onClick: show(true) },

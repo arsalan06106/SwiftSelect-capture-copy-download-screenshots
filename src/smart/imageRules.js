@@ -49,6 +49,7 @@ export function sameKey(url) {
   for (const name of [...u.searchParams.keys()]) if (SCALES.test(name)) u.searchParams.delete(name);
   u.searchParams.sort();
   const path = u.pathname
+    .replace(/(\.(?:jpe?g|png|webp)):\w+$/i, "$1") // Abc.jpg:large
     .replace(/[-_@](?:\d{2,5}x\d{2,5}|\d(?:\.\d)?x|\d{2,5}w|scaled|thumb|thumbnail|small|medium|large|full|orig(?:inal)?)(?=\.\w{3,4}$)/gi, "")
     .replace(/\/(?:[a-z]{1,2}_[\w.:-]+,?)+(?=\/)/g, "") // …/w_600,h_400,c_fill/…
     .replace(/\/thumb(\/.+)\/[^/]*\d{2,4}px-[^/]+$/, "$1") // …/thumb/a/ab/fox.jpg/330px-fox.jpg
@@ -65,10 +66,36 @@ export function sameKey(url) {
   return `${u.host}${path}${u.search}`;
 }
 
+/**
+ * X keeps what was uploaded as "orig", but only in the kind it was uploaded in:
+ * a feed that shows WebP is told 404 for a WebP original. So the kinds are asked
+ * for in turn, and after them the largest it makes itself. Older pages and
+ * other sites name the size in the path ("Abc.jpg:large").
+ */
+const onX = [
+  ...["jpg", "png"].flatMap((kind) => [(u) => asOnX(u, kind, "orig")]),
+  (u) => asOnX(u, "", "orig"),
+  (u) => asOnX(u, "jpg", "4096x4096"),
+  (u) => asOnX(u, "", "large"),
+];
+const X_SIZED = /^\/(?:media|card_img|ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb|semantic_core_img|dm_group_img|community_banner_img|list_banner_img|ad_img)\//;
+function asOnX(u, kind, name) {
+  if (/^\/profile_banners\//.test(u.pathname)) return void (u.pathname = u.pathname.replace(/\/(?:\d+x\d+|web(?:_retina)?|mobile(?:_retina)?|ipad(?:_retina)?)$/, "") + "/1500x500");
+  if (!X_SIZED.test(u.pathname)) return void (u.pathname = u.pathname.replace(/_(?:normal|bigger|mini|reasonably_small|\d+x\d+)(?=\.\w+$)/, ""));
+  const [, path, ext = ""] = /^(.*?)(?:\.(jpe?g|png|webp))?(?::\w+)?$/i.exec(u.pathname);
+  const was = (u.searchParams.get("format") || ext).toLowerCase();
+  u.pathname = path;
+  u.search = "";
+  // What it is shown as goes first; a WebP was a JPG far more often than not.
+  const first = /^(?:jpe?g|png)$/.test(was) ? was : "";
+  u.searchParams.set("format", !kind ? was || "jpg" : !first ? kind : kind === "jpg" ? first : first === "png" ? "jpg" : "png");
+  u.searchParams.set("name", name);
+}
+
 /** How hosts of pictures say "smaller" in an address, and what it is without that. */
 const HOSTS = [
   [/(?:^|\.)(?:fbcdn\.net|cdninstagram\.com)$/, (u) => u.searchParams.delete("ctp")],
-  [/^pbs\.twimg\.com$/, (u) => u.pathname.startsWith("/media/") ? u.searchParams.set("name", "orig") : (u.pathname = u.pathname.replace(/_(?:normal|bigger|mini|\d+x\d+)(?=\.\w+$)/, ""))],
+  [/^pbs\.twimg\.com$/, ...onX],
   [/^i\.pinimg\.com$/, (u) => (u.pathname = u.pathname.replace(/^\/\d+x(?:\d+)?(?:_RS)?\//, "/originals/"))],
   [/(?:^|\.)(?:googleusercontent|ggpht)\.com$/, (u) => (u.pathname = u.pathname.replace(/=[swh]\d+[\w-]*$/, "=s0"))],
   [/(?:^|\.)blogspot\.com$/, (u) => (u.pathname = u.pathname.replace(/\/(?:s\d+|w\d+-h\d+)[\w-]*\//, "/s0/"))],
@@ -80,6 +107,8 @@ const HOSTS = [
   [/^media\.discordapp\.net$/, (u) => ((u.host = "cdn.discordapp.com"), ["width", "height", "format", "quality"].forEach((k) => u.searchParams.delete(k)))],
   [/^live\.staticflickr\.com$/, (u) => (u.pathname = u.pathname.replace(/(?:_[a-z])?(?=\.jpg$)/, "_b"))],
 ];
+/** Is it a host whose way to the largest one is known? Then there is no need to look anywhere else first. */
+export const knowsHost = (url) => HOSTS.some(([is]) => is.test(partsOf(url)?.hostname || ""));
 const SMALLER = /^(?:w|h|width|height|imwidth|imheight|resize|size|fit|crop|dpr|q|quality|tr|impolicy|maxwidth|maxheight|max-w|max-h)$/i;
 /**
  * Where a larger one may be, the likeliest first. Only a guess: it is used once
@@ -96,7 +125,7 @@ export function largerOf(url) {
   };
   const host = HOSTS.find(([is]) => is.test(u.hostname));
   if (host) {
-    say(host[1]);
+    for (const change of host.slice(1)) say(change);
     return out;
   }
   // Made smaller by the site's own server, that names the real one.

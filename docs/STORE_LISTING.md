@@ -7,8 +7,8 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (December 2026) | 3.0.0 |
-| This release | **4.5.0** |
-| Package | `dist/swiftselect-v4.5.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
+| This release | **4.6.0** |
+| Package | `dist/swiftselect-v4.6.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
@@ -312,7 +312,7 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | | Chrome's store | Open version |
 | :--- | :--- | :--- |
 | Made by | `npm run package:store` | `npm run package` |
-| File | `dist/swiftselect-v4.5.0-chrome-web-store.zip` | `dist/swiftselect-v4.5.0-open.zip` |
+| File | `dist/swiftselect-v4.6.0-chrome-web-store.zip` | `dist/swiftselect-v4.5.0-open.zip` |
 | YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
 | The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
@@ -322,6 +322,30 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.6.0
+
+```text
+SwiftSelect 4.6.0
+
+New
+• A pinned toolbar stays with the site: it is there again, with its panel, when you reload or open another page of it
+• In the Studio, a look, a frame, colors, a shadow and a turn can be given to one layer alone
+• Touch the save button on an image and it says what you will get: resolution, kind and size
+
+Better
+• The save button on images rests small and faint, and wakes only when you touch it
+• Images on X are looked for as they were uploaded, in each kind, before a smaller one is taken
+• The lists of images and GIFs keep still while more are found: nothing blinks or changes sides
+• Hiding private details is in the Capture tab now, beside what else shapes a capture
+• The Settings tab says in a line what each thing does, and has a clear way to all settings
+• The message after copying text is about half as wide
+
+Fixed
+• A download whose connection has gone silent begins again by itself
+• When a site names a larger image and does not give it, the one on the page is saved
+• Images that could not be saved stay chosen, to be tried again
+```
 
 ## 4.5.0
 
@@ -487,6 +511,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.6.0 | December 2026 | The pinned toolbar stays with its site, edits for one layer in the Studio, a calmer save button on images that tells the size, still lists of images, Capture and Settings tabs sorted out |
 | 4.5.0 | December 2026 | Images and videos on the toolbar, a download button on images, qualities on videos, speed by clicks, arrow keys, Facebook's videos found reliably |
 | 4.4.0 | not yet published | The images and videos of a page, the Media tab, video frame as JPG, blur strength, a new speed badge, speed carried to the next video, clipboard and speed fixes |
 | 4.3.0 | not yet published | Hiding private details live, drawing on pages, main text, side panel, smart features, new Settings |

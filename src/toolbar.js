@@ -11,7 +11,7 @@ import { openPeek, openMedia, closePeek, isPeekOpen, leaveFor } from "./peek.js"
 import { keepOnTop, letGo } from "./top.js";
 import { bead, hueOf, icon as sign, ink } from "./icons/index.js";
 import { run } from "./run.js";
-import { staying, unpinToolbar } from "./stay.js";
+import { noteLies, staying, unpinToolbar } from "./stay.js";
 import { FLOW, JELLY, jellyOut, reducedMotion, softBody } from "./jelly.js";
 import { flip } from "./motion.js";
 import { BAR_KEYS, NAMED } from "./barKeys.js";
@@ -27,9 +27,10 @@ export let guideEl = null;
 // press that does not move is still a click. The spot is kept as a fraction
 // of the window, so it survives a resize, but only while this toolbar is
 // open: each one opens at home (top right), but for a pinned one, which comes
-// back to where it was. Double-click the empty glass to
+// back to where it was, also on the site's next page. Double-click the empty glass to
 // send it home.
 let place = null;
+export const putAt = (to) => (place = to || null);
 
 function applyPlace(el) {
   if (!place) {
@@ -96,6 +97,7 @@ function makeDraggable(el) {
     el.classList.remove("qs-dragging");
     if (!wasDragging) return;
     body.rest();
+    noteLies({ place });
     suppressClick = true;
     stop(e);
   };
@@ -115,6 +117,7 @@ function makeDraggable(el) {
   el.addEventListener("dblclick", (e) => {
     if (e.target.closest("button, .qs-peek-drawer")) return;
     place = null;
+    noteLies({ place });
     applyPlace(el);
   });
   requestAnimationFrame(() => applyPlace(el));
@@ -199,7 +202,7 @@ const LAST_KEYS = [
     icon: "pin",
     cls: "qs-icon-btn qs-fuse qs-stay",
     name: "Pinned",
-    hint: "It stays here while you use the page. Press to put it away.",
+    hint: "It stays on this website, on every page of it. Press to put it away.",
     soon: true,
     press: () => unpinToolbar({ away: true }),
   },
@@ -432,7 +435,7 @@ function oneTabStop(bar) {
 export function showToolbar() {
   if (leaving) removeToolbar();
   if (!guideHost?.isConnected) {
-    if (!staying()) place = null;
+    if (!staying()) noteLies({ place: (place = null), panel: false });
     ({ host: guideHost, el: guideEl } = makeShadowOverlay("qs-guide"));
     guideHost.id = "qs-guide-host";
     guideEl.dataset.look = pickToolbarLook();

@@ -393,31 +393,100 @@
   scale: 0.5;
   pointer-events: none;
 }
-/* On an image it rests as the badge on a video does: its white sign on our dark
-   glass, with the light in its foot. Under the pointer its colour comes. */
+/* On an image it rests as the badge on a video does: small, a faint white sign
+   on hardly any glass. Its glass thins, it is never faded: that would let the
+   picture through sharp. Under the pointer it swells to all of itself, its colour
+   comes, and it runs out into what it will save. */
 .save.is-quiet {
   --tray-key: 34px;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-width: 34px;
+  border-radius: 99px;
   overflow: clip;
-  background: var(--ss-lg-dark-panel);
-  backdrop-filter: var(--ss-lg-dark-frost-panel);
-  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+  color: #fff;
+  font: 640 12.5px/1 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transform-origin: 17px 50%;
 }
-.save.is-quiet::before {
+.save.is-quiet.is-right {
+  flex-direction: row-reverse;
+  transform-origin: calc(100% - 17px) 50%;
+}
+.save.is-quiet::before,
+.save.is-quiet::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(82% 100% at 50% 116%, rgb(46 204 128), rgb(30 184 112 / 0.5) 52%, transparent);
   pointer-events: none;
+  transition: background-color 260ms, opacity 260ms;
+}
+.save.is-quiet::before {
+  background-color: var(--ss-lg-dark-panel);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+.save.is-quiet::after {
+  background: radial-gradient(82% 100% at 50% 116%, rgb(46 204 128), rgb(30 184 112 / 0.5) 52%, transparent);
 }
 .save.is-quiet > .ssi-bead {
-  transition: background-color 180ms, box-shadow 180ms;
+  flex: none;
+  margin: 1.5px;
+  transition: background-color 180ms, box-shadow 180ms, opacity 260ms;
+}
+.save.is-quiet > span {
+  display: grid;
+  grid-template-columns: 0fr;
+  min-width: 0;
+  transition: grid-template-columns 420ms var(--ss-flow);
+}
+.save.is-quiet > span > b {
+  min-width: 0;
+  overflow: clip;
+  font-weight: inherit;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) {
+  scale: 1;
+}
+.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) > span {
+  grid-template-columns: 1fr;
+}
+.save.is-quiet:is(:hover, :focus-visible, .is-busy, .is-said) > span > b {
+  opacity: 1;
+  padding: 0 14px 0 7px;
+}
+.save.is-quiet.is-right:is(:hover, :focus-visible, .is-busy, .is-said) > span > b {
+  padding: 0 7px 0 14px;
+}
+.save.is-quiet:active:not(.is-busy) {
+  scale: 0.96;
+}
+.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said, .is-away) {
+  scale: 0.8;
+  transition: scale 420ms var(--ss-flow), opacity 160ms;
+}
+.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said)::before {
+  background-color: color-mix(in srgb, var(--ss-lg-dark-panel) 42%, transparent);
+  opacity: 0.62;
+}
+.save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said)::after {
+  opacity: 0;
 }
 .save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) > .ssi-bead:not(#_) {
   background: none;
   box-shadow: none;
+  opacity: 0.72;
 }
 .save.is-quiet:not(:hover, :focus-visible, .is-busy, .is-said) .ssi :is(.i2, .i2s) {
   --ib: rgb(24 30 40 / 0.7);

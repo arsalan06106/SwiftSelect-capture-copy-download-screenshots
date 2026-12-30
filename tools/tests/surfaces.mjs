@@ -262,8 +262,6 @@ const SURFACES = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await sleep(300);
-    await b.tap(p, "[data-tab=settings]");
-    await sleep(300);
     await b.tap(p, "[data-open=hideLive]");
     return p;
   },
@@ -271,6 +269,8 @@ const SURFACES = {
     const p = await this["panel-page"](b);
     await sleep(500);
     await b.tap(p, "[data-pane=hideLive] [data-do=back]");
+    await sleep(500);
+    await b.tap(p, "[data-tab=settings]");
     await sleep(500);
     await b.tap(p, "[data-open=videoSpeed]");
     return p;

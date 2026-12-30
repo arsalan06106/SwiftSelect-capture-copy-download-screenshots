@@ -8563,7 +8563,8 @@
   gap: 14px;
 }
 .qs-set-one[hidden],
-.qs-set-all[hidden] {
+.qs-set-all[hidden],
+.qs-pane > :is(.qs-pn-tools, .qs-pn-sheet)[hidden]:not(#_):not(#__) {
   display: none;
 }
 .qs-set-all > .qs-pn-sheet:not(#_):not(#__) {
@@ -8585,7 +8586,7 @@
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  height: 44px;
+  height: 50px;
   font: 560 13px/1.2 var(--ss-font);
   color: var(--pk-text);
 }
@@ -8601,9 +8602,77 @@
   height: 36px;
   border-radius: 99px;
 }
-.qs-set-name > b:not(#_) {
-  font-weight: 570;
+.qs-set-name > span:not(#_),
+.qs-set-way > span:not(#_) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+:is(.qs-set-name, .qs-set-way) b:not(#_) {
+  font-weight: 600;
   white-space: nowrap;
+}
+:is(.qs-set-name, .qs-set-way) small:not(#_) {
+  font: 460 12px/1.25 var(--ss-font);
+  color: var(--pk-soft);
+}
+/* The way on to everything else: a key as wide as its part, at its foot. */
+.qs-set-way:not(#_) {
+  all: unset;
+  --bead: 32px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 58px;
+  margin: 10px 0 8px;
+  padding: 8px 16px 8px 12px;
+  border-radius: 29px;
+  font: 600 13.5px/1.2 var(--ss-font);
+  color: var(--pk-text);
+  background: var(--pane-fill);
+  box-shadow: var(--pane-edge);
+  cursor: pointer;
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-set-way > span:not(#_) {
+  flex: 1;
+}
+.qs-set-way:hover:not(#_) {
+  background: var(--pane-fill-hot);
+  box-shadow: var(--pane-edge-hot);
+}
+.qs-set-way:active:not(#_) {
+  scale: 0.98;
+}
+.qs-set-way:focus-visible:not(#_) {
+  outline: 2px solid var(--pn-accent);
+  outline-offset: 2px;
+}
+.qs-set-way > .ssi:not(.ssi-bead):not(#_):not(#__) {
+  --ink: var(--pk-text);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-set-way:hover > .ssi:not(.ssi-bead):not(#_):not(#__) {
+  translate: 2px -2px;
+  opacity: 1;
+}
+/* In a row of the Capture tab the way to the options lies before the key. */
+.qs-pn-hide:not(#_) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.qs-pn-hide > .qs-set-more:not(#_):not(#__) {
+  width: auto;
+  height: 38px;
+  margin: 0;
 }
 .qs-set-line > .ss-switch:not(#_) {
   --sw: 26px;
@@ -8679,9 +8748,9 @@
 }
 .qs-set-all .qs-pn-row:not(#_) {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr);
   gap: 8px;
-  min-height: 44px;
+  min-height: 50px;
   padding: 0;
   border: 0;
 }

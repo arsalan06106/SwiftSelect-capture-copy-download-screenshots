@@ -45,20 +45,20 @@
   display: flex;
   align-items: center;
   justify-content: flex-start !important;
-  gap: 16px !important;
+  gap: 13px !important;
   /* Exactly as wide as what it says: no floor, no stretch. The extra
      2 px absorb the sub-pixel rounding of fit-content, which otherwise
      clipped the last letters to an ellipsis ("799 …"). */
 
   width: calc-size(fit-content, size + 2px);
   min-width: 0 !important;
-  min-height: 84px;
-  max-width: min(760px, calc(100vw - 32px)) !important;
-  padding: 13px 36px 13px 13px !important;
+  min-height: 68px;
+  max-width: min(560px, calc(100vw - 32px)) !important;
+  padding: 10px 28px 10px 10px !important;
   border: 0 !important;
   border-radius: 999px !important;
   font-family: var(--ss-font, system-ui, sans-serif) !important;
-  font-size: 17.5px !important;
+  font-size: 15.5px !important;
   font-weight: 600 !important;
   line-height: 1.25 !important;
   letter-spacing: -0.01em !important;
@@ -151,7 +151,7 @@
   text-overflow: ellipsis;
 }
 .ss-toast :is(.ss-toast-text, .qs-status-text) small:not(#_):not(#__):not(#___) {
-  font-size: 14px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   font-variant-numeric: tabular-nums;
@@ -175,7 +175,7 @@
   --tone-b: var(--ib);
 }
 .ss-toast-tile:not(#_):not(#__):not(#___) {
-  --tile: 58px;
+  --tile: 48px;
   position: relative;
   flex: 0 0 var(--tile);
   display: grid;
@@ -194,8 +194,8 @@
 .ss-toast-glyph:not(#_):not(#__) {
   position: relative;
   z-index: 1;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   overflow: visible;
 }
 /* The tile as the picture it is about (src/pictureTile.js) */
@@ -241,8 +241,8 @@
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
   background: linear-gradient(153deg, var(--tone-a), var(--tone-b) 92%);
   box-shadow:
@@ -256,8 +256,8 @@
     0 2px 5px rgb(0 0 0 / 0.4);
 }
 .ss-tile-badge > .ss-toast-glyph:not(#_):not(#__):not(#___) {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
 }
 .ss-tile-drop {
   position: absolute;
@@ -308,7 +308,7 @@
    The main bar's own: a round of clear glass with the sign on its bead
    (src/icons). A key with words is as wide as they are. */
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
-  --bead: 42px;
+  --bead: 35px;
   --key-tint: #7aa8ff;
   position: relative;
   flex: 0 0 auto;
@@ -317,14 +317,14 @@
   justify-content: center;
   gap: 9px;
   box-sizing: border-box;
-  width: 58px !important;
-  height: 58px !important;
-  min-width: 58px !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 999px !important;
-  font: 620 15.5px/1 var(--ss-font, system-ui, sans-serif) !important;
+  font: 620 14px/1 var(--ss-font, system-ui, sans-serif) !important;
   letter-spacing: -0.005em !important;
   color: var(--ss-key-light-ink) !important;
   background: var(--ss-key-light-fill) !important;
@@ -337,10 +337,10 @@
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn).is-text:not(#_):not(#__):not(#___) {
   width: auto !important;
-  padding: 0 25px !important;
+  padding: 0 20px !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn).is-text:has(> .ssi-bead):not(#_):not(#__):not(#___) {
-  padding: 0 23px 0 8px !important;
+  padding: 0 18px 0 7px !important;
 }
 .ss-toast > :is(.ss-toast-key, .qs-save-btn):hover:not(#_):not(#__):not(#___) {
   background: var(--ss-key-light-fill-hot) !important;
@@ -356,14 +356,14 @@
 }
 /* Keys at the end sit as close to the rim as the tile does at the start */
 .ss-toast:has(> :is(.ss-toast-key, .qs-save-btn):not(.is-was):last-child):not(#_):not(#__):not(#___) {
-  padding-right: 13px !important;
+  padding-right: 10px !important;
 }
 /* Keys stand closer to each other than to the words */
 .ss-toast > :is(.ss-toast-key, .qs-save-btn) + :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
-  margin-left: -8px !important;
+  margin-left: -7px !important;
 }
 .ss-toast > :not(button) + :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
-  margin-left: 6px !important;
+  margin-left: 4px !important;
 }
 :is(html[data-theme="dark"] .ss-toast:not([data-tone="light"]), .ss-toast[data-tone="dark"], .ss-toast.qs-theme-glass-dark) > :is(.ss-toast-key, .qs-save-btn):not(#_):not(#__):not(#___) {
   color: var(--ss-key-dark-ink) !important;
@@ -387,8 +387,8 @@
   transition: opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .qs-status-work-btn .work-busy > svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   animation: qsRingSpin 800ms linear infinite paused;
 }
 .qs-status-work-btn.is-busy .work-busy > svg {
@@ -415,6 +415,14 @@
   outline-offset: 2px;
 }
 
+/* In a narrow window a key with words keeps only its sign. */
+@media (max-width: 640px) {
+  .ss-toast > :is(.ss-toast-key, .qs-save-btn).is-text:has(> .ssi-bead):not(#_):not(#__):not(#___) {
+    width: 48px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ss-toast-ring {
     display: none;
@@ -432,14 +440,14 @@
    words, with its own row of space, instead of being pinned to the
    bottom edge where it ran into the subtitle. */
 .ss-toast.qs-progressing:not(#_):not(#__):not(#___) {
-  width: 400px;
+  width: 340px;
   max-width: calc(100vw - 32px) !important;
-  padding: 12px 24px 12px 12px !important;
+  padding: 10px 20px 10px 10px !important;
 }
 .ss-toast.qs-progressing .qs-status-icon:not(#_):not(#__):not(#___) {
-  flex: 0 0 58px !important;
-  width: 58px !important;
-  height: 58px !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  height: 48px !important;
   margin: 0 !important;
 }
 .ss-toast.qs-progressing .qs-status-text:not(#_):not(#__):not(#___) {
@@ -457,7 +465,7 @@
 .ss-toast.qs-progressing .qs-status-pct:not(#_):not(#__):not(#___) {
   align-self: center;
   margin-left: 2px;
-  font-size: 17.5px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 

@@ -4,12 +4,12 @@
  */
 import { icon, ink } from "../icons/index.js";
 import { keyDone } from "../doneKey.js";
-import { autoTone, buildFilterString, computeCanvasLayout, DEFAULT_FILTERS, FILTER_PRESETS, findLayer, isDefaultFilters, transformAnnotations } from "./model.js";
+import { autoTone, buildFilterString, computeCanvasLayout, DEFAULT_FILTERS, FILTER_PRESETS, isDefaultFilters, transformAnnotations } from "./model.js";
 import { studio } from "./state.js";
 import { notify } from "./base.js";
 import { commit } from "./content.js";
 import { choose } from "./designPanel.js";
-import { syncAllPanels } from "./panels.js";
+import { chosenBase, chosenPicture, syncTargets, targetsHtml, turnLayer } from "./target.js";
 import { copyOf, firstCopy, paintCopy, pane, setSlide, slide, wordKey } from "./parts.js";
 import { renderCanvas } from "./stage.js";
 
@@ -28,11 +28,7 @@ const TURNS = [
 
 export const ADJUST_HTML = `
   <div class="sp-body" data-pane="filters" hidden>
-    <div class="sp-target" id="qs-filter-target" hidden>
-      <canvas class="sp-shot" width="64" height="64"></canvas>
-      <span class="sp-two"><small>Only this picture</small><b class="sp-row-name"></b></span>
-      <button type="button" class="sp-key" id="qs-target-base">Whole canvas</button>
-    </div>
+    ${targetsHtml("filters")}
     ${pane("Filters", `<div class="sp-cards is-three" role="group" aria-label="Filters">${FILTER_PRESETS.map(
       (p) => `<button type="button" class="sp-card" data-filter-preset="${p.id}" aria-pressed="false"><span class="sp-pic is-filled"><canvas class="sp-shot" width="184" height="116"></canvas></span><b>${p.name}</b></button>`,
     ).join("")}</div>`, {
@@ -44,13 +40,14 @@ export const ADJUST_HTML = `
     ${pane("Turn", `<div class="sp-turns">${TURNS.map(([id, sign, words, say]) => `<button type="button" class="sp-tile" id="${id}" data-say="${say}">${icon(sign)}<b>${words}</b></button>`).join("")}</div>`, { id: "qs-transform-sec" })}
   </div>`;
 
-/** What the filters work on: the chosen picture layer, or the canvas. */
-export function getFilterTarget() {
-  const sel = studio.doc.selectedLayerId ? findLayer(studio.doc, studio.doc.selectedLayerId) : null;
-  const layer = sel?.type === "image" ? sel : null;
-  const holder = layer || studio.doc;
-  holder.filters ||= { ...DEFAULT_FILTERS };
-  return { layer, holder, filters: holder.filters, copy: layer ? copyOf(studio.assets.get(layer.assetId)) : firstCopy() };
+/** What the filters work on: the chosen picture, on top or one of several below, or the canvas. */
+export function getFilterTarget({ write = false } = {}) {
+  const layer = chosenPicture();
+  const base = chosenBase();
+  const holder = layer || base || studio.doc;
+  // Looking at it is no change: it has filters once some are chosen.
+  if (write) holder.filters ||= { ...DEFAULT_FILTERS };
+  return { layer, holder, filters: holder.filters || DEFAULT_FILTERS, copy: layer || base ? copyOf(studio.assets.get(holder.assetId)) : firstCopy() };
 }
 
 let painted = null;
@@ -59,13 +56,9 @@ export function syncFiltersPane() {
   const box = studio.rightDrawerEl;
   if (!box) return;
   const { layer, filters, copy } = getFilterTarget();
-  const target = box.querySelector("#qs-filter-target");
-  target.hidden = !layer;
-  if (layer) {
-    target.querySelector("b").textContent = layer.name || "Picture";
-    paintCopy(target.querySelector("canvas"), copy);
-  }
-  box.querySelector("#qs-transform-sec").hidden = !!layer;
+  syncTargets(box, "filters");
+  // Several pictures of the canvas are turned together.
+  box.querySelector("#qs-transform-sec").hidden = !layer && !!chosenBase();
 
   if (painted?.copy !== copy || painted?.box !== box) {
     painted = { copy, box };
@@ -84,33 +77,27 @@ export function syncFiltersPane() {
 export function wireAdjust(box) {
   const by = (id) => box.querySelector(`#${id}`);
 
-  by("qs-target-base").addEventListener("click", () => {
-    studio.doc.selectedLayerId = null;
-    renderCanvas();
-    syncAllPanels();
-  });
-
   box.querySelectorAll("[data-filter-preset]").forEach((b) =>
     b.addEventListener("click", () => {
       const p = FILTER_PRESETS.find((x) => x.id === b.dataset.filterPreset);
-      Object.assign(getFilterTarget().filters, DEFAULT_FILTERS, p.values, { preset: p.id });
+      Object.assign(getFilterTarget({ write: true }).filters, DEFAULT_FILTERS, p.values, { preset: p.id });
       commit("filter-preset");
     }),
   );
   box.querySelectorAll("[data-fkey]").forEach((slider) =>
     slider.addEventListener("input", () => {
-      const { filters } = getFilterTarget();
+      const { filters } = getFilterTarget({ write: true });
       filters[slider.dataset.fkey] = Number(slider.value);
       filters.preset = isDefaultFilters(filters) ? "original" : "custom";
       commit(`filter-${slider.dataset.fkey}`);
     }),
   );
   by("qs-filter-reset").addEventListener("click", () => {
-    Object.assign(getFilterTarget().filters, DEFAULT_FILTERS);
+    Object.assign(getFilterTarget({ write: true }).filters, DEFAULT_FILTERS);
     commit("filter-reset");
   });
   by("qs-filter-auto").addEventListener("click", (e) => {
-    const { filters, copy } = getFilterTarget();
+    const { filters, copy } = getFilterTarget({ write: true });
     const key = e.currentTarget;
     if (!copy) return notify("Add a picture first", "addImage");
     let tone;
@@ -161,6 +148,8 @@ export function wireAdjust(box) {
 
   // Turn the picture and carry every mark with it.
   const turn = (op, change, step) => {
+    const layer = chosenPicture();
+    if (layer) return turnLayer(layer, change);
     const before = computeCanvasLayout(studio.doc);
     change(studio.doc.transform);
     transformAnnotations(studio.doc, op, before, computeCanvasLayout(studio.doc));

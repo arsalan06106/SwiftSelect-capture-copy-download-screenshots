@@ -19,10 +19,10 @@ import { seenBox, snapBox, snapLines, snapPoint } from "./snap.js";
 import { studio } from "./state.js";
 import { cursor } from "../cursors.js";
 import { getToolCursor, hasWorkspaceContent } from "./base.js";
-import { commit, updateHistoryUI } from "./content.js";
+import { commit } from "./content.js";
 import { applyCrop, hitTestCrop, syncCropBar } from "./crop.js";
 import { edgeNear, fitTextLine, fitWidth, sampleHighlighterBlend } from "./highlight.js";
-import { closePopovers, syncLayersPane } from "./panels.js";
+import { closePopovers, syncAllPanels } from "./panels.js";
 import { currentScale, renderCanvas } from "./stage.js";
 import { adoptSelectedStyle, selectTool } from "./style.js";
 import { spawnInlineTextInput } from "./typing.js";
@@ -175,8 +175,7 @@ export function onCanvasPointerDown(e) {
     studio.doc.selectedLayerId = hit ? hit.id : null;
     if (hit) adoptSelectedStyle(hit);
     renderCanvas();
-    updateHistoryUI();
-    syncLayersPane();
+    syncAllPanels();
     if (hit && !hit.locked) {
       startMove(hit, pt);
       studio.canvasEl.setPointerCapture(e.pointerId);

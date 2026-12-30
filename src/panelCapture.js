@@ -1,6 +1,7 @@
 /**
  * Capture tab of the toolbar's panel: the ways to capture that have no key
- * of their own on the bar, and how the next selection behaves.
+ * of their own on the bar, how the next selection behaves, and what is hidden
+ * on the page before anything is taken of it.
  */
 import { bead, hueOf } from "./icons/index.js";
 import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
@@ -11,7 +12,8 @@ import { rangeFill } from "./shared.js";
 import { SHAPES, parseSize } from "./area.js";
 import { destinationFromToggles, wantsCopy, wantsDownload } from "./settings.js";
 import { lensWanted } from "./magnifier.js";
-import { bindSettings, choices, flips, row } from "./panelKit.js";
+import { bindSettings, choices, flip, flips, row } from "./panelKit.js";
+import { mountStep, optionsKey, standing } from "./panelPage.js";
 
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
@@ -97,7 +99,7 @@ export function mountCaptureTab(root) {
         ["magnifier", "magnifier", "Magnifier", "Magnifier", "Exact pixels and their color by the pointer."],
         ["capturePointer", "cursor", "Pointer", "The pointer in the picture", "The mouse pointer is in it, where it was on the page."],
       ])}
-      ${row("Full page", "", choices("captureSpeed", "Pace of a full page", [["fast", "Fast"], ["optimal", "Optimal"], ["lazy", "Lazy"]]))}
+      ${row("Private details", "", `<div class="qs-pn-hide">${optionsKey("hideLive", "Hide private details")}${flip("hideLive", "hide", "Hide", "Hide private details", "Emails, numbers and names are blurred on the page, before you capture, record or share it.")}</div>`)}
       ${flips("Recording", [
         ["recordSound", "sound", "Sound", "Tab sound", "What the tab plays goes into the video."],
         ["recordVoice", "mic", "Voice", "Your voice", "The microphone goes into it, once you allow it."],
@@ -127,6 +129,7 @@ export function mountCaptureTab(root) {
       if (!range.matches(":active")) range.value = String(Math.round(now.outputQuality * 100));
       range.nextElementSibling.textContent = lossless ? "Lossless" : `${range.value}%`;
       rangeFill(range);
+      root.querySelector('[data-open="hideLive"] > span').textContent = standing.hideLive(now);
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
       inputs.forEach((input, i) => {
@@ -136,6 +139,7 @@ export function mountCaptureTab(root) {
     },
   });
 
+  mountStep(root, [...root.children], "hideLive", { name: "Capture" });
   range.addEventListener("input", () => {
     range.nextElementSibling.textContent = `${range.value}%`;
     rangeFill(range);

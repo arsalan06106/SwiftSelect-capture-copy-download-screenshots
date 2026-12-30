@@ -21,6 +21,7 @@ import { listFor, MADE, piecesIn, readStream } from "./streams.js";
 Logging.level = LogLevel.Errors;
 
 const [AT_ONCE, AHEAD, TRIES] = [3, 6, 5];
+const SILENT = 30000; // nothing at all comes for so long: the connection is there in name only, and is made anew
 const PART = 3 * 1024 * 1024; // how much of a video in a page comes at a time
 const send = (m) => chrome.runtime.sendMessage(m).catch(() => null);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +57,7 @@ function tell(now = false) {
 const lent = new Map(); // host → arranged that its site is named as the one that asks
 function lend(url, page) {
   const { host, hostname } = new URL(url);
-  if (!lent.has(host)) lent.set(host, send({ type: "smart-image-lend", host: hostname, page, origin: true }).then((r) => !!r?.success));
+  if (!lent.has(host)) lent.set(host, send({ type: "smart-image-lend", host: hostname, page, origin: true }).then((r) => !!r?.success || (lent.delete(host), false)));
   return lent.get(host);
 }
 
@@ -80,7 +81,9 @@ async function get(url, job, options = {}) {
     job.ended.signal.throwIfAborted();
     let status = 0;
     try {
-      const r = await fetch(url, { credentials: "include", ...options, signal: job.ended.signal });
+      const late = new AbortController();
+      const waits = setTimeout(() => late.abort(), SILENT);
+      const r = await fetch(url, { credentials: "include", ...options, signal: AbortSignal.any([job.ended.signal, late.signal]) }).finally(() => clearTimeout(waits));
       if (r.ok) return r;
       status = r.status;
     } catch (err) {
@@ -103,6 +106,20 @@ const count = (job, n) => {
   tell();
 };
 
+/** What comes next, or an error when nothing does for too long. */
+async function more(from) {
+  let waits;
+  const silent = new Promise((_, no) => (waits = setTimeout(() => no(new Error("silent")), SILENT)));
+  try {
+    return await Promise.race([from.read(), silent]);
+  } catch (err) {
+    from.cancel().catch(() => {});
+    throw err;
+  } finally {
+    clearTimeout(waits);
+  }
+}
+
 /** One piece, counted as it comes; one that breaks off half way is fetched again. */
 async function whole(url, job) {
   for (let tried = 1; ; tried++) {
@@ -111,7 +128,7 @@ async function whole(url, job) {
     let size = 0;
     try {
       for (const from = r.body.getReader(); ; ) {
-        const { done, value } = await from.read();
+        const { done, value } = await more(from);
         if (done) break;
         parts.push(value);
         size += value.length;
@@ -292,7 +309,7 @@ async function carry(job) {
     all ||= Number(r.headers.get("content-length")) || 0;
     try {
       for (const from = r.body.getReader(); ; ) {
-        const { done, value } = await from.read();
+        const { done, value } = await more(from);
         if (done) break;
         await to.write({ type: "write", position: job.bytes, data: value });
         count(job, value.length);

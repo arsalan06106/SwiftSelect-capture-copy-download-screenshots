@@ -1,14 +1,19 @@
 /**
- * The key on an image was pressed (imageKey.js): of that one picture the largest
- * there is goes to Downloads, under the name and in the folder the person chose
- * for images. Runs in the service worker.
+ * The key on an image (imageKey.js): of that one picture the largest there is is
+ * found as the pointer comes to the key, so that it can say how large it is, and
+ * goes to Downloads at the press, under the name and in the folder the person
+ * chose for images. Runs in the service worker.
  *
- *   saveHere({ url, alt, wide }, { tabId, frame, page }, { imagesOf, readImage, lend, download })
+ *   lookHere({ url, wide }, { tabId, frame, page }, with)   → { width, height, type, bytes }
+ *   saveHere({ url, alt, wide }, …, with)                   the same, and saves it
+ *   with: { imagesOf, readImage, lend, download }
  */
 import { getSettings } from "../settings.js";
-import { imagePath, keysOf, largerOf, MIME_EXT, sameKey } from "./imageRules.js";
+import { imagePath, keysOf, knowsHost, largerOf, MIME_EXT, sameKey } from "./imageRules.js";
 
-const TRIES = 5;
+const TRIES = 6;
+const KEEPS = 5; // pictures at hand
+const FRESH = 180000;
 const MIME = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 const quiet = () => null;
 
@@ -18,7 +23,7 @@ const dataOf = async (blob) => {
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${blob.type || "image/jpeg"};base64,${btoa(text)}`;
 };
-const widthOf = (blob) => createImageBitmap(blob).then((b) => (b.close(), b.width), () => 0);
+const sizeOf = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close(); return size; }, () => [0, 0]);
 async function asType(blob, type) {
   if (!MIME[type] || blob.type === MIME[type]) return blob;
   const picture = await createImageBitmap(blob).catch(quiet);
@@ -33,7 +38,7 @@ async function asType(blob, type) {
   return canvas.convertToBlob({ type: MIME[type], quality: 0.94 });
 }
 
-export async function saveHere({ url, alt = "", wide = 0 }, { tabId, frame, page }, { imagesOf, readImage, lend, download }) {
+async function find({ url, wide = 0 }, { tabId, frame, page }, { imagesOf, readImage, lend }) {
   const get = async (from) => {
     const ask = () => fetch(from, { credentials: "include", signal: AbortSignal.timeout(25000) }).then(async (r) => {
       const blob = r.ok ? await r.blob() : null;
@@ -45,27 +50,73 @@ export async function saveHere({ url, alt = "", wide = 0 }, { tabId, frame, page
     const said = await readImage({ tabId, frame, url: from }).catch(quiet);
     return said?.data ? fetch(said.data).then((r) => r.blob()) : null;
   };
-  // Other versions of it: those on the page and in its data, and those its host can be asked for.
-  const { all = [] } = (await imagesOf({ tabId, who: crypto.randomUUID() }).catch(quiet)) || {};
-  const keys = keysOf(all);
-  const it = all.find((i) => i.url === url);
-  const mine = it ? keys.get(it) : sameKey(url);
-  const size = (i) => Math.max(i.width || 0, i.height || 0);
-  const others = all.filter((i) => i.url !== url && keys.get(i) === mine && size(i) > Math.max(wide, it ? size(it) : 0)).sort((a, b) => size(b) - size(a)).map((i) => i.url);
   const seen = new Set();
   let best = null;
-  for (const from of [...others.slice(0, 2), ...largerOf(others[0] || url), ...(others[0] ? largerOf(url) : [])].slice(0, TRIES)) {
-    if (seen.has(from) || seen.add(from).size > TRIES) continue;
+  const attempt = async (from) => {
+    if (seen.has(from) || seen.size >= TRIES) return false;
+    seen.add(from);
     const blob = await get(from);
-    const across = blob ? await widthOf(blob) : 0;
-    if (across > (best?.across || wide)) best = { blob, across, from };
-    if (best && best.from === others[0] && !largerOf(others[0]).length) break;
+    const [width, height] = blob ? await sizeOf(blob) : [0, 0];
+    if (width <= (best?.width || 0)) return false;
+    best = { blob, width, height, from };
+    return true;
+  };
+  // Where a host's own way to the largest is known, that is asked for at once.
+  // What the page shows may be told in smaller pixels than it has (a sharp screen),
+  // so nothing is said of it by its width alone.
+  const sure = knowsHost(url);
+  if (sure) for (const from of largerOf(url)) if ((await attempt(from)) && best.width >= wide) break;
+  if (!best || best.width <= wide) {
+    // Other versions of it: those on the page and in its data, and those its host can be asked for.
+    const { all = [] } = (await imagesOf({ tabId, who: crypto.randomUUID() }).catch(quiet)) || {};
+    const keys = keysOf(all);
+    const it = all.find((i) => i.url === url);
+    const mine = it ? keys.get(it) : sameKey(url);
+    const size = (i) => Math.max(i.width || 0, i.height || 0);
+    const others = all.filter((i) => i.url !== url && keys.get(i) === mine && size(i) > Math.max(wide, it ? size(it) : 0)).sort((a, b) => size(b) - size(a)).map((i) => i.url);
+    seen.clear();
+    for (const from of [...others.slice(0, 2), ...largerOf(others[0] || url), ...(others[0] && !sure ? largerOf(url) : [])]) {
+      await attempt(from);
+      if (best && best.from === others[0] && !largerOf(others[0]).length) break;
+    }
   }
-  const blob = best?.blob || (await get(url));
-  if (!blob) return { success: false };
+  // Only what is larger than what is shown is taken for it; the shown one itself is always there.
+  if (!best || best.width <= wide) {
+    const blob = await get(url);
+    const [width, height] = blob ? await sizeOf(blob) : [0, 0];
+    if (blob && (!best || width >= best.width)) best = { blob, width, height, from: url };
+  }
+  return best;
+}
+
+const found = new Map(); // picture → { at, it: Promise }
+async function whole(m, where, tools) {
+  const { imageType } = await getSettings();
+  const key = `${imageType} ${m.url}`;
+  let one = found.get(key);
+  if (!one || Date.now() - one.at > FRESH) {
+    one = { at: Date.now(), it: find(m, where, tools).then(async (best) => best && { ...best, made: await asType(best.blob, imageType) }) };
+    // What did not come is asked for again the next time.
+    one.it.then((best) => best || found.delete(key), () => found.delete(key));
+  }
+  found.delete(key);
+  found.set(key, one);
+  if (found.size > KEEPS) found.delete(found.keys().next().value);
+  return one.it;
+}
+
+const told = ({ width, height, made }) => ({ success: true, width, height, type: MIME_EXT[made.type] || "", bytes: made.size });
+
+export async function lookHere(m, where, tools) {
+  const best = await whole(m, where, tools).catch(quiet);
+  return best ? told(best) : { success: false };
+}
+
+export async function saveHere(m, where, tools) {
+  const best = await whole(m, where, tools).catch(quiet);
+  if (!best) return { success: false };
   const s = await getSettings();
-  const made = await asType(blob, s.imageType);
-  const name = imagePath({ url: /^https?:/.test(best?.from || url) ? best?.from || url : "", alt: alt || it?.alt || "" }, { page, folder: s.imageFolder, bySite: s.imageBySite, names: s.imageNames === "own" ? "own" : "site", word: s.imageWord, ext: MIME_EXT[made.type] || "" });
-  await download(await dataOf(made), name);
-  return { success: true, width: best?.across || wide };
+  const name = imagePath({ url: /^https?:/.test(best.from) ? best.from : /^https?:/.test(m.url) ? m.url : "", alt: m.alt || "" }, { page: where.page, folder: s.imageFolder, bySite: s.imageBySite, names: s.imageNames === "own" ? "own" : "site", word: s.imageWord, ext: MIME_EXT[best.made.type] || "" });
+  await tools.download(await dataOf(best.made), name);
+  return told(best);
 }

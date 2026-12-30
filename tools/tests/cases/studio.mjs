@@ -37,6 +37,49 @@ export const studio = {
     assert.ok(near(img.at[1], [10, 255, 0]), "and the page inside it");
   },
 
+  "a picture on top has a look, a window, a tone and a turn of its own, and the canvas none of it": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await b.run("lab", "annotate");
+    const s = await stage(p);
+    // A plain red picture, laid on top.
+    const dir = await import("node:os").then((os) => os.tmpdir());
+    const { writeFileSync } = await import("node:fs");
+    const red = await b.ctl.evaluate(async () => { const c = new OffscreenCanvas(400, 200); const x = c.getContext("2d"); x.fillStyle = "#e01020"; x.fillRect(0, 0, 400, 200); return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())]; });
+    const file = `${dir}/swiftselect-red.png`;
+    writeFileSync(file, Buffer.from(red));
+    await p.click(`${ROOT} #qs-wing-add-btn`);
+    await sleep(300);
+    const [chooser] = await Promise.all([p.waitForFileChooser(), p.click(`${ROOT} [data-add-source="device"]`)]);
+    await chooser.accept([file]);
+    await until("the layer", () => p.evaluate((r) => document.querySelector(`${r} .qs-wing-badge`).textContent === "1", ROOT));
+    await sleep(500);
+    const click = (sel) => p.evaluate((sel) => document.querySelector(sel).click(), `${ROOT} ${sel}`);
+    const pixels = (...points) => p.evaluate((r, points) => { const c = document.querySelector(`${r} canvas.qs-annotate-canvas`); const x = c.getContext("2d"); return { size: [c.width, c.height], at: points.map(([a, b]) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3)) }; }, ROOT, points);
+    const corner = [10, 690];
+    const plain = await pixels([500, 350], corner);
+    assert.ok(near(plain.at[0], [224, 16, 32]), `the red picture: ${plain.at[0]}`);
+    await click("#qs-lp-design");
+    await until("the targets", () => p.evaluate((r) => document.querySelectorAll(`${r} [data-targets="frame"] .sp-goal`).length === 2 && document.querySelector(`${r} [data-targets="frame"] .sp-goal:last-child`).ariaChecked === "true", ROOT));
+    await click('[data-bg-id="grad-sunset"]');
+    await click('[data-win-style="macos-dark"]');
+    await sleep(300);
+    const dressed = await pixels([500, 350], corner);
+    assert.deepEqual(dressed.size, [s.width, s.height], "the canvas is as large as before");
+    assert.ok(near(dressed.at[0], [224, 16, 32]) && near(dressed.at[1], plain.at[1], 0), "the picture where it was, the canvas untouched");
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/layer-design.png` });
+    await click('[data-wing-right="filters"]');
+    await click('[data-filter-preset="noir"]');
+    await click("#qs-rot-cw");
+    await sleep(300);
+    const toned = await pixels([500, 350], corner);
+    assert.ok(!near(toned.at[0], [224, 16, 32]) && near(toned.at[1], plain.at[1], 0), "a tone for it alone");
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/layer-adjust.png` });
+    // The canvas is one press away, and its design is another.
+    await click('[data-targets="filters"] .sp-goal:first-child');
+    await click('[data-wing-right="frame"]');
+    assert.equal(await p.evaluate((r) => document.querySelector(`${r} [data-win-style="none"]`).getAttribute("aria-pressed"), ROOT), "true", "no window on the canvas");
+  },
+
   "undo, redo and a PDF": async (b) => {
     const p = await b.open("lab.example/lab.html");
     await b.run("lab", "annotate");

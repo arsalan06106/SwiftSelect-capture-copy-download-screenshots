@@ -3,15 +3,16 @@
  * and Adjust (src/editor/adjustPanel.js).
  */
 import { bead, ink } from "../icons/index.js";
-import { applyTemplateToDoc, ASPECT_RATIOS, backdropFromPixels, BACKGROUNDS, DESIGN_DEFAULTS, STITCH_LAYOUTS, TEMPLATES, WINDOW_FRAMES } from "./model.js";
+import { applyTemplateToDoc, ASPECT_RATIOS, backdropFromPixels, BACKGROUNDS, DESIGN_DEFAULTS, hostOf, STITCH_LAYOUTS, TEMPLATES, WINDOW_FRAMES } from "./model.js";
 import { studio } from "./state.js";
 import { ADJUST_HTML, wireAdjust } from "./adjustPanel.js";
 import { escapeHtml, hasWorkspaceContent, notify } from "./base.js";
-import { commit, mutateFramePreservingAnnotations, startBlankCanvas } from "./content.js";
+import { commit, startBlankCanvas } from "./content.js";
 import { LOOKS_HTML, syncLooks, wireLooks } from "./looks.js";
 import { syncWingsAndDrawers } from "./panels.js";
-import { copyOf, drawerHead, firstCopy, paintCopy, pane, setSlide, slide, wireDrawer, wordKey } from "./parts.js";
+import { copyOf, drawerHead, paintCopy, pane, setSlide, slide, wireDrawer, wordKey } from "./parts.js";
 import { chooseOpeningZoom } from "./stage.js";
+import { chosenPicture, design, syncTargets, targetsHtml, wireTargets } from "./target.js";
 
 const CHECKS = "repeating-conic-gradient(#cbd5e1 0 25%, #fff 0 50%) 0 0 / 10px 10px";
 export const cssOf = (backdrop) => (!backdrop || backdrop === "transparent" ? CHECKS : backdrop);
@@ -40,6 +41,7 @@ const sizes = ASPECT_RATIOS.map(
 
 const designHtml = () => `
   <div class="sp-body" data-pane="frame">
+    ${targetsHtml("frame")}
     ${pane("Looks", `<div class="sp-cards" role="group" aria-label="Looks">${looks}
         <button type="button" class="sp-card" id="qs-look-plain" aria-pressed="false" data-say="Plain|Just your picture: no backdrop, window or shadow">
           <span class="sp-pic is-plain"><canvas class="sp-shot" width="140" height="104"></canvas></span><b>Plain</b>
@@ -109,10 +111,12 @@ let painted = null; // what the small copies show now
 export function syncFramePane() {
   const box = studio.rightDrawerEl;
   if (!box) return;
-  const f = studio.doc.frame;
-  const images = studio.doc.baseImages || [];
+  const { frame: f, layer, copy } = design();
+  syncTargets(box, "frame");
+  const images = layer ? [] : studio.doc.baseImages || [];
+  // A look for two pictures says nothing about one.
+  for (const t of TEMPLATES) if (t.minImages) box.querySelector(`[data-template-id="${t.id}"]`).hidden = !!layer;
 
-  const copy = firstCopy();
   const second = images[1] && copyOf(studio.assets.get(images[1].assetId));
   const fresh = box.querySelector("#qs-own-looks .sp-shot:not([data-painted])");
   if (painted?.copy !== copy || painted?.second !== second || painted?.box !== box || fresh) {
@@ -177,7 +181,14 @@ export function buildDesignDrawer() {
   wireDrawer(box);
 
   const on = (selector, type, fn) => box.querySelectorAll(selector).forEach((el) => el.addEventListener(type, (e) => fn(el, e)));
-  const frame = (change, step) => mutateFramePreservingAnnotations(() => change(studio.doc.frame), step);
+  const frame = (change, step) => design().change(change, step);
+  // What a picture on top gets with its first window or backdrop: space only where a backdrop shows it.
+  const settle = (f, { window = false } = {}) => {
+    if (f.padding) return;
+    if (!window || !chosenPicture()) return void Object.assign(f, DESIGN_DEFAULTS);
+    f.radius ||= DESIGN_DEFAULTS.radius;
+    f.shadow ||= 40;
+  };
 
   on("#qs-close-right", "click", () => {
     studio.rightDrawer = null;
@@ -202,44 +213,41 @@ export function buildDesignDrawer() {
     frame((f) => {
       f.windowStyle = b.dataset.winStyle;
       if (f.windowStyle !== "none" && !f.padding) {
-        Object.assign(f, DESIGN_DEFAULTS);
-        if (f.bgId === "transparent") f.bgId = "solid-white";
+        settle(f, { window: true });
+        if (f.bgId === "transparent" && !chosenPicture()) f.bgId = "solid-white";
       }
     }, "win-style"),
   );
   on("#qs-win-title", "input", (el) => {
-    studio.doc.frame.windowTitle = el.value;
-    commit("win-title");
+    frame((f) => (f.windowTitle = el.value), "win-title");
   });
 
   on("[data-bg-mode]", "click", (b) =>
     // A colour of one's own on a bare picture would not be seen without space round it.
     frame((f) => {
       f.customMode = b.dataset.bgMode;
-      if (f.customMode !== "preset" && !f.padding) Object.assign(f, DESIGN_DEFAULTS);
+      if (f.customMode !== "preset") settle(f);
     }, "bg-mode"),
   );
   on("[data-bg-id]", "click", (b) =>
     frame((f) => {
       f.customMode = "preset";
       f.bgId = b.dataset.bgId;
-      if (f.bgId !== "transparent" && !f.padding) Object.assign(f, DESIGN_DEFAULTS);
+      if (f.bgId !== "transparent") settle(f);
+      // Without a backdrop there is nothing round a picture on top.
+      else if (chosenPicture()) Object.assign(f, { padding: 0, aspectRatio: "auto" });
     }, "bg-preset"),
   );
   for (const [id, key] of [["qs-bg-c1", "customColor"], ["qs-bg-c2", "customColor2"]]) {
     on(`#${id}`, "input", (el) => {
-      studio.doc.frame[key] = el.value;
-      commit(key);
+      frame((f) => (f[key] = el.value), key);
     });
   }
   on("#qs-bg-swap", "click", () => {
-    const f = studio.doc.frame;
-    [f.customColor, f.customColor2] = [f.customColor2, f.customColor];
-    commit("bg-swap");
+    frame((f) => ([f.customColor, f.customColor2] = [f.customColor2, f.customColor]), "bg-swap");
   });
   on("#qs-bg-angle", "input", (el) => {
-    studio.doc.frame.customAngle = Number(el.value);
-    commit("bg-angle");
+    frame((f) => (f.customAngle = Number(el.value)), "bg-angle");
   });
 
   on("[data-aspect]", "click", (b) =>
@@ -267,6 +275,7 @@ export function buildDesignDrawer() {
     );
   }
 
+  wireTargets(box);
   wireAdjust(box);
   wireLooks();
 
@@ -278,6 +287,14 @@ export function buildDesignDrawer() {
     if (pick.minImages && (studio.doc.baseImages?.length || 0) < pick.minImages) {
       notify(`${pick.name} needs ${pick.minImages} pictures`, "addImage", "Add another one with Add image, Beside");
       return false;
+    }
+    if (chosenPicture()) {
+      frame((f) => {
+        const { aspectRatio, ...style } = pick.frame;
+        Object.assign(f, style, pick.ownsFormat && !opts.keepFormat && aspectRatio ? { aspectRatio } : {}, { lookId: pick.id });
+        if (!f.windowTitle) f.windowTitle = hostOf(studio.doc.url);
+      });
+      return true;
     }
     if (!hasWorkspaceContent()) startBlankCanvas(1440, 900, "Template Canvas");
     if (!applyTemplateToDoc(studio.doc, id, opts)) return false;
@@ -291,8 +308,8 @@ export function buildDesignDrawer() {
     if (applyLook(id)) notify(`Applied “${TEMPLATES.find((t) => t.id === id).name}”`, "palette");
   });
   on("#qs-look-shuffle", "click", () => {
-    const n = studio.doc.baseImages?.length || 0;
-    const pool = TEMPLATES.filter((t) => t.id !== studio.doc.frame.lookId && (!t.minImages || n >= t.minImages));
+    const n = chosenPicture() ? 1 : studio.doc.baseImages?.length || 0;
+    const pool = TEMPLATES.filter((t) => t.id !== design().frame.lookId && (!t.minImages || n >= t.minImages));
     const pick = pool[Math.floor(Math.random() * pool.length)];
     if (pick) applyLook(pick.id, { keepFormat: true });
   });
@@ -300,11 +317,11 @@ export function buildDesignDrawer() {
     if (!hasWorkspaceContent()) return;
     frame((f) => {
       Object.assign(f, { bgId: "transparent", customMode: "preset", aspectRatio: "auto", padding: 0, radius: 0, shadow: 0, border: 0, windowStyle: "none", lookId: "plain" });
-      studio.doc.layers = studio.doc.layers.filter((l) => !l.fromTemplate);
+      if (!chosenPicture()) studio.doc.layers = studio.doc.layers.filter((l) => !l.fromTemplate);
     });
   });
   on("#qs-look-match", "click", () => {
-    const copy = firstCopy();
+    const { copy } = design();
     if (!copy) return notify("Add a picture first", "addImage", "Match builds the backdrop from its colors");
     let colours;
     try {

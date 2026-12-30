@@ -10,8 +10,10 @@ import { studio } from "./state.js";
 import { layerIcon } from "./catalog.js";
 import { hasWorkspaceContent } from "./base.js";
 import { commit } from "./content.js";
-import { syncAllPanels, syncWingsAndDrawers } from "./panels.js";
-import { copyOf, drawerHead, firstCopy, line, paintCopy, pane, setSlide, signKeys, slide, wireDrawer } from "./parts.js";
+import { syncAllPanels, syncWingsAndDrawers, toggleRightDrawer } from "./panels.js";
+import { edgesOf, setEdge } from "./dress.js";
+import { LIFTS } from "./renderer.js";
+import { copyOf, drawerHead, firstCopy, line, paintCopy, pane, setSlide, signKeys, slide, wireDrawer, wordKey } from "./parts.js";
 import { renderCanvas } from "./stage.js";
 import { adoptSelectedStyle, selectTool } from "./style.js";
 
@@ -147,9 +149,12 @@ export function syncLayersPane() {
   props.querySelector("#qs-lp-image-only").hidden = !picture;
   if (picture) {
     setSlide(props, "qs-lp-rot", sel.rotation || 0);
-    setSlide(props, "qs-lp-radius", sel.radius || 0);
-    setSlide(props, "qs-lp-shadow", sel.shadow || 0);
+    setSlide(props, "qs-lp-radius", edgesOf(sel).radius);
   }
+  // Any drawn mark can stand off the picture; Blur, Spotlight and the like cannot.
+  props.querySelector("#qs-lp-shadow").closest(".sp-slide").hidden = !picture && !LIFTS.has(sel.type);
+  setSlide(props, "qs-lp-shadow", picture ? edgesOf(sel).shadow : sel.lift || 0);
+  props.querySelector("#qs-lp-more").hidden = !picture;
   const at = layers.indexOf(sel);
   const last = layers.length - 1;
   props.querySelectorAll("[data-order]").forEach((b) => (b.disabled = b.dataset.order === "front" || b.dataset.order === "up" ? at === last : at === 0));
@@ -172,8 +177,9 @@ export function buildLayersDrawer() {
          <div class="sp-rows" id="qs-lp-image-only" hidden>
            ${slide({ id: "qs-lp-rot", name: "Turn", sign: "rotateCw", min: -180, max: 180, home: 0, unit: "°", mid: true })}
            ${slide({ id: "qs-lp-radius", name: "Corners", sign: "corner", min: 0, max: 80, home: 12 })}
-           ${slide({ id: "qs-lp-shadow", name: "Shadow", sign: "shade", min: 0, max: 100, home: 30 })}
          </div>
+         ${slide({ id: "qs-lp-shadow", name: "Shadow", sign: "shade", min: 0, max: 100, home: 0 })}
+         <div class="sp-line" id="qs-lp-more" hidden>${wordKey("qs-lp-design", "palette", "Design", "Design|A look, a window or a backdrop for this picture alone")}${wordKey("qs-lp-adjust", "sliders", "Adjust", "Adjust|Filters, tone and turning for this picture alone")}</div>
          ${line("Order", signKeys("data-order", "Order", ORDER))}
          ${line("Place", signKeys("data-align", "Place", PLACES))}`,
         {
@@ -308,6 +314,8 @@ export function buildLayersDrawer() {
   });
 
   const props = box.querySelector("#qs-layer-props");
+  box.querySelector("#qs-lp-design").addEventListener("click", () => toggleRightDrawer("frame"));
+  box.querySelector("#qs-lp-adjust").addEventListener("click", () => toggleRightDrawer("filters"));
   props.addEventListener("click", (e) => {
     const key = e.target.closest("[data-order], [data-align], [data-do]");
     const sel = key && chosen();
@@ -322,8 +330,8 @@ export function buildLayersDrawer() {
   for (const [id, put, step] of [
     ["qs-lp-opacity", (l, v) => (l.opacity = clamp(v / 100, 0.05, 1)), "layer-opacity"],
     ["qs-lp-rot", (l, v) => (l.rotation = v), "layer-rot"],
-    ["qs-lp-radius", (l, v) => (l.radius = v), "layer-radius"],
-    ["qs-lp-shadow", (l, v) => (l.shadow = v), "layer-shadow"],
+    ["qs-lp-radius", (l, v) => setEdge(l, "radius", v), "layer-radius"],
+    ["qs-lp-shadow", (l, v) => (l.type === "image" ? setEdge(l, "shadow", v) : (l.lift = v)), "layer-shadow"],
   ]) {
     box.querySelector(`#${id}`).addEventListener("input", (e) => {
       const sel = chosen();

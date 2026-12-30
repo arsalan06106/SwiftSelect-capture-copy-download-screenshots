@@ -40,6 +40,30 @@ export const media = {
     await until("the page where it was", async () => (await p.evaluate(() => scrollY)) === 0);
   },
 
+  "The wall keeps still while more is found and larger versions come: no card is taken out, built again or changes sides": async (b) => {
+    const { w } = await panel(b);
+    await until("the first ones", async () => (await names(w)).length > 0);
+    await w.evaluate(() => {
+      const list = document.querySelector("#md-image .gif-list");
+      window.seen = { gone: 0, twice: 0, moved: 0 };
+      const all = new WeakSet(list.querySelectorAll(".im"));
+      const side = new Map([...list.querySelectorAll(".im")].map((c) => [c, c.parentElement]));
+      new MutationObserver((changes) => {
+        for (const c of changes) {
+          for (const el of c.removedNodes) if (el.nodeType === 1 && (el.matches(".im") || el.querySelector(".im"))) window.seen.gone++;
+          for (const el of c.addedNodes) if (el.matches?.(".im")) {
+            if (all.has(el)) window.seen.twice++;
+            if (side.has(el) && side.get(el) !== el.parentElement) window.seen.moved++;
+            all.add(el), side.set(el, el.parentElement);
+          }
+        }
+      }).observe(list, { childList: true, subtree: true });
+    });
+    await until("all of them", async () => (await names(w)).length === 4);
+    await new Promise((done) => setTimeout(done, 3500));
+    assert.deepEqual(await w.evaluate(() => window.seen), { gone: 0, twice: 0, moved: 0 });
+  },
+
   "Images are saved into their folder, as another kind if that is wanted, and as a ZIP": async (b) => {
     await b.set({ imageType: "png", imageNames: "own", imageWord: "Trip", imageFolder: "Shots/North", imageBySite: false });
     const { w } = await panel(b);

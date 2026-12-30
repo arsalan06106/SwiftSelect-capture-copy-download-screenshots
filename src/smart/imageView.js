@@ -6,7 +6,7 @@
  *   mountImages(root, bar) → { look(tab), bar }   `bar`: { label, kinds, pick } of the one bar of the media
  */
 import { bead, send, toast } from "../pageKit.js";
-import { columnsIn, layOut, make, mountBar } from "../sideParts.js";
+import { columnsIn, make, mountBar } from "../sideParts.js";
 import { addCapture } from "../storage.js";
 import { formatBytes } from "../shared.js";
 import { glide } from "../jelly.js";
@@ -15,6 +15,7 @@ import { getSettings, setSettings } from "../settings.js";
 import { asType, drawn, getImage, lend } from "./imageGet.js";
 import { fileTag } from "../labels.js";
 import { arrive } from "./videoMotion.js";
+import { createWall } from "./wall.js";
 import { bestOf, codeOf, coloursOf, imagePath, isFiltered, isGraphic, keysOf, largerOf, MIME_EXT, NO_FILTER, passes, titleOf, typeOf } from "./imageRules.js";
 
 const KINDS = [["best", "Pictures", "picture"], ["graphic", "Graphics", "palette"], ["all", "All", "all"]];
@@ -27,6 +28,7 @@ const CODES = [["address", "Address"], ["html", "HTML"], ["css", "CSS"], ["markd
 const TURN = 60; // cards at once
 const NEXT = 5; // pages after this one that are read at a press
 const AT_ONCE = 4;
+const WAITS = 1200; // so long one is not shown whose size is just being asked: it may be a sign, or go again
 const area = (it) => (it.width || 0) * (it.height || 0);
 const seg = (name, label, options) => `<div class="seg" role="radiogroup" aria-label="${label}" data-seg="${name}">${options.map(([v, t]) => `<button type="button" role="radio" data-value="${v}">${t}</button>`).join("")}</div>`;
 const line = (label, control) => `<div class="im-line"><b>${label}</b>${control}</div>`;
@@ -91,7 +93,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
 
   // ── What is known, for each tab by itself ──
   const tabs = new Map(); // tab id → { page, title, who, here, chosen, dead }
-  const start = () => ({ page: "", title: "", who: crypto.randomUUID(), here: new Map(), chosen: new Set(), dead: new Set(), asked: new Set(), looked: new Set() });
+  const start = () => ({ page: "", title: "", who: crypto.randomUUID(), here: new Map(), chosen: new Set(), dead: new Set(), asked: new Set(), looked: new Set(), cards: new Map() }); // cards: picture, whatever its version → its card
   let now = start();
   let tab = null;
   let kind = "best";
@@ -126,7 +128,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   }
   let instead = null; // the larger one of what is looked at closely
   function items() {
-    const some = sort()[kind].filter((i) => passes(i, filter, bar.input.value));
+    const some = sort()[kind].filter((i) => !(i.waits && !i.width) && passes(i, filter, bar.input.value));
     return filter.order === "size" ? some.toSorted((a, b) => area(b) - area(a)) : some;
   }
   const picked = () => items().filter((i) => now.chosen.has(i.url));
@@ -141,12 +143,16 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     soon = setTimeout(draw, 180);
   }
   /** How large the file is, where the page shows a smaller one or none. */
-  function measure(it) {
+  function measure(it, hold = false) {
     if (it.width || now.asked.has(it.url) || it.url.startsWith("blob:")) return;
     now.asked.add(it.url);
+    if (hold) {
+      it.waits = 1;
+      setTimeout(() => it.waits && ((it.waits = 0), (sorted = null), draw()), WAITS);
+    }
     const img = Object.assign(new Image(), { referrerPolicy: "no-referrer" });
-    img.onload = () => learn(it, { width: img.naturalWidth, height: img.naturalHeight });
-    img.onerror = () => drop(it);
+    img.onload = () => ((it.waits = 0), learn(it, { width: img.naturalWidth, height: img.naturalHeight }));
+    img.onerror = () => ((it.waits = 0), drop(it));
     img.src = it.url;
   }
 
@@ -228,7 +234,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   }
 
   // ── The cards ──
-  const cards = new WeakMap(); // image → its card
+  const wall = createWall(list);
   const key = (does, label, sign) => {
     const b = make("button", "gif-key ss-tray-key", bead(sign));
     b.type = "button";
@@ -238,25 +244,32 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   };
   const sayOf = (it) => [it.width && it.height ? `${it.width}×${it.height}` : "", typeOf(it).toUpperCase()].filter(Boolean).join(" · ");
   const tallOf = (it) => Math.min(1.5, Math.max(0.5, it.width && it.height ? it.height / it.width : it.ratio || 0.75));
-  function card(it) {
-    let el = cards.get(it);
+  /**
+   * One card for a picture for as long as it is there. A larger version of it takes
+   * the card over: what is seen stays, and is changed for the larger one only
+   * where it is too small for its place, once that is loaded.
+   */
+  const NEEDS = 340; // pixels a card shows, on a usual screen
+  function card(it, id = it.url) {
+    let el = now.cards.get(id);
     if (!el) {
       el = make("div", "gif im");
-      el.dataset.url = it.url;
       const pick = make("button", "gif-pick");
       pick.type = "button";
-      pick.setAttribute("aria-label", `Choose ${titleOf(it)}`);
-      const img = Object.assign(new Image(), { alt: it.alt || "", loading: "lazy", decoding: "async", draggable: false, referrerPolicy: "no-referrer", src: it.thumb || it.url });
+      const img = Object.assign(new Image(), { loading: "lazy", decoding: "async", draggable: false, referrerPolicy: "no-referrer" });
+      el.tries = 0;
       img.addEventListener("load", () => {
+        const { it } = el;
         el.classList.remove("is-lost");
-        it.ratio = img.naturalHeight / img.naturalWidth;
+        el.tries = 0;
+        it.ratio ||= img.naturalHeight / img.naturalWidth;
         if (img.src === it.url || !it.thumb) learn(it, { width: Math.max(it.width, img.naturalWidth), height: Math.max(it.height, img.naturalHeight) });
         else measure(it);
       });
-      let tries = 0;
       img.addEventListener("error", async () => {
-        if (tries++ === 0 && (await lend(img.src, now.page))) return void (img.src = `${it.thumb || it.url}`);
-        if (tries < 3 && it.thumb && img.src !== it.url) return void (img.src = it.url);
+        const { it } = el;
+        if (el.tries++ === 0 && (await lend(img.src, now.page))) return void (img.src = `${it.thumb || it.url}`);
+        if (el.tries < 3 && it.thumb && img.src !== it.url) return void (img.src = it.url);
         el.classList.add("is-lost");
         drop(it);
       });
@@ -264,8 +277,27 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       keys.append(key("look", "Look closer", "magnifier"), key("copy", "Copy", "copy"), key("keep", "Add to the Gallery", "gallery"), key("one", "Save", "download"));
       pick.append(img);
       el.append(pick, make("span", "gif-size ss-tray"), make("i", "gif-tick ss-tray", bead("select")), keys);
+      now.cards.set(id, el);
+    }
+    if (el.it !== it) {
+      const img = el.querySelector("img");
+      const src = it.thumb || it.url;
+      const first = !el.it;
+      const old = el.it;
+      el.it = it;
+      el.dataset.url = it.url;
+      img.alt = it.alt || "";
+      el.firstElementChild.setAttribute("aria-label", `Choose ${titleOf(it)}`);
       el.classList.toggle("is-sign", isGraphic(it));
-      cards.set(it, el);
+      if (first) img.src = src;
+      else if (img.src !== src) {
+        // Of another shape it is not the whole picture: then the new one is shown.
+        const cut = img.naturalWidth && it.width && Math.abs((img.naturalHeight / img.naturalWidth) / (it.height / it.width) - 1) > 0.03;
+        if (!img.naturalWidth || cut || img.naturalWidth < NEEDS) {
+          const next = Object.assign(new Image(), { referrerPolicy: "no-referrer", src });
+          next.decode().then(() => el.it === it && (img.src = src), () => el.it === it && el.classList.contains("is-lost") && (img.src = src));
+        } else it.thumb ||= old.thumb || old.url;
+      }
     }
     if (kind === "best") deeper(it);
     const on = now.chosen.has(it.url);
@@ -277,8 +309,12 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       says.dataset.says = sayOf(it);
       says.replaceChildren(...[typeOf(it) && fileTag(typeOf(it)), size].filter(Boolean));
     }
-    el.style.setProperty("--tall", tallOf(it).toFixed(3));
     return el;
+  }
+
+  /** Its card, if it has one, says again whether it is chosen. */
+  function remark(it) {
+    for (const [id, el] of now.cards) if (el.it === it) card(it, id);
   }
 
   function foot() {
@@ -296,6 +332,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     all: ["No images here", "Those that load as you scroll come here by themselves."],
   };
   let drawnAs = "";
+  const tail = make("div", "sg-more");
   function draw() {
     const some = items();
     const those = sort()[kind];
@@ -305,20 +342,33 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     moreKey.classList.toggle("is-running", !!searching);
     moreKey.dataset.tip = searching ? "Stop" : "Find more: scroll, then the next pages";
     moreKey.setAttribute("aria-label", moreKey.dataset.tip);
-    const as = JSON.stringify([kind, some.slice(0, shown).map((i) => [i.url, tallOf(i).toFixed(2)]), some.length > shown, columnsIn(list)]);
-    if (as === drawnAs) for (const it of some.slice(0, shown)) card(it);
+    const keys = keysOf([...now.here.values()]);
+    const ids = new Set();
+    const laid = some.slice(0, shown).map((it) => {
+      // Two of one kind can stand side by side under All: each has its own card then.
+      let id = kind === "best" ? keys.get(it) || it.url : it.url;
+      if (ids.has(id)) id = it.url;
+      ids.add(id);
+      return { id, it, tall: tallOf(it) };
+    });
+    const as = JSON.stringify([kind, laid.map(({ id, it, tall }) => [id, it.url, tall.toFixed(2)]), some.length > shown, columnsIn(list)]);
+    if (as === drawnAs) for (const { it, id } of laid) card(it, id);
     else {
       drawnAs = as;
       more.disconnect();
-      const out = layOut(some.slice(0, shown), (it) => [card(it), tallOf(it) + 0.05], { wide: columnsIn(list) });
-      if (some.length > shown) out.push(make("div", "sg-more"));
+      const out = [];
+      if (some.length > shown) out.push(tail);
       if (!some.length) {
         const [title, says] = !tab ? ["No page to look at", "Go to a page to find its images."] : now.here.size && (isFiltered(filter) || bar.input.value) ? ["Nothing like that here", "Change the filter or the words."] : NOTHING[kind];
         out.push(make("div", "gif-none", `${bead(KINDS.find(([id]) => id === kind)[2])}<b>${title}</b><p>${says}</p>`));
       }
       const at = list.contains(document.activeElement) ? document.activeElement : null;
       const was = new Set(list.querySelectorAll("[data-url]"));
-      list.replaceChildren(...out);
+      if (some.length) wall.show(laid.map(({ id, it, tall }) => ({ id, el: card(it, id), tall })), { wide: columnsIn(list), as: JSON.stringify([tab?.id, kind, filter, bar.input.value]), tail: out });
+      else {
+        wall.clear();
+        list.replaceChildren(...out);
+      }
       if (!bar.input.value) arrive(list, was);
       if (at?.isConnected) at.focus({ preventScroll: true });
       if (some.length > shown) more.observe(list.lastElementChild);
@@ -400,7 +450,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     if (!said?.success) return null;
     // Another page in the same tab: what was found on the one before goes.
     if (said.page && said.page !== state.page) {
-      if (state.page) for (const part of [state.here, state.chosen, state.dead, state.asked, state.looked]) part.clear();
+      if (state.page) for (const part of [state.here, state.chosen, state.dead, state.asked, state.looked, state.cards]) part.clear();
       state.page = said.page;
       sorted = null;
     }
@@ -418,7 +468,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       if (state === now) {
         const keys = keysOf([...state.here.values()]);
         const shown = new Set([...keys].filter(([i]) => i.kind !== "told").map(([, key]) => key));
-        for (const [it, key] of keys) if (!it.width && (it.kind === "met" || (it.kind === "told" && shown.has(key)))) measure(it);
+        for (const [it, key] of keys) if (!it.width && (it.kind === "met" || (it.kind === "told" && shown.has(key)))) measure(it, true);
       }
     }
     if (state === now && (said.all.length || !drawnAs)) draw();
@@ -457,8 +507,11 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     const ext = MIME_EXT[blob.type] || typeOf(it) || "jpg";
     return imagePath(it, { page: now.page, folder: settings.imageFolder, bySite: settings.imageBySite, names: settings.imageNames, word: settings.imageWord, at, ext });
   };
-  async function fileOf(it) {
-    const blob = await getImage(it, where());
+  /** The larger one may be named and still not be given: then the one the page shows is taken. */
+  async function fileOf(it, said = {}) {
+    let blob = await getImage(it, where());
+    const own = !blob && [it.of && now.here.get(it.of), it.thumb && it.thumb !== it.url && { ...it, url: it.thumb }];
+    for (const one of own || []) if (one && !blob) said.small = !!(blob = await getImage(one, where()));
     if (!blob) return null;
     return settings.imageType === "same" ? blob : asType(blob, settings.imageType).catch(() => blob);
   }
@@ -469,8 +522,9 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   }
   const no = (it) => items().indexOf(it) + 1 || 1;
   async function saveOne(it) {
-    const blob = await fileOf(it);
-    if (blob && (await download(blob, nameFor(it, blob, no(it))))) toast("Saved to Downloads");
+    const said = {};
+    const blob = await fileOf(it, said);
+    if (blob && (await download(blob, nameFor(it, blob, no(it))))) toast("Saved to Downloads", { detail: said.small ? "As the page shows it. The site does not give the larger one away." : "" });
     else lost();
   }
   async function saveAll(zip) {
@@ -479,14 +533,14 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     const keys = [...$(".im-foot").querySelectorAll("button")];
     for (const k of keys) k.disabled = true;
     const files = [];
+    const left = new Set(); // these did not come: they stay chosen, to be tried again
     let done = 0;
-    let bad = 0;
     try {
       await each(some, async (it, i) => {
         const blob = await fileOf(it).catch(() => null);
-        if (!blob) bad++;
+        if (!blob) left.add(it.url);
         else if (zip) files[i] = { name: nameFor(it, blob, i + 1).split("/").pop(), blob, date: new Date() };
-        else if (!(await download(blob, nameFor(it, blob, i + 1)))) bad++;
+        else if (!(await download(blob, nameFor(it, blob, i + 1)))) left.add(it.url);
         b.textContent = `${++done} of ${some.length}`;
       });
       if (zip) {
@@ -508,9 +562,15 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       b.textContent = "ZIP";
       foot();
     }
+    const bad = left.size;
     const n = some.length - bad;
+    if (bad && n) {
+      now.chosen = left;
+      for (const it of some) remark(it);
+      foot();
+    }
     if (!n) return lost(some.length);
-    toast(`${n}${bad ? ` of ${some.length}` : ""} ${zip ? "in the ZIP" : "saved to Downloads"}`, { detail: bad ? "The others could not be read." : "" });
+    toast(`${n}${bad ? ` of ${some.length}` : ""} ${zip ? "in the ZIP" : "saved to Downloads"}`, { detail: bad ? "The others could not be read. They are still chosen: press again to try." : "" });
   }
   async function copy(it) {
     try {
@@ -617,7 +677,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   function choose(it) {
     if (!now.chosen.delete(it.url)) now.chosen.add(it.url);
     if (open) return chosenHere(it);
-    card(it);
+    remark(it);
     foot();
   }
   /** With Shift, all from the last one that was pressed to this one. */
@@ -628,7 +688,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     const to = some.indexOf(it);
     if (many && from >= 0) {
       const on = !now.chosen.has(it.url);
-      for (const i of some.slice(Math.min(from, to), Math.max(from, to) + 1)) on ? now.chosen.add(i.url) : now.chosen.delete(i.url), card(i);
+      for (const i of some.slice(Math.min(from, to), Math.max(from, to) + 1)) on ? now.chosen.add(i.url) : now.chosen.delete(i.url), remark(i);
       foot();
     } else choose(it);
     last = it.url;

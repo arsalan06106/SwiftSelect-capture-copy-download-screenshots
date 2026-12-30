@@ -10,6 +10,8 @@ import { formatBytes } from "../shared.js";
 import { writeZip } from "../gallery/zip.js";
 import { gifName } from "./gifName.js";
 import { arrive } from "./videoMotion.js";
+import { createWall } from "./wall.js";
+import { getImage } from "./imageGet.js";
 
 const key = (cls, label, inner) => Object.assign(document.createElement("button"), { type: "button", className: cls, title: label, ariaLabel: label, innerHTML: inner });
 
@@ -53,6 +55,17 @@ export function mountGifs(root, { label, kinds, pick }) {
   }
   const save = async (g) => (await send({ type: "smart-save", kind: "gif", gif: g, page: pageOf(g) }).catch(() => null))?.success;
 
+  // Those of this page keep their card, so that they play on while more are found.
+  const wall = createWall(list);
+  const cards = new Map(); // address → { el, like }
+  function cardOf(g) {
+    const like = liked.some((l) => l.url === g.url);
+    let had = cards.get(g.url);
+    if (had?.like !== like) cards.set(g.url, (had = { el: card(g), like }));
+    had.el.classList.toggle("is-chosen", chosen.has(g.url));
+    had.el.querySelector(".gif-pick").setAttribute("aria-pressed", String(chosen.has(g.url)));
+    return had.el;
+  }
   function card(g) {
     const el = document.createElement("div");
     el.dataset.url = g.url;
@@ -95,7 +108,7 @@ export function mountGifs(root, { label, kinds, pick }) {
       b.addEventListener("click", does);
       keys.append(b);
     };
-    add("Save", "download", async () => toast((await save(g)) ? "Saved to Downloads" : "It could not be saved", {}));
+    add("Save", "download", async () => ((await save(g)) ? toast("Saved to Downloads") : toast("It could not be saved", { error: true })));
     add("Copy its address", "link", async () => {
       await navigator.clipboard.writeText(g.url);
       toast("Address copied");
@@ -128,7 +141,7 @@ export function mountGifs(root, { label, kinds, pick }) {
     more.classList.toggle("is-running", scrolling);
     more.dataset.tip = scrolling ? "Stop" : "Scroll the page and find more";
     more.setAttribute("aria-label", more.dataset.tip);
-    const now = JSON.stringify([scope, all.map((g) => g.url), liked.map((l) => l.url)]);
+    const now = JSON.stringify([scope, all.map((g) => g.url), liked.map((l) => l.url), columnsIn(list)]);
     if (now !== drawn) {
       drawn = now;
       const parts = (some, at) => layOut(some, (g) => [card(g), (shapes.get(g.url) || 0.7) + 0.05], { at, wide: columnsIn(list) });
@@ -138,7 +151,8 @@ export function mountGifs(root, { label, kinds, pick }) {
       };
       const isLiked = new Set(liked.map((l) => l.url));
       const was = new Set(list.querySelectorAll("[data-url]"));
-      list.replaceChildren(...(scope === "here" ? parts(all, null) : [...headed("Liked", parts(all.filter((g) => isLiked.has(g.url)), null)), ...parts(all.filter((g) => !isLiked.has(g.url)), (g) => g.at)]));
+      if (scope === "here" && all.length) wall.show(all.map((g) => ({ id: g.url, el: cardOf(g), tall: shapes.get(g.url) || 0.7 })), { wide: columnsIn(list), as: `${tab?.id} ${page} ${input.value}` });
+      else wall.clear(), list.replaceChildren(...(scope === "here" ? [] : [...headed("Liked", parts(all.filter((g) => isLiked.has(g.url)), null)), ...parts(all.filter((g) => !isLiked.has(g.url)), (g) => g.at)]));
       if (!input.value) arrive(list, was);
       if (!all.length) list.innerHTML = `<div class="gif-none">${bead("gif")}<b>${input.value.trim() ? "Nothing like that here" : { here: "No GIFs here", kept: "Nothing saved or liked yet" }[scope]}</b><p>${{ here: tab ? "Those that load as you scroll come here by themselves." : "Go to a page to find its GIFs.", kept: "The ones you save, or like with their star, are listed here." }[scope]}</p></div>`;
     }
@@ -150,7 +164,10 @@ export function mountGifs(root, { label, kinds, pick }) {
     const asked = tab.id;
     const said = await send({ type: "smart-gifs", tabId: asked, scroll }).catch(() => null);
     if (!said?.success || asked !== tab?.id) return null;
-    if (said.page !== page) here = new Map([...here].filter(([, g]) => g.added));
+    if (said.page !== page) {
+      here = new Map([...here].filter(([, g]) => g.added));
+      cards.clear();
+    }
     page = said.page;
     for (const g of said.gifs) if (!here.has(g.url)) here.set(g.url, g);
     draw();
@@ -192,7 +209,7 @@ export function mountGifs(root, { label, kinds, pick }) {
     const names = new Set();
     for (const g of all) {
       b.textContent = `${entries.length + 1} of ${all.length}`;
-      const blob = await fetch(g.url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+      const blob = await getImage(g, { tabId: tab?.id, page: pageOf(g) });
       if (!blob) continue;
       const own = gifName(g, pageOf(g), "").split("/").pop();
       let name = own;
@@ -231,7 +248,8 @@ export function mountGifs(root, { label, kinds, pick }) {
     if (b.dataset.do === "save") {
       let n = 0;
       for (const g of some) if (await save(g)) n++;
-      toast(`${n} saved to Downloads`);
+      if (n) toast(`${n}${n < some.length ? ` of ${some.length}` : ""} saved to Downloads`);
+      else toast("None of them could be saved", { error: true });
     }
     if (b.dataset.do === "zip") zip(some);
   });

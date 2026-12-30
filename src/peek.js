@@ -35,7 +35,7 @@ import { mountCaptureTab } from "./panelCapture.js";
 import { mediaKind, mountMediaTab, showMedia } from "./panelMedia.js";
 import { mountSettingsTab } from "./panelSettings.js";
 import { pinPicture } from "./pin.js";
-import { pinToolbar, staying, unpinToolbar } from "./stay.js";
+import { noteLies, pinToolbar, staying, unpinToolbar } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
 import { bead, icon, tabSign, hueOf, kindMark } from "./icons/index.js";
@@ -223,6 +223,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   s.generation++;
   const gen = s.generation;
   s.open = s.kept = true;
+  noteLies({ panel: true });
   s.closing = false;
   s.detached = false;
   s.anchor = anchor;
@@ -289,7 +290,7 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   stay.dataset.hue = hueOf("pin");
   stay.setAttribute("aria-label", "Pin the toolbar");
   stay.setAttribute("aria-pressed", String(staying()));
-  attachTooltip(stay, "Pin the toolbar", "It stays here with this panel while you use the page, and comes back after every capture.", "", 700);
+  attachTooltip(stay, "Pin the toolbar", "It stays on this website, also when you reload it or open its next page, until you let it go.", "", 700);
   stay.addEventListener("click", () => {
     if (staying()) return unpinToolbar();
     s.detached = false; // it is pinned now: the panel shuts by itself, the bar stays
@@ -348,6 +349,12 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   if (resp?.success && resp.items?.length) prefetch(gen);
 }
 
+/** On a page that has just come: as it was on the one before. */
+export function putPanel({ panel, tab }) {
+  s.kept = !!panel;
+  if (TABS[tab]) s.lastTab = tab;
+}
+
 /** Beside a pinned toolbar the panel is as the person left it. */
 export function openKept() {
   if (staying() && s.kept && !isPeekOpen()) openPeek(ui().guideEl?.querySelector(".qs-expand-btn"));
@@ -367,6 +374,7 @@ function showTab(tab, { instant = false } = {}) {
   const before = p.body.offsetHeight;
   s.tab = tab;
   s.lastTab = tab;
+  noteLies({ tab });
   for (const key of Object.keys(TABS)) {
     const on = key === tab;
     p[key].hidden = !on;
@@ -797,7 +805,7 @@ export function closePeek({ immediate = false, finish = false, byHand = false } 
   // Arranging is left first, the panel after that.
   if (stepBack({ all: immediate }) && !immediate) return;
   s.closing = true;
-  if (byHand) s.kept = false;
+  if (byHand) noteLies({ panel: (s.kept = false) });
   ui()?.setTooltipGuard?.(null);
   const guide = s.guide;
   const done = () => {

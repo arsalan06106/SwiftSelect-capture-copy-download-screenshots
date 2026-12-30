@@ -11,7 +11,7 @@ import { findGifs } from "./gifFind.js";
 import { gifName } from "./gifName.js";
 import { deepImages } from "./imageDeep.js";
 import { findImages } from "./imageFind.js";
-import { saveHere } from "./imageHere.js";
+import { lookHere, saveHere } from "./imageHere.js";
 import { SCRIPTS } from "../video/youtube.js";
 
 const quiet = () => {};
@@ -140,7 +140,11 @@ async function readImage({ tabId, frame = 0, url }) {
 export async function lendAddress({ host, page, origin = false }) {
   const from = URL.parse(page || "")?.origin;
   if (!/^[\w.-]+$/.test(host || "") || !/^https?:/.test(from || "")) return { success: false };
-  const id = 1000 + ([...host].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 500);
+  // A place of its own for each host: two that share one would take it from each other.
+  const all = (await chrome.declarativeNetRequest.getSessionRules()).filter((r) => r.id >= 1000 && r.id < 1500);
+  const taken = new Set(all.map((r) => r.id));
+  let id = all.find((r) => r.condition.requestDomains?.[0] === host)?.id;
+  if (!id) for (id = 1000 + ([...host].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 500); taken.has(id) && taken.size < 500; ) id = id < 1499 ? id + 1 : 1000;
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [id],
     addRules: [{
@@ -176,6 +180,7 @@ export const SMART_HANDLERS = {
   "smart-ask": async ({ does, to }, { tab }) => chrome.tabs.sendMessage(tab.id, { type: "ss-smart", does, to }).catch(() => null),
   "smart-images": imagesOf,
   "smart-image-read": readImage,
+  "smart-image-size": (m, { tab, frameId }) => lookHere(m, { tabId: tab.id, frame: frameId, page: tab.url || "" }, { imagesOf, readImage, lend: lendAddress }),
   "smart-image-here": (m, { tab, frameId }) => saveHere(m, { tabId: tab.id, frame: frameId, page: tab.url || "" }, { imagesOf, readImage, lend: lendAddress, download: (...it) => download(...it) }),
   "smart-image-lend": lendAddress,
   "smart-gifs": ({ tabId, scroll }) => gifsOf(tabId, { scroll }),

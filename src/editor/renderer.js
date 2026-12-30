@@ -20,6 +20,7 @@ import {
   getResizeHandles,
   placeImage,
 } from "./model.js";
+import { edgesOf, isBare, layerDoc } from "./dress.js";
 import { arrowPoints, lengthOf, beamLines, measureText, pixelsAt, trimPoints } from "./marks.js";
 
 function roundedRectPath(ctx, x, y, w, h, r) {
@@ -463,11 +464,62 @@ function drawBeam(ctx, lines, f, b, color, fine) {
   }
 }
 
+const cards = new WeakMap(); // picture → its latest dressed cards, by design
+
+/** A dressed picture layer as a picture: never larger than it has to be to look sharp. */
+function cardOf(layer, imgEl, assets) {
+  const doc = layerDoc(layer);
+  const { totalWidth, totalHeight } = computeCanvasLayout(doc);
+  const shown = Math.max(Math.abs(layer.width), Math.abs(layer.height));
+  const k = Math.min(1, Math.max(1600, Math.ceil((shown * 1.5) / 800) * 800) / Math.max(totalWidth, totalHeight));
+  const [base] = doc.baseImages;
+  Object.assign(base, { width: Math.max(1, Math.round(base.width * k)), height: Math.max(1, Math.round(base.height * k)) });
+  // A bare picture's shadow falls outside its box: it is drawn on the canvas.
+  if (isBare(layer)) doc.frame = { ...doc.frame, shadow: 0 };
+  const key = JSON.stringify(doc);
+  let kept = cards.get(imgEl);
+  if (!kept) cards.set(imgEl, (kept = new Map()));
+  let card = kept.get(key);
+  kept.delete(key);
+  if (!card) renderStudioCanvas((card = document.createElement("canvas")), doc, assets);
+  kept.set(key, card);
+  if (kept.size > 3) kept.delete(kept.keys().next().value);
+  return card;
+}
+
+/** A drawn mark with a shadow: the whole mark throws one, not each of its strokes. */
+function drawLifted(ctx, layer, scene) {
+  const b = getLayerBounds(layer);
+  const m = ctx.getTransform();
+  const sheet = document.createElement("canvas");
+  const room = 40;
+  const k = m.a || 1;
+  sheet.width = Math.max(1, Math.ceil((b.width + room * 2) * k));
+  sheet.height = Math.max(1, Math.ceil((b.height + room * 2) * k));
+  const sctx = sheet.getContext("2d");
+  sctx.setTransform(k, 0, 0, k, (room - b.x) * k, (room - b.y) * k);
+  drawSingleLayer(sctx, { ...layer, lift: 0, opacity: 1, blendMode: "source-over" }, scene);
+  const by = layer.lift / 100;
+  const size = clampTo(scene.layout?.baseDim || 900, 500, 2400);
+  ctx.save();
+  ctx.globalAlpha = layer.opacity ?? 1;
+  ctx.globalCompositeOperation = layer.blendMode || "source-over";
+  ctx.shadowColor = `rgba(10, 14, 28, ${0.2 + 0.4 * by})`;
+  ctx.shadowBlur = size * 0.022 * by * k;
+  ctx.shadowOffsetY = size * 0.008 * by * k;
+  ctx.drawImage(sheet, b.x - room, b.y - room, sheet.width / k, sheet.height / k);
+  ctx.restore();
+}
+const clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
+/** The marks that can throw a shadow; the others change what is below them. */
+export const LIFTS = new Set(["pen", "arrow", "rect", "ellipse", "text", "callout", "counter", "measure"]);
+
 /** `scene` is what a layer may need besides itself: { doc, layout, assets, canvas }. */
 /** One mark, as the Studio draws it; also live on a page (capture/ink.js). */
 export function drawSingleLayer(ctx, layer, scene) {
   const { assets, canvas } = scene;
   if (!layer.visible) return;
+  if (layer.lift && LIFTS.has(layer.type)) return drawLifted(ctx, layer, scene);
   ctx.save();
   ctx.globalAlpha = layer.opacity ?? 1;
   ctx.globalCompositeOperation = layer.blendMode || "source-over";
@@ -481,8 +533,15 @@ export function drawSingleLayer(ctx, layer, scene) {
       ctx.save();
       ctx.translate(cx, cy);
       if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
-      const r = Math.min(layer.radius || 0, b.width / 2, b.height / 2);
-      if (layer.shadow) {
+      const card = layer.frame && layer.own ? cardOf(layer, imgEl, assets) : null;
+      const bare = card && isBare(layer);
+      const edges = edgesOf(layer);
+      const r = Math.min(edges.radius, b.width / 2, b.height / 2);
+      if (bare && edges.shadow) {
+        ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.45, (edges.shadow / 100) * 0.5)})`;
+        ctx.shadowBlur = Math.max(8, Math.min(b.width, b.height) * 0.08 * (edges.shadow / 100));
+        ctx.shadowOffsetY = Math.max(2, Math.min(b.width, b.height) * 0.02 * (edges.shadow / 100));
+      } else if (layer.shadow) {
         ctx.save();
         ctx.shadowColor = `rgba(0, 0, 0, ${Math.min(0.45, (layer.shadow / 100) * 0.5)})`;
         ctx.shadowBlur = Math.max(8, Math.min(b.width, b.height) * 0.08 * (layer.shadow / 100));
@@ -491,6 +550,18 @@ export function drawSingleLayer(ctx, layer, scene) {
         ctx.fillStyle = "#ffffff";
         ctx.fill();
         ctx.restore();
+      }
+      ctx.imageSmoothingQuality = "high";
+      if (card) {
+        // The card has its corners, filters and covers in it already.
+        if (!bare) {
+          roundedRectPath(ctx, -b.width / 2, -b.height / 2, b.width, b.height, r);
+          ctx.clip();
+        }
+        ctx.drawImage(card, -b.width / 2, -b.height / 2, b.width, b.height);
+        ctx.restore();
+        ctx.restore();
+        return;
       }
       roundedRectPath(ctx, -b.width / 2, -b.height / 2, b.width, b.height, r);
       ctx.clip();
@@ -1042,11 +1113,13 @@ export function renderStudioCanvas(canvas, doc, assets, options = {}) {
   if (doc.baseImages.length > 0) {
     const fStr = buildFilterString(doc.filters || DEFAULT_FILTERS);
     ctx.save();
-    if (fStr !== "none") ctx.filter = fStr;
     for (const slot of layout.slots) {
       const meta = doc.baseImages[slot.index];
       const imgEl = assets.get(slot.assetId);
       if (!imgEl || !meta) continue;
+      // One picture of several can have a tone of its own, under that of them all.
+      const ownStr = meta.filters ? buildFilterString(meta.filters) : "none";
+      ctx.filter = [ownStr, fStr].filter((f) => f !== "none").join(" ") || "none";
       drawTransformedImage(ctx, imgEl, meta, slot.x, slot.y, slot.width, slot.height, doc.transform, !!slot.cover);
     }
     ctx.restore();

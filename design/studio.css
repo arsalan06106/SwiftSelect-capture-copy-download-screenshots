@@ -695,17 +695,39 @@
 #swiftselect-annotate-root .sp-tile .ssi { width: 22px; height: 22px; }
 #swiftselect-annotate-root .sp-tile > b { all: unset; font: 580 12px/1.2 var(--ss-font); }
 
-#swiftselect-annotate-root .sp-target {
+/* What a drawer works on: the canvas or one picture. The chosen one is a drop of colour. */
+#swiftselect-annotate-root .sp-targets {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px 8px 8px;
-  border-radius: 18px;
-  background: var(--sp-pane);
-  box-shadow: var(--sp-pane-edge);
+  gap: 4px;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow: auto hidden;
+  scrollbar-width: none;
 }
-#swiftselect-annotate-root .sp-target .sp-shot { flex: none; width: 34px; height: 34px; border-radius: 11px; }
+#swiftselect-annotate-root .sp-targets[hidden] { display: none; }
+#swiftselect-annotate-root .sp-goal {
+  --bead: 26px;
+  --ia: #74a5ff;
+  --ib: #2a5cf0;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  max-width: 172px;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  color: var(--sp-ink);
+  cursor: pointer;
+  transition: background-color 160ms, height var(--ss-dur-jelly) var(--ss-jelly), padding var(--ss-dur-jelly) var(--ss-jelly);
+}
+#swiftselect-annotate-root .sp-goal > span:last-child { overflow: hidden; font: 580 12.5px/1.3 var(--ss-font); white-space: nowrap; text-overflow: ellipsis; }
+#swiftselect-annotate-root .sp-goal .sp-shot { flex: none; width: 26px; height: 26px; border-radius: 9px; }
+#swiftselect-annotate-root .sp-goal:hover { background: var(--sp-key); }
+#swiftselect-annotate-root .sp-goal[aria-checked="true"] { height: 44px; padding-right: 17px; color: #fff; background: var(--tint-fill); box-shadow: var(--tint-edge); }
+#swiftselect-annotate-root .sp-goal:focus-visible { outline: 2px solid var(--sp-on); outline-offset: 1px; }
 
 /* ── 6. Layers ────────────────────────────────────────────────────────── */
 #swiftselect-annotate-root .sp-list { display: flex; flex-direction: column; gap: 4px; }

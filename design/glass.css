@@ -16,7 +16,7 @@
    Beads and icons are solid. Read as
      background: var(--tint-fill); box-shadow: var(--tint-edge);
      backdrop-filter: var(--tint-frost); color: var(--tint-ink) */
-:is([data-hue], .btn-primary, .btn-danger-solid, .ss-switch, .ss-tick, .qs-wing-badge, .bulk-badge, .qs-pn-sizes button, #swiftselect-annotate-root :is(.sp-key, .sp-size)) {
+:is([data-hue], .btn-primary, .btn-danger-solid, .ss-switch, .ss-tick, .qs-wing-badge, .bulk-badge, .qs-pn-sizes button, #swiftselect-annotate-root :is(.sp-key, .sp-size, .sp-goal)) {
   --tint-ink: #fff;
   --tint-solid: linear-gradient(153deg, var(--ia), var(--ib) 92%);
   /* A bead is two tones of one colour under a plain soft shadow. No light is
@@ -61,7 +61,7 @@
     inset -1.2px -1.8px 1.4px -1.2px color-mix(in oklab, var(--ia) 42%, #fff),
     0 8px 16px -8px color-mix(in oklab, var(--ib) 78%, transparent);
 }
-:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size) {
+:is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size, .sp-goal) {
   /* On dark the glass is deep and what is behind it comes through: never lay
      anything pale under it. */
   --tint-near: color-mix(in oklab, var(--ia) 86%, #fff);

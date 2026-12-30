@@ -108,3 +108,14 @@ test("sheets of emojis and wallpaper are no pictures, one that scrolled by is", 
   const shop = Array.from({ length: 20 }, (_, i) => ({ url: `https://a.com/${i}.jpg`, kind: "img", width: 200, height: 200, shown: 190, place: "body", times: 1 }));
   assert.equal(bestOf(shop).length, 20, "of one size, but seen as pictures");
 });
+
+test("X: the original in the kind it was uploaded in, then in others, then the largest it makes", () => {
+  const all = largerOf("https://pbs.twimg.com/media/Abc?format=webp&name=small");
+  assert.deepEqual(all.map((u) => u.split("?")[1]), ["format=jpg&name=orig", "format=png&name=orig", "format=webp&name=orig", "format=jpg&name=4096x4096", "format=webp&name=large"]);
+  assert.equal(largerOf("https://pbs.twimg.com/media/Abc.png:large")[0], "https://pbs.twimg.com/media/Abc?format=png&name=orig");
+  assert.equal(largerOf("https://pbs.twimg.com/media/Abc.jpg")[0], "https://pbs.twimg.com/media/Abc?format=jpg&name=orig");
+  assert.equal(largerOf("https://pbs.twimg.com/card_img/123/Abc?format=jpg&name=800x419")[0], "https://pbs.twimg.com/card_img/123/Abc?format=jpg&name=orig");
+  assert.equal(largerOf("https://pbs.twimg.com/profile_images/1/a_400x400.jpg")[0], "https://pbs.twimg.com/profile_images/1/a.jpg");
+  assert.equal(largerOf("https://pbs.twimg.com/profile_banners/1/2/600x200")[0], "https://pbs.twimg.com/profile_banners/1/2/1500x500");
+  assert.equal(sameKey("https://pbs.twimg.com/media/Abc.jpg:large"), sameKey("https://pbs.twimg.com/media/Abc?format=webp&name=small"));
+});

@@ -1,12 +1,13 @@
 /**
- * A key on the picture under the pointer, that saves it. It lies in a free
- * corner of it, hardly to be seen until the pointer comes to it, as the badge on
- * a video does. What is saved is not what the page shows, but the largest one
- * there is of it: that is found by the worker (imageHere.js) at the press.
+ * A key on the picture under the pointer, that saves it. It rests in a free
+ * corner of it, small and faint, as the badge on a video does. Only when the
+ * pointer comes to the key itself is it all there, and says how large the
+ * picture is that it saves. What is saved is not what the page shows, but the largest one
+ * there is of it: that is found by the worker (imageHere.js) as the pointer comes to the key.
  *
  *   mountImageKey() → { update(settings), stop() }
  */
-import { sendMessage } from "../shared.js";
+import { formatBytes, sendMessage } from "../shared.js";
 import { raise } from "../top.js";
 import { freeCorner } from "./corner.js";
 import { whileSaved } from "./saveKey.js";
@@ -40,6 +41,7 @@ export function mountImageKey() {
   let coming = 0;
   let leaving = 0;
   let hand = null;
+  let asks = null; // what is said of the picture it lies on
 
   function put() {
     if (!at || !key) return;
@@ -49,7 +51,7 @@ export function mountImageKey() {
     const box = { left: Math.max(0, r.left), top: Math.max(0, r.top), right: Math.min(innerWidth, r.right), bottom: Math.min(innerHeight, r.bottom) };
     Object.assign(box, { width: box.right - box.left, height: box.bottom - box.top });
     const [right, down] = freeCorner(at.el, box, { width: KEY, height: KEY }, key.host);
-    key.place(right ? box.right - KEY - 10 : box.left + 10, box.top + down);
+    key.place(right ? box.right - 10 : box.left + 10, box.top + down, right);
   }
   function hide() {
     clearTimeout(coming);
@@ -65,11 +67,14 @@ export function mountImageKey() {
     if (at?.el === found.el && at.url === found.url) return;
     if (key?.isBusy()) return void (coming = setTimeout(look, LEAVES));
     at = found;
+    key?.anew();
+    asks = () => ({ url: at.url, alt: at.el.alt || "", wide: at.el.naturalWidth || 0 });
     key ||= whileSaved({
       label: "Save this image, in its full size",
       sorry: "Its site did not give it",
       quiet: true,
-      onPress: () => sendMessage({ type: "smart-image-here", url: at.url, alt: at.el.alt || "", wide: at.el.naturalWidth || 0 }).then((said) => !!said?.success),
+      facts: () => sendMessage({ type: "smart-image-size", ...asks() }).then((it) => (it?.success ? [it.width && `${it.width} × ${it.height}`, it.type.toUpperCase(), it.bytes && formatBytes(it.bytes)].filter(Boolean).join(" · ") : "")),
+      onPress: () => sendMessage({ type: "smart-image-here", ...asks() }).then((said) => !!said?.success),
     });
     put();
     raise(key.host);

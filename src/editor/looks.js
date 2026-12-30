@@ -12,6 +12,7 @@ import { cssOf, miniWindow, syncFramePane } from "./designPanel.js";
 import { pane } from "./parts.js";
 import { chooseOpeningZoom } from "./stage.js";
 import { applyStylePrefs, stylePrefsNow } from "./style.js";
+import { chosenPicture, design } from "./target.js";
 
 const KEY = "studioLooks";
 const MOST = 24;
@@ -64,6 +65,10 @@ function card(look) {
 /** Dress the capture, and the marks that follow, in a look. */
 function wear(look) {
   if (!hasWorkspaceContent()) return notify("Open a picture first", "addImage");
+  if (chosenPicture()) {
+    design().change((f) => Object.assign(f, frameOf({ ...DEFAULT_FRAME, ...look.frame }), { lookId: `own:${look.id}` }));
+    return notify(`Applied “${look.name}”`, "palette");
+  }
   const before = computeCanvasLayout(studio.doc);
   studio.doc.frame = { ...studio.doc.frame, ...frameOf({ ...DEFAULT_FRAME, ...look.frame }), lookId: `own:${look.id}` };
   studio.doc.layers = studio.doc.layers.filter((l) => !l.fromTemplate);
@@ -83,7 +88,7 @@ function wear(look) {
 /** Mark the look that is worn. */
 export function syncLooks() {
   studio.rightDrawerEl?.querySelectorAll(".qs-own-look").forEach((el, i) => {
-    const on = studio.doc.frame.lookId === `own:${looks[i]?.id}`;
+    const on = design().frame.lookId === `own:${looks[i]?.id}`;
     const btn = el.firstElementChild;
     btn.classList.toggle("is-active", on);
     btn.setAttribute("aria-pressed", String(on));
@@ -138,10 +143,11 @@ export function wireLooks() {
     // Read again: another tab may have saved one meanwhile. The same name is replaced.
     const others = (await read()).filter((l) => l.name.toLowerCase() !== name.toLowerCase());
     if (others.length >= MOST) return notify(`${MOST} looks is the most`, "warn", "Remove one first");
-    const look = { id: Date.now().toString(36), name, frame: frameOf(studio.doc.frame), style: stylePrefsNow() };
+    const look = { id: Date.now().toString(36), name, frame: frameOf(design().frame), style: stylePrefsNow() };
     if (!(await write([look, ...others]))) return notify("The look could not be saved", "error");
     looks = [look, ...others];
-    studio.doc.frame.lookId = `own:${look.id}`;
+    if (chosenPicture()) design().change((f) => (f.lookId = `own:${look.id}`));
+    else studio.doc.frame.lookId = `own:${look.id}`;
     input.value = "";
     toggle(false);
     show();
