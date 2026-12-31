@@ -416,7 +416,7 @@ export const smart = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await until("the tabs", () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll("[data-tab].qs-panel-tab")].map((t) => t.textContent.trim()).join() === "Capture,Gallery,Media,Settings"));
-    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-cap-hide [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
+    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-fold-in [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
     if (process.env.SHOTS) await sleep(900), await p.screenshot({ path: `${process.env.SHOTS}/tab-capture.png` });
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="hideLive"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-sm-head [data-toggle="hideLive"]').click());
@@ -424,7 +424,7 @@ export const smart = {
     await b.own(p, "qs-guide", (r) => { r.querySelector(".qs-pn-word input").value = "Acme"; r.querySelector(".qs-pn-word").requestSubmit(); });
     await until("all of it to be kept", () => b.ctl.evaluate(async () => { const s = await chrome.storage.local.get(["hideLive", "hideKinds", "hideWords"]); return s.hideLive && !s.hideKinds.includes("phones") && s.hideWords[0] === "Acme"; }));
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-pane="hideLive"] [data-do="back"]').click());
-    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-cap-hide [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
+    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-fold-in [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
     await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
     await until("the other tab", () => b.own(p, "qs-guide", (r) => !!r.querySelector('.qs-set-all [data-toggle="imageKey"][aria-checked]')));
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
@@ -533,6 +533,7 @@ export const smart = {
     const turnTo = async (key) => {
       await b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-sm-pane [data-do=back]")].find((k) => k.checkVisibility()).click());
       await b.own(p, "qs-guide", (r, tab) => r.querySelector(`[data-tab=${tab}]`).click(), key === "hideLive" ? "capture" : "settings");
+      await b.own(p, "qs-guide", (r, key) => { const line = r.querySelector(`[data-open=${key}]`)?.closest(".qs-fold")?.firstElementChild; if (line?.ariaExpanded === "false") line.click(); }, key);
       await until("its key", () => b.own(p, "qs-guide", (r, key) => !!r.querySelector(`[data-open=${key}]`)?.offsetHeight, key));
       await b.own(p, "qs-guide", (r, key) => r.querySelector(`[data-open=${key}]`).click(), key);
     };

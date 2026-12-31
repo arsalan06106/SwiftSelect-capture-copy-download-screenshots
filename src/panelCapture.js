@@ -1,7 +1,9 @@
 /**
  * Capture tab of the toolbar's panel: all that has no key of its own on the
- * bar, in two rows, what belongs together melted into one (GROUPS); then what becomes of a capture, how
- * an area is chosen, and whether private details are hidden first. What is set
+ * bar, in two rows, what belongs together melted into one (GROUPS); then one
+ * line that says how things are set. It opens into what becomes of a capture,
+ * how an area is chosen, and whether private details are hidden first, and is
+ * folded again the next time the panel opens. What is set
  * once and left alone (the kind of file, its quality, the pointer in it) is in
  * the Settings tab. What a recording takes in is asked where it starts
  * (capture/recordBar.js).
@@ -17,7 +19,8 @@ import { attachTooltip } from "./tooltip.js";
 import { SHAPES, parseSize } from "./area.js";
 import { destinationFromToggles, wantsCopy, wantsDownload } from "./settings.js";
 import { lensWanted } from "./magnifier.js";
-import { bindSettings, choices, line, row } from "./panelKit.js";
+import { foldLine, mountFolds } from "./panelFold.js";
+import { bindSettings, choices, line } from "./panelKit.js";
 import { mountStep, optionsKey, standing } from "./panelPage.js";
 
 /** Sizes people are asked for: video, story, link preview, square post. */
@@ -128,19 +131,23 @@ function melt(tile, next) {
 
 const deliver = (copy, download) => ({ outputDestination: destinationFromToggles(copy, download) });
 
+/** What can be on or off, down the two columns: [setting, sign, name, how the folded line says it]. */
+const SET = [
+  ["copy", "copy", "Copy it", "Copy"],
+  ["download", "download", "Save as a file", "Save"],
+  ["saveToGallery", "gallery", "Keep in the Gallery", "Gallery"],
+  ["adjustFirst", "adjust", "Adjust before taking it", "Adjust"],
+  ["magnifier", "magnifier", "Magnifier", "Magnifier"],
+  ["hideLive", "hide", "Hide private details", "Private hidden"],
+];
+const AFTER = 3; // so many of them are about what becomes of it
+
 export function mountCaptureTab(root) {
   root.innerHTML = `
     <div class="qs-pn-tools">${AREAS.map(([area, opens, sign, name]) => `<button type="button" class="qs-pn-tool qs-pn-area" data-area="${area}" data-opens="${opens}" data-hue="${hueOf(sign)}">${bead(sign)}<span><b>${name}</b></span></button>`).join("")}<button type="button" class="qs-pn-tool qs-pn-area" data-area="arrange" data-do="arrange" data-hue="${hueOf("sliders")}">${bead("sliders")}<span><b>Arrange</b></span></button></div>
-    <div class="qs-cap-how">
-      <section class="qs-pn-sheet" aria-labelledby="qs-cap-after"><h3 id="qs-cap-after">After a capture</h3>
-        ${line("copy", "copy", "Copy it")}
-        ${line("download", "download", "Save as a file")}
-        ${line("saveToGallery", "gallery", "Keep in the Gallery")}
-      </section>
-      <section class="qs-pn-sheet" aria-labelledby="qs-cap-area"><h3 id="qs-cap-area">Choosing an area</h3>
-        ${line("adjustFirst", "adjust", "Adjust before taking it")}
-        ${line("magnifier", "magnifier", "Magnifier")}
-        ${row("Shape", "", choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label])))}
+    ${foldLine("capture", SET, `
+        <div class="qs-fold-list">${SET.map(([key, sign, name]) => line(key, sign, name)).join("")}</div>
+        <div class="qs-fold-foot"><b>Shape</b>${choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label]))}${optionsKey("hideLive", "Hide private details")}</div>
         <div class="qs-pn-row qs-pn-size" hidden>
           <div class="qs-pn-fields">
             <input type="text" inputmode="numeric" maxlength="5" data-side="width" aria-label="Width in pixels">
@@ -148,28 +155,35 @@ export function mountCaptureTab(root) {
             <input type="text" inputmode="numeric" maxlength="5" data-side="height" aria-label="Height in pixels">
           </div>
           <div class="qs-pn-sizes">${SIZES.map((s) => `<button type="button" data-size="${s}">${s.replace("x", " × ")}</button>`).join("")}</div>
-        </div>
-      </section>
-      <section class="qs-pn-sheet qs-cap-hide">${line("hideLive", "hide", "Hide private details", "Blurs emails, numbers, names", optionsKey("hideLive", "Hide private details"))}</section>
-    </div>`;
+        </div>`)}`;
 
   layTools(root.querySelector(".qs-pn-tools"));
   for (const [, opens, , name, says] of AREAS) attachTooltip(root.querySelector(`[data-opens="${opens}"]`), name, says, "", 700);
   attachTooltip(root.querySelector('[data-do="arrange"]'), "Arrange this toolbar", "A ready-made set, or key by key.", "", 700);
   const size = root.querySelector(".qs-pn-size");
   const inputs = [...size.querySelectorAll("input")];
-  const { save, settings } = bindSettings(root, {
-    read: {
+  const say = mountFolds(root);
+  const isOn = {
       magnifier: (s) => lensWanted(s.magnifier),
       copy: (s) => wantsCopy(s.outputDestination), download: (s) => wantsDownload(s.outputDestination),
-    },
+  };
+  const { save, settings } = bindSettings(root, {
+    read: isOn,
     write: {
       magnifier: (s) => ({ magnifier: lensWanted(s.magnifier) ? "off" : "on" }),
       copy: (s) => deliver(!wantsCopy(s.outputDestination), wantsDownload(s.outputDestination)),
       download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
     },
     render(now) {
-      root.querySelector('[data-open="hideLive"] > span').textContent = standing.hideLive(now);
+      root.querySelector('[data-open="hideLive"] > span').textContent = `Private: ${standing.hideLive(now).toLowerCase()}`;
+      const on = SET.filter(([key]) => (isOn[key] ? isOn[key](now) : now[key]));
+      const said = (part) => part.map(([, , , word]) => word);
+      const shape = now.areaShape === "exact" ? now.areaSize.replace("x", " × ") : now.areaShape === "free" ? "Free shape" : now.areaShape;
+      say("capture", {
+        on: on.map(([key]) => key),
+        name: said(on.filter((x) => SET.indexOf(x) < AFTER)).join(", ") || "Only shown",
+        also: [shape, ...said(on.filter((x) => SET.indexOf(x) >= AFTER))].join(", "),
+      });
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
       inputs.forEach((input, i) => {

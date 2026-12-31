@@ -196,6 +196,8 @@ const SURFACES = {
     await b.run("dash", "region");
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
+    await sleep(300);
+    await b.tap(p, ".qs-fold-line");
     return p;
   },
   async "panel-capture"(b) {
@@ -262,6 +264,8 @@ const SURFACES = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await sleep(300);
+    await b.tap(p, ".qs-fold-line");
+    await sleep(500);
     await b.tap(p, "[data-open=hideLive]");
     return p;
   },

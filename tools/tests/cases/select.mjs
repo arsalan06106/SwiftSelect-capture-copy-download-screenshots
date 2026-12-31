@@ -308,11 +308,37 @@ export const select = {
     await clean(p);
   },
 
+  "the panel says in one line how things are set, and opens it into the switches": async (b) => {
+    await b.set({ outputDestination: "clipboard", saveToGallery: true, magnifier: "off", adjustFirst: false, hideLive: false, areaShape: "free", outputFormat: "jpg", outputQuality: 0.9, capturePointer: false });
+    const p = await open(b);
+    await b.own(p, "qs-guide", (r) => r.querySelector('[data-action="expand"]').click());
+    const says = (id) => b.own(p, "qs-guide", (r, id) => { const f = r.querySelector(`[data-fold="${id}"]`); return f && [f.querySelector("b").textContent, f.querySelector(".qs-fold-also").textContent, f.querySelectorAll(".qs-fold-on > .is-on").length, f.lastElementChild.checkVisibility()]; }, id);
+    const press = (q) => b.own(p, "qs-guide", (r, q) => r.querySelector(q).click(), q);
+    await until("the line", async () => (await says("capture"))?.[2] === 2);
+    assert.deepEqual(await says("capture"), ["Copy, Gallery", "Free shape", 2, false]);
+    await press('[data-fold="capture"] > .qs-fold-line');
+    await press('[data-toggle="download"]');
+    await press('[data-toggle="magnifier"]');
+    await press('[data-value="16:9"]');
+    await until("it to follow what is switched", async () => JSON.stringify(await says("capture")) === JSON.stringify(["Copy, Save, Gallery", "16:9, Magnifier", 4, true]));
+    await press('[data-fold="capture"] > .qs-fold-line');
+    assert.equal((await says("capture"))[3], false);
+    await press('[data-tab="settings"]');
+    // Settings has nothing folded: every control of it is in view.
+    const seen = () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-set-all :is([data-toggle], [data-key], [data-range], [data-do])")].map((e) => e.checkVisibility() && e.getBoundingClientRect().width > 20));
+    await until("the other tab", async () => (await seen()).length === 14);
+    assert.ok((await seen()).every(Boolean));
+    await press('[data-key="captureDelay"] > [data-value="3"]');
+    await until("the delay to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("captureDelay")).captureDelay === 3));
+  },
+
   "the menu leaves with the first press, and Space moves the area": async (b) => {
     const p = await open(b);
     // The panel is open and one of its keys was used last.
     await b.own(p, "qs-guide", (root) => root.querySelector('[data-action="expand"]').click());
     await sleep(900); // unfolded
+    await b.own(p, "qs-guide", (root) => root.querySelector(".qs-fold-line").click());
+    await sleep(600);
     const at = await b.own(p, "qs-guide", (root) => {
       const r = root.querySelector('[data-toggle="magnifier"]').getBoundingClientRect();
       return [r.x + 20, r.y + r.height / 2];

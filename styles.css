@@ -6576,9 +6576,10 @@
 /* From the middle of one drop to that of the next. What is cut out above and below
    are two ovals that meet both drops at a slant, so no corner is seen. */
 .qs-pn-neck:not(#_):not(#__):not(#___) {
-  --wide: 43.7%;
-  --high: 29px;
-  --off: -19px;
+  --share: 0.9; /* of an oval's half width, where the join's edge cuts it */
+  --wide: calc((50% - 15.7px) / var(--share)); /* so it ends 15.7px from a drop's middle, under the drop, however far apart they are */
+  --high: 15.6px;
+  --off: -5.6px;
   position: absolute;
   z-index: -1;
   top: 5.5px;
@@ -6588,35 +6589,36 @@
   filter: drop-shadow(0 3px 3px rgb(16 20 50 / 0.26));
   pointer-events: none;
 }
-.qs-pn-tool[data-row="5"] > .qs-pn-neck:not(#_):not(#__):not(#___) {
-  --wide: 40%;
-  --high: 16px;
-  --off: -6px;
-}
-.qs-pn-tool[data-row="4"] > .qs-pn-neck:not(#_):not(#__):not(#___) {
-  --wide: 40.8%;
-  --high: 13.5px;
-  --off: -3.5px;
+.qs-pn-tool:is([data-row="4"], [data-row="5"]) > .qs-pn-neck:not(#_):not(#__):not(#___) {
+  --share: 0.968;
+  --high: 11.7px;
+  --off: -1.7px;
 }
 .qs-pn-neck > i:not(#_) {
   position: absolute;
   inset: 0;
   background: linear-gradient(rgb(255 255 255 / 0.3), transparent 52%, rgb(6 7 26 / 0.18));
   clip-path: inset(1.2px 0); /* the cut's own soft edge would draw a hairline */
-  -webkit-mask-image:
-    radial-gradient(var(--wide) var(--high) at 50% var(--off), transparent calc(100% - 0.7px), #000 100%),
-    radial-gradient(var(--wide) var(--high) at 50% calc(100% - var(--off)), transparent calc(100% - 0.7px), #000 100%);
-  -webkit-mask-composite: source-in;
+  --oval: radial-gradient(closest-side, #000 calc(100% - 0.7px), transparent);
+  -webkit-mask: /* Chrome before 120 */
+    var(--oval) 50% calc(var(--off) - var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat,
+    var(--oval) 50% calc(100% - var(--off) + var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat,
+    linear-gradient(#000, #000);
+  -webkit-mask-composite: xor;
+  mask:
+    var(--oval) 50% calc(var(--off) - var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat exclude,
+    var(--oval) 50% calc(100% - var(--off) + var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat exclude,
+    linear-gradient(#000, #000);
 }
 .qs-pn-neck > i:not(#_)::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg, transparent 20%, var(--ia) 80%), var(--here);
+  background: linear-gradient(90deg, transparent 22px, color-mix(in oklab, var(--ia) 62%, var(--ib)) calc(100% - 22px)), var(--here);
 }
 .qs-pn-tool:not(#_) {
-  --here: var(--ib);
+  --here: color-mix(in oklab, var(--ib) 72%, var(--ia));
 }
 .qs-pn-tool > .ss-pill:not(#_):not(#__):not(#___) {
   display: none;
@@ -7435,7 +7437,7 @@
   text-wrap: pretty;
   color: var(--pk-text);
 }
-.qs-arrange :is(.qs-cap-how, .qs-pn-area):not(#_):not(#__):not(#___) {
+.qs-arrange :is(.qs-fold, .qs-pn-area):not(#_):not(#__):not(#___) {
   display: none;
 }
 .qs-arrange .qs-peek-head > :not(.qs-peek-side):not(#_):not(#__) {
@@ -8408,54 +8410,99 @@
   padding: 0 !important;
 }
 
-/* Settings: a list in two parts, and one feature of it by itself. */
-.qs-set-all:not([hidden]) {
+/* Settings: three parts, all in view, and one feature of it by itself. */
+.qs-set-all:not(#_):not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 .qs-set-one[hidden],
 .qs-set-all[hidden],
-.qs-pane > :is(.qs-pn-tools, .qs-cap-how)[hidden]:not(#_):not(#__):not(#___) {
+.qs-pane > :is(.qs-pn-tools, .qs-fold)[hidden]:not(#_):not(#__):not(#___) {
   display: none;
 }
-.qs-set-all > .qs-pn-sheet:not(#_):not(#__) {
-  align-content: start;
-  padding: 12px 14px 8px;
-}
-/* What is on every page on the left, two short parts beside it, and one line under all. */
-.qs-set-all > .qs-pn-sheet:first-child:not(#_):not(#__) {
-  grid-row: span 2;
-}
-.qs-set-all > .qs-set-foot:not(#_):not(#__) {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
+/* A part has its name and a line, no box. */
+.qs-set-head:not(#_) {
+  display: flex;
   align-items: center;
-  padding: 6px 8px 6px 14px;
+  gap: 10px;
+  height: 32px;
+  padding: 0 6px;
 }
-.qs-set-foot > .qs-set-way:not(#_):not(#__) {
-  min-height: 48px;
+.qs-set-head > h3:not(#_) {
+  all: unset;
+  font: 600 12.5px/1.3 var(--ss-font);
+  color: var(--pk-soft);
+}
+.qs-set-head > i:not(#_) {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pk-soft), transparent);
+  opacity: 0.3;
+}
+/* The one main key here: glass on glass, as Copy is. */
+.qs-set-way:not(#_) {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px 0 13px;
+  border-radius: 99px;
+  font: 640 13.5px/1 var(--ss-font);
+  color: var(--pk-text);
+  cursor: pointer;
+}
+.qs-set-way > .ssi:not(#_):not(#__) {
+  width: 18px;
+  height: 18px;
+}
+.qs-set-list:not(#_) {
+  display: grid;
+  grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0 32px;
+  padding: 0 6px;
+}
+section:last-child > .qs-set-head:not(#_) {
+  height: 52px;
+}
+section:last-child > .qs-set-list:not(#_) {
+  margin-top: 8px;
+  grid-template-rows: auto;
+}
+.qs-set-list > .qs-set-line:not(#_):not(#__) {
+  height: 44px;
+  min-height: 0;
+}
+.qs-set-list > .qs-set-more:not(#_):not(#__) {
+  width: auto;
+  height: 36px;
   margin: 0;
 }
-.qs-set-all .qs-pn-range:not(#_):not(#__) {
+.qs-set-pick:not(#_) {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+}
+.qs-set-pick > b:not(#_) {
+  font: 560 13px/1.2 var(--ss-font);
+  color: var(--pk-text);
+}
+.qs-set-list .qs-pn-range:not(#_):not(#__) {
+  flex: 1;
   min-width: 0;
 }
-.qs-set-all .qs-pn-range > input:not(#_):not(#__) {
+.qs-set-list .qs-pn-range > input:not(#_):not(#__) {
   flex: 1;
   width: 0;
   min-width: 0;
 }
 .qs-pn-quality.is-off:not(#_) {
   opacity: 0.55;
-}
-.qs-set-all h3:not(#_),
-.qs-cap-how h3:not(#_) {
-  all: unset;
-  display: block;
-  margin: 0 0 6px;
-  font: 600 12.5px/1.3 var(--ss-font);
-  color: var(--pk-soft);
 }
 .qs-set-line:not(#_) {
   all: unset;
@@ -8482,132 +8529,160 @@
   min-height: 36px;
   border-radius: 99px;
 }
-.qs-set-name > span:not(#_),
-.qs-set-way > span:not(#_) {
+.qs-set-name > span:not(#_) {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
-:is(.qs-set-name, .qs-set-way) b:not(#_) {
+.qs-set-name b:not(#_) {
   font-weight: 600;
   white-space: nowrap;
 }
-:is(.qs-set-name, .qs-set-way) small:not(#_) {
+.qs-set-name small:not(#_) {
   font: 460 12px/1.25 var(--ss-font);
   color: var(--pk-soft);
 }
-/* The way on to everything else: a key as wide as its part, at its foot. */
-.qs-set-way:not(#_) {
+/* One line of glass that says how things are set, and opens into the switches (src/panelFold.js). */
+.qs-pane > .qs-fold:not(#_):not([hidden]) {
+  display: block;
+  margin-top: 4px;
+}
+.qs-fold-line:not(#_) {
   all: unset;
-  --bead: 32px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  min-height: 58px;
-  margin: 10px 0 8px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 29px;
-  font: 600 13.5px/1.2 var(--ss-font);
+  height: 46px;
+  padding: 0 16px 0 11px;
+  border-radius: 23px;
+  font: 560 13.5px/1.2 var(--ss-font);
   color: var(--pk-text);
   background: var(--pane-fill);
   box-shadow: var(--pane-edge);
   cursor: pointer;
   transition: scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-.qs-set-way > span:not(#_) {
-  flex: 1;
-}
-.qs-set-way:hover:not(#_) {
+.qs-fold-line:hover:not(#_) {
   background: var(--pane-fill-hot);
   box-shadow: var(--pane-edge-hot);
 }
-.qs-set-way:active:not(#_) {
-  scale: 0.98;
+.qs-fold-line:active:not(#_) {
+  scale: 0.985;
 }
-.qs-set-way:focus-visible:not(#_) {
+.qs-fold-line:focus-visible:not(#_) {
   outline: 2px solid var(--pn-accent);
   outline-offset: 2px;
 }
-.qs-set-way > .ssi:not(.ssi-bead):not(#_):not(#__) {
-  --ink: var(--pk-text);
+.qs-fold-on:not(#_) {
+  display: flex;
   flex: none;
-  width: 16px;
-  height: 16px;
-  opacity: 0.6;
-  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
+  padding-left: 7px;
 }
-.qs-set-way:hover > .ssi:not(.ssi-bead):not(#_):not(#__) {
-  translate: 2px -2px;
+/* One for each that is on, the next over the edge of the last: they pop in and out as things are switched. */
+.qs-fold-on > i:not(#_) {
+  --bead: 26px;
+  width: 0;
+  opacity: 0;
+  scale: 0.3;
+  transition:
+    width var(--ss-dur-jelly) var(--ss-jelly),
+    scale var(--ss-dur-jelly) var(--ss-jelly),
+    opacity var(--ss-dur-3);
+}
+.qs-fold-on > .is-on:not(#_):not(#__) {
+  width: 20px;
   opacity: 1;
+  scale: 1;
 }
-/* The Capture tab: two parts beside each other and one line under both. */
-.qs-cap-how:not(#_) {
+.qs-fold-on .ssi-bead:not(#_) {
+  margin-left: -7px;
+  box-shadow: -2px 1px 5px -1px rgb(10 12 40 / 0.5);
+}
+.qs-fold-line > b:not(#_) {
+  flex: none;
+  margin-left: 2px;
+  font-weight: 640;
+}
+.qs-fold-also:not(#_) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--pk-soft);
+}
+.qs-fold-line > em:not(#_) {
+  flex: none;
+  font-style: normal;
+  font-weight: 640;
+}
+.qs-fold-line > .ssi:not(#_):not(#__) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -4px;
+  transition: rotate var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-fold-line[aria-expanded="true"] > .ssi:not(#_):not(#__) {
+  rotate: 180deg;
+}
+.qs-fold-in:not(#_):not([hidden]) {
+  display: block;
+  padding: 10px 6px 2px;
+}
+.qs-fold-list:not(#_) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0 36px;
+}
+.qs-fold-in .qs-set-line:not(#_):not(#__) {
+  height: 40px;
+  min-height: 0;
+}
+.qs-fold-foot:not(#_) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 12px;
+  margin-top: 8px;
 }
-.qs-cap-how > .qs-pn-sheet:not(#_):not(#__) {
-  padding: 12px 14px 8px;
+.qs-fold-foot > b:not(#_) {
+  font: 560 13px/1.2 var(--ss-font);
+  color: var(--pk-text);
 }
-.qs-cap-how .qs-set-line:not(#_):not(#__) {
-  height: 42px;
+.qs-fold-in .qs-set-more:not(#_):not(#__) {
+  width: auto;
+  height: 36px;
+  margin: 0;
 }
-.qs-cap-how .qs-pn-row:not(#_):not(#__):not([hidden]) {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 8px;
-  min-height: 46px;
+.qs-fold-in .qs-pn-size:not(#_):not(#__):not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 0;
+  margin-top: 10px;
   padding: 0;
 }
-.qs-cap-how .qs-pn-row[hidden]:not(#_):not(#__) {
+.qs-fold-in .qs-pn-size[hidden]:not(#_):not(#__) {
   display: none;
 }
-.qs-cap-how .qs-pn-range:not(#_):not(#__),
-.qs-cap-how .qs-pn-range > input:not(#_):not(#__) {
-  min-width: 0;
-}
-.qs-cap-how .qs-pn-range > input:not(#_):not(#__) {
-  flex: 1;
-  width: 0;
-}
-.qs-cap-how .qs-pn-size:not(#_):not(#__):not([hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-}
-:is(.qs-cap-how, .qs-set-all) .qs-pn-seg:not(#_):not(#__) {
+:is(.qs-fold-foot, .qs-set-pick) > .qs-pn-seg:not(#_):not(#__) {
   min-width: 0;
   width: 100%;
 }
-:is(.qs-cap-how, .qs-set-all) .qs-pn-seg > button:not(#_):not(#__):not(#___):not(#____) {
+:is(.qs-fold-foot, .qs-set-pick) > .qs-pn-seg > button:not(#_):not(#__):not(#___):not(#____) {
   flex: 1 1 auto;
   min-width: 0 !important;
   padding: 0 2px !important;
   font-size: 12.5px;
 }
-.qs-cap-how .qs-pn-sizes:not(#_):not(#__) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-  margin-bottom: 6px;
-}
-.qs-cap-how .qs-pn-sizes > button:not(#_):not(#__) {
-  text-align: center;
-}
-.qs-cap-how > .qs-cap-hide:not(#_):not(#__):not(#___) {
-  grid-column: 1 / -1;
-  padding: 4px 14px;
-}
-.qs-cap-hide > .qs-set-line:not(#_):not(#__):not(#___) {
-  height: 52px;
-}
-.qs-cap-hide .qs-set-more:not(#_):not(#__) {
-  flex: none;
-  width: auto;
-  height: 36px;
-  margin: 0 4px 0 0;
+.qs-fold-in .qs-pn-sizes:not(#_):not(#__) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
 }
 .qs-set-line > .ss-switch:not(#_) {
   --sw: 26px;
@@ -8681,20 +8756,6 @@
   outline: 2px solid var(--pn-accent);
   outline-offset: 2px;
 }
-.qs-set-all .qs-pn-row:not(#_) {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 8px;
-  min-height: 50px;
-  padding: 0;
-  border: 0;
-}
-.qs-set-all .qs-pn-seg > button:not(#_) {
-  flex: 1;
-  min-width: 0;
-  padding: 0 4px;
-  font-size: 12.5px;
-}
 .qs-sm-head:not(#_) > .ssi-bead {
   --bead: 34px;
 }
@@ -8746,8 +8807,18 @@
   min-width: 0;
 }
 @media (max-width: 580px) {
-  .qs-set-all:not([hidden]),
-  .qs-cap-how:not(#_):not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
+  :is(.qs-fold-list, .qs-set-list):not(#_) {
+    grid: auto-flow / minmax(0, 1fr);
+  }
+  .qs-fold-foot > .qs-set-more:not(#_):not(#__):not(#___) {
+    grid-column: 1 / -1;
+    width: auto;
+    margin: 0;
+  }
+  .qs-fold-in .qs-pn-size:not(#_):not(#__):not([hidden]) {
+    flex-wrap: wrap;
+  }
+  .qs-fold-in .qs-pn-sizes:not(#_):not(#__) {
+    flex-wrap: wrap;
   }
 }
