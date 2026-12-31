@@ -328,7 +328,7 @@ For the GitHub release and anywhere else.
 
 ## 4.8.0
 
-> **To decide before the upload:** the store version now links to a version that saves from YouTube. The code is not in the package, but a reviewer may read the link as helping with downloads that YouTube forbids. Without it nothing else changes: it is `LINKS.open` and `barred()` in `src/smart/videoView.js`.
+> **Decided on 1 January 2027: the link stays.** On YouTube the store version links to the open version, which saves from there. The code is not in the package, but a reviewer may read the link as helping with downloads that YouTube forbids. If Chrome objects, take it out: it is `LINKS.open` and `barred()` in `src/smart/videoView.js`, and nothing else changes.
 
 ```text
 SwiftSelect 4.8.0
