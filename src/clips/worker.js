@@ -8,7 +8,7 @@
  * is none. Closed (clipClosed), it is on none until it is asked for.
  */
 import { addPicture, addText, clearClips, getClip, hasPicture, hasText, isOneOf, keepClip, listClips, removeClip, thumbOf, touchClip } from "./store.js";
-import { isSecret, looksLikePassword } from "./rules.js";
+import { isAccount } from "./rules.js";
 import { bytesToBase64, blobToDataUrl, PEEK_CHUNK_BYTES } from "../peekData.js";
 import { captureOf } from "./read.js";
 import { getCapture, listRecentCaptures } from "../storage.js";
@@ -86,7 +86,7 @@ let earlier = ""; // what was on it when a menu opened
 const seen = async () => (await chrome.storage.session.get("clipSeen")).clipSeen || "";
 const see = (mark) => chrome.storage.session.set({ clipSeen: mark });
 const blobOf = async (dataUrl) => (await fetch(dataUrl)).blob();
-const isPrivate = (text) => isSecret(text) || looksLikePassword(text);
+const NO_NUMBERS = { success: false, private: true, why: "Card and account numbers are not kept" };
 
 /**
  * `paste` reads the clipboard: { mark, dataUrl, size } of a picture, or
@@ -117,8 +117,8 @@ export async function takeCopied({ picture = false, before = false, name = "", m
     return { success: true, id: await addPicture(blob, { name, host, copied: true }) };
   }
   const { text, html } = got?.text?.trim() ? got : instead || {};
-  // Chosen on the page it is no password, whatever it looks like.
-  if (!text?.trim() || isSecret(text) || (text !== instead?.text && looksLikePassword(text))) return { success: false };
+  if (!text?.trim()) return { success: false };
+  if (isAccount(text)) return NO_NUMBERS;
   // No page saw a copy, only Chrome that the clipboard was written: a paste
   // from the system's own history does that too. What is here stays where it is.
   if (!instead && (await hasText(text))) return { success: false, known: true };
@@ -168,7 +168,7 @@ async function keepRead(got, { asked = false } = {}) {
     return { success: true, id: await addPicture(blob, { host: ELSEWHERE, copied: true }) };
   }
   if (!got.text?.trim()) return { success: false, why: "Only pictures and text are kept" };
-  if (isPrivate(got.text)) return { success: false, private: true, why: "It looks like a password or a key" };
+  if (isAccount(got.text)) return NO_NUMBERS;
   if (!asked && (await hasText(got.text))) return { success: false, known: true };
   return { success: true, id: await addText(got.text, { host: ELSEWHERE, html: got.html }) };
 }
@@ -199,7 +199,7 @@ export const whatWaits = (message, { tab } = {}, paste) =>
       return { success: true, waits: waits || null };
     }
     const text = got?.text || "";
-    if (!text.trim() || isPrivate(text) || (await hasText(text))) return { success: true, waits: null };
+    if (!text.trim() || isAccount(text) || (await hasText(text))) return { success: true, waits: null };
     return { success: true, waits: { kind: "text", text: text.trim().slice(0, 160) } };
   });
 export const takeWaiting = (message, sender, paste) =>
@@ -241,7 +241,7 @@ export const CLIP_HANDLERS = {
   }),
   "clips-add-text": async ({ text, html, shown, asked, replaces }, { tab }) => {
     if (tab?.incognito) return { success: false };
-    if (isSecret(text)) return { success: false, private: true, why: "It looks like a password or a key" };
+    if (isAccount(text)) return NO_NUMBERS;
     const id = await addText(text, { host: hostOf(tab), html });
     await makeRoom(replaces, id);
     if (shown && id) await show(tab, { asked }).catch(quiet);

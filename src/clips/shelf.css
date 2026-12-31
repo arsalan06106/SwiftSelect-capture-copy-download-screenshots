@@ -373,32 +373,28 @@ svg {
   0%, 24% { translate: calc(var(--in) * 40px) 0; }
 }
 
-/* Asleep: the papers are in the side, and what is left is a handle of our
-   standard glass (goo.js draws it) with a line to take it by. */
+/* Asleep: a handle of our standard glass (goo.js draws it) with a line to take
+   it by. That line is the clipboard itself: its front sheet lies there as it
+   does awake, and is seen through a slit. As the pointer comes near the slit
+   opens, and the papers behind it fan out; it closes again the same way. So
+   nothing is ever changed for something else. */
+.clip[data-state="ear"] .clip-board {
+  clip-path: inset(-14px -6px 0 -6px round 9px);
+}
+.clip.is-goo .clip-board {
+  transition: translate var(--ss-dur-jelly) var(--ss-jelly), rotate var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly), clip-path 420ms var(--ss-ease-pour);
+}
 .clip.is-asleep:not(#_) .clip-board {
-  translate: calc(var(--in) * 46px) 0;
+  translate: calc(var(--in) * 17.5px) 0;
+  clip-path: inset(4px 11px 39px 11px round 1.5px);
 }
-.clip-grip {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 3px;
-  height: 22px;
-  border-radius: 2px;
-  background: var(--clip-b);
-  box-shadow: 0 0 0 0.75px rgb(255 255 255 / 0.55);
+.clip.is-asleep:not(#_) .cb-grip {
   opacity: 0;
-  scale: 1 0.3;
-  transition: opacity 160ms, scale var(--ss-dur-jelly) var(--ss-jelly);
-}
-.clip.is-asleep .clip-grip {
-  opacity: 0.8;
-  scale: 1 calc(1 + var(--lure, 0) * 0.35);
 }
 .clip.is-asleep .clip-drop::after {
   content: "";
   position: absolute;
-  inset: -10px -14px;
+  inset: -4px -6px;
 }
 
 /* ── The drop ── */
@@ -1388,6 +1384,11 @@ svg {
   background: var(--pane-hot);
   box-shadow: var(--pane-edge);
 }
+.clip-ask .clip-yes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .clip-ask button {
   height: 40px;
   padding: 0 18px;
@@ -1447,14 +1448,12 @@ svg {
   display: flex;
   align-items: center;
   gap: 6px;
+  --lens: 36px;
+  --sign: 17px;
   height: 36px;
-  padding: 0 15px 0 11px;
+  padding: 0 15px 0 4px;
   border-radius: 99px;
   font-size: 13px;
-}
-.clip-waits-key > .ssi {
-  width: 17px;
-  height: 17px;
 }
 
 /* ── Something is dragged here ── */

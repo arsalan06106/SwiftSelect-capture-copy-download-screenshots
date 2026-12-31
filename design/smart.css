@@ -90,7 +90,7 @@ body.side::after { content: ""; position: fixed; z-index: 19; inset: auto 0 0; h
 .side-first { display: flex; gap: 8px; }
 .side-main-keys { position: absolute; right: 17px; display: flex; gap: 4px; }
 .side-main-keys[hidden] { display: none; }
-.side-main-keys .kbd:not(#_):not(#__) { min-width: 0; height: 20px; padding: 0 6px; border: 0; border-radius: 7px; font-size: 11px; color: #fff; background: rgb(255 255 255 / 0.18); box-shadow: none; }
+.side-main-keys .kbd:not(#_):not(#__) { min-width: 0; height: 20px; padding: 0 6px; border: 0; border-radius: 7px; font-size: 11px; color: inherit; background: color-mix(in srgb, currentColor 11%, transparent); box-shadow: none; }
 @media (max-width: 360px) { .side-main-keys { display: none; } }
 .side-main:not(#_) { position: relative; flex: 1; min-width: 0; } /* as tall as every main key: that of Copy */
 .side-record.sg-round:not(#_) { --bead: 28px; width: 40px; height: 40px; }
@@ -446,6 +446,15 @@ html[data-theme="dark"] .sd-track-edge { stroke: rgb(10 12 26 / 0.62); stroke-wi
 .vd-menu > button[aria-checked="true"] { background: var(--g-over); box-shadow: var(--g-over-edge); }
 .vd-menu hr { height: 1px; margin: 6px 12px; border: 0; background: color-mix(in srgb, var(--text) 12%, transparent); }
 /* What was saved, and what is on its way: a line each */
+/* YouTube, where this version saves nothing: the video small, why, and the way out. No plate round it. */
+.vd-bars { display: grid; justify-items: center; gap: 8px; padding: 26px 14px; text-align: center; }
+.vd-bars-what { display: flex; align-items: center; gap: 6px; max-width: 100%; margin-bottom: 14px; text-align: left; }
+.vd-bars-what > .vd-small { cursor: default; }
+.vd-bars > b { font-size: 17px; font-weight: 660; letter-spacing: -0.016em; }
+.vd-bars > p { margin: 0; max-width: 300px; font-size: 13.5px; line-height: 1.5; color: var(--text-2); text-wrap: balance; }
+.vd-bars > .btn { margin-top: 10px; }
+.vd-bars > small { font-size: 12px; color: var(--text-2); }
+body.is-framed .vd-list > .vd-bars { grid-column: 1 / -1; }
 .vd-old { padding-bottom: 24px; }
 .vd-old .sg-day { display: grid; gap: 12px; }
 .vd-old .sg-day h2 { margin-bottom: 0; }

@@ -10,7 +10,6 @@
  *   heardMedia(m)     what the view says ("ss-media" in contentScript.js)
  */
 import { bead } from "./icons/index.js";
-import { currentUserTheme } from "./theme.js";
 import { sendMessage as send } from "./shared.js";
 
 const PATIENCE = 4000; // some pages let nothing of another origin in: then the side panel has it
@@ -32,9 +31,9 @@ export async function mountMediaTab(root, how) {
   const frame = document.createElement("iframe");
   frame.title = "Images, videos and GIFs on this page";
   frame.allow = "clipboard-write";
-  const dark = currentUserTheme === "dark" || (currentUserTheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = root.closest(".qs-guide").matches(".qs-theme-glass-dark"); // as the glass it lies in, which goes by the page
   frame.style.colorScheme = dark ? "dark" : "light"; // another one than its own, and Chrome lays a white sheet under it
-  frame.src = `${chrome.runtime.getURL("media.html")}#${said.token}:${kind}`;
+  frame.src = `${chrome.runtime.getURL("media.html")}#${said.token}:${kind}:${dark ? "dark" : "light"}`;
   root.append(frame);
   mine.timer = setTimeout(refused, PATIENCE, mine);
 }

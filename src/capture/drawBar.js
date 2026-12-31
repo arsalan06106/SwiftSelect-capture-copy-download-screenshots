@@ -235,7 +235,7 @@ function open(how, at, quiet) {
     ["fold", "Make it small", ""],
     ["close", "Close", "What you drew goes with it"],
   ]) attachTooltip($(`[data-do=${does}]`), title, says, key, 700);
-  for (const b of $$("[data-board]")) attachTooltip(b, b.ariaLabel, "", "", 700);
+  for (const b of $$("[data-board]")) attachTooltip(b, b.ariaLabel, { "": "Draw on the page as it is", light: "A white board over the page", dark: "A black board over the page" }[b.dataset.board], "", 700);
 
   function close({ still = false } = {}) {
     if (bar !== mine) return;

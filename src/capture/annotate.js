@@ -108,7 +108,8 @@ async function frameToPicture(frame, words) {
 /**
  * Open the editor on a capture (a Blob), or on the visible page.
  *   options  { title, url } of the capture, when it is not of this page;
- *            text, scale, marks: what is known of it (see readKept)
+ *            text, scale, marks: what is known of it (see readKept);
+ *            empty: without any picture, on the card that says how to bring one
  */
 export async function openAnnotationEditor(source = null, options = {}) {
   if (isGone()) return;
@@ -120,7 +121,7 @@ export async function openAnnotationEditor(source = null, options = {}) {
   let { text = null, scale = 0 } = options;
   let stageShot = null;
   try {
-    if (!blob) {
+    if (!blob && !options.empty) {
       const words = ui().getFrozenWords();
       stageShot = await pageFrame();
       ({ blob, text, scale } = await frameToPicture(stageShot, words || readWindow()));
@@ -129,7 +130,7 @@ export async function openAnnotationEditor(source = null, options = {}) {
     // The editor takes the whole window: everything else makes room.
     ui().cleanup();
 
-    const meta = { title: options.title || document.title || "Screenshot", url: options.url || location.href };
+    const meta = { title: options.title || (options.empty ? "Picture" : document.title) || "Screenshot", url: options.url || location.href };
     const tone = () => theme.currentUserTheme;
     await editor.openUnifiedEditor({
       mode: "open",
@@ -153,7 +154,7 @@ export async function openAnnotationEditor(source = null, options = {}) {
       saveToGallery: (out, extra) => saveToGallery(out, { ...meta, ...extra }, { force: true }),
       copyToClipboard: writeImageBlobToClipboard,
       ...galleryTray(),
-      initialItems: [{ blob, name: meta.title, url: meta.url, text, scale, marks: options.marks }],
+      initialItems: options.empty ? [] : [{ blob, name: meta.title, url: meta.url, text, scale, marks: options.marks }],
     });
   } catch (err) {
     console.warn("SwiftSelect: Annotate could not open", err);

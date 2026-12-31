@@ -7,6 +7,7 @@
  */
 import { watchSize } from "../watchSize.js";
 import { bead, send, toast } from "../pageKit.js";
+import { white } from "../icons/index.js";
 import { columnsIn, make, mountBar } from "../sideParts.js";
 import { addCapture } from "../storage.js";
 import { formatBytes } from "../shared.js";
@@ -19,7 +20,7 @@ import { arrive } from "./videoMotion.js";
 import { createWall } from "./wall.js";
 import { bestOf, codeOf, coloursOf, imagePath, isFiltered, isGraphic, keysOf, largerOf, MIME_EXT, NO_FILTER, passes, titleOf, typeOf } from "./imageRules.js";
 
-const KINDS = [["best", "Pictures", "picture"], ["graphic", "Graphics", "palette"], ["all", "All", "all"]];
+const KINDS = [["best", "Pictures", "picture", "Photos and pictures, each in its largest size"], ["graphic", "Graphics", "palette", "Logos, icons and drawings"], ["all", "All", "all", "Everything on the page, small ones too"]];
 const FILTERS = [
   ["size", "Size", [["any", "Any"], ["small", "Small"], ["medium", "Medium"], ["large", "Large"]]],
   ["shape", "Shape", [["any", "Any"], ["wide", "Wide"], ["tall", "Tall"], ["square", "Square"]]],
@@ -67,7 +68,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       <div class="gif-list"></div>
       <div class="gif-bar im-foot">
         <button type="button" class="btn" data-do="every">Select all</button>
-        <button type="button" class="sg-round" data-do="how" aria-label="How they are saved" data-tip="How they are saved" aria-expanded="false">${bead("folder")}</button>
+        <button type="button" class="sg-round" data-do="how" aria-label="How they are saved" data-tip="How they are saved" data-tip-desc="Folder, names and format" aria-expanded="false">${bead("folder")}</button>
         <button type="button" class="btn" data-do="zip" hidden>ZIP</button>
         <button type="button" class="btn btn-primary" data-do="save" hidden>Save</button>
       </div>
@@ -84,7 +85,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   const all = $(".im-all");
   const list = $(".gif-list");
   const look = $(".im-look");
-  const bar = mountBar(all, { label, kinds, find: "Search by name or address", keys: [["filter", "Filter", "sliders"], ["more", "Find more: scroll, then the next pages", "full"]] }, {
+  const bar = mountBar(all, { label, kinds, find: "Search by name or address", keys: [["filter", "Filter", "sliders", "By size, shape and format"], ["more", "Find more: scroll, then the next pages", "full"]] }, {
     pick: turn,
     typed: () => again(),
   });
@@ -321,7 +322,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   function foot() {
     const some = items();
     const n = picked().length;
-    $('[data-do="save"]').textContent = n ? `Save ${n}` : "Save";
+    $('[data-do="save"]').innerHTML = `${white("download")}<span>${n ? `Save ${n}` : "Save"}</span>`;
     $('[data-do="save"]').hidden = $('[data-do="zip"]').hidden = !n;
     $('[data-do="every"]').textContent = n && n === some.length ? "Select none" : "Select all";
     $(".im-foot").hidden = !some.length || busy;
@@ -543,7 +544,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
         if (!blob) left.add(it.url);
         else if (zip) files[i] = { name: nameFor(it, blob, i + 1).split("/").pop(), blob, date: new Date() };
         else if (!(await download(blob, nameFor(it, blob, i + 1, some.length > 1)))) left.add(it.url);
-        b.textContent = `${++done} of ${some.length}`;
+        (b.querySelector("span") || b).textContent = `${++done} of ${some.length}`;
       });
       if (zip) {
         const names = new Set();
@@ -607,7 +608,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       <div class="im-top">${go("before", "The one before", "prev", at < 1)}${go("after", "The next one", "next", at >= some.length - 1)}<span class="im-at">${at + 1} of ${some.length}</span>${go("shut", "Back to all of them", "close")}</div>
       <div class="im-stage"><img alt=""></div>
       <h3></h3><p class="im-facts" role="status"></p>
-      <button type="button" class="btn btn-primary im-save" data-do="one"><span>Save</span></button>
+      <button type="button" class="btn btn-primary im-save" data-do="one">${white("download")}<span>Save</span></button>
       <div class="side-keys im-acts">${act("copy", "Copy", "copy")}${act("keep", "Gallery", "gallery")}${act("annotate", "Annotate", "annotated")}${act("choose", "Choose", "select")}</div>
       <div class="im-line"><b>Colours</b><div class="im-colours"></div></div>
       <div class="im-line"><b>Copy as</b><div class="im-codes">${CODES.map(([id, name]) => `<button type="button" class="ss-flip" data-code="${id}"><b>${name}</b></button>`).join("")}</div></div>

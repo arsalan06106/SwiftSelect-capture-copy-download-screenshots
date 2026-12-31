@@ -39,7 +39,9 @@ import { noteLies, pinToolbar, staying, unpinToolbar } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
 import { bead, icon, tabSign, hueOf, kindMark } from "./icons/index.js";
-import { reducedMotion, glide, resize, slideIn } from "./jelly.js";
+import { reducedMotion, glide, resize, slideIn, surface, swell } from "./jelly.js";
+import { flip } from "./motion.js";
+import { onBar } from "./toolbar.js";
 import { clock, isRecording } from "./record/video.js";
 import { fileLabels } from "./labels.js";
 import { watchSize } from "./watchSize.js";
@@ -60,7 +62,7 @@ const s = {
   open: false,
   closing: false,
   detached: false,
-  kept: false, // the person left it open: beside a pinned toolbar it comes back
+  kept: false, // the person left it open: beside a pinned toolbar the media come back (openKept)
   dragging: false,
   up: false,
   items: [],
@@ -175,12 +177,12 @@ function el(tag, cls, html) {
   return node;
 }
 
-function iconBtn(act, label, name) {
+function iconBtn(act, label, name, says = "") {
   const b = el("button", "qs-peek-act ss-tray-key", bead(name));
   b.type = "button";
   b.dataset.act = act;
   b.setAttribute("aria-label", label);
-  b.dataset.tip = label;
+  attachTooltip(b, label, says, "", 700);
   return b;
 }
 
@@ -195,20 +197,21 @@ export function leaveFor(type, more = {}) {
 
 /** The tabs: their names and signs. */
 const TABS = {
-  capture: ["Capture", "camera"],
-  gallery: ["Gallery", "gallery"],
-  media: ["Media", "addImage"],
-  settings: ["Settings", "settings"],
+  capture: ["Capture", "camera", "More ways to capture, and what happens after one."],
+  gallery: ["Gallery", "gallery", "Your newest captures: drag one into the page, copy it, mark it up."],
+  media: ["Media", "addImage", "The images, videos and GIFs of this page, to save."],
+  settings: ["Settings", "settings", "What SwiftSelect does on pages by itself, and its theme."],
 };
 /** The side panel; from the media it goes on with the same ones there. */
 const toSide = () => leaveFor("open-side-panel", s.tab === "media" ? { view: `media:${mediaKind()}` } : {});
 
 /**
  * Open the panel on a tab (or switch tabs when it is already open).
- * With no tab, it opens on the last one used (Capture the first time).
+ * With no tab, it opens on Capture, or on the media if those were open last:
+ * they are gone through again and again, the other tabs are looked into once.
  */
 export async function openPeek(anchor = s.anchor, tab = null) {
-  const want = TABS[tab] ? tab : s.lastTab;
+  const want = TABS[tab] ? tab : s.lastTab === "media" ? "media" : "capture";
   if (s.open && !s.closing) {
     showTab(want);
     return;
@@ -240,7 +243,13 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   const drawerH = 560; // the tallest tab, with a little air
   s.up = r.bottom + drawerH > window.innerHeight - 12 && r.top > drawerH;
   // Whatever does not fit in a low window is scrolled to, never cut off.
-  guide.style.setProperty("--pn-room", `${Math.round((s.up ? r.top : window.innerHeight - r.bottom) - 84)}px`);
+  const room = () => {
+    const now = guide.querySelector(".qs-guide-buttons").getBoundingClientRect();
+    guide.style.setProperty("--pn-room", `${Math.round((s.up ? now.top : window.innerHeight - now.bottom) - 96)}px`);
+  };
+  room();
+  s.onRoom = () => (room(), fitTabs(), placeTabPill({ still: true })); // the window, or how far the page is zoomed
+  window.addEventListener("resize", s.onRoom);
   s.saved = {
     top: guide.style.getPropertyValue("top"),
     topP: guide.style.getPropertyPriority("top"),
@@ -267,21 +276,23 @@ export async function openPeek(anchor = s.anchor, tab = null) {
   const head = el("div", "qs-peek-head");
   const tabs = el("div", "qs-panel-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [key, [name, sign]] of Object.entries(TABS)) {
+  for (const [key, [name, sign, says]] of Object.entries(TABS)) {
     const b = el("button", "qs-panel-tab");
     b.type = "button";
     b.dataset.tab = key;
     b.setAttribute("role", "tab");
     b.innerHTML = `${tabSign(sign)}<span>${name}</span>`;
     b.setAttribute("aria-label", name);
-    attachTooltip(b, name, "", "", () => (b.lastElementChild.offsetWidth ? { own: 1e9 } : 700));
+    attachTooltip(b, name, says, "", () => (b.lastElementChild.offsetWidth ? { own: 1600 } : 700));
     b.addEventListener("click", () => showTab(key));
     tabs.appendChild(b);
   }
   // It has its place here on every tab, as the pin has.
+  // Moved to the bar it is only there, and Settings has this place (placeHead).
   const beside = el("button", "qs-peek-open qs-peek-side", `${bead("sidePanel")}<span>Sidebar</span>`);
   beside.type = "button";
   beside.dataset.hue = hueOf("sidePanel");
+  beside.dataset.key = "side";
   beside.setAttribute("aria-label", "Open the side panel");
   attachTooltip(beside, "Side Panel", () => (s.tab === "media" ? "The same images and videos, beside the page." : "SwiftSelect beside the page: Gallery, clipboard, media and settings."), "", 700);
   beside.addEventListener("click", toSide);
@@ -302,6 +313,8 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     if (folds) closePeek({ byHand: true });
   });
   head.append(tabs, beside, stay);
+  s.head = head;
+  placeHead({ still: true });
 
   // Panes: built once per opening, kept while switching tabs.
   const body = el("div", "qs-panel-body");
@@ -344,6 +357,9 @@ export async function openPeek(anchor = s.anchor, tab = null) {
     requestAnimationFrame(() => {
       if (s.tray !== tray) return;
       guide.classList.add("qs-grow-in");
+      const glass = guide.querySelector(".qs-glass-surface");
+      swell(glass, { y: inner.offsetHeight }, { origin: s.up ? "50% 100%" : "50% 0", duration: 860, size: [guide.offsetWidth, guide.offsetHeight + inner.offsetHeight] });
+      surface([head, ...(body.querySelector(".qs-pane:not([hidden])")?.children.length > 1 ? body.querySelector(".qs-pane:not([hidden])").children : [body])], { from: s.up ? 14 : -14 });
     }),
   );
 
@@ -359,9 +375,13 @@ export function putPanel({ panel, tab }) {
   if (TABS[tab]) s.lastTab = tab;
 }
 
-/** Beside a pinned toolbar the panel is as the person left it. */
+/**
+ * Beside a pinned toolbar the media come back as they were left open. Any
+ * other tab does not: the next page, and what follows a capture, start with
+ * the bar alone.
+ */
 export function openKept() {
-  if (staying() && s.kept && !isPeekOpen()) openPeek(ui().guideEl?.querySelector(".qs-expand-btn"));
+  if (staying() && s.kept && s.lastTab === "media" && !isPeekOpen()) openPeek(ui().guideEl?.querySelector(".qs-expand-btn"), "media");
 }
 
 /** The media of this page in the panel, of one kind ("image", "video", "gif"). Asked for again, it shuts. */
@@ -382,7 +402,7 @@ function showTab(tab, { instant = false } = {}) {
   for (const key of Object.keys(TABS)) {
     const on = key === tab;
     p[key].hidden = !on;
-    const b = p.tabs.querySelector(`[data-tab="${key}"]`);
+    const b = p.head.querySelector(`[data-tab="${key}"]`);
     b.setAttribute("aria-selected", String(on));
     b.tabIndex = on ? 0 : -1;
   }
@@ -404,7 +424,9 @@ function showTab(tab, { instant = false } = {}) {
   // glides in from the side of the tab it came from.
   const after = p.body.offsetHeight;
   if (before && after && before !== after) {
+    const size = [s.guide.offsetWidth, s.guide.offsetHeight]; // it is laid out at its new height already
     resize(p.body, { height: before }, { height: after });
+    swell(s.guide.querySelector(".qs-glass-surface"), { y: after - before }, { origin: s.up ? "50% 100%" : "50% 0", size });
   }
   const order = Object.keys(TABS);
   const dir = order.indexOf(tab) > order.indexOf(s.prevTab ?? tab) ? 1 : -1;
@@ -431,6 +453,27 @@ function fitTabs() {
   if (over()) head.classList.remove("is-named");
   if (over()) head.classList.add("is-few");
   if (over()) head.classList.add("is-none");
+}
+
+/** The side panel's key stands in the head or on the bar, never on both; off the head, Settings takes its place there. */
+export function placeHead({ still = false } = {}) {
+  const head = s.head;
+  if (!head) return;
+  const [side, tabs] = [head.querySelector(".qs-peek-side"), head.querySelector(".qs-panel-tabs")];
+  const set = head.querySelector('[data-tab="settings"]');
+  const away = onBar().includes("side");
+  if (side.hidden === away && !!set.parentNode.matches(".qs-peek-head") === away) return;
+  const lay = () => {
+    side.hidden = away;
+    set.classList.toggle("qs-peek-open", away);
+    set.classList.toggle("qs-peek-set", away);
+    set.firstElementChild.outerHTML = away ? bead("settings") : tabSign("settings");
+    away ? side.before(set) : tabs.append(set);
+  };
+  still ? lay() : flip([...tabs.querySelectorAll(".qs-panel-tab"), set], lay);
+  if (still) return;
+  fitTabs();
+  placeTabPill();
 }
 
 function placeTabPill(how) {
@@ -516,14 +559,14 @@ function buildCard(item, i) {
   thumb.appendChild(spin);
 
   const acts = el("div", "qs-peek-acts ss-tray");
-  if (film) acts.append(iconBtn("watch", "Watch and trim", "play"), iconBtn("download", "Download", "download"));
+  if (film) acts.append(iconBtn("watch", "Watch and trim", "play", "Opens in the Gallery: cut it, or make a GIF."), iconBtn("download", "Download", "download", "The video, into your Downloads."));
   else acts.append(
-    iconBtn("copy", "Copy", "copy"),
-    iconBtn("download", "Download", "download"),
+    iconBtn("copy", "Copy", "copy", "The picture, ready to paste anywhere."),
+    iconBtn("download", "Download", "download", "The file as it was captured."),
     // Four keys fit a narrow card; Convert also has a tile on the bar.
-    ...(fit.width < 158 ? [] : [iconBtn("convert", "Convert", "convert")]),
-    iconBtn("annotate", "Annotate", "annotate"),
-    iconBtn("pin", "Pin to page", "pin"),
+    ...(fit.width < 158 ? [] : [iconBtn("convert", "Convert", "convert", "To JPG, WebP, PDF and others, or smaller.")]),
+    iconBtn("annotate", "Annotate", "annotate", "Arrows, steps, blur. What you drew before is still there to change."),
+    iconBtn("pin", "Pin to page", "pin", "It floats over this page while you work."),
   );
   thumb.appendChild(acts);
 
@@ -823,6 +866,12 @@ export function closePeek({ immediate = false, finish = false, byHand = false } 
   guide.classList.add("qs-grow-out");
   guide.classList.remove("qs-grow-in");
   const drawer = s.tray;
+  const glass = guide.querySelector(".qs-glass-surface");
+  const deep = drawer?.offsetHeight || 0;
+  surface([drawer?.querySelector(".qs-peek-inner")].filter(Boolean), { from: s.up ? 10 : -10, back: true });
+  // Shut by hand, the bar takes it all in like a drop: it begins while the last of it still comes, or there are two motions.
+  // Folding because a tool was picked, it only folds: the bar also changes its width then, and more looks restless.
+  if (!finish && byHand) swell(glass, { x: 60, y: -110 }, { origin: s.up ? "50% 100%" : "50% 0", duration: 660, delay: 190, size: [guide.offsetWidth, guide.offsetHeight - deep] });
   let settled = false;
   const finishFold = () => {
     if (settled) return;
@@ -844,7 +893,8 @@ function teardown(silent = false) {
   if (s.onKey) window.removeEventListener("keydown", s.onKey, true);
   if (s.onOutside) window.removeEventListener("pointerdown", s.onOutside, true);
   if (s.onAway) window.removeEventListener("blur", s.onAway);
-  s.onKey = s.onOutside = s.onAway = null;
+  if (s.onRoom) window.removeEventListener("resize", s.onRoom);
+  s.onKey = s.onOutside = s.onAway = s.onRoom = s.head = null;
   s.tray?.remove();
   const g = s.guide;
   if (g) {

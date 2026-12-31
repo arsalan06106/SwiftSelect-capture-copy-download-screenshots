@@ -36,6 +36,7 @@ const RUN = {
   record: recordTab,
   clipboard: () => sendMessage({ type: "clips-show" }),
   annotate: () => openAnnotationEditor(),
+  studio: () => openAnnotationEditor(null, { empty: true }),
   draw: () => drawOnPage(),
   article: () => copyArticle(),
   page: () => copyPage(),
@@ -55,7 +56,7 @@ export async function run(mode, { delay = false } = {}) {
   if (studioOpen()) return true;
   if (mode !== "clipboard") closeHow();
   // An area is noted where it is taken, with its place.
-  if (!["region", "text", "last", "clipboard", "draw", "article", "page"].includes(mode)) noteStep(mode);
+  if (!["region", "text", "last", "clipboard", "draw", "article", "page", "studio"].includes(mode)) noteStep(mode);
   const seconds = delay && DELAYED.has(mode) ? (await getOutputSettings()).delay : 0;
   if (seconds > 0) window.SwiftSelect.ui.startTimedCountdown(seconds, start);
   else start();

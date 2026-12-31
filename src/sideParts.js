@@ -18,11 +18,11 @@ export const make = (tag, cls = "", html = "") => Object.assign(document.createE
  */
 export function mountBar(root, { label, kinds, find = "", keys = [] }, { pick, typed = () => {} }) {
   const el = make("div", "sg-bar");
-  const round = ([does, name, sign]) => `<button type="button" class="sg-round" data-do="${does}" aria-label="${name}" data-tip="${name}">${bead(sign)}</button>`;
+  const round = ([does, name, sign, says = ""]) => `<button type="button" class="sg-round" data-do="${does}" aria-label="${name}" data-tip="${name}"${says && ` data-tip-desc="${says}"`}>${bead(sign)}</button>`;
   el.innerHTML = `
-    <div class="sg-kinds" role="radiogroup" aria-label="${label}">${kinds.map(([id, name, sign]) => `<button type="button" role="radio" data-kind-of="${id}" aria-label="${name}" data-tip="${name}">${bead(sign)}<b>${name}</b><small></small></button>`).join("")}</div>
+    <div class="sg-kinds" role="radiogroup" aria-label="${label}">${kinds.map(([id, name, sign, says = ""]) => `<button type="button" role="radio" data-kind-of="${id}" aria-label="${name}" data-tip="${name}"${typeof says === "string" && says ? ` data-tip-desc="${says}"` : ""}>${bead(sign)}<b>${name}</b><small></small></button>`).join("")}</div>
     ${find ? `<div class="sg-find"><input type="search" aria-label="${find}" placeholder="${find}" autocomplete="off" spellcheck="false" tabindex="-1"></div>` : ""}
-    ${[...(find ? [["find", "Search", "search"]] : []), ...keys].map(round).join("")}`;
+    ${[...(find ? [["find", "Search", "search", find]] : []), ...keys].map(round).join("")}`;
   el.style.setProperty("--rounds", keys.length + (find ? 1 : 0));
   root.prepend(el);
   const row = el.firstElementChild;
@@ -49,6 +49,7 @@ export function mountBar(root, { label, kinds, find = "", keys = [] }, { pick, t
     seek.setAttribute("aria-expanded", String(on));
     seek.dataset.tip = on ? "Close the search" : "Search";
     seek.setAttribute("aria-label", seek.dataset.tip);
+    on ? seek.removeAttribute("data-tip-desc") : (seek.dataset.tipDesc = find);
     seek.innerHTML = bead(on ? "close" : "search");
     row.inert = on;
     input.tabIndex = on ? 0 : -1;

@@ -14,7 +14,10 @@
  *   dropIn, dropOut        a small piece swells out of nothing and is sucked in again
  *   stretchTo(el, was)     it has another size now, and gets there like a drop
  *   resize(el, from, to)   its box grows or folds
+ *   swell(glass, by)       its glass bulges and gives as it does
+ *   surface(parts)         what lies on it comes up out of it, and sinks in again
  *   slideIn(parts, x, y)   what is on it comes from the side
+ *   runOver(el, dx, dy)    it lies elsewhere now, and runs there
  *   wobble(el, by)         something bumped into it
  *   glide(row, chosen)     the drop under what is chosen runs to the next one
  *   pullPill(el, dx, dy)   …and is pulled along like this
@@ -82,6 +85,12 @@ export function swings(x, y, times = [0.26, 0.5, 0.74]) {
 
 function play(el, frames, timing, id = ID) {
   for (const a of el.getAnimations()) if (a.id === id) a.cancel();
+  // Added to another swing, only the swing is added: the point it swells from is a place, and twice a place is another.
+  const from = timing.composite === "add" && Array.isArray(frames) && frames[0].transformOrigin;
+  if (from) {
+    el.animate({ transformOrigin: [from, from] }, { duration: timing.duration, delay: timing.delay }).id = id;
+    frames = frames.map(({ transformOrigin, ...frame }) => frame);
+  }
   const anim = el.animate(frames, timing);
   anim.id = id;
   return anim;
@@ -214,11 +223,49 @@ export function stretchTo(el, was, { origin = "", duration = 620 } = {}) {
   return play(el, { scale: [`${was.width / w} ${was.height / h}`, "1 1"], ...(origin && { transformOrigin: [origin, origin] }) }, { duration, easing: JELLY });
 }
 
-/** Its box grows or folds: `from` and `to` are { width } or { height } in pixels, or both. */
+/** Its box grows or folds: `from` and `to` are { width } or { height } in pixels, or both, as offsetWidth and offsetHeight tell them. */
 export function resize(el, from, to, { duration = 420, clip = false } = {}) {
   if (!el?.isConnected || reducedMotion()) return null;
-  const px = (box) => ({ ...Object.fromEntries(Object.entries(box).map(([k, v]) => [k, `${v}px`])), ...(clip && { overflow: "clip" }) });
+  // Where a width is that of the contents, what lies round them is not part of it: or it is too large all the way and snaps at the end.
+  const css = getComputedStyle(el);
+  const sum = (...sides) => (css.boxSizing === "border-box" ? 0 : sides.reduce((all, side) => all + (Number.parseFloat(css[side]) || 0), 0));
+  const rim = { width: sum("paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"), height: sum("paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth") };
+  const px = (box) => ({ ...Object.fromEntries(Object.entries(box).map(([k, v]) => [k, `${Math.max(0, v - rim[k])}px`])), ...(clip && { overflow: "clip" }) });
   return play(el, [px(from), px(to)], { duration, easing: FLOW }, "resize");
+}
+
+/**
+ * A body of glass that has just been given more room, or less: { x, y } in
+ * pixels, below zero for less. It bulges ahead where it grows (its other end
+ * is `origin`), thins across that, and gives when it stops: a few pixels,
+ * whatever its size. Only the glass is given to this, never what is read on it.
+ * `size`: [width, height] it will have, where it is still on its way there.
+ */
+export function swell(glass, { x = 0, y = 0 }, { origin = "50% 0", duration = 760, delay = 0, size } = {}) {
+  if (!glass?.isConnected || reducedMotion() || Math.hypot(x, y) < 3) return null;
+  const [w, h] = size || [glass.offsetWidth, glass.offsetHeight];
+  const px = (by) => Math.sign(by) * Math.min(9, 2 + Math.abs(by) * 0.03) * (Math.abs(by) < 1 ? 0 : 1);
+  const [sx, sy] = [(px(x) - px(y) * 0.55) / Math.max(48, w), (px(y) - px(x) * 0.3) / Math.max(48, h)];
+  const at = (k) => `${1 + sx * k} ${1 + sy * k}`;
+  return play(glass, [
+    { scale: "1 1", transformOrigin: origin, easing: EASE.rise },
+    { scale: at(1), transformOrigin: origin, offset: 0.34, easing: "ease-in-out" },
+    { scale: at(-0.6), transformOrigin: origin, offset: 0.58, easing: "ease-in-out" },
+    { scale: at(0.24), transformOrigin: origin, offset: 0.8, easing: "ease-in-out" },
+    { scale: "1 1", transformOrigin: origin },
+  ], { duration, delay, composite: "add" }, "swell");
+}
+/** What lies on it comes up out of it, one part after another; `back`: it sinks in again, all at once. */
+export function surface(parts, { from = -12, back = false, delay = 90 } = {}) {
+  if (reducedMotion()) return;
+  [...parts].forEach((el, i) => {
+    if (back) return void play(el, { translate: ["0 0", `0 ${from}px`], scale: ["1 1", "0.985 0.96"], opacity: [1, 0] }, { duration: 190, easing: EASE.in, fill: "forwards" }, "surface");
+    play(el, [
+      { translate: `0 ${from}px`, scale: "0.97 0.9", opacity: 0, easing: EASE.rise },
+      { opacity: 1, offset: 0.4 },
+      { translate: "0 0", scale: "1 1", opacity: 1 },
+    ], { duration: 520, delay: delay + i * 55, easing: SPRING, fill: "backwards" }, "surface");
+  });
 }
 
 /** Parts come from the side to where they lie. `fade`: they were not there before. */
@@ -249,6 +296,14 @@ export function joinUp(left, right, { delay = 0, duration = 680 } = {}) {
 export function wobble(el, { x = 0.05, y = -x * 0.8, duration = 620, delay = 0 } = {}) {
   if (!el?.isConnected || reducedMotion()) return null;
   return play(el, around(el, [{ scale: "1 1", easing: "ease-out" }, ...swings(x, y)]), { duration, delay, composite: "add" }, "wobble");
+}
+
+/** It lies somewhere else now and runs there, drawn out along its way: it was at (dx, dy) from here. */
+export function runOver(el, dx, dy) {
+  const far = Math.hypot(dx, dy);
+  if (far < 2 || !el?.isConnected || reducedMotion()) return;
+  play(el, { translate: [`${dx}px ${dy}px`, "0 0"] }, { duration: Math.min(460, 260 + far * 0.3), easing: FLOW }, "slide");
+  pullPill(el, dx, dy);
 }
 
 /** The raised key of a row of tabs is pulled to the next one like a drop. */
@@ -299,15 +354,21 @@ function place(row, it, still) {
   // As it is laid out: a key that is squashed under the finger is no measure.
   let [x, y, node] = [0, 0, active];
   for (; node && node !== row; node = node.offsetParent) [x, y] = [x + node.offsetLeft, y + node.offsetTop];
+  let [w, h] = [active.offsetWidth, active.offsetHeight];
+  // Those are whole numbers; on a page that is zoomed it lies between them.
+  const [a, r] = [active.getBoundingClientRect(), row.getBoundingClientRect()];
+  if (Math.abs(r.width - row.offsetWidth) < 0.6 && Math.abs(a.width - w) < 0.6 && Math.abs(a.left - r.left - x) < 1.1 && Math.abs(a.top - r.top - y) < 1.1) {
+    [x, y, w, h] = [a.left - r.left, a.top - r.top, a.width, a.height];
+  }
   const ready = pill.classList.contains("is-ready");
   pill.classList.toggle("is-still", still || !ready);
-  for (const [name, v] of Object.entries({ x, y, w: active.offsetWidth, h: active.offsetHeight })) pill.style.setProperty(`--pill-${name}`, `${v}px`);
+  for (const [name, v] of Object.entries({ x, y, w, h })) pill.style.setProperty(`--pill-${name}`, `${v}px`);
   // On a bar of one line it is taller than the bar (design/parts.css, 3).
   const one = Math.abs(row.offsetHeight - active.offsetHeight - 2 * y) < 5;
   pill.style.setProperty("--pill-over", `${one ? Math.max(0, y) + 2 : 0}px`);
   // At either end it lies over the end of the bar too, or that shows beside it as a second edge.
   // It grows as much on its other side, so that its words stay in its middle.
-  const right = row.offsetWidth - x - active.offsetWidth;
+  const right = row.offsetWidth - x - w;
   const more = one && Math.min(x, right) < 9 ? Math.max(0, Math.min(x, right)) + 2 : 0;
   for (const name of ["left", "right"]) pill.style.setProperty(`--pill-${name}`, `${more}px`);
   // Under it the bar is left out: up to where its round ends meet the bar's lines.

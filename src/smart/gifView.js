@@ -5,6 +5,7 @@
  *   mountGifs(root, bar) → { look(tab), bar }   `bar`: { label, kinds, pick } of the one bar of the media
  */
 import { bead, send, toast } from "../pageKit.js";
+import { white } from "../icons/index.js";
 import { columnsIn, layOut, mountBar } from "../sideParts.js";
 import { formatBytes } from "../shared.js";
 import { writeZip } from "../gallery/zip.js";
@@ -123,7 +124,7 @@ export function mountGifs(root, { label, kinds, pick }) {
   function bar() {
     const all = items();
     const n = all.filter((g) => chosen.has(g.url)).length;
-    $('[data-do="save"]').textContent = n ? `Save ${n}` : "Save";
+    $('[data-do="save"]').innerHTML = `${white("download")}<span>${n ? `Save ${n}` : "Save"}</span>`;
     // With nothing chosen there is nothing to do with it yet.
     $('[data-do="save"]').hidden = $('[data-do="zip"]').hidden = !n;
     $('[data-do="all"]').textContent = n && n === all.length ? "Select none" : "Select all";
@@ -208,7 +209,7 @@ export function mountGifs(root, { label, kinds, pick }) {
     const entries = [];
     const names = new Set();
     for (const g of all) {
-      b.textContent = `${entries.length + 1} of ${all.length}`;
+      (b.querySelector("span") || b).textContent = `${entries.length + 1} of ${all.length}`;
       const blob = await getImage(g, { tabId: tab?.id, page: pageOf(g) });
       if (!blob) continue;
       const own = gifName(g, pageOf(g), "").split("/").pop();

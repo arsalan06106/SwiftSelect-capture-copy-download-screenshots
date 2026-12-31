@@ -643,3 +643,10 @@ export async function painted(frames = 4) {
   for (let i = 0; i < frames; i++) await new Promise((r) => requestAnimationFrame(r));
   await new Promise((r) => setTimeout(r));
 }
+
+/** Does a tooltip only say what can be read on the key already? Then it is not shown. */
+export function isSaid(key, words) {
+  const plain = (text) => String(text || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const [there, wanted] = [plain(key.innerText), plain(words)];
+  return !!wanted && ` ${there} `.includes(` ${wanted} `);
+}

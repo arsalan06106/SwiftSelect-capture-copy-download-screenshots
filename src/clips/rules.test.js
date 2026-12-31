@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boxOf, canTake, CARD, DAYS, DROP, EAR, freeSpot, GAP, isSecret, kindOfFile, kindOfText, looksLikePassword, MOST, nearSide, outdated, placeName, pull, quietSide, restPlace, shapeOfPicture } from "./rules.js";
+import { boxOf, canTake, CARD, covered, DAYS, DROP, EAR, freeSpot, GAP, isAccount, isSecret, kindOfFile, kindOfText, looksLikePassword, MOST, nearSide, outdated, placeName, pull, quietSide, restPlace, shapeOfPicture } from "./rules.js";
 
 const room = { width: 1200, height: 800 };
 
@@ -49,6 +49,15 @@ test("put down near a side, or flicked at it, it tucks in", () => {
   assert.equal(restPlace({ x: room.width - DROP, y: 400 }, still, room).side, "right");
   assert.equal(restPlace({ x: 600, y: 400 }, still, room).side, "");
   assert.equal(restPlace({ x: 600, y: 400 }, { x: 4, y: 0 }, room).side, "right");
+});
+
+test("keys and passwords are half covered, card numbers are not kept at all", () => {
+  const key = "vendor_test_9hT4kQm2WxYb7ZpLc3VnRd";
+  assert.equal(covered(key), `vendor_test${"•".repeat(10)}`);
+  assert.equal(covered("xK9$mQ2vLp7!"), `xK9$${"•".repeat(10)}`);
+  assert.equal(covered("Password: hunter2, for the lake"), `Password: hu${"•".repeat(10)}, for the lake`);
+  for (const t of ["Seven valleys, one slow train", "npm install seven-valleys", "https://a.example/B1?c=2"]) assert.equal(covered(t), t);
+  assert.ok(isAccount("4111 1111 1111 1111") && !isAccount(key) && !isAccount("password: hunter2"));
 });
 
 test("what looks like a password is told from commands, addresses and names", () => {

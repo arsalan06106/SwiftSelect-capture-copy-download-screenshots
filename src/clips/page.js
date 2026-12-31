@@ -64,7 +64,7 @@ function begin() {
   if (top) followPointer(); // for pictures with the pointer in them
   whenGone(() => shelf?.remove()); // the new version brings its own
   const wanted = () => settings?.clipAll && alive() && !chrome.extension?.inIncognitoContext;
-  listen(wanted, () => wanted() && settings.clipOutside);
+  listen(wanted, () => wanted() && settings.clipOutside, (why) => shelf?.refuse(why));
   read();
   const paint = () => requestAnimationFrame(() => requestAnimationFrame(() => ((drawn = true), settings && follow())));
   if (document.readyState === "complete") paint();

@@ -12,7 +12,7 @@
 import { BAR_KEYS, LOCKED, MOST_KEYS, SETS, moveKey } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { setSettings } from "./settings.js";
-import { bead, ink } from "./icons/index.js";
+import { bead, ink, white } from "./icons/index.js";
 import { layBar, onBar } from "./toolbar.js";
 import { layTools } from "./panelCapture.js";
 import { hideCustomTooltip } from "./tooltip.js";
@@ -20,6 +20,9 @@ import { glide, reducedMotion, EASE, resize, dropIn } from "./jelly.js";
 
 const HOW = "Choose a set, or drag a key up to the bar and back down. A press moves it too.";
 const nameOf = (id) => BAR_KEYS.find((k) => k.id === id).text;
+
+/** What is in the head and is no key to be moved; the side panel's is one. */
+const tabsOf = (guide) => guide.querySelectorAll(".qs-peek-head > :not(.qs-peek-side)");
 
 let s = null; // { root, guide, tools, order, drag, off }
 
@@ -33,10 +36,10 @@ export function startArranging(root) {
 
   const foot = document.createElement("div");
   foot.className = "qs-pn-sheet qs-pn-arrange";
-  foot.innerHTML = `<div class="qs-pn-sets"><b id="qs-pn-sets">Made for</b><div class="qs-pn-seg" role="radiogroup" aria-labelledby="qs-pn-sets">${SETS.map(({ id, name }) => `<button type="button" role="radio" data-set="${id}">${name}</button>`).join("")}</div></div><p role="status"></p><button type="button" class="qs-pn-do is-main ss-tinted" data-hue="iris" data-do="done">Done</button>`;
+  foot.innerHTML = `<div class="qs-pn-sets"><b id="qs-pn-sets">Made for</b><div class="qs-pn-seg" role="radiogroup" aria-labelledby="qs-pn-sets">${SETS.map(({ id, name }) => `<button type="button" role="radio" data-set="${id}">${name}</button>`).join("")}</div></div><p role="status"></p><button type="button" class="qs-pn-do is-main ss-tinted" data-hue="iris" data-do="done">${white("done")}<span>Done</span></button>`;
   easing(() => {
     guide.classList.add("qs-arrange");
-    guide.querySelector(".qs-peek-head").inert = true;
+    for (const el of tabsOf(guide)) el.inert = true;
     s.tools.after(foot);
     draw(s.order);
     say(HOW);
@@ -64,7 +67,7 @@ export function stepBack({ all = false } = {}) {
   easing(() => {
     s = null;
     guide.classList.remove("qs-arrange");
-    guide.querySelector(".qs-peek-head").inert = false;
+    for (const el of tabsOf(guide)) el.inert = false;
     root.querySelector(".qs-pn-arrange").remove();
     for (const mark of guide.querySelectorAll(".qs-move-mark")) mark.remove();
     layTools(tools);
@@ -90,7 +93,7 @@ function draw(order, held = "", fromPanel = false) {
   easing(() => {
     layBar(order);
     layTools(s.tools, { also: fromPanel ? held : "" });
-    for (const key of [...s.guide.querySelectorAll(".qs-bar-key, .qs-expand-btn"), ...s.tools.querySelectorAll("[data-key]")]) {
+    for (const key of [...s.guide.querySelectorAll(".qs-bar-key, .qs-expand-btn"), ...s.tools.querySelectorAll("[data-key]"), ...s.guide.querySelectorAll(".qs-peek-side")]) {
       const id = key.dataset.key || key.dataset.action;
       key.classList.toggle("is-held", id === held);
       if (key.querySelector(".qs-move-mark")) continue;
@@ -115,7 +118,7 @@ function keep(order, words) {
 }
 
 const idOf = (e) => {
-  const key = e.target.closest?.(".qs-bar-key, .qs-pn-tool");
+  const key = e.target.closest?.(".qs-bar-key, .qs-pn-tool, .qs-peek-side");
   return key?.dataset.key || key?.dataset.action || "";
 };
 
@@ -237,7 +240,7 @@ function letGo(good) {
   if (good && String(order) !== String(s.order)) keep(order, order.includes(id) ? `${nameOf(id)} is on the bar now.` : `${nameOf(id)} waits in the panel now.`);
   else draw(s.order);
   // The bead sinks into its place.
-  const to = (s.guide.querySelector(`.qs-bar-key[data-action="${id}"]`) || s.tools.querySelector(`[data-key="${id}"]`))?.querySelector(".ssi-bead").getBoundingClientRect();
+  const to = (s.guide.querySelector(`.qs-bar-key[data-action="${id}"]`) || s.guide.querySelector(`.qs-peek-drawer [data-key="${id}"]:not([hidden])`))?.querySelector(".ssi-bead").getBoundingClientRect();
   if (!to || reducedMotion()) return ghost.remove();
   ghost.animate([{}, { translate: `${to.x + to.width / 2}px ${to.y + to.height / 2}px`, scale: "0.8", opacity: 0.2 }], { duration: 220, easing: EASE.inOut, fill: "forwards" }).finished.finally(() => ghost.remove());
 }

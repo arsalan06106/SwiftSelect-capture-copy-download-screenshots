@@ -6,7 +6,7 @@ Everything about how SwiftSelect looks and moves is defined in a few small files
 | :--- | :--- | :--- |
 | `design/tokens.css` | Raw values: neutrals, brand and status colours, the dark elevation kit, radii, fonts, the six durations, the easing curves, the shape scale, a small keyframe library | Extension pages **and** the in-page UI (built into the content script and `studio.css`) |
 | `design/theme.css` | What things *mean* on the extension pages: one light block, one dark block, the palette table, the colour-strength table, the annotate overlay veil | `pages.css` (imported first) |
-| `design/glass.css` | The coloured liquid glass (`.ss-tinted`) and the green "it worked" fill | Pages, web pages, the Studio |
+| `design/glass.css` | The main keys, glass on glass (`.ss-tinted`) and the green "it worked" fill | Pages, web pages, the Studio |
 | `design/parts.css` | Every small control, once: switch, gliding pill, slider, colour gem, tick, meter, grooves and grips | Pages, web pages, the Studio, the clipboard |
 | `design/sidebar.css` | The Gallery's sidebar | `pages.css` |
 | `design/icons.css` | How icons and the logo look and move, and the icon colours | Pages, web pages, the Studio |
@@ -27,7 +27,7 @@ The preference is one value, `userTheme` in `chrome.storage.local`: `system` (de
 | `html[data-palette]` | `balanced`, `ocean`, `aurora`, `sunset`, `forest`, `mono` |
 | `html[data-tint]` | `full`, `hybrid`, `none` (how much colour light panels wear) |
 
-On web pages, **System follows the page**, as it did in 2.2: the toolbar and the editor follow the page's own theme or brightness (`isPageDark()`), and the status message follows the area under it (`isAreaDark()`). A dark site gets the dark glass, a light site the light glass, and the surfaces re-check on scroll, on page theme changes, on OS changes and when the tab comes back. Extension pages (gallery, popup, settings) follow the OS. `src/theme.js` marks dark surfaces with `.qs-theme-glass-dark`, and the editor root with `data-tone="dark"`.
+On web pages, **System follows the page**, as it did in 2.2: the toolbar and the editor follow the page's own theme or brightness (`isPageDark()`), and the status message follows the area under it (`isAreaDark()`). What a page is, is read from its colours at many points of the window (`src/tone.js`): a dark sidebar, head or picture leaves a light page light, and a class name counts only where it speaks of the whole page. A dark site gets the dark glass, a light site the light glass, and the surfaces re-check on scroll, on page theme changes, on OS changes and when the tab comes back. Extension pages (gallery, popup, settings) follow the OS. `src/theme.js` marks dark surfaces with `.qs-theme-glass-dark`, and the editor root with `data-tone="dark"`.
 
 <br>
 
@@ -157,6 +157,9 @@ Everything that travels, grows or gives moves like jelly: it goes a little too f
 | In scripts | |
 | :--- | :--- |
 | `jellyIn(el)`, `jellyOut(el)` | something comes or goes |
+| `swell(glass, { x, y }, { origin, size })` | a body of glass that gets more room or less bulges ahead by a few pixels and gives when it stops. Only the glass, never what is read on it. While it still grows, `size` is what it will have, or its share is taken from the small one and it runs far over |
+| `surface(parts)` | what lies on that glass comes up out of it, one part after another, or sinks in again |
+| `runOver(el, dx, dy)` | it lies elsewhere now, and runs there |
 | `dropIn(el)`, `dropOut(el)` | a small piece (a key, a label, a tooltip) swells out of nothing and is drawn back. Never faded: half-faded glass lets what lies under it through sharp |
 | `resize(el, from, to)`, `slideIn(parts, x, y)` | a box takes another size; parts come from the side to where they lie |
 | `stretchTo(el, was)` | something that is there says something else and is larger or smaller for it |
@@ -245,11 +248,11 @@ Every icon is drawn once, in `src/icons/set.js`, and reached through `src/icons/
 
 To add one: draw it in `set.js` on 24 × 24 with the paint classes (`i1` to `i3`), give it a colour in the same table, and one line of motion in `icons.css`.
 
-**The logo** is `src/icons/logo.js`: two panes of glass that can move. `playLogo()` in `src/pageKit.js` tosses the upper one (a page opens, a capture arrives), `logoWaits(true)` lets it float while something is worked on. The PNG files in `icons/` and `design/logo/` are made from it with `node tools/icons/render.mjs`.
+**The logo** is `src/icons/logo.js`: two panes of glass that can move. `playLogo()` in `src/pageKit.js` tosses the upper one (a page opens, a capture arrives), `logoWaits(true)` lets it float while something is worked on. The PNG files in `icons/` and `design/logo/` are made from it with `node tools/icons/render.mjs`, and `design/logo/swiftselect.gif`, the moving one in the README, with `node tools/icons/gif.mjs`.
 
 ### Coloured liquid glass
 
-`.ss-tinted` with `data-hue="iris"` fills the glass with colour, for the one main key of a place. `.btn-primary` on the pages is the same rule, and the browser test "main keys" compares each with Copy, at rest and under the pointer. Every main key is iris, except where the colour says something: red records or deletes, green keeps or hides. The body is lit from within in its own colour and lies twice as wide as the key: hovering moves the light to the other side and deepens the shadow. It never gets paler, and no white line is drawn on it, because that looks cheap. `.btn-primary` and `.btn-danger-solid` wear the same (`--tint-*` in `design/glass.css`). A key that worked fills with green from where it was pressed and draws its check (`keyDone()` in `src/doneKey.js`).
+`.ss-tinted` with `data-hue="iris"` is the one main key of a place, made of glass on glass: a pane of the standard clear glass, and in it a lens of the same glass in the key's colour, round its sign, and half a glow of that colour in the foot of the pane. Nothing in it is solid. A key without a sign in front, or one that is only a sign (`.film-big`, `.film-play`, `.qs-dock-done`), is all lens. The sign must be the first child, with its words in a `span`: in a wide key the lens lies at its end and the words in the middle. `--lens` and `--sign` say how wide both are. `.btn-primary` and `.btn-danger-solid` wear the same (`--tint-*` in `design/glass.css`), and the browser test "main keys" compares each with Copy, at rest and under the pointer: its shade gets deeper and the glow rises; pressed, the glow fills the key. Every main key is iris, except where the colour says something: red records or deletes, green keeps or hides. The glow is that of what is on (`--lit-glow`); the lens round the sign is what only a main key has. A key that worked fills with green from where it was pressed and draws its check (`keyDone()` in `src/doneKey.js`).
 
 ### Labels
 

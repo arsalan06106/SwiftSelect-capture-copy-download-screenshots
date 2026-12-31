@@ -484,18 +484,15 @@ html:not(.has-portal-tips) [data-tip-pos="bottom"]::after {
 
 @media (max-width: 1140px) {
   #open-capture > span { display: none; }
-  #open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
-  #open-capture { width: 40px; padding: 0; }
+  #open-capture { --lens: 32px; width: 40px; }
 }
 @media (max-width: 1240px) {
   .topbar:has(#issues:not([hidden])) #open-capture > span { display: none; }
-  .topbar:has(#issues:not([hidden])) #open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; }
-  .topbar:has(#issues:not([hidden])) #open-capture { width: 40px; padding: 0; }
+  .topbar:has(#issues:not([hidden])) #open-capture { --lens: 32px; width: 40px; }
 }
 
 /* 4. ICONS live in src/icons/ (drawings) and design/icons.css (looks, motion).
    How large a bead is where it stands: */
-#open-capture,
 .group-title { --bead: 26px; }
 
 .popup-foot .btn, .popup-tool, .topbar .btn-icon { --bead: 28px; }
@@ -6447,14 +6444,6 @@ body.is-annotate > .app {
 
 /* ── Polish pass ───────────────────────────────────────────────────────── */
 
-/* The gallery's Region key is the primary capture, but its glyph sat bare
-   while Visible and Full page wear a colour tile. It gets the same tile,
-   in the accent, so the three read as one set. */
-#open-capture.btn.btn-primary:not(#_):not(#__) {
-  padding-left: 6px !important;
-  gap: 8px;
-}
-
 /* Once the field is too narrow for its key hints they are hidden, so the
    room kept for them goes back to the placeholder ("Search captu…"). */
 @container (max-width: 214px) {
@@ -7760,7 +7749,6 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   padding: 0 15px 0 6px !important;
 }
 /* Quick capture: the words go when the bar is short of room */
-#open-capture > .ssi.icon:not(#_):not(#__):not(#___):not(#____) { margin: 0 0 0 5px; }
 #open-capture:not(#_):not(#__):not(#___):not(#____) {
   padding: 0 6px !important;
   gap: 0 !important;
@@ -7779,7 +7767,6 @@ body.has-clips .popup-shell > :not(.popup-clips):not(#_) {
   border-radius: 99px;
   font-size: 13.5px;
 }
-:is(.btn-primary, .btn-danger-solid):has(> .ssi:first-child):not(#open-capture, #_):not(#__):not(#___):not(#____):not(#_____) { padding-left: 13px !important; }
 .btn-danger-solid:not([data-hue]) { --ia: #ff928f; --ib: #e63844; }
 /* The filled keys are made in design/glass.css. */
 :is(.btn-primary, .btn-danger-solid) > .ssi.icon:not(#_):not(#__):not(#___) {

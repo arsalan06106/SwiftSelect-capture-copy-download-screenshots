@@ -8,7 +8,8 @@
  * being typed in, a picture where the page takes one. The field keeps the
  * focus all the while. Entries can be dragged out, too.
  */
-import { bead, tabSign, icon, ink } from "../icons/index.js";
+import { covered } from "./rules.js";
+import { bead, tabSign, icon, ink, white } from "../icons/index.js";
 import { readPicture } from "./read.js";
 import { button, make, paint } from "./parts.js";
 import { makeRow, noteOn, tellRow } from "./row.js";
@@ -23,9 +24,9 @@ import { takeIn } from "./takeIn.js";
 import { takenFrom } from "./taken.js";
 import { glide, jellyIn, jellyOut } from "../jelly.js";
 
-const TABS = [["all", "All", "all"], ["picture", "Pictures", "camera"], ["text", "Text", "words"], ["gallery", "Gallery", "gallery"]]; // id, name, sign
+const TABS = [["all", "All", "all", "All you copied, the newest first"], ["picture", "Pictures", "camera", "Only the pictures you copied"], ["text", "Text", "words", "Only the text you copied"], ["gallery", "Gallery", "gallery", "Your captures, to paste or drag from here"]]; // id, name, sign, what is there
 const ASKS = {
-  all: ["Make it your clipboard?", "It can remember what you copy on web pages, on this computer only. Passwords, keys and card numbers are left out. Chrome asks once if it may read the clipboard.", "Yes, remember"],
+  all: ["Make it your clipboard?", "It can remember what you copy on web pages, on this computer only. Keys and passwords stay half covered. Chrome asks once if it may read the clipboard.", "Yes, remember"],
   read: ["Copied pictures too?", "Chrome asks once if SwiftSelect may read the clipboard. Then pictures and what Copy buttons put there show up here as well.", "Allow"],
 };
 
@@ -89,7 +90,7 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
   head.append(tools);
 
   const ways = make("div", "clip-ways");
-  const tabs = make("div", "clip-tabs", TABS.map(([id, name, sign]) => `<button type="button" role="tab" data-tab="${id}" aria-label="${name}" title="${name}">${tabSign(sign)}<span>${name}</span></button>`).join(""));
+  const tabs = make("div", "clip-tabs", TABS.map(([id, name, sign, says]) => `<button type="button" role="tab" data-tab="${id}" aria-label="${name}" title="${says}">${tabSign(sign)}<span>${name}</span></button>`).join(""));
   tabs.setAttribute("role", "tablist");
   const seek = button("clip-round clip-seek", "Find something", bead("search"));
   const field = make("label", "clip-field", ink("search"));
@@ -381,7 +382,7 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
       face.replaceChildren(canvas);
       paint(canvas, what.thumb);
     } else face.innerHTML = bead("paste");
-    waits.querySelector("p span").textContent = what.kind === "picture" ? `Picture, ${what.width.toLocaleString()} × ${what.height.toLocaleString()}` : what.text;
+    waits.querySelector("p span").textContent = what.kind === "picture" ? `Picture, ${what.width.toLocaleString()} × ${what.height.toLocaleString()}` : covered(what.text);
     changed();
     if (was) jellyIn(waits, { from: "0.86 0.6", duration: 520 });
   }
@@ -429,7 +430,7 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
     if (!what || ask.dataset.what === what) return;
     ask.dataset.what = what;
     const [title, words, yes] = ASKS[what];
-    ask.innerHTML = `<b>${title}</b><p>${words}</p><div><button type="button" class="clip-yes ss-tinted" data-hue="iris">${yes}</button><button type="button" class="clip-no">Not now</button></div>`;
+    ask.innerHTML = `<b>${title}</b><p>${words}</p><div><button type="button" class="clip-yes ss-tinted" data-hue="iris">${white("done")}<span>${yes}</span></button><button type="button" class="clip-no">Not now</button></div>`;
   }
   /** On, and with the one permission it takes. Chrome wants a press for that. */
   function allow() {

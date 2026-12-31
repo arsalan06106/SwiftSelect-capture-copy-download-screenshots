@@ -214,7 +214,7 @@ export const clipboard = {
     await b.fresh();
   },
 
-  "with a yes it is on every page and remembers what is copied, but no secrets": async (b) => {
+  "with a yes it is on every page and remembers what is copied: keys half covered, no password fields and no card numbers": async (b) => {
     await bare(b);
     const p = await b.open(LAB);
     const say = (text) =>
@@ -240,7 +240,15 @@ export const clipboard = {
     await sleep(400);
     await say("Seven valleys");
     await until("the text", async () => (await entries(b)).includes("Seven valleys"));
-    await say("password: hunter2");
+    const key = "vendor_test_9hT4kQm2WxYb7ZpLc3VnRd";
+    await say(key);
+    await until("the key", async () => (await entries(b)).includes(key));
+    const shown = await until("the key covered", () => b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-row p")].map((e) => e.textContent).find((t) => t.includes("•"))));
+    assert.match(shown, /^vendor_test•+$/);
+    if (process.env.SHOTS) await sleep(900), await p.screenshot({ path: `${process.env.SHOTS}/covered.png` });
+    assert.ok(!(await b.own(p, "qs-clips", (root) => root.innerHTML)).includes("9hT4kQm2"), "the rest of it is nowhere on the page");
+    await say("4111 1111 1111 1111");
+    await until("it to say no", () => b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-no-thanks")].some((e) => /Card/.test(e.textContent) && e.checkVisibility())));
     await p.evaluate(() => {
       const field = document.body.appendChild(document.createElement("input"));
       field.type = "password";
@@ -250,7 +258,7 @@ export const clipboard = {
     });
     await say("Seven valleys");
     await sleep(500);
-    assert.deepEqual(await entries(b), ["Seven valleys"]);
+    assert.deepEqual((await entries(b)).sort(), ["Seven valleys", key]);
     const other = await b.open("tally.example/dash.html");
     await until("it on another page", () => glass(other));
     await b.set({ clipShelf: false });
@@ -293,7 +301,7 @@ export const clipboard = {
     assert.ok(tall[0] < 44 && tall[1] < 44 && tall[2] > 70, `one line, one line, three lines: ${tall}`);
     const card = (await glass(p)).h;
     await add(b, "another one");
-    await until("the card to grow", async () => (await glass(p)).h > card + 30);
+    await until("the card to grow", async () => (await glass(p)).h > card + 30).catch(async (e) => { throw new Error(`${e.message} ${card} ${JSON.stringify(await glass(p))} ${JSON.stringify(await entries(b))} rows ${await b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-row")].map((r) => r.offsetHeight))} ask ${await b.own(p, "qs-clips", (root) => root.querySelector(".clip-ask").offsetHeight + " " + innerHeight + " " + root.querySelector(".clip-ask").innerText)}`); });
   },
 
   "one key puts it to the side it shows; its menu closes it everywhere, and it comes back": async (b) => {
@@ -653,8 +661,8 @@ export const clipboard = {
       await press(() => navigator.clipboard.writeText("npm install seven-valleys"));
       await until("the button's text", async () => (await entries(b)).includes("npm install seven-valleys"));
       await press(() => navigator.clipboard.writeText("xK9$mQ2vLp7!"));
-      await sleep(600);
-      assert.deepEqual(await entries(b), ["npm install seven-valleys", "picture"], "what looks like a password is left out");
+      await until("the password, kept", async () => (await entries(b)).includes("xK9$mQ2vLp7!"));
+      await b.ctl.evaluate(async () => { const { listClips, removeClip } = await import("/src/clips/store.js"); await removeClip((await listClips())[0].id); });
       // Put on the clipboard once more, as a paste from the system's history does.
       await press(() => window.picture(20));
       await sleep(900);
@@ -681,6 +689,38 @@ export const clipboard = {
       await until("the capture", async () => (await entries(b)).length === 4);
       await sleep(1000);
       assert.equal((await entries(b)).length, 4, "a capture is there once");
+    });
+  },
+
+  "a page that stops the copy, chooses nothing and writes a moment later, as WhatsApp does; a password too": async () => {
+    await withReading({}, async (b) => {
+      const p = await b.open("northbound.example/journal.html");
+      await until("the glass", () => glass(p));
+      await p.evaluate(() => {
+        document.addEventListener("copy", (e) => { e.preventDefault(); e.stopImmediatePropagation(); setTimeout(() => navigator.clipboard.writeText(window.says), 90); }, true);
+        document.body.insertAdjacentHTML("beforeend", `<p id="code" style="position:fixed;left:0;bottom:0">Your code is Xk9#mQ2vLp</p>`);
+      });
+      const copy = async (says) => {
+        await p.evaluate((says) => (getSelection().removeAllRanges(), (window.says = says)), says);
+        await p.mouse.click(500, 8);
+        await p.keyboard.down("Control");
+        await p.keyboard.press("c");
+        await p.keyboard.up("Control");
+      };
+      // Chrome sends no copy where nothing is chosen, unless the page asks for it.
+      const ask = (says) => p.evaluate((says) => { getSelection().removeAllRanges(); window.says = says; document.execCommand("copy"); }, says);
+      await copy("See you at the lake");
+      await ask("See you at the lake");
+      await until("the message", async () => (await entries(b)).includes("See you at the lake"));
+      for (const n of [1, 2, 3, 4]) {
+        await p.mouse.click(500, 8);
+        await ask(`Message ${n}`);
+        await until(`message ${n}`, async () => (await entries(b)).includes(`Message ${n}`));
+      }
+      await ask("Xk9#mQ2vLp");
+      await until("the code that stands there", async () => (await entries(b)).includes("Xk9#mQ2vLp"));
+      await ask("Tz4!rW8bNq");
+      await until("one that stands nowhere", async () => (await entries(b)).includes("Tz4!rW8bNq"));
     });
   },
 
@@ -813,8 +853,13 @@ export const clipboard = {
     const handle = await glass(q);
     assert.ok(handle.w < 13 && hill > 15, `${handle.w} of ${hill}`);
     // The pointer is near, not on it: its papers look out, and go in again after it.
+    const board = () => b.own(q, "qs-clips", (r) => { const s = getComputedStyle(r.querySelector(".clip-board")); return [s.clipPath, s.rotate]; });
+    const [slit, turned] = await board();
     await q.mouse.move(handle.cx - 100, handle.cy + 20, { steps: 5 });
     await until("the hill", async () => (await glass(q)).w === hill);
+    await sleep(700);
+    const [wide, still] = await board();
+    assert.ok(slit !== wide && turned === still, "the same sheet, seen whole, and never turned");
     await q.mouse.move(300, 300);
     await until("the handle again", async () => (await glass(q)).w < 13);
     // The pointer comes close: it is there, and afterwards it is the hill again.
@@ -832,6 +877,24 @@ export const clipboard = {
     assert.ok((await glass(q)).w < 13, "asleep on a new page too");
     await b.ctl.evaluate(() => chrome.storage.local.set({ clipUsed: Date.now() })); // as another page says it
     await until("the hill", async () => (await glass(q)).w === hill);
+  },
+
+  "at the side it lies beside the page's own buttons, not on them": async (b) => {
+    await bare(b);
+    await add(b, "slow train");
+    await b.ctl.evaluate(() => chrome.storage.local.set({ clipPlace: { side: "left", x: 0, y: 0.5 }, clipUsed: Date.now() - 60000 }));
+    await b.set({ clipShelf: true });
+    const p = await b.open(LAB);
+    await p.evaluate(() => {
+      const nav = '<nav style="position:fixed;inset:0 auto 0 0;width:64px;background:#e8eaf4;display:grid;align-content:start;gap:8px;padding:8px">';
+      document.body.insertAdjacentHTML("beforeend", nav + '<button class="own" style="height:48px">x</button>'.repeat(9) + "</nav>");
+      dispatchEvent(new Event("resize"));
+    });
+    await until("room", async () => {
+      const g = await glass(p);
+      const keys = await p.evaluate(() => [...document.querySelectorAll(".own")].map((k) => [k.getBoundingClientRect().top, k.getBoundingClientRect().bottom]));
+      return g?.w < 13 && keys.every(([top, bottom]) => g.y >= bottom || g.y + g.h <= top);
+    });
   },
 
   "a text of several lines is written into an editor with its lines": async (b) => {

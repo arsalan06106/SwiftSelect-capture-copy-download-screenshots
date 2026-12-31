@@ -10,9 +10,30 @@ export const MOST_BYTES = 400 * 1024 * 1024;
 export const DAYS = 7;
 export const LONGEST_TEXT = 200000;
 
-/** Never remembered from a page: keys and passwords, cards, accounts. */
+/** The Gallery never keeps these by itself: keys and passwords, cards, accounts. */
 const SECRET = new Set(["key", "card", "account"]);
 export const isSecret = (text) => privateIn(String(text)).some((f) => SECRET.has(f.kind));
+
+/** Not even the clipboard does: the number of a card or an account. Keys and passwords it keeps, and shows covered. */
+export const isAccount = (text) => privateIn(String(text)).some((f) => f.kind === "card" || f.kind === "account");
+
+/** Its beginning, to know it by, and dots for the rest; how long it is stays open. */
+const DOTS = "•".repeat(10);
+const half = (s) => s.slice(0, Math.min(12, Math.floor(s.length / 3))) + DOTS;
+
+/** A text as it may be seen: keys and passwords in it half covered. What is copied is always the whole. */
+export function covered(text) {
+  const all = String(text);
+  const word = all.trim();
+  if (looksLikePassword(word)) return half(word);
+  let out = "";
+  let at = 0;
+  for (const f of privateIn(all).filter((f) => f.kind === "key").sort((a, b) => a.from - b.from)) {
+    out += all.slice(at, f.from) + half(f.text);
+    at = f.to;
+  }
+  return out + all.slice(at);
+}
 
 /** Fields whose contents are nobody's business. */
 export function isSecretField(field) {
@@ -39,8 +60,7 @@ export function outdated(clips, now = Date.now(), { most = MOST, days = DAYS } =
 
 /**
  * One word of letters, digits and signs thrown together: what a password
- * looks like. Asked only of text put on the clipboard by a button or another
- * program, never of what someone chose with the pointer.
+ * looks like. It is kept like any other, and shown covered (`covered`).
  */
 export function looksLikePassword(text) {
   const t = String(text).trim();
@@ -115,21 +135,21 @@ export function pull({ far, speed = { x: 0, y: 0 }, to = { x: 0, y: 0 }, reach =
 /**
  * A free spot along the side: `want` is where its middle should be, `taken`
  * the stretches others lie on ([from, to]), `tall` how much it needs. The
- * nearest free one, or where it wanted to be when there is none.
+ * nearest free one, or `or` (where it wanted to be) when there is none.
  */
-export function freeSpot(want, taken, tall, { from = 0, to = Infinity, air = 8 } = {}) {
+export function freeSpot(want, taken, tall, { from = 0, to = Infinity, air = 8, or = want } = {}) {
   const half = tall / 2 + air;
   const free = (y) => y - half >= from && y + half <= to && !taken.some(([a, b]) => y + half > a && y - half < b);
   if (free(want)) return want;
   const spots = taken.flatMap(([a, b]) => [a - half, b + half]).filter(free);
-  return spots.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+  return spots.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? or;
 }
 
 // ─── The glass ───────────────────────────────────────────────────────
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const EAR = { width: 19, height: 50 };
-export const NAP = { width: 12, height: 58 };
+export const NAP = { width: 11, height: 50 };
 export const DROP = 54;
 export const CARD = { width: 368, height: 500 };
 const BYE = { width: 318, height: 66 };
@@ -182,7 +202,7 @@ export function quietSide({ left = 0, right = 0, side = "left" } = {}) {
 /** Lying free and not used for this long, it goes to the nearest side. */
 export const IDLE = 60 * 1000;
 /** Nothing came and nobody touched it for this long: at its side it sinks to its handle. */
-export const DOZE = 30 * 1000;
+export const DOZE = 12 * 1000;
 /** Asleep, it looks out again when the pointer is this near, in px. */
 export const STIR = 150;
 

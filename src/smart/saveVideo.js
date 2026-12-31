@@ -8,20 +8,21 @@
  *
  * The keys are only there once the video has been found and can be saved, with
  * its quality and size beside them, which open the others: a key that may do
- * nothing is not offered.
+ * nothing is not offered. While it is looked for, three dots hop in their place.
  *
  *   saverFor(video, badge) → { press("save" | "sound"), look(asked), choose(at) }
  *     look()   to be called now and then while it plays; `asked`: somebody points at it
  *     choose() opens or shuts the list of qualities, choose(2) takes one, choose(-1) shuts it
  */
 import { bead } from "../icons/index.js";
-import { FLOW, JELLY, jellyIn, reducedMotion, wobble, EASE } from "../jelly.js";
+import { FLOW, JELLY, jellyIn, reducedMotion, resize, wobble, EASE } from "../jelly.js";
 import { sendMessage } from "../shared.js";
 import { roundSize } from "../video/rules.js";
 
 const LOOKS = 700; // how often it is asked how far it is
 const REST = { save: ["download", "Save this video", "iris"], sound: ["music", "Save only its sound", "teal"] };
 const AGAIN = [0, 1500, 4000, 9000, 20000]; // not found: looked for again, ever later
+const HOPS = 420; // the dots, seen at all, hop at least once
 const POINTED = 2500; // or as soon as somebody points at it, this long after the last time
 const FRESH = 240000; // what was found is good for this long: sites sign their addresses for some time only
 let queue = Promise.resolve(); // one look at a time on a page
@@ -32,6 +33,8 @@ export function saverFor(v, badge) {
   const line = badge.querySelector("small");
   const light = badge.querySelector("u > i");
   const size = badge.querySelector("var");
+  const waits = badge.querySelector(".speed-waits");
+  const bar = badge.querySelector("span > i");
   const pick = badge.querySelector('[data-does="ways"]');
   const menu = badge.querySelector(".speed-ways");
   let found = null; // { ways: [{ name, bytes, save, sound }], good, live }: what the keys fetch, and `at` when it was found
@@ -115,11 +118,15 @@ export function saverFor(v, badge) {
     const gone = !found && !busy && !id;
     const way = wayNow();
     const says = way ? [way.name, roundSize(way.bytes)].filter(Boolean).join(" · ") : "";
-    if (keys.save.hidden === gone && size.textContent === says) return;
+    const looking = gone && looks;
+    if (keys.save.hidden === gone && size.textContent === says && waits.hidden === !looking) return;
     if (badge.querySelector('[data-does="picture"]:hover, [data-does="badge"]:hover')) return;
+    const width = badge.matches(".is-open") ? bar.offsetWidth : 0;
+    waits.hidden = !looking;
     keys.save.hidden = keys.sound.hidden = gone;
     size.textContent = says;
     pick.hidden = !says;
+    if (width) resize(bar, { width }, { width: bar.offsetWidth });
     pick.disabled = !(found?.ways.length > 1);
   }
   const wayNow = () => found && (found.ways.find((w) => w.name === chosen) || found.ways[found.good] || found.ways[0]);
@@ -162,18 +169,23 @@ export function saverFor(v, badge) {
     const now = performance.now();
     if (asked ? tries && now < looked + POINTED : now < next || tries >= AGAIN.length) return;
     looks = true;
+    offer();
     queue = queue.then(async () => {
       v.ssWanted = true; // find.js sees it: it runs in the same world as this
       const said = await sendMessage({ type: "video-look" }).catch(() => null);
       delete v.ssWanted;
-      looks = false;
       looked = performance.now();
-      if (film !== filmOf()) return; // another one by now
+      if (badge.matches(".is-open") && looked - now < HOPS) await new Promise((r) => setTimeout(r, HOPS - looked + now));
+      looks = false;
+      if (film !== filmOf()) return offer(); // another one by now
       tries = said?.locked ? AGAIN.length : tries + 1;
       next = looked + AGAIN[Math.min(tries, AGAIN.length - 1)];
       if (said?.success) found = { ...said, at: performance.now() };
       offer();
-    }).catch(() => (looks = false));
+    }).catch(() => {
+      looks = false;
+      offer();
+    });
   }
   function end(words, mood, lasts) {
     busy = false;

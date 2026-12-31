@@ -365,7 +365,12 @@ export const smart = {
     await until("the badge", at);
     assert.ok((await at())[0] - film[0] < 14, "at the top left, where nothing is");
     await p.evaluate(([x, y]) => document.body.insertAdjacentHTML("beforeend", `<div role="button" style="position:fixed;left:${x + 8}px;top:${y + 8}px;width:36px;height:36px;z-index:100000;background:#000">S</div>`), film);
-    await until("it to make room", async () => film[2] - (await at())[2] < 14);
+    // The nearest free place on the film, and not on the site's key.
+    await until("it to make room", async () => {
+      const [l, t, r, bottom] = await at();
+      const meets = l < film[0] + 44 && r > film[0] + 8 && t < film[1] + 44 && bottom > film[1] + 8;
+      return !meets && l >= film[0] && r <= film[2] && t >= film[1] && bottom <= film[3];
+    });
   },
 
   "One badge for players that lie on each other, none for what does not show": async (b) => {
@@ -395,10 +400,10 @@ export const smart = {
     // It is that of the one that plays.
     await b.own(p, "qs-speed", (r) => r.querySelector(".speed:not([hidden])").dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true })));
     assert.equal(await p.evaluate(() => document.querySelector("#v").playbackRate), 1.1);
-    // Under the head of a site it is not drawn over it.
+    // The head of a site comes over the film: it is never drawn over that, but below it.
     await p.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<header style="position:fixed;left:0;top:0;width:100%;height:60px;z-index:999;background:#fff">Head</header>`));
     await p.evaluate(() => scrollBy(0, 200));
-    await until("it to be gone under the head", async () => !(await shown())?.length);
+    await until("it to be clear of the head", async () => (await shown()).every((top) => top >= 60));
     await p.evaluate(() => scrollTo(0, 0));
     await until("it back", async () => (await shown())?.length === 1);
   },

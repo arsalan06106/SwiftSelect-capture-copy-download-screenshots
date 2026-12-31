@@ -572,8 +572,8 @@ export const select = {
     assert.deepEqual(await keys(), START);
     await click('[data-action="expand"]');
     await sleep(900);
-    assert.ok(await bar((root) => !root.querySelector('[data-key="side"], [data-key="gallery"]') && !!root.querySelector(".qs-peek-side")), "the side panel's key and the Gallery's tab are there already");
-    assert.deepEqual(await bar((root) => [...root.querySelectorAll(".qs-pn-area b")].map((x) => x.textContent)), ["Gallery", "Converter"], "places to go to come last");
+    assert.ok(await bar((root) => root.querySelectorAll('[data-key="side"]').length === 1 && !root.querySelector('[data-key="gallery"]') && root.querySelector(".qs-peek-side").checkVisibility()), "the side panel's key and the Gallery's tab are there already");
+    assert.deepEqual(await bar((root) => [...root.querySelectorAll(".qs-pn-area b")].map((x) => x.textContent)), ["Gallery", "Own Picture", "Converter"], "places to go to come last");
     await click('[data-do="arrange"]');
     await sleep(700);
     assert.ok(await bar((root) => !!root.querySelector('[data-key="convert"]') && !!root.querySelector('[data-key="gallery"]')), "now they can be put on the bar");

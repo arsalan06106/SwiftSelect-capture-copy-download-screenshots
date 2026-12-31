@@ -180,7 +180,11 @@ export const catching = {
     });
     await sleep(400);
     assert.equal((await glass(p)).dark, false);
+    // Nor does a page that only says so and is painted white.
     await p.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    await sleep(400);
+    assert.equal((await glass(p)).dark, false);
+    await p.evaluate(() => { document.documentElement.style.background = document.body.style.background = "#111"; document.querySelectorAll("body *").forEach((e) => (e.style.background = "#111")); });
     await until("dark", async () => (await glass(p)).dark);
     await b.set({ userTheme: "light" });
     await until("light, as it is set", async () => !(await glass(p)).dark);
@@ -224,7 +228,7 @@ export const catching = {
     assert.ok(infos[1].text.includes("example-company-name.com") && infos[1].text.length < 40, infos[1].text);
   },
 
-  "what is copied in another program comes in, once, and nothing secret": async () => {
+  "what is copied in another program comes in, once, and no card number": async () => {
     await withReading(async (b) => {
       const p = await b.open(LAB);
       await inState(p, "ear");
@@ -239,10 +243,10 @@ export const catching = {
       await back();
       await sleep(900);
       assert.equal((await entries(b)).length, 1, "once");
-      await outside("ghp_a8Zk2LmQ9xT4vB7nC1dE5fG6hJ0kP3rS8tUv");
+      await outside("4111 1111 1111 1111");
       await back();
       await sleep(1500);
-      assert.equal((await entries(b)).length, 1, "a key is nobody's business");
+      assert.equal((await entries(b)).length, 1, "a card number is nobody's business");
       // Switched off it only waits, for whoever wants it.
       await b.set({ clipOutside: false });
       await outside("Only when I say so");

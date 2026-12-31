@@ -1,11 +1,20 @@
 /** Where on a film or a picture there is room for something of ours. */
+import { alphaOf } from "../tone.js";
 
 /**
  * Where a site has its own things on a video: Facebook its sound at the top
  * left, others a title or a menu. Also those that only show under the pointer.
  */
 export const CONTROLS = 'button, input, select, a[href], summary, [role="button"], [role="slider"], [role="menuitem"], [role="link"], [aria-haspopup]';
+const MENUS = '[role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"], [popover], dialog';
 export const EDGE = 10;
+/** In full screen the edge of the film is that of the screen: it keeps clear of it. */
+export const edgeOf = (width, full) => (full ? Math.round(Math.max(24, Math.min(48, width * 0.022))) : EDGE);
+
+const covers = (r, box) => r.width > box.width * 0.6 && r.height > box.height * 0.4;
+const meets = (r, a) => r.right > a.left - 5 && r.left < a.right + 5 && r.bottom > a.top - 5 && r.top < a.bottom + 5;
+
+/** The site's keys around the film, in the box that shows it. */
 function takenOn(v, box, own) {
   let around = v;
   for (let i = 0; i < 9; i++) {
@@ -15,35 +24,59 @@ function takenOn(v, box, own) {
     around = up;
     if (r.width > box.width * 1.6 || r.height > box.height * 1.9) break;
   }
+  if (around === v) return [];
   const taken = [];
-  const add = (el) => {
-    if (el === v || el.contains(v) || own?.contains(el)) return;
+  for (const el of [...around.querySelectorAll(CONTROLS)].slice(0, 400)) {
+    if (el === v || el.contains(v) || own?.contains(el)) continue;
     const r = el.getBoundingClientRect();
     // A key as large as the film is the film itself, pressed to play.
-    if (r.width < 6 || r.height < 6 || (r.width > box.width * 0.6 && r.height > box.height * 0.4)) return;
-    if (r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom) taken.push(r);
-  };
-  if (around !== v) for (const el of [...around.querySelectorAll(CONTROLS)].slice(0, 400)) add(el);
-  // …and whatever else is drawn there: a word, a sign, a face.
-  for (const x of [box.left + 24, box.left + 62, box.right - 24, box.right - 62]) {
-    for (const y of [box.top + 24, box.top + 70]) {
-      for (const el of v.getRootNode().elementsFromPoint?.(x, y) || []) {
-        if (el === v) break;
-        if (el.matches(CONTROLS)) add(el);
-        else if (el.matches("svg, img, canvas, span, i, b, p, h1, h2, h3, h4") && (el.matches("svg, img") || el.textContent.trim())) add(el);
-      }
-    }
+    if (r.width < 6 || r.height < 6 || covers(r, box)) continue;
+    if (meets(r, box)) taken.push(r);
   }
   return taken;
 }
-/** The first corner that is free: [on the right, how far down]. */
-export function freeCorner(v, box, { width, height }, own) {
-  const taken = takenOn(v, box, own);
-  const free = ([right, down]) => {
-    const left = right ? box.right - EDGE - width : box.left + EDGE;
-    const top = box.top + down;
-    return !taken.some((r) => r.right > left - 5 && r.left < left + width + 5 && r.bottom > top - 5 && r.top < top + height + 5);
-  };
-  const spots = [EDGE, 58, 104, 150].filter((down) => down + height < box.height * 0.72).flatMap((down) => [[false, down], [true, down]]);
-  return spots.find(free) || [false, Math.min(58, box.height / 3)];
+/**
+ * Is something drawn over the film at this place: a word, a sign, a face, or a
+ * menu of the page, wherever in the page that belongs? `loose`: what covers
+ * the whole film does not count.
+ */
+export function isTaken(v, box, at, loose = false) {
+  const root = v.getRootNode();
+  const roots = root === document ? [document] : [root, document];
+  for (const x of [at.left + 4, (at.left + at.right) / 2, at.right - 4]) {
+    for (const y of [at.top + 4, at.bottom - 4]) {
+      for (const from of roots) {
+        for (const el of from.elementsFromPoint?.(x, y) || []) {
+          if (el === v || el.contains(v) || el.shadowRoot?.contains(v)) break;
+          if (el.dataset?.qsRole) continue;
+          const large = covers(el.getBoundingClientRect(), box);
+          if (large && loose) continue;
+          if (el.matches(MENUS)) return true;
+          if (!large && (el.matches(CONTROLS) || el.matches("svg, img") || [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))) return true;
+          if (el.localName !== "video" && alphaOf(getComputedStyle(el).backgroundColor) > 0.5) return true;
+        }
+      }
+    }
+  }
+  return false;
 }
+/**
+ * A corner that is free: [on the right, how far down]. The one it has now
+ * (`now`) is kept while it is; otherwise the nearest to it, or the first.
+ * `right`: those on the right come first.
+ */
+export function freeCorner(v, box, { width, height }, own, { now = null, edge = EDGE, right = false } = {}) {
+  const taken = takenOn(v, box, own);
+  const placeOf = ([onRight, down]) => {
+    const left = onRight ? box.right - edge - width : box.left + edge;
+    return { left, top: box.top + down, right: left + width, bottom: box.top + down + height };
+  };
+  const spots = [0, 48, 94, 140].map((more) => edge + more).filter((down) => down + height < box.height * 0.72).flatMap((down) => [[right, down], [!right, down]]);
+  if (now) spots.sort((a, b) => far(a, now) - far(b, now));
+  const free = (loose) => (spot) => {
+    const at = placeOf(spot);
+    return !taken.some((r) => meets(r, at)) && !isTaken(v, box, at, loose);
+  };
+  return spots.find(free(false)) || spots.find(free(true)) || [right, Math.min(58, box.height / 3)];
+}
+const far = (a, b) => Math.abs(a[1] - b[1]) + (a[0] === b[0] ? 0 : 1000);

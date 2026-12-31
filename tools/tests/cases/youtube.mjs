@@ -106,3 +106,50 @@ const cases = {
 
 /** Nothing of it is in what Chrome's store gets, and nothing to test then. */
 export const youtube = { name: "youtube", cases: isIn ? cases : {}, options: () => ({ packed: copy() }) };
+
+// ── In what Chrome's store gets: nothing is saved there, and it says who does ──
+function without() {
+  const to = fs.mkdtempSync(path.join(os.tmpdir(), "ss-barred-"));
+  process.on("exit", () => fs.rmSync(to, { recursive: true, force: true }));
+  fs.cpSync(from, to, { recursive: true });
+  fs.copyFileSync(path.join(EXT, "src/video/youtube.off.js"), path.join(to, "src/video/youtube.js"));
+  return to;
+}
+export const youtubeOff = {
+  name: "youtube barred",
+  options: () => ({ packed: without() }),
+  cases: {
+    "It says that YouTube does not allow it, shows the video small, and leads to the open version": async (b) => {
+      await b.open("lab.example/video.html"); // a page that lets extensions in, said to be YouTube's
+      const w = await b.page("sidepanel.html");
+      await w.setRequestInterception(true);
+      const photo = fs.readFileSync(path.join(EXT, "tools/store-assets-v2/images/editorial_nordic_fjord_1795345825548.jpg"));
+      w.on("request", (r) => (/^https:\/\/i\.ytimg\.com\//.test(r.url()) ? r.respond({ contentType: "image/jpeg", body: photo }) : r.continue()));
+      await w.evaluateOnNewDocument(() => {
+        const q = chrome.tabs.query.bind(chrome.tabs);
+        chrome.tabs.query = async (o) => (o?.active ? [{ ...(await q({})).find((t) => t.url?.includes("lab.example")), url: window.name || "https://www.youtube.com/watch?v=aqz-KE-bpKQ", title: "A walk by the water - YouTube", favIconUrl: "" }] : q(o));
+        localStorage.setItem("sideMedia", "video");
+      });
+      await w.setViewport({ width: 380, height: 760 });
+      const look = async (theme, name = theme) => {
+        await b.set({ userTheme: theme });
+        await w.reload();
+        await w.click('[data-view="media"]');
+        await until("the section", () => w.evaluate(() => document.querySelector(".vd-bars")?.checkVisibility())).catch(async (e) => { if (process.env.SHOTS) await w.screenshot({ path: `${process.env.SHOTS}/barred-none.png` }); throw e; });
+        await new Promise((r) => setTimeout(r, 900));
+        if (process.env.SHOTS) await w.screenshot({ path: `${process.env.SHOTS}/barred-${name}.png` });
+      };
+      await look("dark");
+      await look("light");
+      const said = await w.evaluate(() => { const s = document.querySelector(".vd-bars"); const i = s.querySelector("img"); return { head: s.querySelector("b").textContent, title: s.querySelector("h3").textContent, to: s.querySelector("a").href, wide: i.getBoundingClientRect().width, there: i.naturalWidth > 0, cards: document.querySelectorAll(".vd, .vd-keys").length, over: document.documentElement.scrollWidth > innerWidth }; });
+      assert.deepEqual(said, { head: "YouTube does not allow downloading", title: "A walk by the water", to: "https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots#install-the-open-version", wide: 104, there: true, cards: 0, over: false });
+      // It stays as it is while the page is looked at again and again.
+      await w.evaluate(() => (document.querySelector(".vd-bars").mark = true));
+      await new Promise((r) => setTimeout(r, 5500));
+      assert.ok(await w.evaluate(() => document.querySelector(".vd-bars").mark), "not made anew");
+      await w.evaluate(() => (window.name = "https://www.youtube.com/"));
+      await look("light", "home");
+      assert.equal(await w.evaluate(() => document.querySelector(".vd-bars h3").textContent), "Videos here");
+    },
+  },
+};

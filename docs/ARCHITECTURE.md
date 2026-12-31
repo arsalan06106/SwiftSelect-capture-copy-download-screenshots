@@ -105,6 +105,7 @@ src/contentScript.js          message handlers, window.SwiftSelect
 ├── words.js                  lines, cutting, keeping and finding of words
 ├── pdf.js, pdfText.js        paged PDF, with its text and links
 ├── theme.js                  light or dark glass for what lies beneath
+├── tone.js                   whether a page is dark or light, from its colours at many points
 └── capture/
     ├── snapshot.js           ask for and decode a snapshot
     ├── pageText.js           reads the words on the page

@@ -117,21 +117,21 @@ html[data-theme="dark"]:root {
 .ss-switch:not(#_):not(#__):not(#___):not(#____)::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
+  /* Laid out from both ends, never moved by a translate: on a page that is
+     zoomed that lands between two pixels, and the drop off its middle. */
+  inset: 3px auto 3px 3px;
   width: var(--d);
-  height: var(--d);
   border-radius: 999px;
   background: var(--part-drop);
   box-shadow: var(--part-drop-edge);
-  transition: translate var(--ss-dur-jelly) var(--ss-spring), width var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly);
+  transition: left var(--ss-dur-jelly) var(--ss-spring), width var(--ss-dur-jelly) var(--ss-jelly), scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .ss-switch:is([aria-checked="true"], [aria-checked="true"] > *):not(#_):not(#__):not(#___):not(#____)::before {
   opacity: 1;
   clip-path: inset(0 round 999px);
 }
 .ss-switch:is([aria-checked="true"], [aria-checked="true"] > *):not(#_):not(#__):not(#___):not(#____)::after {
-  translate: calc(var(--sw, 28px) * 0.66) 0;
+  left: calc(100% - var(--d) - 3px);
 }
 /* Held, the drop is squeezed towards the other side. */
 .ss-switch:is(:active, :active > *):not(#_):not(#__):not(#___):not(#____)::after {
@@ -139,7 +139,7 @@ html[data-theme="dark"]:root {
   scale: 1 0.92;
 }
 .ss-switch:is([aria-checked="true"], [aria-checked="true"] > *):is(:active, :active > *):not(#_):not(#__):not(#___):not(#____)::after {
-  translate: calc(var(--sw, 28px) * 0.66 - var(--d) * 0.26) 0;
+  left: calc(100% - var(--d) * 1.26 - 3px);
 }
 .ss-switch:is(:hover, :hover > *):not(:active, :active > *, #_):not(#__):not(#___):not(#____)::after {
   scale: 1.06;

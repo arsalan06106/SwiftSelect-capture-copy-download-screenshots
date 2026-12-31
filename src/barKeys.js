@@ -11,7 +11,7 @@ export const BAR_KEYS = Object.freeze([
   { id: "capture-visible", icon: "visible", text: "Visible", name: "Visible Area", says: "What you see now", hint: "Copies and saves what the window shows now." },
   { id: "capture-full", icon: "full", text: "Page", name: "Full Page", says: "Top to bottom", hint: "The whole page, top to bottom, as one picture." },
   { id: "capture-text", icon: "words", text: "Text", name: "Copy Text", mode: "text", says: "Drag over words", now: "Drag over it", hint: "Drag over any text on the page, or take the whole article." },
-  { id: "annotate", icon: "annotate", text: "Annotate", says: "In the Studio", hint: "A picture of this page, opened in the Studio: arrows, steps, blur." },
+  { id: "annotate", icon: "annotate", text: "Annotate", says: "In the Studio", hint: "This page as a picture, with arrows, steps, blur and text to put on it. With Shift held: empty, for a picture of your own." },
   { id: "draw", icon: "brush", text: "Draw", name: "Draw on the Page", says: "On the page", hint: "Right on the live page, for a call or a lesson. It still scrolls and works." },
   { id: "convert", icon: "convert", text: "Converter", name: "Batch Converter", says: "Images, video to MP3", hint: "Opens in a new tab: convert, resize and compress images, or take the sound out of a video.", soon: true },
   { id: "gallery", icon: "gallery", text: "Gallery", says: "Recent captures", hint: "Recent captures, ready to drag into the page or copy.", soon: true },

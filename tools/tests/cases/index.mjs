@@ -15,7 +15,8 @@ import { covered } from "./covered.mjs";
 import { smart } from "./smart.mjs";
 import { media } from "./media.mjs";
 import { video } from "./video.mjs";
-import { youtube } from "./youtube.mjs";
+import { manners } from "./manners.mjs";
+import { youtube, youtubeOff } from "./youtube.mjs";
 import { gallery } from "./gallery.mjs";
 import { welcome } from "./welcome.mjs";
 import { trouble } from "./trouble.mjs";
@@ -31,6 +32,8 @@ export const groups = [
   { name: "media", cases: media },
   { name: "video", cases: video },
   youtube,
+  youtubeOff,
+  { name: "manners", cases: manners },
   { name: "studio", cases: studio },
   { name: "marks", cases: marks },
   { name: "pin", cases: pinning },

@@ -25,6 +25,7 @@ async function onClipboard({ ask = false } = {}) {
 
 /** The newest picture on SwiftSelect's own clipboard. */
 async function onShelf() {
+  if (location.protocol !== "chrome-extension:") return null; // on a web page that is the page's own storage
   const newest = (await listClips()).find((c) => c.kind === "picture");
   const clip = newest && (await getClip(newest.id));
   return clip?.blob ? { blob: clip.blob, thumb: clip.thumb, name: clip.name || "Copied Image", url: "" } : null;

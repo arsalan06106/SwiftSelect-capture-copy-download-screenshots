@@ -9,6 +9,7 @@
  */
 import { bead, formatRelative, icon, send, siteIcon, toast } from "../pageKit.js";
 import { fileTag } from "../labels.js";
+import { LINKS } from "../links.js";
 import { formatBytes } from "../shared.js";
 import { dayOf, make, mountBar } from "../sideParts.js";
 import { barredVideo, callOf, goodWay, isBarred, jobOf, joinTwins, keepVideos, ownerOf, sortVideos, videoPath } from "../video/rules.js";
@@ -230,7 +231,7 @@ export function mountVideos(root, { label, kinds, pick }) {
       pill.dataset.do = "ways";
       pill.setAttribute("aria-haspopup", "menu");
       pill.setAttribute("aria-expanded", "false");
-      el.lastElementChild.append(pill, key("sound", "Save only its sound", "music"), key("save", "Save this video", "download"));
+      el.lastElementChild.append(pill, key("save", "Save this video", "download"), key("sound", "Save only its sound", "music"));
       cards.set(v.id, el);
     }
     const way = wayOf(v);
@@ -253,18 +254,19 @@ export function mountVideos(root, { label, kinds, pick }) {
       : v.locked
         ? "Protected (DRM). It cannot be saved"
         : v.barred && !way
-          ? YOUTUBE ? "Reload its page to save it" : "YouTube does not allow saving its videos"
+          ? "Reload its page to save it"
           : v.waits && !way
             ? "Looking at it…"
             : [had && "Saved", v.live ? "Live" : v.seconds ? clock(v.seconds) : ""].filter(Boolean).join(" · ");
     el.classList.toggle("is-failed", job?.state === "failed");
     el.classList.toggle("is-locked", !way);
-    const [pill, sound, save] = el.lastElementChild.children;
+    const [pill, save, sound] = el.lastElementChild.children;
     el.lastElementChild.hidden = v.locked || !way;
     if (!way) return el;
     const busy = !!job && job.state !== "done";
     if (pill.hidden && !busy && !still()) for (const k of [pill, sound]) requestAnimationFrame(() => jellyIn(k, { from: "0.4 0.6", shift: "14px 0" }));
-    pill.hidden = sound.hidden = busy;
+    pill.hidden = busy;
+    sound.style.visibility = busy ? "hidden" : ""; // its room stays: the key that stops it must not move away
     pill.firstElementChild.textContent = callOf(way);
     const size = way.bytes && !v.live ? formatBytes(way.bytes) : "";
     pill.children[1].textContent = size;
@@ -310,6 +312,20 @@ export function mountVideos(root, { label, kinds, pick }) {
     } else el.querySelector('[data-do="folder"]').disabled = !!it.gone;
     return el;
   }
+  /**
+   * On YouTube, in the version that saves nothing there: why not, with the
+   * video it is about, and which version does.
+   */
+  let wayOut = null; // it stays the same one, or its picture would come anew at every look
+  function barred(v) {
+    if (wayOut?.dataset.of === (v?.id || "")) return wayOut;
+    wayOut = make("section", "vd-bars", `<div class="vd-bars-what"><div class="vd-small">${v ? "" : `<div class="vd-sign">${bead("video")}</div>`}</div><div class="vd-what"><h3></h3><p class="vd-from"><span>YouTube</span></p></div></div><b>YouTube does not allow downloading</b><p>So this version saves nothing there. The open version on GitHub is the same SwiftSelect, with saving from YouTube.</p><a class="btn btn-primary" href="${LINKS.open}" target="_blank" rel="noopener noreferrer">${icon("github")}<span>Get the open version</span></a><small>Free. For your own videos, or those you may save.</small>`);
+    wayOut.dataset.of = v?.id || "";
+    if (v) wayOut.querySelector(".vd-small").append(Object.assign(new Image(), { src: v.poster, alt: "", referrerPolicy: "no-referrer" }));
+    wayOut.querySelector("h3").textContent = v?.title || "Videos here";
+    wayOut.querySelector(".vd-from").prepend(siteOf(tab?.favIconUrl || now.icon, "https://www.youtube.com"));
+    return wayOut;
+  }
   const nothing = (sign, head, words) => make("div", "gif-none", `${bead(sign)}<b>${head}</b><p>${words}</p>`);
 
   let order = []; // of the cards as they stand
@@ -335,6 +351,7 @@ export function mountVideos(root, { label, kinds, pick }) {
       some.sort((a, b) => (at.get(a.id) ?? 1e6) - (at.get(b.id) ?? 1e6));
     }
     order = some.map((v) => v.id);
+    if (!YOUTUBE && isBarred(tab?.url || now.page) && (some.length || !all.length)) return void (list.firstChild === barred(some[0]) && list.childElementCount === 1 || list.replaceChildren(wayOut));
     if (some.length) return void lay(list, some.map(card));
     const [head, words] = all.length ? ["Nothing like that here", "Try other words."] : isBarred(tab?.url || now.page) ? ["No video here yet", "Open one, and it is shown here."] : ["No videos here yet", tab ? "Start one on the page, and it comes here by itself." : "Go to a page to find its videos."];
     list.replaceChildren(nothing("video", head, words));

@@ -330,9 +330,9 @@ export function celebrate(words) {
 function keysFor(type, { sourceBlob, downloaded, detail, scale, text, keys = [], offerPdf, pdfType = "fullpage" }) {
   const all = [];
   const good = type === "success" || type === "saved";
-  if (sourceBlob && good && !downloaded) all.push(statusKey("Download", bead("download"), () => saveFromStatus(detail)));
+  if (sourceBlob && good && !downloaded) all.push(statusKey("Download", bead("download"), () => saveFromStatus(detail), "As a file too, into your Downloads"));
   if (sourceBlob && good && !studioOpen()) {
-    const key = statusKey("Annotate", bead("annotate"), () => openAnnotationEditor(sourceBlob, { text, scale }));
+    const key = statusKey("Annotate", bead("annotate"), () => openAnnotationEditor(sourceBlob, { text, scale }), "Arrows, steps, blur and text on it");
     key.addEventListener("pointerenter", warmStudio, { once: true });
     all.push(key);
   }

@@ -10,12 +10,17 @@
    ========================================================================== */
 
 /* ── 1. Coloured glass ────────────────────────────────────────────────────
-   The bars' glass, dyed and set to jelly. Never a hard white shine: on a
-   coloured body that looks like plastic. Under the pointer nothing moves in it and
-   nothing gets paler: only its shade gets deeper.
+   Glass on glass. A main key is a pane of our standard clear glass, and in it
+   lies a lens of the same glass, in the colour of the key, with its sign. Both
+   have the standard rim, and the page comes through both. In the foot of the
+   pane is half a glow of the key's colour, the one of all that is on; the lens
+   tells the two apart. What has no room for
+   two of them is the lens itself. Under the pointer the glow
+   rises and its shade gets deeper; pressed, the glow fills the key.
    Beads and icons are solid. Read as
-     background: var(--tint-fill); box-shadow: var(--tint-edge);
-     backdrop-filter: var(--tint-frost); color: var(--tint-ink) */
+     a lens     background: var(--tint-fill); box-shadow: var(--tint-edge); color: var(--tint-ink)
+     the pane   background: var(--tint-pane); color: var(--tint-word)
+     both       backdrop-filter: var(--tint-frost) */
 :is([data-hue], .btn-primary, .btn-danger-solid, .ss-switch, .ss-tick, .qs-wing-badge, .bulk-badge, .qs-pn-sizes button, #swiftselect-annotate-root :is(.sp-key, .sp-size, .sp-goal)) {
   --tint-ink: #fff;
   --tint-solid: linear-gradient(153deg, var(--ia), var(--ib) 92%);
@@ -26,30 +31,16 @@
   --tint-bead-edge:
     inset 0 0 0 0.5px color-mix(in oklab, var(--ib) 55%, transparent),
     inset 0 -2.5px 3px -2px color-mix(in oklab, var(--ib) 78%, #06071a);
-  /* The body of a key is jelly, as our clear glass is glass. Light goes in at
-     the top as a soft bloom, is lost in its deep waist and comes together
-     again in its foot: that half glow is what makes it soft and wet. It is
-     thick at its shoulders (a shade inside the top) and thin at its foot (a
-     lit skin). All of it is soft: never a drawn line along its top or bottom,
-     and no light of its colour on the ground under it. */
-  --tint-near: color-mix(in oklab, var(--ia) 70%, #fff);
-  --tint-core: color-mix(in oklab, var(--ib) 90%, transparent);
-  --tint-foot: color-mix(in oklab, var(--ia) 86%, transparent);
-  --tint-wall: color-mix(in oklab, var(--ib) 78%, #0a0a34);
-  --tint-bloom: rgb(255 255 255 / 0.32);
-  --tint-body:
-    radial-gradient(56% 32% at 50% 17%, var(--tint-bloom), color-mix(in srgb, var(--tint-bloom) 36%, transparent) 60%, transparent),
-    radial-gradient(76% 58% at 50% 104%, var(--tint-near), color-mix(in oklab, var(--ia) 72%, transparent) 48%, transparent),
-    linear-gradient(var(--tint-core), color-mix(in oklab, var(--ib) 86%, var(--ia)) 60%, var(--tint-foot));
-  --tint-fill: var(--tint-body);
-  --tint-rim:
-    inset 0 0 0 0.5px color-mix(in oklab, var(--tint-wall) 40%, transparent),
-    inset 0 3px 7px -2px color-mix(in oklab, var(--tint-wall) 78%, transparent),
-    inset 0 0 6px 0.5px color-mix(in oklab, var(--tint-wall) 40%, transparent),
-    inset 0 -3px 6px -2px color-mix(in oklab, var(--ia) 48%, #fff);
-  --tint-edge: var(--tint-rim), 0 1px 2px rgb(16 20 50 / 0.2), 0 5px 10px -5px rgb(16 20 50 / 0.38);
-  --tint-edge-hot: var(--tint-rim), 0 1px 3px rgb(16 20 50 / 0.22), 0 9px 16px -7px rgb(16 20 50 / 0.5);
-  --tint-frost: blur(9px) saturate(210%);
+  /* The lens. Under words of its own it is a little denser, so they can be read. */
+  --tint-core: color-mix(in oklab, var(--ib) 86%, transparent);
+  --tint-lens: color-mix(in oklab, var(--ib) 76%, transparent);
+  --tint-fill: linear-gradient(var(--tint-core), var(--tint-core));
+  --tint-rim: var(--ss-lg-light-rim);
+  --tint-edge: var(--tint-rim), 0 1px 2px rgb(16 20 50 / 0.16), 0 5px 12px -6px rgb(16 20 50 / 0.3);
+  --tint-edge-hot: var(--tint-rim), 0 1px 3px rgb(16 20 50 / 0.2), 0 9px 18px -7px rgb(16 20 50 / 0.46);
+  --tint-frost: var(--ss-lg-light-frost);
+  --tint-pane: var(--lit-glow), var(--ss-pane-light-fill-hot);
+  --tint-word: #14162a;
   /* On, chosen or in use: a pane of our standard glass, with its own rim, and in
      its foot half a glow of its colour, as in the clipboard's drop and the
      cards. The glass stays clear above it, and no colour falls on the ground. */
@@ -62,8 +53,10 @@
 :is(html[data-theme="dark"], .qs-theme-glass-dark, #swiftselect-annotate-root[data-tone="dark"]) :is([data-hue], .ss-switch, .btn-primary, .btn-danger-solid, .qs-pn-sizes button, .sp-key, .sp-size, .sp-goal) {
   /* On dark the glass is deep and what is behind it comes through: never lay
      anything pale under it. */
-  --tint-near: color-mix(in oklab, var(--ia) 86%, #fff);
-  --tint-bloom: rgb(255 255 255 / 0.26);
+  --tint-rim: var(--ss-lg-dark-rim);
+  --tint-frost: var(--ss-lg-dark-frost);
+  --tint-pane: var(--lit-glow), linear-gradient(var(--ss-lg-dark-body), var(--ss-lg-dark-body));
+  --tint-word: #fff;
   --lit-glow:
     radial-gradient(62% 92% at 50% 112%, color-mix(in oklab, var(--ia) 72%, transparent), color-mix(in oklab, var(--ib) 46%, transparent) 52%, transparent),
     linear-gradient(transparent 30%, color-mix(in oklab, var(--ib) 26%, transparent));
@@ -74,8 +67,8 @@
 /* A key made of it: Copy, and every other main key, in the menus and on the
    pages. This is the only place that says how one looks and answers (the test
    "main keys" holds them to it). Under the pointer its shade gets deeper in 140 ms, as
-   Copy always did, and its shape gives like jelly: no light runs through it, no lift, no
-   shine over it. data-hue on the key says its colour. */
+   Copy always did, the glow in its foot rises, and its shape gives like jelly: no light
+   runs through it, no lift, no shine over it. data-hue on the key says its colour. */
 :is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(#_):not(#__):not(#___):not(#____):not(#_____) {
   --i-paper: var(--ib);
   color: var(--tint-ink) !important;
@@ -83,22 +76,59 @@
   font-weight: 600 !important;
   text-shadow: none;
   background: var(--tint-fill) !important;
-  box-shadow: var(--tint-edge) !important;
+  box-shadow: var(--tint-edge), inset 0 -8px 12px -8px transparent !important;
   backdrop-filter: var(--tint-frost) !important;
   filter: none;
   transform: none;
-  transition: background-color 140ms, box-shadow 140ms, opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly) !important;
+  transition: background-color 140ms, background-size 320ms var(--ss-ease-pour), box-shadow 140ms, opacity 140ms, scale var(--ss-dur-jelly) var(--ss-jelly) !important;
 }
 :is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(:disabled):is(:hover, :focus-visible):not(#_):not(#__):not(#___):not(#____):not(#_____) {
-  box-shadow: var(--tint-edge-hot) !important;
+  box-shadow: var(--tint-edge-hot), inset 0 -8px 12px -8px color-mix(in oklab, var(--ia) 60%, transparent) !important;
+}
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(:disabled):active:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  box-shadow: var(--tint-edge), inset 0 -14px 18px -8px color-mix(in oklab, var(--ia) 85%, transparent) !important;
 }
 :is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed):not(#_):not(#__):not(#___):not(#____):not(#_____):is(*, :hover)::before {
   content: none !important;
 }
 
+/* With a sign in front: the pane, and the lens round that sign. A key that is
+   only a sign is all lens. */
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed, .film-big, .film-play, .qs-dock-done):has(> .ssi:first-child):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color: var(--tint-word) !important;
+  background: var(--tint-pane) !important;
+  /* The glow is the first two layers. Under the pointer it rises, pressed it fills the key. */
+  background-position: 50% 100% !important;
+  background-size: var(--glow-reach, 100% 100%), var(--glow-reach, 100% 100%), 100% 100%, 100% 100%, 100% 100% !important;
+  padding-left: 4px !important;
+  justify-content: flex-start !important;
+}
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(:disabled):is(:hover, :focus-visible) {
+  --glow-reach: 112% 150%;
+}
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(:disabled):active {
+  --glow-reach: 135% 230%;
+}
+/* In a wide key the lens lies at its end, and the words in the middle of the rest. */
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed) > .ssi:first-child + span {
+  margin-inline: auto;
+}
+:is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed, .film-big, .film-play, .qs-dock-done) > .ssi:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--lens, 40px) !important;
+  height: calc(100% - 8px) !important;
+  margin: 0 !important;
+  padding: 0 calc((var(--lens, 40px) - var(--sign, 18px)) / 2) !important;
+  border-radius: 99px;
+  color: var(--tint-ink);
+  background: var(--tint-lens);
+  box-shadow: var(--tint-rim);
+}
+
 /* It is jelly: touched by the pointer it gives, swings and stays a little
    swollen; left alone it sinks back the same way. The press is that of every
-   key (src/jelly.js). Only its shape moves, never the light in it. */
+   key (src/jelly.js). */
 @media (prefers-reduced-motion: no-preference) {
   :is(.ss-tinted, .btn-primary, .btn-danger-solid):not(.is-confirmed, .film-big):not(:disabled):hover:not(#_):not(#__):not(#___):not(#____):not(#_____) {
     scale: 1.03;

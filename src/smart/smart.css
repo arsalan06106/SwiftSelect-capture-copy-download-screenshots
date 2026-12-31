@@ -41,7 +41,27 @@
   font-variant-numeric: tabular-nums;
   color: #fff;
   transform-origin: 0 50%;
-  transition: scale var(--ss-dur-jelly) var(--ss-jelly), left var(--ss-dur-4) var(--ss-flow), right var(--ss-dur-4) var(--ss-flow), top var(--ss-dur-4) var(--ss-flow);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.speed-ruler {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 0;
+  visibility: hidden;
+}
+/* In full screen, the pointer at rest: drawn in to nothing, as a drop is. */
+.speed.is-off:not(#_) {
+  scale: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: scale 260ms var(--ss-ease-fall), visibility 0s 260ms;
+}
+.speed-waits {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 2em;
+  padding: 0 0.6em;
 }
 .speed::before,
 .speed::after {
@@ -64,9 +84,6 @@
   backdrop-filter: var(--ss-lg-dark-frost-panel);
   box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
   transition: background-color 220ms, opacity 220ms;
-}
-.speed.is-still {
-  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .speed.is-right {
   flex-direction: row-reverse;
@@ -274,7 +291,7 @@
 .speed.is-open > span > i {
   opacity: 1;
 }
-/* Its quality and how large it will be, between the two keys that save it; pressed, the others. */
+/* Its quality and how large it will be, after the two keys that save it; pressed, the others. */
 .speed var {
   font-style: normal;
   font-weight: 650;
@@ -372,7 +389,7 @@
 .speed [data-does="slower"] {
   margin-left: 0.2em;
 }
-.speed :is([data-does="save"], [data-does="picture"]) {
+.speed :is([data-does="save"], .speed-waits, [data-does="picture"]) {
   margin-left: 0.5em;
 }
 .speed [data-does="badge"] {

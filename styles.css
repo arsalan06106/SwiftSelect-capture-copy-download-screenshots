@@ -1980,9 +1980,9 @@
 }
 
 /* Apply is glass in green (design/glass.css), Cancel a plain key with its bead. */
-.qs-crop-controls .qs-crop-apply-btn > svg:not(#_) {
-  width: 17px;
-  height: 17px;
+.qs-crop-controls .qs-crop-apply-btn {
+  --lens: 34px;
+  --sign: 16px;
 }
 .qs-crop-controls .qs-guide-btn.pill.qs-crop-cancel-btn {
   --bead: 24px;
@@ -3756,18 +3756,6 @@
    glass and the look's wash drops to half strength: colour stays a glow,
    never a fill behind text. The settings sit on one calm inner sheet with
    even rhythm, so they read as a single group under the tab bar. */
-.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass.qs-grow > .qs-glass-surface {
-  background-color: var(--lg-dense) !important;
-  background-image: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--tb1, transparent) 50%, transparent),
-    color-mix(in srgb, var(--tb2, transparent) 50%, transparent) 50%,
-    color-mix(in srgb, var(--tb3, transparent) 50%, transparent)
-  ) !important;
-}
-.qs-guide:not(.qs-annotate-toolbar):not(.qs-crop-controls).qs-theme-glass.qs-theme-glass-dark.qs-grow > .qs-glass-surface {
-  background-image: var(--lg-wash) !important;
-}
 :where(.qs-peek-drawer) {
   --pk-sheet: rgba(255, 255, 255, 0.5);
   --pk-sheet-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(20, 24, 50, 0.05);
@@ -4685,23 +4673,6 @@
     --lg-bright: var(--ss-lg-dark-bright-panel);
   }
 
-  /* The toolbar open as a panel (Gallery / Settings) holds reading
-     content, so it takes the panel grade of the same glass. */
-  .qs-guide.qs-theme-glass.qs-grow:not(.qs-theme-glass-dark) > .qs-glass-surface:not(#_) {
-    --lg-frost: var(--ss-lg-light-frost-panel);
-    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
-    --lg-sat: var(--ss-lg-light-sat-panel);
-    --lg-bright: var(--ss-lg-light-bright-panel);
-    background-color: var(--ss-lg-light-panel) !important;
-  }
-  .qs-guide.qs-theme-glass-dark.qs-grow > .qs-glass-surface:not(#_) {
-    --lg-frost: var(--ss-lg-dark-frost-panel);
-    --lg-blur: var(--lg-frost); /* a filter, never a number: older rules use it as backdrop-filter */
-    --lg-sat: var(--ss-lg-dark-sat-panel);
-    --lg-bright: var(--ss-lg-dark-bright-panel);
-    background-color: var(--ss-lg-dark-panel) !important;
-  }
-
   /* The status message: its outcome tint, the glass rim and dome */
   .qs-status.qs-theme-glass:not(.qs-theme-glass-dark):not(#_) {
     --lg-frost: var(--ss-lg-light-frost);
@@ -5018,12 +4989,28 @@
 .qs-guide.qs-hiding:not(.qs-annotate-toolbar):not(.qs-crop-controls):not(#_) {
   animation: ss-jelly-out 180ms forwards !important;
 }
-.qs-guide.qs-grow:not(#_),
-.qs-guide.qs-grow > .qs-glass-surface:not(#_) {
-  transition:
-    border-radius var(--ss-dur-4) var(--ss-flow),
-    background-color 260ms ease,
-    opacity 160ms ease !important;
+/* Bar and panel are one body of glass. As it opens it takes in more white and
+   less of the page, and gives them back as it folds: the whole way along, not
+   in one frame at either end. --ss-wash: how much of the page's colour runs in
+   it (a registered number, src/toolbar.js, or it could not flow). */
+.qs-guide > .qs-glass-surface:not(#_):not(#__):not(#___) {
+  background-image: linear-gradient(110deg,
+    color-mix(in srgb, var(--tb1, transparent) calc(var(--ss-wash, 1) * 100%), transparent),
+    color-mix(in srgb, var(--tb2, transparent) calc(var(--ss-wash, 1) * 100%), transparent) 50%,
+    color-mix(in srgb, var(--tb3, transparent) calc(var(--ss-wash, 1) * 100%), transparent)) !important;
+  transition: --ss-wash var(--fold), background-color var(--fold), backdrop-filter var(--fold) !important; /* its corners are the bar's own, which flow already */
+}
+.qs-guide.qs-grow-in > .qs-glass-surface:not(#_):not(#__):not(#___) {
+  --ss-wash: 0.45;
+  background-color: var(--ss-lg-light-panel) !important;
+  backdrop-filter: var(--ss-lg-light-frost-panel) !important;
+}
+.qs-guide.qs-grow-in.qs-theme-glass-dark > .qs-glass-surface:not(#_):not(#__):not(#___) {
+  background-color: var(--ss-lg-dark-panel) !important;
+  backdrop-filter: var(--ss-lg-dark-frost-panel) !important;
+}
+.qs-guide.qs-grow:not(#_) {
+  transition: border-radius var(--fold), opacity 160ms ease !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .qs-guide:not(#_),
@@ -5257,7 +5244,9 @@
    34. PANEL FOLD · one continuous motion back into the bar
    Opening and closing (.qs-grow-out, set by src/peek.js closePeek until the
    drawer's own transitionend) run every moving part on --ss-flow, which
-   never passes its end: a panel that swings looks cheap. The drawer's rows, its
+   never passes its end, so nothing that is read swings. The glass around it is
+   liquid: it bulges ahead at the end that grows and gives when that stops
+   (swell() in src/jelly.js). The drawer's rows, its
    gap to the buttons, the panel's width (the drawer's min-width, which
    used to drop in a single frame at teardown), the corners and the tiles
    folding back out. The contents fade first so the glass folds empty.
@@ -5286,13 +5275,6 @@
     min-width var(--fold),
     opacity 150ms ease,
     margin var(--fold) !important;
-}
-.qs-guide.qs-grow.qs-grow-out:not(#_),
-.qs-guide.qs-grow.qs-grow-out > .qs-glass-surface:not(#_) {
-  transition:
-    border-radius var(--fold),
-    background-color 360ms var(--ss-ease-in-out),
-    opacity 160ms ease !important;
 }
 /* Opening folds the same keys on the open curve. Without this the glass
    key rule's own transition list (no max-width) won, and the Gallery and
@@ -5389,13 +5371,6 @@
       color-mix(in srgb, var(--tb3, transparent) 22%, transparent)) !important;
 
     backdrop-filter: blur(32px) saturate(140%) brightness(0.92) !important;
-  }
-  /* The toolbar opened as a panel on web pages: the same quieter tint */
-  .qs-guide.qs-theme-glass.qs-grow > .qs-glass-surface:not(#_):not(#__) {
-    background-image: linear-gradient(110deg,
-      color-mix(in srgb, var(--tb1, transparent) 45%, transparent),
-      color-mix(in srgb, var(--tb2, transparent) 45%, transparent) 50%,
-      color-mix(in srgb, var(--tb3, transparent) 45%, transparent)) !important;
   }
 }
 
@@ -5917,19 +5892,6 @@
   padding-top: calc(var(--bar-bottom, 82px) + 94px) !important;
 }
 /* Side-key icon tiles stay round: they no longer shrink in the flex row */
-
-/* Toolbar panel keys.
-   - The chosen tab's icon is white like its words (it stayed blue on blue).
-   - Studio / Open Gallery are tinted glass keys with a deeper-tint icon,
-     not plain white pills.
-   - Their labels stay at every width: the keys stretch across the row, so
-     an icon alone floated in a wide empty key. */
-
-@media (max-width: 640px) {
-  .qs-peek-open span:not(#_):not(#__) {
-    display: inline !important;
-  }
-}
 
 /* ==========================================================================
    v2.5.3 · COOL CHOSEN GLASS, CLEAR TAB PILL, ICON-TILE KEYS, COLOUR LABELS
@@ -6558,7 +6520,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: max(180px, var(--pn-room, 100vh));
+  max-height: max(120px, var(--pn-room, 100vh));
   margin: -3px;
   padding: 3px;
   overflow: hidden auto;
@@ -6786,7 +6748,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 42px;
+  min-height: 42px;
   font: 540 13px/1.2 var(--ss-font);
   color: var(--pk-text);
 }
@@ -7228,7 +7190,7 @@
     margin-left: -6px !important;
   }
   .qs-peek-head:not(#_):not(#__) {
-    grid-template-columns: minmax(0, 1fr) 38px auto 38px;
+    grid-template-columns: minmax(0, 1fr) auto 38px;
   }
   .qs-peek-head > .qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
     width: 38px;
@@ -7409,6 +7371,13 @@
   outline: 2px solid var(--pn-accent);
   outline-offset: 1px;
 }
+.qs-pn-do.is-main:not(#_) {
+  --lens: 34px;
+  --sign: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
 .qs-pn-do.is-main:active:not(#_) {
   scale: none;
 }
@@ -7442,10 +7411,10 @@
 .qs-arrange :is(.qs-cap-how, .qs-pn-end, .qs-pn-area):not(#_):not(#__):not(#___) {
   display: none;
 }
-.qs-arrange .qs-peek-head:not(#_):not(#__) {
+.qs-arrange .qs-peek-head > :not(.qs-peek-side):not(#_):not(#__) {
   opacity: 0.4;
 }
-.qs-arrange :is(.qs-bar-key, .qs-pn-tool):not(#_):not(#__) {
+.qs-arrange :is(.qs-bar-key, .qs-pn-tool, .qs-peek-side):not(#_):not(#__) {
   touch-action: none;
   cursor: grab;
 }
@@ -7815,22 +7784,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  --lens: 50px;
+  --sign: 21px;
+  gap: 10px;
   height: 50px;
-  padding: 0 22px 0 18px;
+  padding: 0 22px 0 4px;
   border-radius: 99px;
   font: 660 16px/1 var(--ss-font, system-ui, sans-serif);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
-/* It has the keyboard from the start: a light inside says so, not a frame. */
 .qs-record button.qs-record-go:focus-visible {
-  outline: 1.5px solid rgb(255 255 255 / 0.62);
-  outline-offset: -4px;
-}
-.qs-record-go > svg {
-  width: 21px;
-  height: 21px;
+  /* It has the keyboard from the start: its lens is fuller, no frame. */
+  outline: none;
+  --tint-lens: color-mix(in oklab, var(--ib) 94%, transparent);
 }
 .qs-record-go > kbd {
   font: inherit;
@@ -8049,10 +8016,12 @@
   gap: 3px;
 }
 .qs-dock .qs-dock-stop:not(#_) {
-  padding: 0 18px 0 12px;
+  --sign: 20px;
+  gap: 8px;
+  padding: 0 17px 0 4px;
   font-size: 14px;
 }
-.qs-dock :is(.qs-dock-stop, .qs-dock-done) > svg {
+.qs-dock .qs-dock-done > svg {
   width: 21px;
   height: 21px;
 }
@@ -8120,7 +8089,7 @@
 @media (max-width: 620px) {
   .qs-dock { max-width: calc(100vw - 20px); }
   .qs-dock-row { flex-wrap: wrap; justify-content: space-between; }
-  .qs-dock .qs-dock-stop:not(#_) { padding: 0; }
+  .qs-dock .qs-dock-stop:not(#_) { --lens: 36px; padding: 0 4px; }
   .qs-dock-stop > span { display: none; }
   .qs-dock-now > span { width: 88px; }
   .qs-dock-ink { order: 1; flex: 1 0 100%; gap: 5px; justify-content: space-between; }
@@ -8382,6 +8351,25 @@
 .qs-peek-head.is-named > .qs-peek-side > span:not(.ssi-bead):not(#_) {
   display: inline;
 }
+/* The side panel's key has gone to the bar: Settings, whose sign everybody knows, has its place. */
+.qs-peek-head > .qs-peek-side[hidden]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  display: none !important;
+}
+.qs-peek-head > .qs-panel-tab.qs-peek-open:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  --bead: 30px;
+  border-radius: 50%;
+}
+.qs-peek-head > .qs-panel-tab.qs-peek-open > span:not(.ssi-bead, .ss-tab-sign):not(#_) {
+  display: none;
+}
+.qs-peek-head > .qs-panel-tab.qs-peek-open[aria-selected="true"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  background: var(--lit-fill) !important;
+  box-shadow: var(--lit-edge) !important;
+}
+/* While the bar is arranged it can be taken from there, like any other key. */
+.qs-arrange .qs-peek-side:not(#_) {
+  position: relative;
+}
 /* No room for the names (fitTabs in peek.js): first those of the tabs that are not open go, then
    the open one's. What is left are signs of the size of a key, side by side, not lost in a long bar. */
 .qs-peek-head:is(.is-few, .is-none) > .qs-panel-tabs > .qs-panel-tab:not([aria-selected="true"]):not(#_):not(#__) > span:not(.ss-tab-sign),
@@ -8432,7 +8420,8 @@
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  height: 50px;
+  min-height: 50px;
+  padding: 4px 0;
   font: 560 13px/1.2 var(--ss-font);
   color: var(--pk-text);
 }
@@ -8445,7 +8434,7 @@
   align-items: center;
   gap: 9px;
   min-width: 0;
-  height: 36px;
+  min-height: 36px;
   border-radius: 99px;
 }
 .qs-set-name > span:not(#_),

@@ -77,7 +77,7 @@
             </div>
 
             <div class="nav-label nav-types nav-label-key">Collections
-              <button type="button" class="nav-key" id="new-collection" data-drop="new-collection" aria-label="New collection" data-tip="New collection" data-tip-pos="right"><i data-icon="plus"></i></button>
+              <button type="button" class="nav-key" id="new-collection" data-drop="new-collection" aria-label="New collection" data-tip-desc="A folder for captures that belong together" data-tip="New collection" data-tip-pos="right"><i data-icon="plus"></i></button>
             </div>
             <div class="nav-part" id="nav-collections"></div>
 
@@ -135,33 +135,33 @@
 
 
           <button type="button" class="btn btn-primary" id="open-capture" aria-haspopup="menu" aria-expanded="false" data-tip="Capture an open page" data-tip-pos="bottom">
-            <i data-icon="region" data-bead></i><span>Capture</span>
+            <i data-icon="region"></i><span>Capture</span>
           </button>
           <input type="file" id="add-files" accept="image/*" multiple hidden />
 
           <div class="seg seg-icons" id="size-toggle" role="radiogroup" aria-label="Thumbnail size">
-            <button type="button" role="radio" data-size="s" aria-checked="false" aria-label="Small thumbnails" data-tip="Small  ·  −" data-tip-pos="bottom">
+            <button type="button" role="radio" data-size="s" aria-checked="false" aria-label="Small thumbnails" data-tip-desc="More of them at once" data-tip="Small previews  ·  −" data-tip-pos="bottom">
               <i data-icon="size-s"></i>
             </button>
-            <button type="button" role="radio" data-size="m" aria-checked="true" aria-label="Medium thumbnails" data-tip="Medium" data-tip-pos="bottom">
+            <button type="button" role="radio" data-size="m" aria-checked="true" aria-label="Medium thumbnails" data-tip-desc="Medium size of the previews" data-tip="Medium previews" data-tip-pos="bottom">
               <i data-icon="size-m"></i>
             </button>
-            <button type="button" role="radio" data-size="l" aria-checked="false" aria-label="Large thumbnails" data-tip="Large  ·  +" data-tip-pos="bottom">
+            <button type="button" role="radio" data-size="l" aria-checked="false" aria-label="Large thumbnails" data-tip-desc="More to see on each" data-tip="Large previews  ·  +" data-tip-pos="bottom">
               <i data-icon="size-l"></i>
             </button>
           </div>
 
           <div class="seg seg-icons" id="view-toggle" role="radiogroup" aria-label="View">
-            <button type="button" role="radio" data-view="grid" aria-checked="true" aria-label="Grid view" data-tip="Grid" data-tip-pos="bottom">
+            <button type="button" role="radio" data-view="grid" aria-checked="true" aria-label="Grid view" data-tip-desc="Pictures side by side" data-tip="Grid" data-tip-pos="bottom">
               <i data-icon="grid"></i>
             </button>
-            <button type="button" role="radio" data-view="list" aria-checked="false" aria-label="List view" data-tip="List" data-tip-pos="bottom">
+            <button type="button" role="radio" data-view="list" aria-checked="false" aria-label="List view" data-tip-desc="One line each, with its size and date" data-tip="List" data-tip-pos="bottom">
               <i data-icon="list"></i>
             </button>
           </div>
 
           <div class="issues" id="issues" hidden>
-            <button type="button" class="btn btn-icon issues-btn" id="issues-btn" aria-label="Notices" aria-expanded="false" aria-controls="issues-pop" data-tip="Notices" data-tip-pos="bottom">
+            <button type="button" class="btn btn-icon issues-btn" id="issues-btn" aria-label="Notices" aria-expanded="false" aria-controls="issues-pop" data-tip-desc="What went wrong lately, and what to do" data-tip="Notices" data-tip-pos="bottom">
               <i data-icon="bell" data-bead></i><b class="issues-count" id="issues-count"></b>
             </button>
             <div class="issues-pop glass glass-dense" id="issues-pop" role="dialog" aria-label="Notices" aria-hidden="true">
@@ -173,16 +173,16 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn-icon" id="open-feedback" aria-label="Send feedback" data-tip="Send feedback" data-tip-pos="bottom">
+          <button type="button" class="btn btn-icon" id="open-feedback" aria-label="Send feedback" data-tip-desc="An idea or a problem, by email" data-tip="Send feedback" data-tip-pos="bottom">
             <i data-icon="chat" data-bead></i>
           </button>
 
-          <button type="button" class="btn btn-icon" id="open-settings" aria-label="Settings" data-tip="Settings" data-tip-pos="bottom">
+          <button type="button" class="btn btn-icon" id="open-settings" aria-label="Settings" data-tip-desc="Shortcuts, folders, formats and colors" data-tip="Settings" data-tip-pos="bottom">
             <i data-icon="settings" data-bead></i>
           </button>
 
           <div class="cv-info-wrap" id="cv-info-wrap">
-            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About and help" aria-expanded="false" aria-controls="cv-info-pop" data-tip="About and help" data-tip-pos="left">
+            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About and help" aria-expanded="false" aria-controls="cv-info-pop" data-tip-desc="Which formats go in and out" data-tip="About and help" data-tip-pos="left">
               <i data-icon="info" data-bead></i>
             </button>
             <div class="cv-info-pop glass glass-dense" id="cv-info-pop" role="dialog" aria-label="About SwiftSelect" aria-hidden="true">
@@ -447,7 +447,7 @@
 
             <div class="storage-line">
               <span class="ss-facts" id="storage-summary">Reading storage…</span>
-              <button type="button" class="btn btn-danger" id="clear-all" data-tip="Move everything to Trash" disabled><i data-icon="trash"></i>Clear all</button>
+              <button type="button" class="btn btn-danger" id="clear-all" data-tip-desc="They stay there until you empty it" data-tip="Move everything to Trash" disabled><i data-icon="trash"></i>Clear all</button>
               <button type="button" class="btn btn-danger" id="empty-trash" hidden><i data-icon="trash"></i>Empty Trash</button>
             </div>
           </section>
@@ -569,7 +569,7 @@
             <div class="row">
               <div class="row-label">
                 <b id="l-clip-all">Remember what you copy</b>
-                <span>Text and pictures copied on web pages go on the clipboard too, only on this computer. Passwords, keys and card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
+                <span>Text and pictures copied on web pages go on the clipboard too, only on this computer. Keys and passwords are shown half covered, card numbers are left out. Chrome asks once if SwiftSelect may read the clipboard.</span>
               </div>
               <button type="button" class="ss-switch" role="switch" id="clip-all" data-bool="clipAll" aria-labelledby="l-clip-all"></button>
             </div>
@@ -792,7 +792,7 @@
                     <button type="button" class="btn cv-reconvert-btn" id="cv-reconvert" hidden data-tip="Apply updated settings to converted files"><i data-icon="restore"></i><span id="cv-reconvert-label">Reconvert</span></button>
                     <button type="button" class="btn btn-quiet" id="cv-clear" data-tip="Remove every file"><i data-icon="trash"></i><span>Clear</span></button>
                     <button type="button" class="btn" id="cv-save-gallery" data-tip="Save results to Gallery, tagged Converted"><i data-icon="gallery"></i><span>To Gallery</span></button>
-                    <button type="button" class="btn btn-icon" id="cv-zip" aria-label="Download as one ZIP" data-tip="Download as one ZIP"><i data-icon="zip"></i></button>
+                    <button type="button" class="btn btn-icon" id="cv-zip" aria-label="Download as one ZIP" data-tip-desc="All finished files in one download" data-tip="Download as one ZIP"><i data-icon="zip"></i></button>
                     <button type="button" class="btn btn-primary" id="cv-download-all" data-tip="Download converted files"><i data-icon="download"></i><span id="cv-download-label">Download all</span></button>
                   </div>
                   <i class="cv-progress" id="cv-progress" aria-hidden="true"><i></i></i>
@@ -1017,7 +1017,7 @@
           <b id="lb-title"></b>
           <span class="lightbox-facts"><span id="lb-facts"></span><a id="lb-url" target="_blank" rel="noopener noreferrer"></a></span>
         </div>
-        <button type="button" class="btn btn-icon" id="lb-fav" aria-label="Favorite" data-tip="Favorite" data-tip-pos="bottom"><i data-icon="star"></i></button>
+        <button type="button" class="btn btn-icon" id="lb-fav" aria-label="Favorite" data-tip-desc="Keeps it under Favorites" data-tip="Add to Favorites" data-tip-pos="bottom"><i data-icon="star"></i></button>
         <button type="button" class="btn btn-icon" id="lb-fit" aria-label="Toggle fit" data-tip="Fit / actual size" data-tip-pos="bottom"><i data-icon="fit"></i></button>
         <button type="button" class="btn" id="lb-copy"><i data-icon="copy"></i>Copy</button>
         <button type="button" class="btn btn-icon" id="lb-text" aria-label="Read and copy its text" data-tip="Read and copy its text" data-tip-pos="bottom" hidden><i data-icon="words"></i></button>
@@ -1025,7 +1025,7 @@
         <button type="button" class="btn btn-icon" id="lb-pdf" aria-label="Save as PDF" data-tip="Save as PDF · paged A4" data-tip-pos="bottom"><i data-icon="pdf"></i></button>
         <button type="button" class="btn" id="lb-convert" data-tip="Optimize or change format" data-tip-pos="bottom"><i data-icon="convert"></i>Convert</button>
         <button type="button" class="btn btn-primary" id="lb-annotate"><i data-icon="annotated"></i>Annotate</button>
-        <button type="button" class="btn btn-icon" id="lb-trash" aria-label="Move to Trash" data-tip="Move to Trash" data-tip-pos="bottom"><i data-icon="trash"></i></button>
+        <button type="button" class="btn btn-icon" id="lb-trash" aria-label="Move to Trash" data-tip-desc="It stays there until you empty it" data-tip="Move to Trash" data-tip-pos="bottom"><i data-icon="trash"></i></button>
         <button type="button" class="btn btn-icon" id="lb-close" aria-label="Close preview" data-tip="Close · Esc" data-tip-pos="bottom"><i data-icon="close"></i></button>
       </div>
       <div class="lightbox-stage" id="lb-stage"><div class="lightbox-picture"><img id="lb-img" alt="" /><div id="lb-marks" aria-hidden="true"></div></div></div>

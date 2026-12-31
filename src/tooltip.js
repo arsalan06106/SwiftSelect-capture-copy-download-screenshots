@@ -3,7 +3,7 @@
  */
 import { applyElementTheme, currentUserTheme } from "./theme.js";
 import { currentToolbarLook } from "./capture/utils.js";
-import { revealTip, concealTip, tipClock } from "./shared.js";
+import { isSaid, revealTip, concealTip, tipClock } from "./shared.js";
 
 let menuTooltipEl = null;
 let tooltipTimer = null;
@@ -37,6 +37,7 @@ function showCustomTooltip(btn, title, desc = "", key = "", host = null) {
   try {
     if (tooltipGuard && tooltipGuard(btn) === false) return;
   } catch {}
+  if (!desc && !key && isSaid(btn, title)) return;
   const parent = host || btn.getRootNode();
 
   if (!menuTooltipEl || !menuTooltipEl.isConnected || menuTooltipEl.parentNode !== parent) {

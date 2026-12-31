@@ -7,15 +7,15 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (30 December 2026) | 4.5.0 |
-| This release | **4.7.0** |
-| Package | `dist/swiftselect-v4.7.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
+| This release | **4.8.0** |
+| Package | `dist/swiftselect-v4.8.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
 
 1. Load `dist/store` in Chrome and try each capture once. On a YouTube video the save key must say that YouTube does not allow it.
 2. Open the privacy policy address below once.
-3. Paste only what changed since the live version. Since 4.5.0: the description, the boxes **scripting** and **storage**, and the test instructions.
+3. Paste only what changed since the live version. Since 4.5.0: the description, the boxes **scripting**, **storage**, **clipboardWrite** and **clipboardRead**, and the test instructions.
 4. All else stays as it is: title, summary, single purpose, the other boxes, data usage and pictures.
 
 ## How to write here
@@ -85,7 +85,7 @@ Blurring and video speed are off until you turn them on.
 • Compare two captures and see what changed
 • Paste it from a small clipboard at the edge of the page
 
-The clipboard is on after installing and holds your captures. If you say yes, it also remembers what you copy on web pages, so you can paste it next to them, and what you copy in other programs. Passwords, keys and card numbers are left out, and nothing is kept from incognito windows. Close it, or switch off remembering, at any time.
+The clipboard is on after installing and holds your captures. If you say yes, it also remembers what you copy on web pages, so you can paste it next to them, and what you copy in other programs. Keys and passwords are shown half covered, card numbers are left out, and nothing is kept from incognito windows. Close it, or switch off remembering, at any time.
 
 ──────────── PRIVACY ────────────
 
@@ -202,7 +202,7 @@ A service worker has no canvas, media recorder or clipboard. The offscreen docum
 
 **clipboardWrite**
 ```text
-Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is off until the user says yes on the clipboard or switches it on in Settings), the text of a page's own copy event is kept on this device; password fields and text that looks secret are left out.
+Copies the finished screenshot to the clipboard, so the user can paste it. This permission does not read the clipboard. While "Remember what you copy" is on (it is off until the user says yes on the clipboard or switches it on in Settings), the text of a page's own copy event is kept on this device; password fields and card or account numbers are left out, and keys and passwords are shown half covered.
 ```
 
 **sidePanel**
@@ -212,7 +212,7 @@ Shows the capture tools beside the page, so the user can see the page while choo
 
 **clipboardRead** (optional)
 ```text
-Optional, and only asked for when the user presses "Allow" on the clipboard, or turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. While "Copies from other programs too" is on, it is also read once when the user comes back to Chrome. The copy is kept on this device for a week, or for as long as the user chooses, and is never sent anywhere. Text that looks like a password, key, card or account number is left out, and so is everything in incognito windows. Without this permission the extension never reads the clipboard; a picture copied with "Copy image" is then loaded from its own address on the page.
+Optional, and only asked for when the user presses "Allow" on the clipboard, or turns on "Remember what you copy". Pictures copied with Chrome's "Copy image", and what a website's own Copy button copies, cannot be seen from the page, so the clipboard is read once, right after the user copied something on a web page. While "Copies from other programs too" is on, it is also read once when the user comes back to Chrome. The copy is kept on this device for a week, or for as long as the user chooses, and is never sent anywhere. Text with a card or account number is left out, keys and passwords are kept on this device and shown half covered, and left out is everything in incognito windows. Without this permission the extension never reads the clipboard; a picture copied with "Copy image" is then loaded from its own address on the page.
 ```
 
 **downloads**
@@ -315,8 +315,8 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | | Chrome's store | Open version |
 | :--- | :--- | :--- |
 | Made by | `npm run package:store` | `npm run package` |
-| File | `dist/swiftselect-v4.7.0-chrome-web-store.zip` | `dist/swiftselect-v4.7.0-open.zip` |
-| YouTube | shows the video and says that YouTube does not allow saving it; the code for it is not in the package | saves it |
+| File | `dist/swiftselect-v4.8.0-chrome-web-store.zip` | `dist/swiftselect-v4.7.0-open.zip` |
+| YouTube | shows the video small, says that YouTube does not allow downloading, and links to the open version on GitHub; the code for saving is not in the package | saves it |
 | The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
 
@@ -325,6 +325,37 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.8.0
+
+> **To decide before the upload:** the store version now links to a version that saves from YouTube. The code is not in the package, but a reviewer may read the link as helping with downloads that YouTube forbids. Without it nothing else changes: it is `LINKS.open` and `barred()` in `src/smart/videoView.js`.
+
+```text
+SwiftSelect 4.8.0
+
+New
+• The main buttons are glass on glass: clear all through, with a lens of colored glass around the sign and half a glow in the foot that rises under the pointer
+• Annotate a picture of your own: Own Picture in the panel, or Shift and Annotate
+• The key for the side panel can be moved onto the toolbar; Settings takes its place
+• On YouTube, the version from Chrome's store says why it saves nothing there, and which version does
+
+Better
+• The toolbar opens into its panel and folds back in one flowing motion
+• Light or dark is read from the whole page: a dark sidebar no longer makes a light page dark
+• The speed control makes room for menus at once, and in full screen it goes while the pointer rests
+• Three dots show that a video is being looked up; saving comes before sound
+• The clipboard at the edge keeps off a site's own buttons, goes to rest sooner, and the line on its handle opens into its papers as the pointer comes near
+• The clipboard keeps the keys and passwords you copy instead of skipping them, and shows them half covered; a click copies the whole
+• Picking a tool, the toolbar settles in one even motion
+• A pinned toolbar comes back with its panel only if that was on Media
+• The panel opens on Media only if that was open last, and else on Capture
+• Hints that only repeated the word on a button are gone
+
+Fixed
+• Text copied in WhatsApp Web was sometimes missing from the clipboard
+• Zoomed in, switches and the head of the panel moved out of place
+• The save key on a video's picture lay over the video's own badge
+```
 
 ## 4.7.0
 
@@ -543,6 +574,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.8.0 | December 2026 | Main buttons as glass on glass, annotating a picture of your own, the side panel's key on the toolbar, a calmer clipboard at the edge, one even motion for the toolbar and its panel, light or dark read from the whole page |
 | 4.7.0 | December 2026 | The Capture tab made again, sound out of videos, ready-made toolbars, a pinned toolbar that belongs to its tab, copying images from the page, one glass for all that is on, a proprietary license |
 | 4.6.0 | December 2026 | The pinned toolbar stays with its site, edits for one layer in the Studio, a calmer save button on images that tells the size, still lists of images, Capture and Settings tabs sorted out |
 | 4.5.0 | December 2026 | Images and videos on the toolbar, a download button on images, qualities on videos, speed by clicks, arrow keys, Facebook's videos found reliably |

@@ -9,12 +9,13 @@
  * allowed to. Whatever comes from outside of the page is asked for when the
  * window is used again: Chrome does not say so on every page, or only later.
  */
-import { isSecret, isSecretField } from "./rules.js";
+import { isSecretField } from "./rules.js";
 import { isOurs } from "./ours.js";
 import { takenFrom } from "./taken.js";
 import { chosenForm, tidyHtml } from "../rich/form.js";
 import { sendMessage } from "../shared.js";
 
+const WRITES = 160; // a page that puts it there by itself is done by then
 const RECENT = 15000; // a large picture may take a site that long to copy
 
 /** Who has the focus, inside shadow roots too. */
@@ -77,17 +78,24 @@ function whereIs(img) {
   }
 }
 
-/** `wanted()`: copies are remembered. `outside()`: those of other programs, too. */
-export function listen(wanted, outside = () => false) {
+/**
+ * `wanted()`: copies are remembered. `outside()`: those of other programs,
+ * too. `refused(why)`: one was copied here and is not kept.
+ */
+export function listen(wanted, outside = () => false, refused = () => {}) {
+  const send = async (message) => {
+    const said = await sendMessage(message).catch(() => null);
+    if (said?.private && said.why) refused(said.why);
+  };
   // ── Chosen with the pointer or the keys ──
   // What is chosen is read before the page acts on the event; what the page
   // puts on the clipboard instead, after it has.
   let chosen = null; // { text, html, at }
   let heard = 0; // when, so that the news of it below is not taken for another
   const add = (text, html) => {
-    if (!text.trim() || isSecret(text)) return;
+    if (!text.trim()) return;
     takenFrom(chosen?.at);
-    sendMessage({ type: "clips-add-text", text, html });
+    send({ type: "clips-add-text", text, html });
   };
   const before = () => {
     heard = Date.now();
@@ -96,11 +104,16 @@ export function listen(wanted, outside = () => false) {
     const inField = focused()?.matches?.("input, textarea");
     const mine = (chosen = { text: chosenText(), html: inField ? "" : chosenForm(), at: chosenAt() });
     // Some pages (WhatsApp) stop the event on its way: then nothing below
-    // hears of it. It was copied all the same.
+    // hears of it. It was copied all the same, but often a moment later, and
+    // not what is chosen: a message's own Copy has nothing chosen at all. So
+    // the clipboard is read when that is done, and Chrome's own news of it is
+    // not taken for this one.
     setTimeout(() => {
       if (chosen !== mine || mine.heard) return;
+      heard = 0;
+      if (!mine.text.trim()) return tells ? undefined : void setTimeout(look, WRITES, false);
       takenFrom(mine.at);
-      sendMessage({ type: "clips-copied", picture: false, instead: { text: mine.text, html: mine.html } });
+      setTimeout(() => send({ type: "clips-copied", picture: false, instead: { text: mine.text, html: mine.html } }), WRITES);
     });
   };
   const after = (e) => {
@@ -145,7 +158,7 @@ export function listen(wanted, outside = () => false) {
     if (picture) takenFrom(from?.img?.getBoundingClientRect());
     const menu = !!from?.menu; // "Copy image" was chosen: meant, also if it is here already
     const url = picture && sure && menu ? whereIs(from.img) : "";
-    setTimeout(() => wanted() && sendMessage({ type: "clips-copied", picture, name, menu, sure, url }), picture ? 60 : 0);
+    setTimeout(() => wanted() && send({ type: "clips-copied", picture, name, menu, sure, url }), picture ? 60 : 0);
   }
 
   // ── In another program, or where no script of ours can be ──

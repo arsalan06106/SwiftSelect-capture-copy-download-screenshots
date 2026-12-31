@@ -71,7 +71,7 @@ export function createShelf({ settings, onGone, into = null }) {
   const bridge = make("i", "clip-bridge"); // between the drop and the edge: still on it
   const glass = make("div", "clip is-one");
   const goo = createGoo(glass); // its body, whatever it is at the moment
-  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${BOARD}<b class="clip-count"></b></span><i class="clip-grip"></i><span class="clip-news"></span>`);
+  const drop = button("clip-drop", "Clipboard", `<span class="clip-face">${BOARD}<b class="clip-count"></b></span><span class="clip-news"></span>`);
   drop.dataset.hue = "indigo";
   const card = createCard({
     settings,
@@ -368,7 +368,7 @@ export function createShelf({ settings, onGone, into = null }) {
   function doze() {
     clearTimeout(dozing);
     if (gone || state !== "ear" || stirred || asleep()) return;
-    dozing = setTimeout(() => state === "ear" && be("ear"), touched + DOZE - Date.now() + 50);
+    dozing = setTimeout(() => state === "ear" && (be("ear"), makeRoomSoon()), touched + DOZE - Date.now() + 50);
   }
   function wake(at = Date.now()) {
     touched = Math.max(touched, at);
@@ -926,6 +926,8 @@ export function createShelf({ settings, onGone, into = null }) {
 
   return {
     refresh,
+    /** Something copied on the page is not kept: it says so, once it is there to say it. */
+    refuse: (why) => state && !gone && state !== "bye" && sayNo(why),
     /** The settings changed. */
     settle() {
       menu.tell();

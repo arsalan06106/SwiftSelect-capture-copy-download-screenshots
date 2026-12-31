@@ -14,6 +14,7 @@ export const LINKS = Object.freeze({
   guide: `${PROJECT}/blob/main/docs/USER_GUIDE.md`,
   privacy: `${PROJECT}/blob/main/PRIVACY.md`,
   project: PROJECT,
+  open: `${PROJECT}#install-the-open-version`, // what it is, and how it is put into Chrome
   film: `https://youtu.be/${FILM}`,
 });
 

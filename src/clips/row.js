@@ -8,7 +8,7 @@
  * dragged out of the card into the page.
  */
 import { bead, ink } from "../icons/index.js";
-import { kindOfText, placeName, shapeOfPicture } from "./rules.js";
+import { covered, kindOfText, placeName, shapeOfPicture } from "./rules.js";
 import { previewOf } from "../rich/form.js";
 import { ago, button, make, paint } from "./parts.js";
 import { jellyIn } from "../jelly.js";
@@ -56,6 +56,7 @@ export function makeRow(clip, on) {
   } else {
     const text = clip.text.trim();
     const kind = kindOfText(text);
+    const seen = covered(text); // a key or a password in it; what is copied is the whole
     row.dataset.kind = kind;
     act.title = clip.rich ? "Copy it with its form. With Shift, only the words" : "";
     const words = make("p");
@@ -68,13 +69,13 @@ export function makeRow(clip, on) {
       const [, host, path] = /^https?:\/\/(?:www\.)?([^/?#]+)(.*)$/i.exec(text);
       words.append(make("b"), make("span"));
       words.firstChild.textContent = host;
-      words.lastChild.textContent = path === "/" ? "" : path;
-    } else if (clip.html && kind === "words") {
+      words.lastChild.textContent = path === "/" ? "" : covered(path);
+    } else if (clip.html && kind === "words" && seen === text) {
       row.classList.add("is-rich");
       words.innerHTML = previewOf(clip.html); // only its own few tags are in it
-    } else words.textContent = text;
+    } else words.textContent = seen;
     body.append(words);
-    act.setAttribute("aria-label", `Copy: ${text.slice(0, 80)}`);
+    act.setAttribute("aria-label", `Copy: ${seen.slice(0, 80)}`);
   }
 
   const keys = make("div", "clip-keys ss-tray");
@@ -107,7 +108,7 @@ export function makeRow(clip, on) {
     const ours = (el) => el.getRootNode() === root;
     if (clip.kind === "text") {
       const dark = !!row.closest(".qs-theme-glass-dark") || document.documentElement.dataset.theme === "dark";
-      const ghost = textGhost(clip.text, root, { sign: SIGN[row.dataset.kind], swatch: row.dataset.kind === "colour" ? clip.text.trim() : "", dark });
+      const ghost = textGhost(covered(clip.text), root, { sign: SIGN[row.dataset.kind], swatch: row.dataset.kind === "colour" ? clip.text.trim() : "", dark });
       dragWords(e, row.words?.text || clip.text, { html: row.words?.html || clip.html || "", ghost, ours });
     } else {
       const file = on.file(clip.id);

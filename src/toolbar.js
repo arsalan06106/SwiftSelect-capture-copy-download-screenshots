@@ -7,7 +7,7 @@ import { getOutputSettingsSync, pickToolbarLook } from "./capture/utils.js";
 import { warmStudio } from "./capture/annotate.js";
 import { makeShadowOverlay } from "./overlay.js";
 import { attachTooltip, hideCustomTooltip } from "./tooltip.js";
-import { openPeek, openMedia, closePeek, isPeekOpen, leaveFor } from "./peek.js";
+import { openPeek, openMedia, closePeek, isPeekOpen, leaveFor, placeHead } from "./peek.js";
 import { keepOnTop, letGo } from "./top.js";
 import { bead, hueOf, icon as sign, ink } from "./icons/index.js";
 import { run } from "./run.js";
@@ -137,7 +137,7 @@ const WORK = {
   "capture-text": { key: () => single("W"), press: (btn) => choose(btn, "text") },
   // Not Alt+F: outside macOS that opens Chrome's own menu.
   "capture-full": { key: () => (isMac ? "Ctrl+F" : "Alt+Shift+F"), press: () => run("full") },
-  annotate: { key: () => single("A"), press: () => run("annotate"), near: warmStudio },
+  annotate: { key: () => single("A"), press: (btn, e) => run(e?.shiftKey ? "studio" : "annotate"), near: warmStudio },
   draw: { key: () => single("D"), press: () => run("draw") },
   convert: { press: () => leaveFor("open-convert") },
   gallery: { press: () => openPeek(expandKey(), "gallery") },
@@ -223,9 +223,9 @@ const keyFor = (id) => {
   const way = TEXT_KEYS.find((k) => k.id === id);
   if (way) return makeKey({ ...way, cls: "qs-bar-key qs-text-way" });
   const about = BAR_KEYS.find((k) => k.id === id);
-  const press = (btn) => {
+  const press = (btn, e) => {
     noteLies({ used: id });
-    WORK[id].press(btn);
+    WORK[id].press(btn, e);
     // The bar stays for these: the name goes over at once. The others lay it again anyhow.
     if (staying() && guideEl && ["images", "videos", "gifs", "gallery"].includes(id)) layBar(orderNow(), { calm: true });
   };
@@ -263,6 +263,11 @@ function pairUp(bar, still) {
 }
 let joining = 0;
 
+/** How much of the page's colour runs in the glass: as a number, so that it can flow (styles.css, 34). */
+try {
+  CSS.registerProperty({ name: "--ss-wash", syntax: "<number>", inherits: true, initialValue: "1" });
+} catch {} // it is there already, from the last time this ran on the page
+
 /** The keys that can be seen on the bar now: a small window has fewer. */
 export const onBar = () => [...(guideEl?.querySelectorAll(".qs-bar-key:not(.is-over)") || [])].map((k) => k.dataset.action);
 
@@ -293,7 +298,7 @@ export function layBar(order, { calm = false } = {}) {
   flip([...bar.children], lay, calm ? { duration: 460, easing: FLOW } : { duration: 420 });
   // The glass goes along with its keys. (Open, the panel holds its width.)
   const after = guideEl.offsetWidth;
-  if (before !== after && !guideEl.matches(".qs-grow")) resize(guideEl, { width: before }, { width: after }, { duration: calm ? 460 : 420 });
+  if (before !== after && !guideEl.matches(".qs-grow:not(.qs-grow-out)")) resize(guideEl, { width: before }, { width: after }, { duration: calm ? 460 : 420 });
 }
 
 /** The key that chooses an area, beside the first one. */
@@ -344,6 +349,7 @@ function fitBar() {
   if (!set(false, 0) && !set(true, 0)) for (let over = 1; over < inner.querySelectorAll(".qs-bar-key").length && !set(true, over); over++);
   shape(bar, inner.matches(".is-tight"), inner.querySelectorAll(".is-over").length);
   copy.remove();
+  placeHead();
 }
 
 /** The same spot once more (habit.js), as a key of its own at the front. */
@@ -389,7 +395,7 @@ function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near
     e.preventDefault();
     e.stopPropagation();
     hideCustomTooltip();
-    press(btn);
+    press(btn, e);
   };
   return btn;
 }

@@ -7,7 +7,7 @@ import { sendPicture } from "../sendPicture.js";
 import { sendMessage } from "../shared.js";
 import { tidyHtml } from "../rich/form.js";
 
-const said = (got) => (got?.success ? { ok: true } : { ok: false, why: got?.private ? "Looks like a password" : "Could not take it" });
+const said = (got) => (got?.success ? { ok: true } : { ok: false, why: got?.why || "Could not take it" });
 const none = { ok: false, why: "Only pictures and text" };
 
 /** `what` is what readDrop() read (catch.js). */

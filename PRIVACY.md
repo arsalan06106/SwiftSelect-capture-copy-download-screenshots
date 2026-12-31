@@ -2,7 +2,7 @@
 
 **SwiftSelect: Capture, Copy & Download Media** (Chrome extension)
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 SwiftSelect works entirely on your device. It has no server, no account, no analytics and no advertising, and it makes no network requests, except to fetch what you ask it for: the film on the tour page, which YouTube sends once you press Play, the images and videos of a page when you open their tabs, and a picture, video, GIF or voice message of a page when you save it. Those come from the site they are on. Nothing you capture is sent to the developer or to anyone else.
 
@@ -43,9 +43,9 @@ While the browser is open, SwiftSelect also remembers which tab was last captura
 
 What you hide in the Studio is not kept underneath. Blurred and covered places, scribbles, pictures laid on top, and what you crop away become part of the picture before it is saved.
 
-SwiftSelect's clipboard is at the edge of every page from when you install it, or update from a version before 4.1, until you switch that off, in its menu or in Settings. In the version from the Chrome Web Store it remembers what you copy only after you said yes on the clipboard or switched it on in Settings. In the open version from GitHub it does so from the start, until you switch it off. It takes the text at the moment you copy it and nothing else on the page. It leaves out password fields, and text that looks like a password, key, card or account number; this is a good guess, not a guarantee. It keeps nothing from incognito windows. To lie where it is least in your way, it counts how often your pointer is in the left and in the right third of a page: two numbers, kept on this computer, with nothing about which page.
+SwiftSelect's clipboard is at the edge of every page from when you install it, or update from a version before 4.1, until you switch that off, in its menu or in Settings. In the version from the Chrome Web Store it remembers what you copy only after you said yes on the clipboard or switched it on in Settings. In the open version from GitHub it does so from the start, until you switch it off. It takes the text at the moment you copy it and nothing else on the page. It never takes anything from a password field, and leaves out text with a card or account number in it. Any other key or password you copy is kept like the rest, whole and not encrypted, for as long as your settings say, and is shown half covered on the clipboard. What is a number, a key or a password is a good guess, not a guarantee. You can remove any entry, or switch the remembering off. It keeps nothing from incognito windows. To lie where it is least in your way, it counts how often your pointer is in the left and in the right third of a page: two numbers, kept on this computer, with nothing about which page.
 
-What you copy in other programs is read in the same way: when you come back to Chrome, and only if you gave that permission and "Copies from other programs too" is on. It is cut to a sensible length, and passwords, keys and card numbers are left out. The switch is in the clipboard's own menu and in Settings.
+What you copy in other programs is read in the same way: when you come back to Chrome, and only if you gave that permission and "Copies from other programs too" is on. It is cut to a sensible length; card and account numbers are left out, and keys and passwords, also those from a password manager, are kept and shown half covered. The switch is in the clipboard's own menu and in Settings.
 
 Pictures you copy, and what a website's Copy button copies, can only be had from your computer's clipboard. SwiftSelect reads that only if "Remember what you copy" is on and you also said yes when Chrome asked, and only right after something was copied while you were using a web page. On pages without a secure connection (http), where Chrome does not say that something was copied, it looks when you right-click a picture and again when the menu has closed, and keeps the picture only if it is a new one. You can take the permission back at any time in Chrome's settings for SwiftSelect. Without it, your computer's clipboard is never read.
 

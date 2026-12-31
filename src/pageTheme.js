@@ -27,7 +27,9 @@
   }
 
   function apply() {
-    var resolved = pref === "system" ? (media.matches ? "dark" : "light") : pref;
+    // In the toolbar's panel it is as the glass there: that goes by the page.
+    var lent = /:(dark|light)$/.exec(location.hash);
+    var resolved = pref === "system" ? (lent ? lent[1] : media.matches ? "dark" : "light") : pref;
     root.dataset.theme = resolved;
     root.dataset.themePref = pref;
   }

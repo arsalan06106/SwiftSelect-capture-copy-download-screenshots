@@ -6,7 +6,8 @@
  *   mountSpeed()  → { update(settings), set(what), now(), stop() }
  */
 import { bead, icon, pointAt } from "../icons/index.js";
-import { softBody, softKeys, wobble } from "../jelly.js";
+import { runOver, softBody, softKeys, wobble } from "../jelly.js";
+import { dots } from "../labels.js";
 import { setSettings } from "../settings.js";
 import { isGone, painted, sendMessage } from "../shared.js";
 import { keepOnTop, letGo, raise } from "../top.js";
@@ -15,7 +16,7 @@ import { YOUTUBE } from "../video/youtube.js";
 import { saverFor } from "./saveVideo.js";
 import LOOK from "./smart.css";
 import { chordName, chordOf } from "./chord.js";
-import { CONTROLS, EDGE, freeCorner } from "./corner.js";
+import { CONTROLS, EDGE, edgeOf, freeCorner, isTaken } from "./corner.js";
 import { ruleFor, SPEED_LEAST, SPEED_MOST } from "./settings.js";
 
 const isBusy = (v) => v.dataset.swiftBusy !== undefined; // its page runs through it to save it
@@ -34,7 +35,12 @@ const key = (does, sign, hue, label = "") => `<button type="button" class="ss-tr
 const BADGE = `<b role="button" tabindex="0" aria-label="Next speed; twice, normal speed" title="Click: 1.5, 1.75, 2. Twice: normal">${bead("speed")}<output></output><em role="status"></em></b><span><i>${[
   key("slower", "minus", "violet", "Slower"),
   key("faster", "plus", "green", "Faster"),
-  ...(isBarred(location.href) && !(YOUTUBE && window === top) ? [key("save", "download", "slate", "YouTube does not allow saving its videos")] : [key("save", "download", "iris", "Save this video").replace("<button", "<button hidden"), `<button type="button" class="speed-size" data-does="ways" aria-haspopup="menu" aria-expanded="false" aria-label="Quality" title="Quality" hidden><var></var>${icon("chevron")}</button>`, key("sound", "music", "teal", "Save only its sound").replace("<button", "<button hidden")]),
+  ...(isBarred(location.href) && !(YOUTUBE && window === top) ? [key("save", "download", "slate", "YouTube does not allow saving its videos")] : [
+    key("save", "download", "iris", "Save this video").replace("<button", "<button hidden"),
+    key("sound", "music", "teal", "Save only its sound").replace("<button", "<button hidden"),
+    `<button type="button" class="speed-size" data-does="ways" aria-haspopup="menu" aria-expanded="false" aria-label="Choose another quality" title="Choose another quality" hidden><var></var>${icon("chevron")}</button>`,
+    `<span class="speed-waits" title="Looking for what can be saved" hidden>${dots()}</span>`,
+  ]),
   key("picture", "camera", "amber", "Save this frame as JPG"),
   key("badge", "close", "slate", "Hide the badge"),
 ].join("")}</i></span><u><i></i></u><div class="speed-ways" role="menu" aria-label="Quality" hidden></div><small role="status"></small>`;
@@ -45,6 +51,7 @@ const SPACE = 0.22;
 const LANDS = ["seeked", "loadstart", "loadedmetadata", "canplay", "playing"];
 const EARLY = 15000; // a key pressed before there is a video waits for it this long
 const LINGER = 260; // the pointer may slip off for a moment
+const LEAVES = 2600; // in full screen it goes when the pointer has been still for this long, as the player's own keys do
 const HELD = 380; // − and + held down go on by themselves…
 const AGAIN = 110; // …this often
 /** A player that stops its film by this (WhatsApp's status does): not a speed, and nobody's choice. */
@@ -109,6 +116,7 @@ export function mountSpeed() {
   const touched = (e) => {
     if (!e.isTrusted || e.composedPath().includes(host)) return;
     acted = performance.now();
+    glance(true);
     if (e.type === "pointerdown") for (const { badge } of media.values()) badge?.shut?.();
   };
 
@@ -289,7 +297,61 @@ export function mountSpeed() {
    * is, and nothing else on the page took the key, is it ours.
    */
   let hand = [-1, -1]; // where the pointer is
-  const moved = (e) => (hand = [e.clientX, e.clientY]);
+  const moved = (e) => {
+    const far = Math.hypot(e.clientX - hand[0], e.clientY - hand[1]);
+    hand = [e.clientX, e.clientY];
+    glance();
+    if (document.fullscreenElement && far > 2) stir();
+  };
+  /**
+   * In full screen there is nothing but the film: once the pointer lies still
+   * the badge goes, and comes with its next move or a new speed.
+   */
+  let stills = 0;
+  function stir() {
+    clearTimeout(stills);
+    for (const { badge } of media.values()) badge?.classList.remove("is-off");
+    if (!document.fullscreenElement) return;
+    stills = setTimeout(() => {
+      if (!document.fullscreenElement) return;
+      for (const { badge } of media.values()) {
+        if (badge && !badge.matches(".is-open, .is-told, .is-going, :active")) badge.classList.add("is-off");
+      }
+      if ([...media.values()].some(({ badge }) => badge?.matches(".is-open, .is-told, .is-going"))) stir();
+    }, LEAVES);
+  }
+  /**
+   * A menu of the page comes with a hand on it: right after one it is looked
+   * at what lies under the badge, and again while the menu is still opening.
+   */
+  let glanced = 0;
+  let glances = [];
+  function glance(pressed = false) {
+    if (!on || !media.size) return;
+    const now = performance.now();
+    if (pressed) {
+      glances.forEach(clearTimeout);
+      glances = [40, 140, 320, 600].map((ms) => setTimeout(step, ms));
+    } else if (now - glanced > 110) {
+      glanced = now;
+      requestAnimationFrame(step);
+    }
+  }
+  function step() {
+    for (const [v, one] of media) {
+      const { badge, box, corner } = one;
+      if (!badge || badge.hidden || !box || !corner || one.at || badge.matches(".is-open, .is-going, :active")) continue;
+      const at = { left: box[0], top: box[1], right: box[0] + box[2], bottom: box[1] + box[3] };
+      const film = v.getBoundingClientRect();
+      const taken = isTaken(v, film, at);
+      if (taken === !!one.taken) continue;
+      one.taken = taken; // said once: where no corner is free it stays
+      if (taken) {
+        one.lookedAt = 0;
+        place();
+      }
+    }
+  }
   const under = (v) => {
     const r = v.getBoundingClientRect();
     return hand[0] >= r.left && hand[0] <= r.right && hand[1] >= r.top && hand[1] <= r.bottom;
@@ -337,9 +399,11 @@ export function mountSpeed() {
     else if (does === "mark") one.mark = v.currentTime;
     else if (does === "jump") one.mark !== null && (v.currentTime = one.mark);
   }
+  /** Why it saves nothing here. Pressed once more, the side panel says which version does. */
   function refuse(badge) {
     const says = badge.querySelector("small");
-    says.textContent = "YouTube does not allow it";
+    if (says.textContent) return void sendMessage({ type: "open-side-panel", view: "media:video" });
+    says.textContent = "YouTube does not allow it. Press again for a way";
     badge.dataset.mood = "sorry";
     badge.style.setProperty("--part", 1);
     badge.classList.add("is-saving");
@@ -347,7 +411,7 @@ export function mountSpeed() {
     badge.refused = setTimeout(() => {
       badge.classList.remove("is-saving");
       says.textContent = "";
-    }, 3200);
+    }, 4200);
   }
   /** Its key is for all of them at once: once for each, two would undo each other. */
   const flip = () => show(!shown || [...media.values()].some((one) => one.badge?.matches(".is-going")));
@@ -415,6 +479,7 @@ export function mountSpeed() {
     if (other) wobble(out, { x: faster ? -0.05 : 0.06 });
     if (!loud) return;
     badge.wake?.();
+    stir();
     badge.classList.add("is-told");
     clearTimeout(badge.told);
     badge.told = setTimeout(() => badge.classList.remove("is-told"), 1100);
@@ -552,7 +617,7 @@ export function mountSpeed() {
       const from = [e.clientX, e.clientY];
       const film = v.getBoundingClientRect();
       // Where it lies, not how large it looks: it may still be growing back.
-      const at = one.at || [one.box[0] - film.left, one.box[1] - film.top];
+      const at = [one.box[0] - film.left, one.box[1] - film.top];
       badge.onpointermove = (m) => {
         const by = [m.clientX - from[0], m.clientY - from[1]];
         if (!badge.moved && Math.hypot(...by) < 4) return;
@@ -564,6 +629,7 @@ export function mountSpeed() {
         }
         badge.moved = true;
         one.at = [at[0] + by[0], at[1] + by[1]];
+        one.atOf = [film.width, film.height];
         body.move(m.clientX, m.clientY, m.timeStamp);
         place();
       };
@@ -612,7 +678,6 @@ export function mountSpeed() {
       const badge = badgeFor(v);
       // The page went from under the pointer, which tells nobody.
       if (badge.matches(".is-open.is-moused:not(:hover)")) badge.shut();
-      const was = badge.hidden;
       badge.hidden = false;
       film.lies = settle(v, one, badge, r, part);
       if (kept.some((k) => shared(k.lies, film.lies) > 0) || isUnder(v, film.lies)) badge.hidden = true;
@@ -620,7 +685,6 @@ export function mountSpeed() {
         kept.push(film);
         if (!v.paused || under(v)) one.saver?.look();
       }
-      if (was && !badge.hidden) badge.classList.add("is-still"); // it comes where it belongs, not from where it was
     }
     if (kept.length) {
       host.style.setProperty("--size", `${settings.speedSize}px`);
@@ -641,34 +705,41 @@ export function mountSpeed() {
     // Looked for again now and then: a player often puts its keys there late.
     // Not under the pointer, where it is being used.
     const now = performance.now();
+    const full = !!document.fullscreenElement;
+    const edge = edgeOf(r.width, full);
     const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+    const came = one.corner;
     if (!one.at && !badge.matches(".is-open") && (!one.corner || size !== one.size || now - one.lookedAt > 1400)) {
       one.lookedAt = now;
+      const next = freeCorner(v, r, { width, height }, badge, { edge, now: size === one.size ? one.corner : null });
       one.size = size;
-      const next = freeCorner(v, r, { width, height }, badge);
-      badge.classList.toggle("is-still", !one.corner);
       one.corner = next;
     }
-    // Scrolling, it stays on the film and does not swim after it.
-    const was = one.lies;
-    one.lies = [r.left, r.top];
-    if (was && Math.hypot(was[0] - r.left, was[1] - r.top) > 0.5 || one.at) badge.classList.add("is-still");
-    else if (one.corner) requestAnimationFrame(() => one.at || badge.classList.remove("is-still"));
+    // Put somewhere by hand, it keeps that place when the film changes its size.
+    if (one.at && (one.atOf[0] !== r.width || one.atOf[1] !== r.height)) {
+      const share = (at, was, is, own) => (Math.max(0, Math.min(1, at / Math.max(1, was - own))) * Math.max(0, is - own));
+      one.at = [share(one.at[0], one.atOf[0], r.width, width), share(one.at[1], one.atOf[1], r.height, height)];
+      one.atOf = [r.width, r.height];
+    }
     // It opens to where the film has more room.
     const [right, down] = one.at ? [one.at[0] + width / 2 > r.width / 2, one.at[1]] : one.corner;
-    const top = r.top + Math.min(r.height - height, Math.max(0, down));
     badge.classList.toggle("is-right", right);
-    // Of a film that is half away it is on the half that shows.
-    const y = Math.max(part.top + 4, Math.min(part.bottom - height - 4, top));
-    badge.style.top = `${y}px`;
-    // On the right it opens to the left, and so stays on the film.
-    const left = one.at ? Math.min(r.width - 40, Math.max(0, one.at[0])) : EDGE;
-    const x = right && !one.at ? Math.min(part.right - 4, r.right - EDGE) - width : Math.max(part.left + 4, Math.min(innerWidth - width - 4, r.left + left));
-    badge.style.left = right ? "auto" : `${x}px`;
-    badge.style.right = right ? `${document.documentElement.clientWidth - x - width}px` : "auto";
-    one.box = [x, y];
+    // Never at the very edge: of the film, of the half of it that shows, or of the screen.
+    const least = full ? edge : 4;
+    const within = (at, from, to, own) => Math.max(from + least, Math.min(to - own - least, at));
+    const y = within(r.top + Math.min(r.height - height, Math.max(0, down)), part.top, part.bottom, height);
+    const x = within(one.at ? r.left + one.at[0] : right ? r.right - edge - width : r.left + edge, part.left, part.right, width);
+    // What `right` is counted from is not the window where that has a scroll bar.
+    const wide = ruler().getBoundingClientRect().right;
+    const [wasX, wasY] = one.box || [x, y];
+    Object.assign(badge.style, { top: `${y}px`, left: right ? "auto" : `${x}px`, right: right ? `${wide - x - width}px` : "auto" });
+    // Out of the way of something it runs there; with the page and the film it goes along at once.
+    if (came && one.corner !== came && !one.at && size === one.size && !badge.hidden) runOver(badge, wasX - x, wasY - y);
+    one.box = [x, y, width, height];
     return { left: x, top: y, right: x + width, bottom: y + height };
   }
+  /** A line as wide as what the badges are placed in. */
+  const ruler = () => host.shadowRoot.querySelector(".speed-ruler") || host.shadowRoot.appendChild(Object.assign(document.createElement("i"), { className: "speed-ruler" }));
   function forget(v) {
     v.removeEventListener("ratechange", changed);
     v.removeEventListener("seeking", sought);
@@ -711,6 +782,9 @@ export function mountSpeed() {
     removeEventListener("pointermove", moved, true);
     for (const type of ["pointerdown", "pointerup", "keydown"]) removeEventListener(type, touched, true);
     for (const type of ["scroll", "resize", "fullscreenchange"]) removeEventListener(type, place, true);
+    removeEventListener("fullscreenchange", stir, true);
+    clearTimeout(stills);
+    glances.forEach(clearTimeout);
     for (const [v, one] of [...media]) {
       forget(v);
       if (one.asked && !handed) v.playbackRate = v.defaultPlaybackRate = 1;
@@ -733,6 +807,7 @@ export function mountSpeed() {
       addEventListener("pointermove", moved, { capture: true, passive: true });
       if (Object.values(now.speedKeys).some((k) => k.includes("wheel"))) addEventListener("wheel", keyed, { capture: true, passive: false });
       for (const type of ["scroll", "resize", "fullscreenchange"]) addEventListener(type, place, { capture: true, passive: true });
+      addEventListener("fullscreenchange", stir, true);
       look();
       timer = setInterval(() => {
         if (document.hidden || isGone()) return; // gone: page.js takes it off, the new one brings its own

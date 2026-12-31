@@ -318,7 +318,20 @@ export const text = {
       await until("the text", () => g.$(".card.is-text"));
       await g.evaluate(() => document.querySelector(".card.is-text .card-thumb").click());
       like[theme] = await both(g, await until("Copy", () => g.$(".ss-read .is-main")));
-      assert.equal(like[theme].rest.backgroundPosition, like[theme].hot.backgroundPosition, "its light lies still");
+      const glow = () => g.$eval(".ss-read .is-main", (el) => parseFloat(getComputedStyle(el).backgroundSize.split(" ")[1]));
+      const shot = async (name) => process.env.SHOTS && (await (await g.$(".ss-read .is-main")).screenshot({ path: `${process.env.SHOTS}/glow-${theme}-${name}.png` }));
+      const hovered = await glow();
+      await shot("2-hover");
+      await g.mouse.down();
+      await sleep(500);
+      const pressed = await glow();
+      await shot("3-press");
+      await g.mouse.move(2, 2); // let go beside it: nothing is copied
+      await g.mouse.up();
+      await sleep(900);
+      const rested = await glow();
+      await shot("1-rest");
+      assert.ok(rested === 100 && hovered > rested && pressed > hovered, `the glow answers: ${rested}, ${hovered}, ${pressed}`);
       assert.notEqual(like[theme].rest.boxShadow, like[theme].hot.boxShadow, "and its shadow deepens");
       // Jelly: soft walls of its own colour inside, and on the ground only a plain shade.
       const shades = like[theme].rest.boxShadow.split(/,(?![^(]*\))/).map((x) => x.trim());
@@ -332,7 +345,7 @@ export const text = {
       assert.deepEqual(await both(g, add), like[theme], `Add images, ${theme}`);
       // And as large, with its sign in the same place.
       const size = (el) => { const [k, i] = [getComputedStyle(el), getComputedStyle(el.querySelector("svg"))]; return [k.height, k.paddingLeft, k.paddingRight, k.columnGap, k.fontSize, k.letterSpacing, i.width, i.marginLeft].join(" "); };
-      assert.equal(await add.evaluate(size), "40px 13px 18px 8px 13.5px normal 18px 0px");
+      assert.equal(await add.evaluate(size), "40px 4px 18px 8px 13.5px normal 40px 0px");
     }
     // On a page, in the light: the toolbar's Done, and the recorder's red one.
     await b.set({ userTheme: "light" });

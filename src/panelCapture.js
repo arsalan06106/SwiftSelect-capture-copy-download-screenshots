@@ -6,6 +6,7 @@
  * recording takes in is asked where it starts (capture/recordBar.js). At the
  * foot, no way to capture and so no tile like them: arranging the bar itself.
  */
+import { run } from "./run.js";
 import { bead, hueOf, ink } from "./icons/index.js";
 import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
@@ -31,6 +32,7 @@ const ORDER = [...BAR_KEYS].sort((a, b) => rank(a) - rank(b));
 /** Not ways to capture but places of SwiftSelect's own, each in a tab: [key, what it opens, sign, name, what is there]. */
 const AREAS = [
   ["gallery", "open-gallery", "gallery", "Gallery", "All you captured, in a tab of its own."],
+  ["studio", "studio", "addImage", "Own Picture", "Annotate a picture that isn't this page: paste, drop or open one, or start on an empty canvas."],
   ["convert", "open-convert", "convert", "Converter", "Images to any format, videos to MP3. In a tab of its own."],
 ];
 
@@ -44,7 +46,7 @@ export function layTools(tools, { also = "" } = {}) {
   const bar = onBar();
   // The side panel has its key in the head, the media have their tab, the Gallery and the Converter their tiles (AREAS): here
   // those only lie to be put on the bar, or when a small bar has no room.
-  const shown = ({ id }) => !!tools.closest(".qs-arrange") || (!AREAS.some(([area]) => area === id) && (!["side", "images", "videos", "gifs"].includes(id) || getOutputSettingsSync().barKeys.includes(id)));
+  const shown = ({ id }) => (id !== "side" && !!tools.closest(".qs-arrange")) || (!AREAS.some(([area]) => area === id) && id !== "side" && (!["images", "videos", "gifs"].includes(id) || getOutputSettingsSync().barKeys.includes(id)));
   // Nor does a place that has its key on the bar need a tile too.
   let moved = false;
   for (const [id, opens] of AREAS) {
@@ -162,7 +164,8 @@ export function mountCaptureTab(root) {
   root.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     const { key, do: what, size: wanted, opens } = btn?.dataset || {};
-    if (opens) leaveFor(opens);
+    if (opens === "studio") run("studio");
+    else if (opens) leaveFor(opens);
     if (key) pressKey(key, btn);
     if (what === "arrange") startArranging(root);
     if (wanted && settings()) save({ areaSize: wanted });

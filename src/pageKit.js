@@ -12,7 +12,7 @@ import { bead, ink, white } from "./icons/index.js";
 import { logo } from "./icons/logo.js";
 import { tipGlass, tipIn, tipOut } from "./tipGlass.js";
 export { showToast };
-import { sendMessage, formatNumber } from "./shared.js";
+import { isSaid, sendMessage, formatNumber } from "./shared.js";
 
 // Motion lives in src/motion.js; these names stay exported from the page
 // toolkit for the pages that already import them from here.
@@ -142,6 +142,8 @@ function placeTooltip(target) {
   const tip = ensureTipEl();
   const text = target.getAttribute("data-tip");
   if (!text) return false;
+  const { label, keys, note } = parseTip(text);
+  if (!keys.length && !note && !target.getAttribute("data-tip-desc") && isSaid(target, label)) return false;
   renderTip(tip, target);
 
   const rect = target.getBoundingClientRect();
