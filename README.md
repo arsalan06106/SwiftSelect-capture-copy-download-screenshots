@@ -6,7 +6,7 @@
 
 ### Drag. Let go. It is copied.
 
-Screenshots, text, recordings, images and videos from any page in Chrome,<br>with a studio to mark them up and a gallery to find them again.
+Screenshots, text, recordings, images and videos from any page in Chrome, with a studio to mark them up and a gallery to find them again.
 
 [![Add to Chrome](https://img.shields.io/badge/Add_to_Chrome-Free-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/swiftselect-capture-copy/aboceojignbeaclebdpjjgkocmdldoec)
 [![Get the open version](https://img.shields.io/badge/Open_version-Download-5A59F0?style=for-the-badge&logo=github&logoColor=white)](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/releases/latest)
