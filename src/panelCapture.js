@@ -1,20 +1,19 @@
 /**
- * Capture tab of the toolbar's panel: the ways to capture that have no key of
- * their own on the bar; then, with a switch for each, what becomes of a capture,
- * how an area is chosen, and whether private details are hidden first. The Gallery
- * and the Converter are places to go to, so they come last. What a
- * recording takes in is asked where it starts (capture/recordBar.js). At the
- * foot, no way to capture and so no tile like them: arranging the bar itself.
+ * Capture tab of the toolbar's panel: all that has no key of its own on the
+ * bar, in two rows, what belongs together melted into one (GROUPS); then what becomes of a capture, how
+ * an area is chosen, and whether private details are hidden first. What is set
+ * once and left alone (the kind of file, its quality, the pointer in it) is in
+ * the Settings tab. What a recording takes in is asked where it starts
+ * (capture/recordBar.js).
  */
 import { run } from "./run.js";
-import { bead, hueOf, ink } from "./icons/index.js";
-import { BAR_KEYS, DEFAULT_BAR } from "./barKeys.js";
+import { bead, hueOf } from "./icons/index.js";
+import { BAR_KEYS } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { onBar, pressKey } from "./toolbar.js";
 import { startArranging } from "./arrange.js";
 import { leaveFor } from "./peek.js";
 import { attachTooltip } from "./tooltip.js";
-import { rangeFill } from "./shared.js";
 import { SHAPES, parseSize } from "./area.js";
 import { destinationFromToggles, wantsCopy, wantsDownload } from "./settings.js";
 import { lensWanted } from "./magnifier.js";
@@ -24,10 +23,13 @@ import { mountStep, optionsKey, standing } from "./panelPage.js";
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
 
-/** What marks up stands together; then the ones that never had a key on the bar, then the rest. */
-const MARKS = ["draw", "annotate"];
-const rank = ({ id }) => (MARKS.includes(id) ? MARKS.indexOf(id) : DEFAULT_BAR.includes(id) ? 4 : 3);
-const ORDER = [...BAR_KEYS].sort((a, b) => rank(a) - rank(b));
+/** What belongs together flows into each other: how much of the page, when, marking up, places to go to. */
+const GROUPS = [["capture-full", "several", "horizontal", "panel"], ["capture-text"], ["last", "timer"], ["record"], ["images", "videos", "gifs"], ["draw", "annotate", "studio"], ["gallery", "convert"], ["side"], ["arrange"]];
+const PLACES = GROUPS.flat();
+const placeOf = (tile) => tile.dataset.key || tile.dataset.area;
+const groupOf = (tile) => GROUPS.findIndex((g) => g.includes(placeOf(tile)));
+/** So many stand in a row at most. */
+const WIDE = 6;
 
 /** Not ways to capture but places of SwiftSelect's own, each in a tab: [key, what it opens, sign, name, what is there]. */
 const AREAS = [
@@ -55,16 +57,13 @@ export function layTools(tools, { also = "" } = {}) {
     tile.hidden = !tile.hidden;
     moved = true;
   }
-  const wanted = ORDER.filter((k) => k.id === also || (!bar.includes(k.id) && shown(k)));
+  const wanted = BAR_KEYS.filter((k) => k.id === also || (!bar.includes(k.id) && shown(k)));
   const there = new Map([...tools.querySelectorAll("[data-key]")].map((t) => [t.dataset.key, t]));
-  if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return void (moved && evenOut(tools));
+  if (wanted.length === there.size && wanted.every((k) => there.has(k.id))) return void (moved && join(tools));
   for (const { id, mode, icon, text, hint, now } of wanted) {
     const old = there.get(id);
     there.delete(id);
-    if (old) {
-      tools.append(old);
-      continue;
-    }
+    if (old) continue;
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "qs-pn-tool";
@@ -75,41 +74,72 @@ export function layTools(tools, { also = "" } = {}) {
     tools.append(tile);
   }
   for (const gone of there.values()) gone.remove();
-  tools.append(...tools.querySelectorAll(".qs-pn-area")); // always last
-  evenOut(tools);
+  join(tools);
 }
 
-/** Rows of up to five, each in the middle, as even as they get. */
-function evenOut(tools) {
+/** The groups in as few rows as they fit in, as even as they get; none is torn apart. */
+function rowsOf(groups) {
+  let best = null;
+  const tryFrom = (at, rows) => {
+    if (at === groups.length) {
+      const cost = rows.length * 1000 + rows.reduce((sum, row) => sum + row.flat().length ** 2, 0);
+      if (!best || cost < best.cost) best = { cost, rows };
+      return;
+    }
+    for (let to = at + 1; to <= groups.length; to++) {
+      const row = groups.slice(at, to);
+      if (row.flat().length > WIDE) return;
+      tryFrom(to, [...rows, row]);
+    }
+  };
+  tryFrom(0, []);
+  return best?.rows || [];
+}
+
+/** Every tile in its place, and between those of a group the liquid that joins them: from the colour of one into that of the next. */
+function join(tools) {
   const all = [...tools.querySelectorAll(tools.closest(".qs-arrange") ? "[data-key]" : ".qs-pn-tool:not([hidden])")];
-  const rows = Math.ceil(all.length / 5);
-  const few = Math.floor(all.length / rows);
-  const longer = all.length % rows; // so many rows have one more
-  let at = 0;
-  for (let r = 0; r < rows; r++) {
-    const n = few + (r < longer ? 1 : 0);
-    // Of the 60 columns each takes 12; the row begins so far in that it stands in the middle.
-    for (let i = 0; i < n; i++) all[at++].style.setProperty("--from", String((60 - n * 12) / 2 + i * 12 + 1));
+  const order = [...all].sort((a, b) => PLACES.indexOf(placeOf(a)) - PLACES.indexOf(placeOf(b)));
+  if (order.some((tile, i) => tile !== all[i])) tools.append(...order);
+  const groups = GROUPS.map((_, i) => order.filter((tile) => groupOf(tile) === i)).filter((g) => g.length);
+  for (const row of rowsOf(groups)) {
+    const n = row.flat().length;
+    const span = n < 4 ? 15 : 60 / n; // of 60 columns; a short row stands in the middle
+    row.flat().forEach((tile, i) => {
+      tile.style.setProperty("--from", String((60 - n * span) / 2 + i * span + 1));
+      tile.style.setProperty("--span", String(span));
+      tile.dataset.row = String(Math.max(4, n)); // how far apart they are shapes the liquid
+    });
+    for (const group of row) group.forEach((tile, i) => melt(tile, group[i + 1]));
   }
+}
+
+function melt(tile, next) {
+  let neck = tile.querySelector(".qs-pn-neck");
+  if (!next) return neck?.remove();
+  if (!neck) {
+    neck = document.createElement("i");
+    neck.className = "qs-pn-neck";
+    neck.innerHTML = "<i></i>";
+    tile.prepend(neck);
+  }
+  neck.firstChild.dataset.hue = next.dataset.hue;
 }
 
 const deliver = (copy, download) => ({ outputDestination: destinationFromToggles(copy, download) });
 
 export function mountCaptureTab(root) {
   root.innerHTML = `
-    <div class="qs-pn-tools">${AREAS.map(([, opens, sign, name]) => `<button type="button" class="qs-pn-tool qs-pn-area" data-opens="${opens}" data-hue="${hueOf(sign)}">${bead(sign)}<span><b>${name}</b></span></button>`).join("")}</div>
+    <div class="qs-pn-tools">${AREAS.map(([area, opens, sign, name]) => `<button type="button" class="qs-pn-tool qs-pn-area" data-area="${area}" data-opens="${opens}" data-hue="${hueOf(sign)}">${bead(sign)}<span><b>${name}</b></span></button>`).join("")}<button type="button" class="qs-pn-tool qs-pn-area" data-area="arrange" data-do="arrange" data-hue="${hueOf("sliders")}">${bead("sliders")}<span><b>Arrange</b></span></button></div>
     <div class="qs-cap-how">
       <section class="qs-pn-sheet" aria-labelledby="qs-cap-after"><h3 id="qs-cap-after">After a capture</h3>
         ${line("copy", "copy", "Copy it")}
         ${line("download", "download", "Save as a file")}
         ${line("saveToGallery", "gallery", "Keep in the Gallery")}
-        ${row("File", "", choices("outputFormat", "Kind of file", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]]))}
-        <div class="qs-pn-row qs-pn-quality" hidden><div class="qs-pn-label"><b>Quality</b></div><div class="qs-pn-range"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div></div>
       </section>
       <section class="qs-pn-sheet" aria-labelledby="qs-cap-area"><h3 id="qs-cap-area">Choosing an area</h3>
         ${line("adjustFirst", "adjust", "Adjust before taking it")}
         ${line("magnifier", "magnifier", "Magnifier")}
-        ${line("capturePointer", "cursor", "Mouse pointer")}
         ${row("Shape", "", choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label])))}
         <div class="qs-pn-row qs-pn-size" hidden>
           <div class="qs-pn-fields">
@@ -121,12 +151,11 @@ export function mountCaptureTab(root) {
         </div>
       </section>
       <section class="qs-pn-sheet qs-cap-hide">${line("hideLive", "hide", "Hide private details", "Blurs emails, numbers, names", optionsKey("hideLive", "Hide private details"))}</section>
-    </div>
-    <button type="button" class="qs-pn-end" data-do="arrange">${ink("sliders")}<b>Arrange this toolbar</b><span>A ready-made set, or key by key</span>${ink("next")}</button>`;
+    </div>`;
 
   layTools(root.querySelector(".qs-pn-tools"));
   for (const [, opens, , name, says] of AREAS) attachTooltip(root.querySelector(`[data-opens="${opens}"]`), name, says, "", 700);
-  const range = root.querySelector("[data-range]");
+  attachTooltip(root.querySelector('[data-do="arrange"]'), "Arrange this toolbar", "A ready-made set, or key by key.", "", 700);
   const size = root.querySelector(".qs-pn-size");
   const inputs = [...size.querySelectorAll("input")];
   const { save, settings } = bindSettings(root, {
@@ -140,11 +169,6 @@ export function mountCaptureTab(root) {
       download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
     },
     render(now) {
-      const lossless = now.outputFormat === "png"; // it has no quality to choose
-      root.querySelector(".qs-pn-quality").hidden = lossless;
-      if (!range.matches(":active")) range.value = String(Math.round(now.outputQuality * 100));
-      range.nextElementSibling.textContent = `${range.value}%`;
-      rangeFill(range);
       root.querySelector('[data-open="hideLive"] > span').textContent = standing.hideLive(now);
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
@@ -156,11 +180,6 @@ export function mountCaptureTab(root) {
   });
 
   mountStep(root, [...root.children], "hideLive", { name: "Capture" });
-  range.addEventListener("input", () => {
-    range.nextElementSibling.textContent = `${range.value}%`;
-    rangeFill(range);
-  });
-  range.addEventListener("change", () => save({ outputQuality: Number(range.value) / 100 }));
   root.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     const { key, do: what, size: wanted, opens } = btn?.dataset || {};

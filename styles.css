@@ -6545,10 +6545,11 @@
 .qs-pn-tools:not(#_) {
   display: grid;
   grid-template-columns: repeat(60, minmax(0, 1fr));
-  gap: 2px 0;
-  margin: 2px -4px;
+  gap: 12px 0;
+  margin: 4px -4px 6px;
 }
-/* Large pictures on the panel's own glass, their names under them: no box. */
+/* Large drops of colour on the panel's own glass, their names under them: no box.
+   Those that belong together melt into each other (join() in src/panelCapture.js). */
 .qs-pn-tool:not(#_) {
   all: unset;
   position: relative;
@@ -6556,58 +6557,88 @@
   box-sizing: border-box;
   display: grid;
   justify-items: center;
-  align-content: center;
   gap: 8px;
-  grid-column: var(--from, auto) / span 12;
+  grid-column: var(--from, auto) / span var(--span, 10);
   min-width: 0;
-  height: 84px;
-  margin: 0 3px;
-  border-radius: 28px;
   text-align: center;
   color: var(--pk-text);
   cursor: pointer;
   transition: scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-/* Under the pointer half a glow of its colour comes out under its picture, and is gone
-   before it comes to an edge. In use, that glow lies in a pane of glass. */
-.qs-pn-tool:not(#_)::before {
+.qs-pn-tool > .ssi-bead:not(#_) {
+  --bead: 46px;
+  box-shadow: 0 5px 6px -4px rgb(16 20 50 / 0.42);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.qs-pn-tool:is(:hover, :focus-visible):not(#_) > .ssi-bead:not(#_) {
+  scale: 1.1;
+}
+/* From the middle of one drop to that of the next. What is cut out above and below
+   are two ovals that meet both drops at a slant, so no corner is seen. */
+.qs-pn-neck:not(#_):not(#__):not(#___) {
+  --wide: 43.7%;
+  --high: 29px;
+  --off: -19px;
+  position: absolute;
+  z-index: -1;
+  top: 5.5px;
+  left: 50%;
+  width: 100%;
+  height: 35px;
+  filter: drop-shadow(0 3px 3px rgb(16 20 50 / 0.26));
+  pointer-events: none;
+}
+.qs-pn-tool[data-row="5"] > .qs-pn-neck:not(#_):not(#__):not(#___) {
+  --wide: 40%;
+  --high: 16px;
+  --off: -6px;
+}
+.qs-pn-tool[data-row="4"] > .qs-pn-neck:not(#_):not(#__):not(#___) {
+  --wide: 40.8%;
+  --high: 13.5px;
+  --off: -3.5px;
+}
+.qs-pn-neck > i:not(#_) {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 255 255 / 0.3), transparent 52%, rgb(6 7 26 / 0.18));
+  clip-path: inset(1.2px 0); /* the cut's own soft edge would draw a hairline */
+  -webkit-mask-image:
+    radial-gradient(var(--wide) var(--high) at 50% var(--off), transparent calc(100% - 0.7px), #000 100%),
+    radial-gradient(var(--wide) var(--high) at 50% calc(100% - var(--off)), transparent calc(100% - 0.7px), #000 100%);
+  -webkit-mask-composite: source-in;
+}
+.qs-pn-neck > i:not(#_)::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(50% 40% at 50% 60%, color-mix(in oklab, var(--ia) 70%, transparent) 20%, color-mix(in oklab, var(--ib) 34%, transparent) 52%, color-mix(in oklab, var(--ib) 9%, transparent) 80%, transparent);
-  opacity: 0;
-  scale: 0.6;
-  transform-origin: 50% 50%;
-  transition: opacity var(--ss-dur-2) var(--ss-ease-standard), scale var(--ss-dur-jelly) var(--ss-jelly);
+  background: linear-gradient(90deg, transparent 20%, var(--ia) 80%), var(--here);
 }
-.qs-pn-tool:is(:hover, :focus-visible):not(#_)::before {
-  opacity: 1;
-  scale: 1;
+.qs-pn-tool:not(#_) {
+  --here: var(--ib);
 }
-.qs-pn-tool > .ssi-bead:not(#_) {
-  --bead: 44px;
-  transition: scale var(--ss-dur-jelly) var(--ss-jelly), translate var(--ss-dur-jelly) var(--ss-jelly);
+.qs-pn-tool > .ss-pill:not(#_):not(#__):not(#___) {
+  display: none;
 }
-.qs-pn-tool:is(:hover, :focus-visible):not(#_) > .ssi-bead:not(#_) {
-  scale: 1.09;
-  translate: 0 -2px;
+/* In use: half a glow of its colour comes out under it. */
+.qs-pn-tool[aria-pressed="true"]:not(#_)::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: -4px 0 -6px;
+  background: radial-gradient(50% 46% at 50% 56%, color-mix(in oklab, var(--ia) 80%, transparent) 20%, color-mix(in oklab, var(--ib) 40%, transparent) 55%, transparent);
 }
 .qs-pn-tool > span:not(#_) {
   display: grid;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
 }
 .qs-pn-tool :is(b, .qs-pn-now):not(#_) {
-  overflow: hidden;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 580;
   line-height: 1.2;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--pk-text);
 }
 /* The one in use says what to do next in place of what it is. */
@@ -6617,13 +6648,6 @@
 }
 .qs-pn-tool[aria-pressed="true"] .qs-pn-now:not(#_):not(#__) {
   display: block;
-}
-.qs-pn-tool[aria-pressed="true"]:not(#_) {
-  background: var(--lit-fill);
-  box-shadow: var(--lit-edge);
-}
-.qs-pn-tool[aria-pressed="true"]:not(#_)::before {
-  content: none;
 }
 .qs-pn-area[hidden]:not(#_):not(#__) {
   display: none;
@@ -7149,6 +7173,9 @@
   .qs-pn-tool:not(#_) {
     grid-column: auto;
   }
+  .qs-pn-neck:not(#_):not(#__):not(#___) {
+    display: none;
+  }
   .qs-peek-head:not(#_):not(#__) {
     gap: 5px;
   }
@@ -7408,7 +7435,7 @@
   text-wrap: pretty;
   color: var(--pk-text);
 }
-.qs-arrange :is(.qs-cap-how, .qs-pn-end, .qs-pn-area):not(#_):not(#__):not(#___) {
+.qs-arrange :is(.qs-cap-how, .qs-pn-area):not(#_):not(#__):not(#___) {
   display: none;
 }
 .qs-arrange .qs-peek-head > :not(.qs-peek-side):not(#_):not(#__) {
@@ -7467,8 +7494,8 @@
 }
 .qs-pn-tool > .qs-move-mark:not(#_):not(#__) {
   position: absolute;
-  top: -3px;
-  right: 2px;
+  top: -4px;
+  right: calc(50% - 31px);
 }
 .qs-theme-glass-dark .qs-move-mark {
   color: #f1f3ff;
@@ -7519,14 +7546,6 @@
 }
 .qs-guide-buttons > .qs-expand-btn:not(#_) {
   position: relative;
-}
-@media (prefers-reduced-motion: reduce) {
-  .qs-pn-tool:not(#_)::after {
-    animation: none;
-  }
-  :is(.qs-pn-tool):not(#_)::after {
-    transition-duration: 0s;
-  }
 }
 
 /* A pin held at the side of the window: let go, and it slips onto the
@@ -8397,12 +8416,38 @@
 }
 .qs-set-one[hidden],
 .qs-set-all[hidden],
-.qs-pane > :is(.qs-pn-tools, .qs-cap-how, .qs-pn-end)[hidden]:not(#_):not(#__):not(#___) {
+.qs-pane > :is(.qs-pn-tools, .qs-cap-how)[hidden]:not(#_):not(#__):not(#___) {
   display: none;
 }
 .qs-set-all > .qs-pn-sheet:not(#_):not(#__) {
   align-content: start;
   padding: 12px 14px 8px;
+}
+/* What is on every page on the left, two short parts beside it, and one line under all. */
+.qs-set-all > .qs-pn-sheet:first-child:not(#_):not(#__) {
+  grid-row: span 2;
+}
+.qs-set-all > .qs-set-foot:not(#_):not(#__) {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 6px 8px 6px 14px;
+}
+.qs-set-foot > .qs-set-way:not(#_):not(#__) {
+  min-height: 48px;
+  margin: 0;
+}
+.qs-set-all .qs-pn-range:not(#_):not(#__) {
+  min-width: 0;
+}
+.qs-set-all .qs-pn-range > input:not(#_):not(#__) {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.qs-pn-quality.is-off:not(#_) {
+  opacity: 0.55;
 }
 .qs-set-all h3:not(#_),
 .qs-cap-how h3:not(#_) {
@@ -8531,11 +8576,11 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
-.qs-cap-how .qs-pn-seg:not(#_):not(#__) {
+:is(.qs-cap-how, .qs-set-all) .qs-pn-seg:not(#_):not(#__) {
   min-width: 0;
   width: 100%;
 }
-.qs-cap-how .qs-pn-seg > button:not(#_):not(#__):not(#___):not(#____) {
+:is(.qs-cap-how, .qs-set-all) .qs-pn-seg > button:not(#_):not(#__):not(#___):not(#____) {
   flex: 1 1 auto;
   min-width: 0 !important;
   padding: 0 2px !important;
@@ -8563,46 +8608,6 @@
   width: auto;
   height: 36px;
   margin: 0 4px 0 0;
-}
-/* It takes no picture, it sets up the bar: a quiet line at the foot, no tile. */
-.qs-pn-end:not(#_) {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  height: 34px;
-  padding: 0 14px 0 17px;
-  border-radius: 17px;
-  font: 500 12.5px/1.2 var(--ss-font);
-  color: var(--pk-soft);
-  cursor: pointer;
-  transition: color var(--ss-dur-2), background-color var(--ss-dur-2);
-}
-.qs-pn-end > b:not(#_) {
-  font-weight: 620;
-  color: var(--pk-text);
-}
-.qs-pn-end > span:not(#_) {
-  flex: 1;
-}
-.qs-pn-end > .ssi:not(#_):not(#__) {
-  --ink: currentColor;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  transition: translate var(--ss-dur-jelly) var(--ss-jelly);
-}
-.qs-pn-end:hover:not(#_) {
-  color: var(--pk-text);
-  background: var(--pane-fill);
-}
-.qs-pn-end:hover > .ssi:last-child:not(#_):not(#__) {
-  translate: 3px 0;
-}
-.qs-pn-end:focus-visible:not(#_) {
-  outline: 2px solid var(--pn-accent);
 }
 .qs-set-line > .ss-switch:not(#_) {
   --sw: 26px;

@@ -72,7 +72,7 @@ export function stepBack({ all = false } = {}) {
     for (const mark of guide.querySelectorAll(".qs-move-mark")) mark.remove();
     layTools(tools);
   }, root);
-  if (!all) root.querySelector('.qs-pn-end')?.focus({ preventScroll: true });
+  if (!all) root.querySelector('[data-do="arrange"]')?.focus({ preventScroll: true });
   return true;
 }
 

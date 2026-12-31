@@ -314,7 +314,7 @@ export const select = {
     await b.own(p, "qs-guide", (root) => root.querySelector('[data-action="expand"]').click());
     await sleep(900); // unfolded
     const at = await b.own(p, "qs-guide", (root) => {
-      const r = root.querySelector('[data-toggle="capturePointer"]').getBoundingClientRect();
+      const r = root.querySelector('[data-toggle="magnifier"]').getBoundingClientRect();
       return [r.x + 20, r.y + r.height / 2];
     });
     await p.mouse.click(...at);
@@ -573,7 +573,7 @@ export const select = {
     await click('[data-action="expand"]');
     await sleep(900);
     assert.ok(await bar((root) => root.querySelectorAll('[data-key="side"]').length === 1 && !root.querySelector('[data-key="gallery"]') && root.querySelector(".qs-peek-side").checkVisibility()), "the side panel's key and the Gallery's tab are there already");
-    assert.deepEqual(await bar((root) => [...root.querySelectorAll(".qs-pn-area b")].map((x) => x.textContent)), ["Gallery", "Own Picture", "Converter"], "places to go to come last");
+    assert.deepEqual(await bar((root) => [...root.querySelectorAll(".qs-pn-area b")].map((x) => x.textContent)), ["Own Picture", "Gallery", "Converter", "Arrange"], "places to go to come last");
     await click('[data-do="arrange"]');
     await sleep(700);
     assert.ok(await bar((root) => !!root.querySelector('[data-key="convert"]') && !!root.querySelector('[data-key="gallery"]')), "now they can be put on the bar");

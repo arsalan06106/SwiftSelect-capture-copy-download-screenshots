@@ -259,7 +259,8 @@
   .ssi[data-i="several"] .i-b { transform: translate(0.4px, -1.4px) rotate(10deg); }
   .ssi[data-i="several"] .i-c { transform: translate(0.8px, 0.6px) scale(1.06); }
   .ssi[data-i="several"] .i-d { transform: translate(-0.4px, 1.4px) rotate(-10deg); }
-  .ssi[data-i="panel"] .i-thumb { transform: translateX(-1.4px); }
+  .ssi[data-i="panel"] :is(.i-a, .i-b) { transform: translateY(-1.4px); }
+  .ssi[data-i="panel"] .i-bar { transform: translateY(4px); }
   .ssi:is([data-i="repeat"], [data-i="restore"]) .i-spin { transform: rotate(-360deg); }
   .ssi[data-i="reload"] .i-spin { transform: rotate(360deg); }
   .ssi[data-i="repeat"] .i-dot { transform: scale(1.3); }
