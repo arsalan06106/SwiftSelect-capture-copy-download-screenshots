@@ -90,6 +90,7 @@ src/contentScript.js          message handlers, window.SwiftSelect
 ├── peek.js                   the toolbar's panel: Gallery, and
 │   ├── panelKit.js           rows, switches and choices of the panel
 │   ├── panelFold.js          one line that says how things are set, and opens into the switches
+│   ├── panelPages.js         what works on every page, in the Capture tab and in Settings
 │   ├── panelCapture.js       ways to capture without a key on the bar
 │   ├── panelMedia.js         the page's media: frames media.html, the side panel's own view
 │   └── panelSettings.js      the settings changed most

@@ -323,6 +323,14 @@ export const select = {
     await until("it to follow what is switched", async () => JSON.stringify(await says("capture")) === JSON.stringify(["Copy, Save, Gallery", "16:9, Magnifier", 4, true]));
     await press('[data-fold="capture"] > .qs-fold-line');
     assert.equal((await says("capture"))[3], false);
+    // What works on every page is in view under it, and its options lead back here.
+    const bare = '[data-fold="capture"] + section ';
+    assert.deepEqual(await b.own(p, "qs-guide", (r, q) => [...r.querySelectorAll(`${q}:is([data-toggle], [data-open])`)].map((e) => e.checkVisibility()), bare), Array(6).fill(true));
+    const before = await b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey ?? false);
+    await press(`${bare}[data-toggle="imageKey"]`);
+    await until("both tabs to say it", () => b.own(p, "qs-guide", (r, was) => [...r.querySelectorAll('[data-toggle="imageKey"]')].every((e) => e.getAttribute("aria-checked") === String(!was)), before));
+    await press(`${bare}[data-open="videoSpeed"]`);
+    await until("its options", async () => !(await b.own(p, "qs-guide", (r, q) => r.querySelector(q).checkVisibility(), bare)));
     await press('[data-tab="settings"]');
     // Settings has nothing folded: every control of it is in view.
     const seen = () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-set-all :is([data-toggle], [data-key], [data-range], [data-do])")].map((e) => e.checkVisibility() && e.getBoundingClientRect().width > 20));

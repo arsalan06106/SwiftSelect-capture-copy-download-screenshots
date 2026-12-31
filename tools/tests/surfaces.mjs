@@ -276,7 +276,7 @@ const SURFACES = {
     await sleep(500);
     await b.tap(p, "[data-tab=settings]");
     await sleep(500);
-    await b.tap(p, "[data-open=videoSpeed]");
+    await b.tap(p, ".qs-set-all [data-open=videoSpeed]");
     return p;
   },
   async "panel-hide-off"(b) {
@@ -300,7 +300,7 @@ const SURFACES = {
     await sleep(300);
     await b.tap(p, "[data-tab=settings]");
     await sleep(500);
-    await b.tap(p, "[data-open=videoSpeed]");
+    await b.tap(p, ".qs-set-all [data-open=videoSpeed]");
     return p;
   },
   async "speed-badge"(b) {

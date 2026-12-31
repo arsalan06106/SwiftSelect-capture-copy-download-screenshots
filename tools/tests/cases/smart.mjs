@@ -430,7 +430,7 @@ export const smart = {
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
     await until("the switch to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey === true));
     if (process.env.SHOTS) { await sleep(700); await p.screenshot({ path: `${process.env.SHOTS}/tab-settings.png` }); }
-    await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="videoSpeed"]').click());
+    await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-open="videoSpeed"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-speed="1.5"]').click());
     await until("the speed", () => p.evaluate(() => Math.abs(document.querySelector("#v").playbackRate - 1.5) < 0.01));
     const rate = () => p.evaluate(() => Math.round(document.querySelector("#v").playbackRate * 100) / 100);
@@ -534,11 +534,11 @@ export const smart = {
       await b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-sm-pane [data-do=back]")].find((k) => k.checkVisibility()).click());
       await b.own(p, "qs-guide", (r, tab) => r.querySelector(`[data-tab=${tab}]`).click(), key === "hideLive" ? "capture" : "settings");
       await b.own(p, "qs-guide", (r, key) => { const line = r.querySelector(`[data-open=${key}]`)?.closest(".qs-fold")?.firstElementChild; if (line?.ariaExpanded === "false") line.click(); }, key);
-      await until("its key", () => b.own(p, "qs-guide", (r, key) => !!r.querySelector(`[data-open=${key}]`)?.offsetHeight, key));
-      await b.own(p, "qs-guide", (r, key) => r.querySelector(`[data-open=${key}]`).click(), key);
+      // The Capture tab has a key for the video options as well: the one in view counts.
+      await until("its key", () => b.own(p, "qs-guide", (r, key) => { const k = [...r.querySelectorAll(`[data-open=${key}]`)].find((each) => each.offsetHeight); k?.click(); return !!k; }, key));
     };
     await turnTo("videoSpeed");
-    await b.own(p, "qs-guide", (r) => r.querySelector('[data-speed="2"]').click());
+    await until("its speeds", () => b.own(p, "qs-guide", (r) => { const k = [...r.querySelectorAll('[data-speed="2"]')].find((each) => each.offsetHeight); k?.click(); return !!k; }));
     await until("the speed", () => p.evaluate(() => document.querySelector("#v").playbackRate === 2));
     assert.ok((await kept()).videoSpeed);
     await turnTo("hideLive");

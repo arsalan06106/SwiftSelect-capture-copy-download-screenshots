@@ -8,19 +8,11 @@
  */
 import { white } from "./icons/index.js";
 import { bindSettings, choices, line } from "./panelKit.js";
-import { mountStep, optionsKey, standing } from "./panelPage.js";
+import { mountStep } from "./panelPage.js";
+import { pagesPart, pagesRead, pagesWrite, part, showPages } from "./panelPages.js";
 import { leaveFor } from "./peek.js";
 import { rangeFill } from "./shared.js";
 
-/** Its setting, sign, name, what it does. */
-const ON_PAGES = [
-  ["videoSpeed", "speed", "Video speed and save", "On the video itself"],
-  ["imageKey", "download", "Save button on images", "Saved in full size"],
-  ["voiceSave", "mic", "Save voice messages", "Messenger and others"],
-  ["clipShelf", "clipboard", "Clipboard at the edge", "What you copied"],
-  ["toolbarShortcuts", "keyboard", "Single-key shortcuts", "W for text, A to annotate"],
-];
-const part = (name, inside, more = "") => `<section aria-label="${name}"><header class="qs-set-head"><h3>${name}</h3><i></i>${more}</header>${inside}</section>`;
 /** What a name leaves open. */
 const TIPS = {
   captureDelay: "Counts down before a visible, full-page or full-width capture.",
@@ -32,7 +24,7 @@ const pick = (key, name, says, options) => `<div class="qs-set-pick"><b${TIPS[ke
 export function mountSettingsTab(root) {
   root.innerHTML = `
     <div class="qs-set-all">
-      ${part("On every page", `<div class="qs-set-list">${ON_PAGES.map(([key, sign, name, says]) => line(key, sign, name, says)).join("")}${optionsKey("videoSpeed", "Video speed and save")}</div>`)}
+      ${pagesPart()}
       ${part("Pictures", `<div class="qs-set-list">
         ${pick("outputFormat", "File", "Kind of file", [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]])}
         <div class="qs-set-pick qs-pn-quality"><b>Quality</b><div class="qs-pn-range"><input type="range" class="ss-range" min="50" max="100" step="1" data-range="outputQuality" aria-label="Quality"><output></output></div></div>
@@ -47,12 +39,11 @@ export function mountSettingsTab(root) {
     </div>`;
   const all = root.firstElementChild;
   const range = all.querySelector("[data-range]");
-  const on = (s) => s.clipShelf && !s.clipClosed;
   const { save } = bindSettings(all, {
-    read: { clipShelf: on },
-    write: { clipShelf: (s) => (on(s) ? { clipShelf: false, clipAll: false, clipAsked: true } : { clipShelf: true, clipClosed: false }) },
+    read: pagesRead,
+    write: pagesWrite,
     render(now) {
-      all.querySelector('[data-open="videoSpeed"] > span').textContent = `Video: ${standing.videoSpeed(now).toLowerCase()}`;
+      showPages(all, now);
       const lossless = now.outputFormat === "png"; // it has no quality to choose
       all.querySelector(".qs-pn-quality").classList.toggle("is-off", lossless);
       range.disabled = lossless;

@@ -3,7 +3,8 @@
  * bar, in two rows, what belongs together melted into one (GROUPS); then one
  * line that says how things are set. It opens into what becomes of a capture,
  * how an area is chosen, and whether private details are hidden first, and is
- * folded again the next time the panel opens. What is set
+ * folded again the next time the panel opens. Under it, bare and
+ * always in view, what works on every page (panelPages.js). What is set
  * once and left alone (the kind of file, its quality, the pointer in it) is in
  * the Settings tab. What a recording takes in is asked where it starts
  * (capture/recordBar.js).
@@ -22,6 +23,7 @@ import { lensWanted } from "./magnifier.js";
 import { foldLine, mountFolds } from "./panelFold.js";
 import { bindSettings, choices, line } from "./panelKit.js";
 import { mountStep, optionsKey, standing } from "./panelPage.js";
+import { pagesPart, pagesRead, pagesWrite, showPages } from "./panelPages.js";
 
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
@@ -155,7 +157,8 @@ export function mountCaptureTab(root) {
             <input type="text" inputmode="numeric" maxlength="5" data-side="height" aria-label="Height in pixels">
           </div>
           <div class="qs-pn-sizes">${SIZES.map((s) => `<button type="button" data-size="${s}">${s.replace("x", " × ")}</button>`).join("")}</div>
-        </div>`)}`;
+        </div>`)}
+    ${pagesPart()}`;
 
   layTools(root.querySelector(".qs-pn-tools"));
   for (const [, opens, , name, says] of AREAS) attachTooltip(root.querySelector(`[data-opens="${opens}"]`), name, says, "", 700);
@@ -168,8 +171,9 @@ export function mountCaptureTab(root) {
       copy: (s) => wantsCopy(s.outputDestination), download: (s) => wantsDownload(s.outputDestination),
   };
   const { save, settings } = bindSettings(root, {
-    read: isOn,
+    read: { ...isOn, ...pagesRead },
     write: {
+      ...pagesWrite,
       magnifier: (s) => ({ magnifier: lensWanted(s.magnifier) ? "off" : "on" }),
       copy: (s) => deliver(!wantsCopy(s.outputDestination), wantsDownload(s.outputDestination)),
       download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
@@ -184,6 +188,7 @@ export function mountCaptureTab(root) {
         name: said(on.filter((x) => SET.indexOf(x) < AFTER)).join(", ") || "Only shown",
         also: [shape, ...said(on.filter((x) => SET.indexOf(x) >= AFTER))].join(", "),
       });
+      showPages(root, now);
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
       inputs.forEach((input, i) => {
@@ -193,7 +198,8 @@ export function mountCaptureTab(root) {
     },
   });
 
-  mountStep(root, [...root.children], "hideLive", { name: "Capture" });
+  const all = [...root.children];
+  for (const key of ["hideLive", "videoSpeed"]) mountStep(root, all, key, { name: "Capture" });
   root.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     const { key, do: what, size: wanted, opens } = btn?.dataset || {};

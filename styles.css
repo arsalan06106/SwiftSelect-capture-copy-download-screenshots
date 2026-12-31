@@ -8420,6 +8420,10 @@
 .qs-pane > :is(.qs-pn-tools, .qs-fold)[hidden]:not(#_):not(#__):not(#___) {
   display: none;
 }
+/* In the Capture tab it stands under the line that folds. */
+.qs-fold + section:not(#_):not([hidden]) {
+  margin-top: 8px;
+}
 /* A part has its name and a line, no box. */
 .qs-set-head:not(#_) {
   display: flex;
@@ -8465,10 +8469,10 @@
   gap: 0 32px;
   padding: 0 6px;
 }
-section:last-child > .qs-set-head:not(#_) {
+.qs-set-all > section:last-child > .qs-set-head:not(#_) {
   height: 52px;
 }
-section:last-child > .qs-set-list:not(#_) {
+.qs-set-all > section:last-child > .qs-set-list:not(#_) {
   margin-top: 8px;
   grid-template-rows: auto;
 }
