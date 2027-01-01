@@ -124,6 +124,12 @@ SwiftSelect makes no network requests of its own. It fetches only what you ask f
 
 Bug reports and ideas are welcome in [Issues](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues).
 
+## The glass, for your own project
+
+The look of SwiftSelect has a home of its own: clear glass, motion like jelly and 70 moving icons, in plain HTML and CSS. [Try it live](https://arsalan06106.github.io/liquid-glass-html-css/), or take it from [its repo](https://github.com/arsalan06106/liquid-glass-html-css), where it is free to use under Apache 2.0.
+
+<a href="https://arsalan06106.github.io/liquid-glass-html-css/"><img src="https://raw.githubusercontent.com/arsalan06106/liquid-glass-html-css/main/docs/motion/lens.webp" alt="A clear drop of glass is carried over large letters, and they bend in it" width="100%"></a>
+
 <details>
 <summary><b>For developers: build it yourself</b></summary>
 
