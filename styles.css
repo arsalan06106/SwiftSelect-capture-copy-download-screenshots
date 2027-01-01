@@ -6573,53 +6573,6 @@
 .qs-pn-tool:is(:hover, :focus-visible):not(#_) > .ssi-bead:not(#_) {
   scale: 1.1;
 }
-/* From the middle of one drop to that of the next. What is cut out above and below
-   are two ovals that meet both drops at a slant, so no corner is seen. */
-.qs-pn-neck:not(#_):not(#__):not(#___) {
-  --share: 0.9; /* of an oval's half width, where the join's edge cuts it */
-  --wide: calc((50% - 15.7px) / var(--share)); /* so it ends 15.7px from a drop's middle, under the drop, however far apart they are */
-  --high: 15.6px;
-  --off: -5.6px;
-  position: absolute;
-  z-index: -1;
-  top: 5.5px;
-  left: 50%;
-  width: 100%;
-  height: 35px;
-  filter: drop-shadow(0 3px 3px rgb(16 20 50 / 0.26));
-  pointer-events: none;
-}
-.qs-pn-tool:is([data-row="4"], [data-row="5"]) > .qs-pn-neck:not(#_):not(#__):not(#___) {
-  --share: 0.968;
-  --high: 11.7px;
-  --off: -1.7px;
-}
-.qs-pn-neck > i:not(#_) {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgb(255 255 255 / 0.3), transparent 52%, rgb(6 7 26 / 0.18));
-  clip-path: inset(1.2px 0); /* the cut's own soft edge would draw a hairline */
-  --oval: radial-gradient(closest-side, #000 calc(100% - 0.7px), transparent);
-  -webkit-mask: /* Chrome before 120 */
-    var(--oval) 50% calc(var(--off) - var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat,
-    var(--oval) 50% calc(100% - var(--off) + var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat,
-    linear-gradient(#000, #000);
-  -webkit-mask-composite: xor;
-  mask:
-    var(--oval) 50% calc(var(--off) - var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat exclude,
-    var(--oval) 50% calc(100% - var(--off) + var(--high)) / calc(2 * var(--wide)) calc(2 * var(--high)) no-repeat exclude,
-    linear-gradient(#000, #000);
-}
-.qs-pn-neck > i:not(#_)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 22px, color-mix(in oklab, var(--ia) 62%, var(--ib)) calc(100% - 22px)), var(--here);
-}
-.qs-pn-tool:not(#_) {
-  --here: color-mix(in oklab, var(--ib) 72%, var(--ia));
-}
 .qs-pn-tool > .ss-pill:not(#_):not(#__):not(#___) {
   display: none;
 }
@@ -7175,7 +7128,7 @@
   .qs-pn-tool:not(#_) {
     grid-column: auto;
   }
-  .qs-pn-neck:not(#_):not(#__):not(#___) {
+  .ss-neck:not(#_):not(#__):not(#___) {
     display: none;
   }
   .qs-peek-head:not(#_):not(#__) {
@@ -8413,7 +8366,8 @@
 /* Settings: three parts, all in view, and one feature of it by itself. */
 .qs-set-all:not(#_):not([hidden]) {
   display: grid;
-  gap: 10px;
+  gap: 4px;
+  padding-bottom: 8px;
 }
 .qs-set-one[hidden],
 .qs-set-all[hidden],
@@ -8463,7 +8417,7 @@
 }
 .qs-set-list:not(#_) {
   display: grid;
-  grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr));
+  grid-template: repeat(var(--rows, 3), auto) / repeat(2, minmax(0, 1fr));
   grid-auto-flow: column;
   align-items: center;
   gap: 0 32px;
@@ -8473,8 +8427,7 @@
   height: 52px;
 }
 .qs-set-all > section:last-child > .qs-set-list:not(#_) {
-  margin-top: 8px;
-  grid-template-rows: auto;
+  margin-top: 2px;
 }
 .qs-set-list > .qs-set-line:not(#_):not(#__) {
   height: 44px;
@@ -8482,6 +8435,19 @@
 }
 .qs-set-list > .qs-set-more:not(#_):not(#__) {
   width: auto;
+  height: 36px;
+  margin: 0;
+}
+.qs-set-all .qs-set-list > :is(.qs-set-line, .qs-set-pick):not(#_):not(#__):not(#___) {
+  height: 47px; /* a chosen pill is taller than its bar: two of them never touch */
+}
+.qs-set-keys:not(#_) {
+  display: flex;
+  gap: 8px;
+}
+.qs-set-keys > .qs-set-more:not(#_):not(#__) {
+  flex: 1;
+  justify-content: space-between;
   height: 36px;
   margin: 0;
 }
@@ -8638,7 +8604,7 @@
 }
 .qs-fold-list:not(#_) {
   display: grid;
-  grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr));
+  grid-template: repeat(var(--rows, 3), auto) / repeat(2, minmax(0, 1fr));
   grid-auto-flow: column;
   gap: 0 36px;
 }

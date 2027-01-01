@@ -198,6 +198,20 @@ html[data-theme="dark"] .grid:not(.is-list) > .card.glass[data-tone]:not(#_)::be
   box-sizing: border-box;
   mask: linear-gradient(#000 calc(100% - 34px), transparent calc(100% - 4px)); /* only what is too long fades */
 }
+/* Under the mark and the star the words make room: Chrome does not draw the
+   blur of glass over them, and sharp letters showed through it. */
+.grid:not(.is-list) .card.is-text:is(:hover, :focus-within, .is-selected, .is-favorite) .card-words:not(#_),
+.grid.is-selecting:not(.is-list) .card.is-text .card-words:not(#_) {
+  --mark: 17px;
+  --star: 17px;
+  mask: radial-gradient(circle at 23px 23px, transparent var(--mark), #000 calc(var(--mark) * 1.4)) intersect, radial-gradient(circle at calc(100% - 23px) 23px, transparent var(--star), #000 calc(var(--star) * 1.4)) intersect, linear-gradient(#000 calc(100% - 34px), transparent calc(100% - 4px));
+}
+.grid:not(.is-list, .is-selecting) .card.is-text.is-favorite:not(:hover, :focus-within, .is-selected) .card-words:not(#_) {
+  --mark: 0px;
+}
+.grid.is-selecting:not(.is-list) .card.is-text:not(:hover, :focus-within, .is-favorite) .card-words:not(#_) {
+  --star: 0px;
+}
 .grid[data-size="s"]:not(.is-list) > .card.glass[data-tone]:not(#_) {
   --foot: 66px;
   border-radius: 20px;

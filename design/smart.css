@@ -85,15 +85,20 @@ body.side::after { content: ""; position: fixed; z-index: 19; inset: auto 0 0; h
 .side-site h1 + span { font-size: 12.5px; color: var(--text-3); }
 
 /* Capture: the two main keys, what becomes of it, and every other way on one plate */
-.side-can { display: grid; gap: 10px; }
+.side-can { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .side-can[inert] { opacity: 0.42; }
 .side-first { display: flex; gap: 8px; }
-.side-main-keys { position: absolute; right: 17px; display: flex; gap: 4px; }
+.side-main-keys { display: flex; gap: 4px; }
 .side-main-keys[hidden] { display: none; }
-.side-main-keys .kbd:not(#_):not(#__) { min-width: 0; height: 20px; padding: 0 6px; border: 0; border-radius: 7px; font-size: 11px; color: inherit; background: color-mix(in srgb, currentColor 11%, transparent); box-shadow: none; }
-@media (max-width: 360px) { .side-main-keys { display: none; } }
+.side-main-keys .kbd:not(#_):not(#__) { min-width: 0; height: 18px; padding: 0 6px; border: 0; border-radius: 7px; font-size: 11px; color: inherit; background: color-mix(in srgb, currentColor 11%, transparent); box-shadow: none; }
+/* The two main keys: twice as tall, each with its sign in a round lens. The
+   first has what calls it from anywhere under its name. */
+.side-first > .btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { --lens: 54px; --sign: 24px; flex: 1.75 1 0; gap: 12px; height: 62px !important; max-height: none; padding-right: 14px !important; border-radius: 99px; text-align: left; }
+.side-first > .side-record.btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { flex-grow: 1; }
+.side-first > .btn > .side-main-words:not(#_):not(#__) { display: grid; gap: 5px; margin: 0; }
+.side-main-words > b { font-size: 15px; font-weight: 660; letter-spacing: -0.016em; line-height: 1.1; white-space: nowrap; }
+@media (max-width: 360px) { .side-first > .btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { --lens: 46px; --sign: 21px; gap: 8px; height: 54px !important; padding-right: 10px !important; } .side-first .side-main-words > b { font-size: 14px; } }
 .side-main:not(#_) { position: relative; flex: 1; min-width: 0; } /* as tall as every main key: that of Copy */
-.side-record.sg-round:not(#_) { --bead: 28px; width: 40px; height: 40px; }
 .side-then { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .side-then > .ss-flip:not(#_):not(#__):not(#___) { width: 100%; justify-content: center; padding: 0 12px 0 8px; }
 /* Not a pill for each: one plate of glass, and on it signs with their names. */
@@ -108,6 +113,40 @@ body.side::after { content: ""; position: fixed; z-index: 19; inset: auto 0 0; h
 .side-key:hover { color: var(--text); background: var(--g-hot); box-shadow: var(--g-edge); }
 .side-key:active { scale: 0.94; }
 .side-key:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* The ways to capture: large drops, as in the toolbar's panel, and no plate under one that is pointed at. */
+#side-captures { gap: 4px 0; margin: 4px -4px 0; }
+#side-captures > h2 { grid-column: 1 / -1; }
+#side-captures > .side-key { --bead: 46px; --k: 1; position: relative; isolation: isolate; align-content: start; gap: 8px; height: 72px; color: var(--text); background: none; box-shadow: none; }
+#side-captures > .side-key > .ssi-bead { box-shadow: 0 5px 6px -4px rgb(16 20 50 / 0.42); transition: scale var(--ss-dur-jelly) var(--ss-jelly); }
+#side-captures > .side-key:is(:hover, :focus-visible) > .ssi-bead { scale: 1.1; }
+#side-captures > .side-key > .ss-neck:not(#_):not(#__):not(#___) { top: calc(5.5px * var(--k)); }
+/* A part has its name and a line, no box. */
+:is(.side-part > h2, #side-latest > h2, #side-captures > h2, .side-view .sg-day h2):not(#_) { display: flex; align-items: center; gap: 10px; height: 32px; margin: 0 4px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; line-height: 1.3; color: var(--text-2); }
+:is(.side-part, #side-latest, #side-captures) > h2 > i, .side-view .sg-day h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, currentColor, transparent); opacity: 0.3; }
+#side-latest > h2:not(#_) { margin: 10px 4px 4px; }
+#side-pictures > h2:not(#_) { margin-top: 8px; }
+/* The page's own pictures, in one band that leads to Media */
+.side-pictures { display: flex; gap: 6px; height: 76px; margin-top: 4px; }
+.side-picture { all: unset; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 18px; cursor: pointer; position: relative; transition: flex-grow var(--ss-dur-jelly) var(--ss-jelly); }
+.side-picture:is(:hover, :focus-visible) { flex-grow: 1.9; }
+.side-picture::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-edge); }
+.side-picture:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.side-picture > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The settings changed most: a line each, all of them in view (src/sideSettings.js). */
+.side-quick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; animation: set-goes var(--ss-dur-4) var(--ss-flow); }
+#view-set .settings-canvas:not(.is-home, .is-single) .side-quick { display: none; }
+.side-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 4px; }
+.side-name { all: unset; --bead: 28px; box-sizing: border-box; flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; height: 40px; border-radius: 99px; font-size: 13.5px; font-weight: 580; letter-spacing: -0.008em; line-height: 1.2; color: var(--text); }
+.side-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-name > .ssi:not(.ssi-bead) { flex: none; width: 13px; height: 13px; margin-left: -3px; color: var(--text-2); }
+button.side-name { cursor: pointer; }
+button.side-name:hover > .ssi-bead { scale: 1.1; }
+button.side-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.side-name > .ssi-bead { transition: scale var(--ss-dur-jelly) var(--ss-jelly); }
+.side-line > .seg:not(#_) { flex: 0 0 62%; display: flex; width: auto; max-width: none; min-width: 0; }
+#view-set .side-line > .seg > button:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 1 1 auto; min-width: 0 !important; padding: 0 4px !important; }
+@media (max-width: 350px) { .side-line > .seg:not(#_) { flex-basis: 64%; } .side-line > .side-name:has(+ .seg) { --bead: 24px; gap: 7px; font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .side-quick { animation: none; } }
 .sg-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-edge); pointer-events: none; }
 /* One line at the top, and no plate under it: the kinds as beads, the chosen
    one with its name and how many there are, and two round keys. */
@@ -148,8 +187,8 @@ body.side::after { content: ""; position: fixed; z-index: 19; inset: auto 0 0; h
 .sg-find > input::-webkit-search-cancel-button { display: none; }
 .is-finding > .sg-find { clip-path: inset(-12px); visibility: visible; transition: clip-path var(--ss-dur-4) var(--ss-flow); }
 .is-finding > .sg-kinds:not(#_):not(#__) { opacity: 0; scale: 0.92; }
-.sg-day h2 { margin: 18px 4px 9px; }
-.sg-day:first-child h2 { margin-top: 0; }
+.side-view .sg-day h2:not(#_) { margin: 10px 4px 4px; }
+.side-view .sg-day:first-child h2:not(#_) { margin-top: -4px; }
 .sg-columns { display: flex; align-items: flex-start; gap: 10px; }
 .sg-column { flex: 1 1 0; min-width: 0; display: grid; gap: 10px; }
 /* The whole capture, to its edges. Under it the picture goes on, blurred, and
@@ -196,9 +235,8 @@ body.side::after { content: ""; position: fixed; z-index: 19; inset: auto 0 0; h
 #view-set .set-find { width: 100%; margin: 0; }
 #view-set .set-find .input:not(#_) { height: 46px; border-radius: 99px; background: var(--g-over); box-shadow: var(--g-over-edge); }
 #view-set .set-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 0; overflow: visible; animation: set-goes var(--ss-dur-4) var(--ss-flow); }
-#view-set .set-places > button { --bead: 42px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 11px; row-gap: 4px; height: 72px; margin: 0; padding: 0 8px; border-radius: 24px; color: var(--text); font-size: 13.5px; font-weight: 620; letter-spacing: -0.012em; line-height: 1.1; }
-#view-set .set-places > h3 { grid-column: 1 / -1; margin: 14px 8px 2px; }
-#view-set .set-places > h3:first-child { margin-top: 2px; }
+#view-set .set-places > button { --bead: 34px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 11px; row-gap: 3px; height: 54px; margin: 0; padding: 0 8px; border-radius: 24px; color: var(--text); font-size: 13.5px; font-weight: 620; letter-spacing: -0.012em; line-height: 1.1; }
+#view-set .set-places > h3 { display: none; } /* one list, under one name */
 #view-set .set-places > button:hover { background: var(--g-hot); box-shadow: var(--g-edge); }
 #view-set .set-places > button > .ssi-bead { grid-row: span 2; align-self: center; }
 #view-set .set-places > button > span { align-self: end; }
@@ -579,7 +617,6 @@ body.is-framed .vd-list > .vd-bars { grid-column: 1 / -1; }
   .set-places { display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px; }
   .set-places > button { flex: none; margin-top: 0 !important; }
   .settings-canvas .set-places > h3 { display: none; }
-  #view-set .set-places > h3 { display: block; }
 }
 @media (max-width: 620px) { .set-cards { grid-template-columns: 1fr; } }
 

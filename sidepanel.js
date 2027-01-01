@@ -8,6 +8,9 @@ import { bead, enableTooltips, hydrateIcons, mountPill, reducedMotion, send, sit
 import { destinationFromToggles, getSettings, setSettings, wantsCopy, wantsDownload } from "./src/settings.js";
 import { getStats, onGalleryChange } from "./src/storage.js";
 import { softKeys } from "./src/jelly.js";
+import { melt } from "./src/melt.js";
+import { drawPictures } from "./src/sidePictures.js";
+import { mountQuick } from "./src/sideSettings.js";
 import { ACTIONS } from "./src/actions.js";
 import { keysToHtml } from "./src/shared.js";
 import { closedBecause } from "./src/usableTabs.js";
@@ -19,7 +22,9 @@ import { mountMedia } from "./src/smart/mediaView.js";
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["page", "gallery", "clips", "media", "set"];
 const INSIDE = { hide: "set" }; // a view that is a page of another: what works on web pages, of the Settings
-// Three rows of four: a page at once, then in its own way, then its words; the last of each is for drawing.
+// Each part has its name. Three rows of four: a page at once, then in its own way, then its words; the last of each is for drawing.
+// Those that belong together melt into each other.
+const JOINED = [["visible", "full", "horizontal", "panel"], ["several", "timer", "last"], ["article", "page", "text"]];
 const KEYS = [
   ["visible", "Visible"], ["full", "Full page"], ["horizontal", "Full width", "across"], ["panel", "Panel"],
   ["several", "Several"], ["timer", "Delay"], ["last", "Repeat", "repeat"], ["annotate", "Annotate", "annotated"],
@@ -102,6 +107,7 @@ function mountSettings() {
     all.querySelector("#set-side").closest(".row").hidden = true; // it is open already
     $("view-set").append(all);
     await (await import("./options.js")).mountSettings();
+    mountQuick($("set-places"));
   })().catch((err) => console.error("SwiftSelect: the settings could not be shown", err));
 }
 
@@ -111,13 +117,25 @@ const capture = (mode) => send({ type: "run-capture", mode, tabId: tab.id });
 function tile(mode, name, sign) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "side-key";
+  b.className = "side-key ss-melts";
   Object.assign(b.dataset, { mode, soft: "" });
   b.innerHTML = `${bead(sign)}<span></span>`;
   b.lastElementChild.textContent = name;
+  b.dataset.hue = b.querySelector(".ssi-bead").dataset.hue;
   return b;
 }
-$("side-captures").append(...KEYS.map(([mode, name, sign = mode]) => tile(mode, name, sign)));
+const NAMED = { visible: "The whole page", several: "Your own way", article: "Words and drawing" };
+$("side-captures").append(...KEYS.flatMap(([mode, name, sign = mode]) => {
+  const key = tile(mode, name, sign);
+  if (!NAMED[mode]) return [key];
+  const head = document.createElement("h2");
+  head.append(NAMED[mode], document.createElement("i"));
+  return [head, key];
+}));
+for (const group of JOINED) {
+  const tiles = group.map((mode) => $("side-captures").querySelector(`[data-mode="${mode}"]`));
+  tiles.forEach((t, i) => melt(t, tiles[i + 1]));
+}
 $("side-can").addEventListener("click", (e) => {
   const mode = e.target.closest("[data-mode]")?.dataset.mode;
   if (mode) capture(mode);
@@ -182,6 +200,7 @@ async function follow() {
   if (view === "page") {
     drawShots();
     drawAfter();
+    drawPictures($("side-pictures"), usable ? tab : null);
   }
   if (view === "media") {
     media ||= mountMedia($("view-media"));

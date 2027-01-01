@@ -152,7 +152,7 @@ export function askHow(settings) {
       if (open !== end) return;
       open = null;
       window.removeEventListener("keydown", onKey, true);
-      chrome.storage.onChanged.removeListener(onSettings);
+      chrome.storage?.onChanged.removeListener(onSettings);
       hears.level = hears.camera = null;
       host.inert = true;
       // Going on, the camera stays on: to the recording it is the same one.
@@ -224,7 +224,7 @@ export function askHow(settings) {
     $(".qs-record-go").onclick = () => end(how);
     $(".qs-record-no").onclick = () => end(null);
     window.addEventListener("keydown", onKey, true);
-    chrome.storage.onChanged.addListener(onSettings);
+    chrome.storage?.onChanged.addListener(onSettings);
     open = end;
     show();
     applyElementTheme(el, currentUserTheme);

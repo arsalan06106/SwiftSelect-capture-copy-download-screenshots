@@ -7,8 +7,8 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (30 December 2026) | 4.5.0 |
-| This release | **4.8.3** |
-| Package | `dist/swiftselect-v4.8.3-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
+| This release | **4.9.0** |
+| Package | `dist/swiftselect-v4.9.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
@@ -315,7 +315,7 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | | Chrome's store | Open version |
 | :--- | :--- | :--- |
 | Made by | `npm run package:store` | `npm run package` |
-| File | `dist/swiftselect-v4.8.3-chrome-web-store.zip` | `dist/swiftselect-v4.8.3-open.zip` |
+| File | `dist/swiftselect-v4.9.0-chrome-web-store.zip` | `dist/swiftselect-v4.9.0-open.zip` |
 | YouTube | shows the video small, says that YouTube does not allow downloading, and links to the open version on GitHub; the code for saving is not in the package | saves it |
 | The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
@@ -325,6 +325,30 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 4.9.0
+
+```text
+SwiftSelect 4.9.0
+
+New
+• Videos can be saved from TikTok, Bilibili, Dailymotion and OK.ru
+• The side panel made again: two large keys to select and to record, tools that melt into each other in named parts, the page's own pictures, and the settings changed most in view at once
+• More settings in the toolbar's own Settings tab: recordings, clipboard, files and keys
+
+Better
+• What works on every page is in the Capture tab alone, hiding private details with it
+• The clipboard at the edge answers the pointer and goes straight back to sleep
+
+Fixed
+• On TikTok the speed control stays with every video, and is easier to see at rest
+• The joins between the tools have smooth edges
+• A page that was open during an update no longer reports an error
+• In the Gallery no letters show through the select mark of a text
+• GIFs on X are in GIFs, no longer among the videos
+• Videos inside a site's own player element have their badge, and parts of a stream are no longer listed as videos
+• When one of a site's servers refuses, a video is fetched from the next
+```
 
 ## 4.8.3
 
@@ -607,6 +631,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 4.9.0 | January 2027 | Videos from TikTok, Bilibili, Dailymotion and OK.ru, a new side panel, every setting in one place |
 | 4.8.3 | January 2027 | What works on every page can be switched in the Capture tab too |
 | 4.8.2 | January 2027 | Capture settings in one line that opens, a Settings tab without boxes and with more in view, smooth joins between the tools |
 | 4.8.1 | January 2027 | A shorter Capture tab with tools that melt into each other, a new sign for Whole Panel, three options moved to Settings |

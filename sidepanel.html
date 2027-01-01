@@ -13,14 +13,18 @@
       <p class="side-note" id="side-closed" hidden></p>
       <div class="side-can" id="side-can">
         <div class="side-first">
-          <button type="button" class="btn btn-primary side-main" data-mode="region"><i data-icon="region"></i>Select an area<span class="side-main-keys" id="side-main-keys" aria-hidden="true"></span></button>
-          <button type="button" class="sg-round side-record" data-mode="record" aria-label="Record"><i data-icon="record" data-bead></i></button>
+          <button type="button" class="btn btn-primary side-main" data-mode="region"><i data-icon="region"></i><span class="side-main-words"><b>Select an area</b><span class="side-main-keys" id="side-main-keys" aria-hidden="true"></span></span></button>
+          <button type="button" class="btn btn-primary side-record" data-hue="red" data-mode="record"><i data-icon="record"></i><span class="side-main-words"><b>Record</b></span></button>
         </div>
         <div class="side-then" id="side-after" role="group" aria-label="After capture"></div>
         <div class="side-keys" id="side-captures" role="group" aria-label="Pictures, words and drawing"></div>
       </div>
+      <section class="side-part" id="side-pictures" hidden>
+        <h2>On this page<i></i><button type="button" class="side-more" data-go="media:image">All media</button></h2>
+        <div class="side-pictures"></div>
+      </section>
       <section id="side-latest" hidden>
-        <h2>Latest<button type="button" class="side-more" data-go="gallery">See all</button></h2>
+        <h2>Latest<i></i><button type="button" class="side-more" data-go="gallery">See all</button></h2>
         <div id="side-shots"></div>
       </section>
     </main>

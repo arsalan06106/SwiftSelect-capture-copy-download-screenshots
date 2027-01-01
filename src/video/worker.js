@@ -3,8 +3,9 @@
  * from the engine (src/video/engine.js, in the offscreen document) into Downloads.
  */
 import { deepVideos, findVideos, openInPage, readFilmPage, readInPage, shutInPage } from "./find.js";
-import { callOf, fewWays, goodWay, isBarred, isMeta, isOfLength, jobOf, playedIn, pressedOf, sortVideos } from "./rules.js";
+import { callOf, fewWays, fedTo, goodWay, isBarred, isMeta, isOfLength, jobOf, playedIn, pressedOf, sortVideos } from "./rules.js";
 import { keepSaved, thumbOf } from "./saved.js";
+import { askedOf, isSite, siteVideos, toldIn } from "./sites.js";
 import { createStudy, nameOf } from "./study.js";
 import { seenIn } from "./watch.js";
 import { filmHandlers, filmOf } from "./youtube.js";
@@ -18,6 +19,17 @@ function twinOf(p, i, deep) {
   return same(deep[i]) ? deep[i] : deep.find(same) || deep.find((d) => !d.src && !p.src && d.wide === p.shown && d.seconds === p.seconds);
 }
 
+const told = new Map(); // what a site answered of a film → { at, versions }
+async function toldBy(url) {
+  const was = told.get(url);
+  if (was && Date.now() - was.at < 120000) return was.versions; // signed for some minutes only
+  const r = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(8000) }).catch(() => null);
+  const versions = toldIn(r?.ok ? await r.json().catch(() => null) : null);
+  told.set(url, { at: Date.now(), versions });
+  if (told.size > 50) told.delete(told.keys().next().value);
+  return versions;
+}
+
 /** `frame`: only that one, for the key on a video; the panel looks in all. */
 async function videosOf({ tabId, frame }) {
   const target = frame === undefined ? { tabId, allFrames: true } : { tabId, frameIds: [frame] };
@@ -25,16 +37,27 @@ async function videosOf({ tabId, frame }) {
   const run = (func, more) => chrome.scripting.executeScript({ target, func, injectImmediately: true, ...more });
   const [frames, seen] = await Promise.all([run(findVideos).catch(() => chrome.scripting.executeScript({ target: { tabId }, func: findVideos })), seenIn(tabId)]);
   const deep = frames.some((f) => f.result?.players.length) ? await run(deepVideos, { world: "MAIN" }).catch(() => chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: deepVideos }).catch(() => [])) : [];
+  // Some sites give their player no address, but have them elsewhere in the page.
+  const readers = frames.some((f) => isSite(f.result?.page) && f.result.players.length) ? await run(siteVideos, { world: "MAIN" }).catch(() => []) : [];
   const top = frames.find((f) => f.frameId === 0)?.result || frames[0]?.result;
+  const tabPage = top?.page || "";
   const all = await Promise.all(frames.filter((f) => f.result).map(async ({ frameId, documentId, result }) => {
     // What was asked for by a page that is not there any more is not on this one.
     const its = seen.filter((s) => s.doc === documentId);
     const pieces = its.flatMap((s) => s.piece || []);
-    const told = deep.find((d) => d.frameId === frameId)?.result || [];
+    const deeper = deep.find((d) => d.frameId === frameId)?.result || [];
+    const read = isSite(result.page) ? readers.find((d) => d.frameId === frameId)?.result || [] : [];
     const players = await Promise.all(result.players.map(async (p, i) => {
-      const twin = twinOf(p, i, told);
+      const twin = twinOf(p, i, deeper);
       const player = { ...p, ...(twin?.poster && { poster: twin.poster, sure: true }), film: twin?.film || "", versions: (twin?.versions || []).filter((v) => !v.text || isOfLength(v.text, p.seconds)) };
-      if (p.inPage || p.protected || p.shown < 100) return player;
+      const site = twinOf(p, i, read);
+      if (site) {
+        player.film ||= site.film;
+        player.title = site.title || player.title;
+        // What the reader found is surely this player's; of the rest nobody knows.
+        if (site.versions.length) player.versions = site.versions;
+      }
+      if (p.inPage || p.protected || p.shown < 100 || site?.versions.length) return player;
       const full = () => player.versions.some((v) => v.text);
       const film = player.film || p.links[0] || "";
       // It does not say what it plays, or only one or two files of it: its film has a page to itself, which knows all sizes.
@@ -53,9 +76,16 @@ async function videosOf({ tabId, frame }) {
       if (player.versions.length || /^https?:/.test(p.src)) return player;
       const passed = playedIn(player, pieces);
       if (passed) Object.assign(player, { film: player.film || passed.film, versions: [passed] });
+      if (passed) return player;
+      const asked = askedOf(tabPage || result.page) || askedOf(result.page);
+      if (asked && !its.some((s) => !s.piece && !s.fed)) player.versions = await toldBy(asked);
+      else if (!asked) {
+        const fed = result.players.filter((o) => o.shown >= 100).length === 1 && fedTo(player, its);
+        if (fed) player.versions = [fed];
+      }
       return player;
     }));
-    return { frame: frameId, ...result, players, seen: its.filter((s) => !s.piece) };
+    return { frame: frameId, ...result, players, seen: its.filter((s) => !s.piece && !s.fed) };
   }));
   return { success: true, doc: (frames.find((f) => f.frameId === 0) || frames[0])?.documentId || "", page: top?.page || "", title: top?.title || "", poster: top?.poster || "", frames: all };
 }

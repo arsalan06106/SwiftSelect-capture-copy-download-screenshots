@@ -194,7 +194,7 @@ export const clipboard = {
 
   "its papers lie at the side, and the same thing turns into the sign in the drop": async (b) => {
     await bare(b);
-    await b.set({ clipShelf: true });
+    await b.set({ clipShelf: true, clipUsed: Date.now() + 20000 }); // awake for all of this
     const p = await b.open(LAB);
     await inState(p, "ear");
     await sleep(700);
@@ -839,7 +839,7 @@ export const clipboard = {
     await add(b, "slow train");
     const ago = (ms) => b.ctl.evaluate((ms) => chrome.storage.local.set({ clipPlace: { side: "right", x: 1, y: 0.5 }, clipUsed: Date.now() - ms }), ms);
     await b.set({ clipShelf: true });
-    await ago(5000);
+    await ago(-20000); // awake
     const p = await b.open(LAB);
     await p.mouse.move(300, 300);
     await inState(p, "ear");
@@ -852,23 +852,33 @@ export const clipboard = {
     await sleep(900);
     const handle = await glass(q);
     assert.ok(handle.w < 13 && hill > 15, `${handle.w} of ${hill}`);
-    // The pointer is near, not on it: its papers look out, and go in again after it.
-    const board = () => b.own(q, "qs-clips", (r) => { const s = getComputedStyle(r.querySelector(".clip-board")); return [s.clipPath, s.rotate]; });
-    const [slit, turned] = await board();
+    // The pointer is near, not on it, and stays there: its papers look out once
+    // and go straight in again. Every frame of that is looked at.
+    const watch = b.own(q, "qs-clips", async (r) => {
+      const all = [];
+      const clip = r.querySelector(".clip");
+      for (const from = performance.now(); performance.now() < from + 3500; await new Promise(requestAnimationFrame)) {
+        const s = getComputedStyle(r.querySelector(".clip-board"));
+        all.push({ at: performance.now() - from, w: clip.offsetWidth, sheet: s.clipPath, turned: s.rotate });
+      }
+      return all;
+    });
+    await sleep(200);
     await q.mouse.move(handle.cx - 100, handle.cy + 20, { steps: 5 });
-    await until("the hill", async () => (await glass(q)).w === hill);
-    await sleep(700);
-    const [wide, still] = await board();
-    assert.ok(slit !== wide && turned === still, "the same sheet, seen whole, and never turned");
-    await q.mouse.move(300, 300);
-    await until("the handle again", async () => (await glass(q)).w < 13);
-    // The pointer comes close: it is there, and afterwards it is the hill again.
+    const seen = await watch;
+    const [first] = seen;
+    const awake = seen.filter((f) => f.w > 13);
+    assert.ok(Math.max(...seen.map((f) => f.w)) >= Math.round(hill) - 1, "it looked out");
+    assert.ok(awake.some((f) => f.sheet !== first.sheet) && seen.every((f) => f.turned === first.turned), "the same sheet, seen whole, and never turned");
+    const long = awake.at(-1).at - awake[0].at;
+    if (process.env.SHOTS) console.log(`awake for ${Math.round(long)} ms`);
+    assert.ok(long < 1500 && seen.at(-1).w < 13, `asleep again with the pointer still near: ${Math.round(long)} ms`);
+    // The pointer comes close: it is there, and afterwards it sleeps at once.
     await q.mouse.move(handle.cx - 12, handle.cy, { steps: 4 });
     await inState(q, "drop");
     await q.mouse.move(300, 300);
     await inState(q, "ear");
-    await sleep(900);
-    assert.equal((await glass(q)).w, hill);
+    await until("the handle at once", async () => (await glass(q)).w < 13);
     // Asleep once more, and something is copied into it.
     await ago(31000);
     await q.reload();

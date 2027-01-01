@@ -13,8 +13,10 @@
  *   barredVideo(tab)    the one in front there: shown, with nothing to save it by
  *   isBarred(url)       a site whose videos the Chrome store does not let extensions save
  *   isDead(url)         an address sites name where nothing is
+ *   isLoop(url)         a GIF that its site plays as a film: it belongs to the GIFs (the same list as in gifFind.js)
  *   isMeta(url)         a page of Facebook, Instagram or Threads
  *   playedIn(player, pieces)  → the film a player plays, from the pieces that passed by, as a version of it
+ *   fedTo(player, seen)  → the same for one whose whole files were handed to it in parts (`fed`)
  *   isOfLength(text, seconds) may this list be of a film that long?
  *   roundSize(bytes)    "10 MB"
  *   goodWay(ways)       the one to take when nobody chooses
@@ -41,6 +43,7 @@ export function barredVideo({ url = "", title = "" } = {}) {
 export const isBarred = (url) => /(?:^|\.)(?:youtube(?:-nocookie)?\.com|youtu\.be|googlevideo\.com)$/.test(partsOf(url)?.hostname || "");
 
 export const isDead = (url) => /\/dash_mpd_debug\.mpd/.test(url || "");
+export const isLoop = (url) => /^https?:\/\/(?:video\.twimg\.com\/tweet_video\/|(?:[\w-]+\.)?giphy\.com\/|(?:[\w-]+\.)?tenor\.com\/|(?:external-)?preview\.redd\.it\/[^?]+\.gif\?)/i.test(url || "");
 export const isMeta = (url) => /(?:^|\.)(?:facebook|messenger|instagram|threads)\.(?:com|net)$/.test(partsOf(url)?.hostname || "");
 export function roundSize(bytes) {
   if (!(bytes > 0)) return "";
@@ -68,6 +71,16 @@ export function playedIn(player, pieces) {
   return { kind: "dash", height: 0, film: see.film, text: `<MPD type="static" mediaPresentationDuration="PT${player.seconds || see.seconds}S"><Period>${set("video", see, player.height ? ` width="${player.width}" height="${player.height}"` : "")}${hear ? set("audio", hear) : ""}</Period></MPD>` };
 }
 
+/** A site we do not know that feeds one file, or one of pictures and one of sound, to its only player. More than that: nobody can say which. */
+export function fedTo(player, seen) {
+  const its = seen.filter((s) => s.fed);
+  const [see, hear] = [its.filter((s) => !/^audio\//.test(s.type)), its.filter((s) => /^audio\//.test(s.type))];
+  if (see.length !== 1 || hear.length > 1) return null;
+  if (!hear.length) return { url: see[0].url, kind: "file", width: player.width, height: player.height, bytes: see[0].bytes };
+  const rate = (s) => (player.seconds ? Math.round((s.bytes * 8) / player.seconds) : 0);
+  return playedIn({ ...player, film: "fed" }, [{ url: see[0].url, film: "fed", sound: false, rate: rate(see[0]) }, { url: hear[0].url, film: "fed", sound: true, rate: rate(hear[0]) }]);
+}
+
 /** The same file in another size, or signed anew, has the same key. */
 export function videoKey(url) {
   const u = partsOf(url);
@@ -81,19 +94,19 @@ export function sortVideos(frames, { title = "", poster = "" } = {}) {
   const out = [];
   const taken = new Set(); // keys of what belongs to one already
   const isList = (s) => s.kind !== "file";
-  const source = (s) => ({ kind: s.kind, url: s.url || "", text: s.text || "", width: s.width || 0, height: s.height || heightIn(s.url || ""), rate: s.rate || 0, bytes: s.bytes || 0, ...(s.inPage && { inPage: true }) });
+  const source = (s) => ({ kind: s.kind, url: s.url || "", text: s.text || "", width: s.width || 0, height: s.height || heightIn(s.url || ""), rate: s.rate || 0, bytes: s.bytes || 0, ...(s.inPage && { inPage: true }), ...(s.hard && { hard: true }) });
   for (const f of frames) {
     if (isBarred(f.page)) continue;
     const loose = new Map();
     for (const s of [...(f.seen || []).map((s) => ({ ...s, how: "loaded" })), ...(f.named || [])]) {
       const kind = kindOf(s.url, s.type);
-      if (!kind || s.piece || /[?&]bytestart=/.test(s.url) || isBarred(s.url) || isDead(s.url)) continue;
+      if (!kind || s.piece || s.fed || /[?&]bytestart=/.test(s.url) || isBarred(s.url) || isDead(s.url) || isLoop(s.url)) continue;
       const was = loose.get(s.url);
-      loose.set(s.url, { ...was, ...s, kind, bytes: s.bytes || was?.bytes || 0 });
+      loose.set(s.url, { ...was, ...s, how: was?.how || s.how, kind, bytes: s.bytes || was?.bytes || 0 });
     }
     const empty = []; // players that do not say what they play
     for (const p of f.players || []) {
-      if (p.shown < 100 && !(p.seconds > 5)) continue;
+      if ((p.shown < 100 && !(p.seconds > 5)) || isLoop(p.src)) continue;
       const its = [];
       const add = (s) => {
         if (its.some((i) => (s.url ? i.url === s.url : i.text === s.text))) return;
@@ -122,9 +135,12 @@ export function sortVideos(frames, { title = "", poster = "" } = {}) {
     else for (const s of lists) out.push({ id: s.url, title: "", poster: "", seconds: 0, width: 0, height: 0, shown: 0, live: false, locked: false, sources: [source(s)], page: f.page, stray: empty.length, near: empty.map(({ sources, ...e }) => e) });
     for (const s of lists) taken.add(videoKey(s.url));
     if (!lists.length) for (const e of empty) if (e.locked) out.push({ ...e, id: `locked:${f.frame}:${e.title}:${e.shown}` });
+    // What a page with a stream fetches itself is a part of that stream.
+    const streams = out.some((v) => v.frame === f.frame && v.sources.some(isList));
     const files = new Map();
     for (const s of loose.values()) {
-      if (s.kind !== "file" || taken.has(videoKey(s.url)) || (s.how === "loaded" && s.bytes && s.bytes < 60000)) continue;
+      if (s.how === "fetched" && streams) continue;
+      if (s.kind !== "file" || taken.has(videoKey(s.url)) || (/^(?:loaded|fetched)$/.test(s.how) && s.bytes && s.bytes < 60000)) continue;
       files.set(videoKey(s.url), [...(files.get(videoKey(s.url)) || []), s]);
     }
     for (const [key, all] of files) {
@@ -249,7 +265,7 @@ export function keepVideos(kept, videos, at = Date.now()) {
   return all.slice(0, MOST);
 }
 
-const NOTHING = /^(?:index|master|playlist|manifest|main|video|chunklist|stream|media|prog_index|\d{1,4}p?|)$/i;
+const NOTHING = /^(?:index|master|playlist|hlsplaylist|dashplaylist|manifest|main|video|chunklist|stream|media|prog_index|\d{1,4}p?|)$/i;
 const nameIn = (url) => {
   if (!/^https?:/.test(url)) return "";
   const name = decodeURI(partsOf(url)?.pathname.split("/").pop() || "").replace(/\.\w+$/, "").replace(/[_+]+/g, " ").trim();
@@ -276,7 +292,7 @@ export function waysOf(video, known = () => null) {
   for (const { long, ...w } of its.length ? its : all) {
     const name = callOf(w);
     const was = best.get(name);
-    if (!was || (w.kind === "file" && was.kind !== "file") || (w.kind === was.kind && w.rate > was.rate)) best.set(name, w);
+    if (!was || (w.kind === "file" && was.kind !== "file") || (w.kind === was.kind && (w.hard ? was.hard && w.rate > was.rate : was.hard || w.rate > was.rate))) best.set(name, w);
   }
   return [...best.values()].sort((a, b) => b.height - a.height);
 }
@@ -295,8 +311,11 @@ export function fewWays(ways, most = 4) {
   return out;
 }
 
-/** For who does not choose: HD is enough, and of a tall one its width counts. */
-export const goodWay = (ways) => ways.find((w) => Math.min(w.height, w.width || w.height) <= 1080) || ways.at(-1);
+/** For who does not choose: HD is enough, and of a tall one its width counts. One that not every player opens (`hard`, HEVC) is there for who wants it. */
+export function goodWay(ways) {
+  const fits = (w) => Math.min(w.height, w.width || w.height) <= 1080;
+  return ways.find((w) => fits(w) && !w.hard) || ways.find(fits) || ways.at(-1);
+}
 
 /**
  * The video of one player that was pressed (`wanted`). Where it plays from

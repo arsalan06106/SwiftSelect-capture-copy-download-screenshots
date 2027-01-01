@@ -653,3 +653,38 @@ html[data-theme="dark"]:root {
 @media (forced-colors: active) {
   :is(.ss-switch, .ss-tick):is([aria-checked="true"], [aria-checked="true"] > *, .is-on) { background: Highlight !important; forced-color-adjust: none; }
 }
+
+/* ── The liquid between two drops of colour ──
+   From the middle of one drop to that of the next, in the toolbar's panel and in
+   the side panel. Its outline is two ovals that meet both drops at a slant, so
+   no corner is seen: a real outline, which stays smooth, where a mask's edge
+   was pressed flat with the oval and showed steps. `--k` is how large the drops
+   are, 1 for 46px. Drawn by melt() in src/melt.js. */
+.ss-neck:not(#_):not(#__):not(#___) {
+  --arm: calc(50% - 15.7px * var(--k)); /* it ends under the drop, however far apart they are */
+  --cut: polygon(calc(50% - 1.000 * var(--arm)) calc(1.20px * var(--k)), calc(50% - 0.975 * var(--arm)) calc(1.88px * var(--k)), calc(50% - 0.901 * var(--arm)) calc(3.53px * var(--k)), calc(50% - 0.782 * var(--arm)) calc(5.48px * var(--k)), calc(50% - 0.623 * var(--arm)) calc(7.31px * var(--k)), calc(50% - 0.434 * var(--arm)) calc(8.76px * var(--k)), calc(50% - 0.223 * var(--arm)) calc(9.68px * var(--k)), 50% calc(10.00px * var(--k)), calc(50% + 0.223 * var(--arm)) calc(9.68px * var(--k)), calc(50% + 0.434 * var(--arm)) calc(8.76px * var(--k)), calc(50% + 0.623 * var(--arm)) calc(7.31px * var(--k)), calc(50% + 0.782 * var(--arm)) calc(5.48px * var(--k)), calc(50% + 0.901 * var(--arm)) calc(3.53px * var(--k)), calc(50% + 0.975 * var(--arm)) calc(1.88px * var(--k)), calc(50% + 1.000 * var(--arm)) calc(1.20px * var(--k)), calc(50% + 1.000 * var(--arm)) calc(33.80px * var(--k)), calc(50% + 0.975 * var(--arm)) calc(33.12px * var(--k)), calc(50% + 0.901 * var(--arm)) calc(31.47px * var(--k)), calc(50% + 0.782 * var(--arm)) calc(29.52px * var(--k)), calc(50% + 0.623 * var(--arm)) calc(27.69px * var(--k)), calc(50% + 0.434 * var(--arm)) calc(26.24px * var(--k)), calc(50% + 0.223 * var(--arm)) calc(25.32px * var(--k)), 50% calc(25.00px * var(--k)), calc(50% - 0.223 * var(--arm)) calc(25.32px * var(--k)), calc(50% - 0.434 * var(--arm)) calc(26.24px * var(--k)), calc(50% - 0.623 * var(--arm)) calc(27.69px * var(--k)), calc(50% - 0.782 * var(--arm)) calc(29.52px * var(--k)), calc(50% - 0.901 * var(--arm)) calc(31.47px * var(--k)), calc(50% - 0.975 * var(--arm)) calc(33.12px * var(--k)), calc(50% - 1.000 * var(--arm)) calc(33.80px * var(--k)));
+  position: absolute;
+  z-index: -1;
+  top: calc(5.5px * var(--k));
+  left: 50%;
+  width: 100%;
+  height: calc(35px * var(--k));
+  filter: drop-shadow(0 3px 3px rgb(16 20 50 / 0.26));
+  pointer-events: none;
+}
+:is([data-row="4"], [data-row="5"]) > .ss-neck:not(#_):not(#__):not(#___) {
+  --cut: polygon(calc(50% - 1.000 * var(--arm)) calc(1.24px * var(--k)), calc(50% - 0.975 * var(--arm)) calc(2.17px * var(--k)), calc(50% - 0.901 * var(--arm)) calc(4.02px * var(--k)), calc(50% - 0.782 * var(--arm)) calc(5.95px * var(--k)), calc(50% - 0.623 * var(--arm)) calc(7.63px * var(--k)), calc(50% - 0.434 * var(--arm)) calc(8.92px * var(--k)), calc(50% - 0.223 * var(--arm)) calc(9.73px * var(--k)), 50% calc(10.00px * var(--k)), calc(50% + 0.223 * var(--arm)) calc(9.73px * var(--k)), calc(50% + 0.434 * var(--arm)) calc(8.92px * var(--k)), calc(50% + 0.623 * var(--arm)) calc(7.63px * var(--k)), calc(50% + 0.782 * var(--arm)) calc(5.95px * var(--k)), calc(50% + 0.901 * var(--arm)) calc(4.02px * var(--k)), calc(50% + 0.975 * var(--arm)) calc(2.17px * var(--k)), calc(50% + 1.000 * var(--arm)) calc(1.24px * var(--k)), calc(50% + 1.000 * var(--arm)) calc(33.76px * var(--k)), calc(50% + 0.975 * var(--arm)) calc(32.83px * var(--k)), calc(50% + 0.901 * var(--arm)) calc(30.98px * var(--k)), calc(50% + 0.782 * var(--arm)) calc(29.05px * var(--k)), calc(50% + 0.623 * var(--arm)) calc(27.37px * var(--k)), calc(50% + 0.434 * var(--arm)) calc(26.08px * var(--k)), calc(50% + 0.223 * var(--arm)) calc(25.27px * var(--k)), 50% calc(25.00px * var(--k)), calc(50% - 0.223 * var(--arm)) calc(25.27px * var(--k)), calc(50% - 0.434 * var(--arm)) calc(26.08px * var(--k)), calc(50% - 0.623 * var(--arm)) calc(27.37px * var(--k)), calc(50% - 0.782 * var(--arm)) calc(29.05px * var(--k)), calc(50% - 0.901 * var(--arm)) calc(30.98px * var(--k)), calc(50% - 0.975 * var(--arm)) calc(32.83px * var(--k)), calc(50% - 1.000 * var(--arm)) calc(33.76px * var(--k)));
+}
+.ss-neck > i:not(#_) {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.3), transparent 52%, rgb(6 7 26 / 0.18)),
+    linear-gradient(90deg, transparent 22px, color-mix(in oklab, var(--ia) 62%, var(--ib)) calc(100% - 22px)),
+    var(--here);
+  clip-path: var(--cut);
+}
+.ss-melts:not(#_) {
+  --k: 1;
+  --here: color-mix(in oklab, var(--ib) 72%, var(--ia));
+}

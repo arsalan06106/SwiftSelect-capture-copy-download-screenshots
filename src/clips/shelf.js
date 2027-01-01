@@ -229,12 +229,12 @@ export function createShelf({ settings, onGone, into = null }) {
     const far = place.side === "left" ? e.clientX : width - e.clientX;
     const box = far < STIR && boxOf("ear", lying(), room());
     const dy = box ? e.clientY - box.y - box.height / 2 : 0;
-    stir(!!box && Math.hypot(far, dy) < STIR);
+    stir(box ? Math.hypot(far, dy) : Infinity);
     if (reducedMotion()) return;
     lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / 130) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
   };
   addEventListener("pointermove", onPointer, { capture: true, passive: true });
-  const onLeft = () => (lure(0), stir(false));
+  const onLeft = () => (lure(0), stir(Infinity));
   document.documentElement.addEventListener("pointerleave", onLeft);
   function keepBeen() {
     if (!beenNew || !stillHere()) return;
@@ -347,23 +347,36 @@ export function createShelf({ settings, onGone, into = null }) {
   // Left alone for a moment, it sinks to its rim. What comes, or a
   // pointer, wakes it: here and on every page.
   let dozing = 0;
-  let stirred = false; // the pointer is near: its papers look out again
+  let stirred = false; // the pointer comes: its papers look out
+  let closest = Infinity; // how near it has been, this time
   let calming = 0;
   const asleep = () => !stirred && Date.now() - touched >= DOZE;
-  function stir(near) {
-    if (near) {
-      clearTimeout(calming);
+  const calm = (after) => {
+    clearTimeout(calming);
+    calming = setTimeout(() => {
       calming = 0;
-      if (stirred || !asleep()) return;
+      stirred = false;
+      if (state === "ear") be("ear");
+    }, after);
+  };
+  /**
+   * It answers a pointer that comes, once, and sleeps on: also under one that
+   * only stays near. Coming nearer still, it answers again.
+   */
+  function stir(far) {
+    if (far >= STIR) {
+      closest = Infinity;
+      if (stirred) calm(120);
+      return;
+    }
+    if (far > closest - 12) return;
+    closest = far;
+    if (!stirred && !asleep()) return;
+    if (!stirred) {
       stirred = true;
       be("ear");
-    } else if (stirred && !calming) {
-      calming = setTimeout(() => {
-        calming = 0;
-        stirred = false;
-        if (state === "ear") be("ear");
-      }, 700);
     }
+    calm(650);
   }
   function doze() {
     clearTimeout(dozing);
@@ -454,7 +467,11 @@ export function createShelf({ settings, onGone, into = null }) {
     clearTimeout(resting);
     resting = setTimeout(() => state === "drop" && !drop.matches(":focus-visible, :hover") && !bridge.matches(":hover") && !falling && be(atRest()), after);
   };
-  for (const part of [glass, bridge]) part.addEventListener("pointerleave", () => (restSoon(), used()));
+  for (const part of [glass, bridge]) part.addEventListener("pointerleave", () => {
+    // Opened, it was used. Only touched in passing, it goes back to sleep at once.
+    if (state !== "drop" || !place.side) used();
+    restSoon(place.side ? 260 : 550);
+  });
   bridge.addEventListener("click", () => open());
   drop.addEventListener("focus", () => state === "ear" && !settling && be("drop"));
   drop.addEventListener("blur", () => restSoon());

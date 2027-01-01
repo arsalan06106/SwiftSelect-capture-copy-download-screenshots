@@ -71,6 +71,10 @@ export const CHROME_STORE_FILES = [
 
   // Unbundled runtime ES modules & redirect scripts imported by extension pages
   "src/settingsPlaces.js",
+  "src/sidePictures.js",
+  "src/sideSettings.js",
+  "src/onPages.js",
+  "src/melt.js",
   "src/gallery/sideGallery.js",
   "src/gallery/whole.js",
   "src/smart/settings.js",
@@ -80,6 +84,7 @@ export const CHROME_STORE_FILES = [
   "src/smart/videoMotion.js",
   "src/video/find.js",
   "src/video/rules.js",
+  "src/video/sites.js",
   "src/video/study.js",
   "src/video/streams.js",
   "src/video/watch.js",

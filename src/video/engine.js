@@ -197,7 +197,15 @@ const straight = (url, job) => {
         await online(job);
         throw err;
       });
-      return [401, 403].includes(r.status) && (await lend(url, job.page)) ? fetch(to, init) : r;
+      if (r.ok || r.status < 400) return r;
+      let next = [401, 403].includes(r.status) && (await lend(url, job.page)) ? await fetch(to, init) : r;
+      // The same file lies elsewhere as well: a place that refuses is passed over.
+      for (const other of job.others?.[url] || []) {
+        if (next.ok) break;
+        next = await fetch(other, init).catch(() => next);
+        if ([401, 403].includes(next.status) && (await lend(other, job.page))) next = await fetch(other, init).catch(() => next);
+      }
+      return next;
     },
   });
   source.on("read", ({ start, end }) => count(job, end - start));
@@ -220,6 +228,7 @@ async function openStream(job) {
   const growing = new Set();
   job.live = said.live;
   job.seconds = said.seconds;
+  job.others = said.others;
   for (const url of new Set([way.url, way.sound].filter(Boolean))) {
     if (!files[url]) {
       const got = await get(url, job);

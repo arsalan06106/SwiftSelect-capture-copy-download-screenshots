@@ -89,10 +89,10 @@ export function bindSettings(root, { read = {}, write = {}, render, saved } = {}
     });
   // Changed elsewhere: the Settings page, the right-click menu, another tab.
   const onChanged = (changes, area) => {
-    if (!root.isConnected) return chrome.storage.onChanged.removeListener(onChanged);
+    if (!root.isConnected) return chrome.storage?.onChanged.removeListener(onChanged);
     if (area === "local") load();
   };
-  chrome.storage.onChanged.addListener(onChanged);
+  chrome.storage?.onChanged.addListener(onChanged); // none on a page an update left behind
   load();
   return { save, settings: () => settings };
 }

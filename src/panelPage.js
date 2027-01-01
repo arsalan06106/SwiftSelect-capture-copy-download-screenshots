@@ -5,7 +5,7 @@
  *
  *   mountStep(root, all, key, { name }) → turn(on)   steps from `all`, what the tab is
  *                         made of, into the sheet of `key` and back; `name`: of the tab
- *   optionsKey(key, name) the key that leads there; it says how things stand (`standing`)
+ *   optionsKey(key, name) the key that leads there; it says of what
  */
 import { attachTooltip } from "./tooltip.js";
 import { bead, icon, ink, pointAt } from "./icons/index.js";
@@ -34,16 +34,7 @@ const holds = (name, control) => `<div class="qs-sm-line"><span>${name}</span>${
 const lines = (...all) => `<div class="qs-sm-lines">${all.join("")}</div>`;
 
 /** The key under a name that leads to its sheet. */
-export const optionsKey = (key, name) => `<button type="button" class="qs-set-more" data-open="${key}" aria-label="Options of ${name}"><span></span><b>Options</b>${icon("chevron")}</button>`;
-/** How each stands, in the words of its sheet. */
-export const standing = {
-  hideLive: (s) => {
-    const [n, all] = [s.hideKinds.length, Object.keys(HIDE).length];
-    return `${n === all ? `All ${n}` : `${n} of ${all}`} kinds, ${s.hideLook === "solid" ? "covered" : "blurred"}`;
-  },
-  videoSpeed: () => "Badge and keys",
-};
-
+export const optionsKey = (key, name) => `<button type="button" class="qs-set-more" data-open="${key}" aria-label="Options: ${name}"><b>${name}</b>${icon("chevron")}</button>`;
 /** The setting that turns it on, its sign, its name, and what it is for. */
 const FEATURES = [
   ["hideLive", "hide", "Hide private details", "Blurred on the page, before you capture, record or share it. Alt and a click hides or shows one."],

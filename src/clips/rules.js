@@ -202,7 +202,7 @@ export function quietSide({ left = 0, right = 0, side = "left" } = {}) {
 /** Lying free and not used for this long, it goes to the nearest side. */
 export const IDLE = 60 * 1000;
 /** Nothing came and nobody touched it for this long: at its side it sinks to its handle. */
-export const DOZE = 12 * 1000;
+export const DOZE = 5 * 1000;
 /** Asleep, it looks out again when the pointer is this near, in px. */
 export const STIR = 150;
 

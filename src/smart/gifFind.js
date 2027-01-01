@@ -23,6 +23,8 @@ export function findGifs({ scroll = false } = {}) {
   };
   const isGif = (url) => /\.gif(?:$|[?#&/])|[?&](?:format|fm|ext|type)=gif\b/i.test(url || "");
   const isMoving = (url) => /\.apng(?:$|[?#])|(?:giphy|tenor|gfycat|redgifs)[^?]*\.webp/i.test(url || "");
+  // What its site calls a GIF and plays as a film, moving or not.
+  const isLoop = (url) => /^https?:\/\/(?:video\.twimg\.com\/tweet_video\/|(?:[\w-]+\.)?giphy\.com\/|(?:[\w-]+\.)?tenor\.com\/|(?:external-)?preview\.redd\.it\/[^?]+\.gif\?)/i.test(url || "");
   const some = (url, el) => (isGif(url) ? add(url, el, "gif") : isMoving(url) && add(url, el, "picture"));
   const srcset = (text) => (text || "").split(/,\s+|\s+\d+(?:\.\d+)?[wx]\s*,?/).map((s) => s.trim().split(/\s+/)[0]).filter(Boolean);
   const go = (root) => {
@@ -33,9 +35,9 @@ export function findGifs({ scroll = false } = {}) {
       if (el.tagName === "A") isGif(el.href) && add(el.href, el.querySelector("img") || el, "gif");
       for (const url of [...srcset(el.getAttribute("srcset")), ...srcset(el.getAttribute("data-srcset"))]) some(url, seen);
       for (const m of (el.getAttribute("style") || "").matchAll(/url\(\s*["']?([^"')]+)/g)) some(m[1], el);
-      if (el.tagName === "VIDEO" && el.loop && (el.muted || el.autoplay) && !el.controls && !(el.duration > 60)) {
+      if (el.tagName === "VIDEO") {
         const src = [el.currentSrc, el.src, ...[...el.querySelectorAll("source")].map((s) => s.src)].find((s) => /^https?:/.test(s || ""));
-        if (src) add(src, el, "loop");
+        if (src && (isLoop(src) || (el.loop && (el.muted || el.autoplay) && !el.controls && !(el.duration > 60)))) add(src, el, "loop");
       }
     }
     for (const el of root.querySelectorAll("*")) if (el.shadowRoot) go(el.shadowRoot);

@@ -84,7 +84,7 @@ export async function findVideos() {
     return best;
   }
   /** What is written with it: its caption, or at least whose it is. */
-  const CAPTION = '[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-ad-rendering-role="story_message"], [data-testid="tweetText"], figcaption, h1';
+  const CAPTION = '[data-e2e="video-desc"], [data-e2e="browse-video-desc"], [data-ad-preview="message"], [data-ad-comet-preview="message"], [data-ad-rendering-role="story_message"], [data-testid="tweetText"], figcaption, h1';
   const wordsOf = (el) => {
     let by = "";
     for (let up = el.parentElement, i = 0; up && i < 30 && up !== document.body; up = up.parentElement, i++) {
@@ -134,7 +134,7 @@ export async function findVideos() {
       r.body?.cancel().catch(() => {});
     } else if (navigator.serviceWorker?.controller && URL.parse(p.src)?.origin === location.origin && !KIND.test(p.src)) p.inPage = true;
   }));
-  for (const e of performance.getEntriesByType("resource")) if (KIND.test(e.name)) name(e.name, "loaded");
+  for (const e of performance.getEntriesByType("resource")) if (KIND.test(e.name)) name(e.name, /^(?:fetch|xmlhttprequest)$/.test(e.initiatorType) ? "fetched" : "loaded");
   for (const el of document.querySelectorAll('meta[property^="og:video"], meta[name="twitter:player:stream"]')) name(el.content, "share");
   for (const el of document.querySelectorAll("a[href*='.mp4' i], a[href*='.webm' i], a[href*='.m3u8' i], a[href*='.mov' i]")) name(el.href, "link");
   for (const el of document.querySelectorAll("[src*='.m3u8' i], [src*='.mpd' i], [data-src*='.m3u8' i], [data-src*='.mp4' i], [data-video-src], [data-hls], [data-hls-url], [data-dash-url]")) for (const a of el.attributes) name(a.value, "code");

@@ -22,8 +22,10 @@ import { destinationFromToggles, wantsCopy, wantsDownload } from "./settings.js"
 import { lensWanted } from "./magnifier.js";
 import { foldLine, mountFolds } from "./panelFold.js";
 import { bindSettings, choices, line } from "./panelKit.js";
-import { mountStep, optionsKey, standing } from "./panelPage.js";
-import { pagesPart, pagesRead, pagesWrite, showPages } from "./panelPages.js";
+import { melt } from "./melt.js";
+import { mountStep } from "./panelPage.js";
+import { pagesRead, pagesWrite } from "./onPages.js";
+import { pagesPart } from "./panelPages.js";
 
 /** Sizes people are asked for: video, story, link preview, square post. */
 const SIZES = ["1280x720", "1920x1080", "1200x630", "1080x1080"];
@@ -71,7 +73,7 @@ export function layTools(tools, { also = "" } = {}) {
     if (old) continue;
     const tile = document.createElement("button");
     tile.type = "button";
-    tile.className = "qs-pn-tool";
+    tile.className = "qs-pn-tool ss-melts";
     Object.assign(tile.dataset, { key: id, mode: mode || id, hue: hueOf(icon) });
     if (now) tile.setAttribute("aria-pressed", "false");
     tile.innerHTML = `${bead(icon)}<span><b>${text}</b>${now ? `<small class="qs-pn-now">${now}</small>` : ""}</span>`;
@@ -119,18 +121,6 @@ function join(tools) {
   }
 }
 
-function melt(tile, next) {
-  let neck = tile.querySelector(".qs-pn-neck");
-  if (!next) return neck?.remove();
-  if (!neck) {
-    neck = document.createElement("i");
-    neck.className = "qs-pn-neck";
-    neck.innerHTML = "<i></i>";
-    tile.prepend(neck);
-  }
-  neck.firstChild.dataset.hue = next.dataset.hue;
-}
-
 const deliver = (copy, download) => ({ outputDestination: destinationFromToggles(copy, download) });
 
 /** What can be on or off, down the two columns: [setting, sign, name, how the folded line says it]. */
@@ -140,16 +130,16 @@ const SET = [
   ["saveToGallery", "gallery", "Keep in the Gallery", "Gallery"],
   ["adjustFirst", "adjust", "Adjust before taking it", "Adjust"],
   ["magnifier", "magnifier", "Magnifier", "Magnifier"],
-  ["hideLive", "hide", "Hide private details", "Private hidden"],
+  ["toolbarShortcuts", "keyboard", "Single-key shortcuts", "Single keys"],
 ];
 const AFTER = 3; // so many of them are about what becomes of it
 
 export function mountCaptureTab(root) {
   root.innerHTML = `
-    <div class="qs-pn-tools">${AREAS.map(([area, opens, sign, name]) => `<button type="button" class="qs-pn-tool qs-pn-area" data-area="${area}" data-opens="${opens}" data-hue="${hueOf(sign)}">${bead(sign)}<span><b>${name}</b></span></button>`).join("")}<button type="button" class="qs-pn-tool qs-pn-area" data-area="arrange" data-do="arrange" data-hue="${hueOf("sliders")}">${bead("sliders")}<span><b>Arrange</b></span></button></div>
+    <div class="qs-pn-tools">${AREAS.map(([area, opens, sign, name]) => `<button type="button" class="qs-pn-tool qs-pn-area ss-melts" data-area="${area}" data-opens="${opens}" data-hue="${hueOf(sign)}">${bead(sign)}<span><b>${name}</b></span></button>`).join("")}<button type="button" class="qs-pn-tool qs-pn-area ss-melts" data-area="arrange" data-do="arrange" data-hue="${hueOf("sliders")}">${bead("sliders")}<span><b>Arrange</b></span></button></div>
     ${foldLine("capture", SET, `
         <div class="qs-fold-list">${SET.map(([key, sign, name]) => line(key, sign, name)).join("")}</div>
-        <div class="qs-fold-foot"><b>Shape</b>${choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label]))}${optionsKey("hideLive", "Hide private details")}</div>
+        <div class="qs-fold-foot"><b>Shape</b>${choices("areaShape", "Shape of the area", SHAPES.map(({ id, label }) => [id, label]))}</div>
         <div class="qs-pn-row qs-pn-size" hidden>
           <div class="qs-pn-fields">
             <input type="text" inputmode="numeric" maxlength="5" data-side="width" aria-label="Width in pixels">
@@ -179,7 +169,6 @@ export function mountCaptureTab(root) {
       download: (s) => deliver(wantsCopy(s.outputDestination), !wantsDownload(s.outputDestination)),
     },
     render(now) {
-      root.querySelector('[data-open="hideLive"] > span').textContent = `Private: ${standing.hideLive(now).toLowerCase()}`;
       const on = SET.filter(([key]) => (isOn[key] ? isOn[key](now) : now[key]));
       const said = (part) => part.map(([, , , word]) => word);
       const shape = now.areaShape === "exact" ? now.areaSize.replace("x", " × ") : now.areaShape === "free" ? "Free shape" : now.areaShape;
@@ -188,7 +177,6 @@ export function mountCaptureTab(root) {
         name: said(on.filter((x) => SET.indexOf(x) < AFTER)).join(", ") || "Only shown",
         also: [shape, ...said(on.filter((x) => SET.indexOf(x) >= AFTER))].join(", "),
       });
-      showPages(root, now);
       size.hidden = now.areaShape !== "exact";
       const sides = now.areaSize.split("x");
       inputs.forEach((input, i) => {

@@ -121,13 +121,13 @@
 /* And after a while without any use it all but goes, until it is used again
    or has a new speed to say. Its glass may go as well, blur and all. */
 .speed.is-faint:not(.is-open, .is-going, .is-told)::before {
-  opacity: 0.3;
+  opacity: 0.6;
 }
 .speed.is-faint:not(.is-open, .is-going, .is-told)::after {
   opacity: 0;
 }
 .speed.is-faint:not(.is-open, .is-going, .is-told) > b {
-  opacity: 0.42;
+  opacity: 0.68;
   transition: opacity 1400ms;
 }
 .speed.is-faint::before,

@@ -9,6 +9,7 @@ import { bead, icon, pointAt } from "../icons/index.js";
 import { runOver, softBody, softKeys, wobble } from "../jelly.js";
 import { dots } from "../labels.js";
 import { setSettings } from "../settings.js";
+import { alphaOf } from "../tone.js";
 import { isGone, painted, sendMessage } from "../shared.js";
 import { keepOnTop, letGo, raise } from "../top.js";
 import { isBarred, isMeta } from "../video/rules.js";
@@ -89,13 +90,32 @@ function partSeen(v, one, r) {
   }
   return part.right - part.left >= 110 && part.bottom - part.top >= 60 ? part : null;
 }
+const DIALOG = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+/**
+ * A layer over the whole window that the film is seen through: a hint, a dim,
+ * or an empty one a site keeps there (TikTok has each). Not that of a dialog.
+ */
+function isVeil(el, stack) {
+  const r = el.getBoundingClientRect();
+  if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.9 || el.closest(DIALOG) || el.querySelector(DIALOG)) return false;
+  return stack.every((one) => !el.contains(one) || (!one.matches("img, canvas, video, iframe") && alphaOf(getComputedStyle(one).backgroundColor) < 0.9));
+}
 /** Is the film under something that stays in the window there: a site's head, a dialog? */
 function isUnder(v, spot) {
-  const top = document.elementsFromPoint((spot.left + spot.right) / 2, (spot.top + spot.bottom) / 2).find((el) => !el.dataset?.qsRole);
-  if (!top || top === v) return false;
+  const stack = document.elementsFromPoint((spot.left + spot.right) / 2, (spot.top + spot.bottom) / 2).filter((el) => !el.dataset?.qsRole);
   const around = new Set();
   for (let el = v; el; el = parentOf(el)) around.add(el);
-  for (let el = top; el && !around.has(el); el = parentOf(el)) if (/fixed|sticky/.test(getComputedStyle(el).position)) return !el.matches(CONTROLS);
+  const veils = [];
+  for (const top of stack) {
+    if (around.has(top)) return false;
+    if (veils.some((veil) => veil.contains(top))) continue;
+    let stays = top;
+    while (stays && !around.has(stays) && !/fixed|sticky/.test(getComputedStyle(stays).position)) stays = parentOf(stays);
+    if (!stays || around.has(stays)) return false; // it goes along with the film
+    if (stays.matches(CONTROLS)) return false;
+    if (!isVeil(stays, stack)) return true;
+    veils.push(stays); // what is under it counts
+  }
   return false;
 }
 
@@ -120,8 +140,9 @@ export function mountSpeed() {
     if (e.type === "pointerdown") for (const { badge } of media.values()) badge?.shut?.();
   };
 
-  /** A moving picture used as decoration: a loop without a sound or keys. On Facebook and Instagram that is a reel. */
-  const isOrnament = (v) => !isMeta(location.href) && v.loop && v.muted && !v.controls && v.tagName === "VIDEO" && v.duration < 20; // not known yet, it is a film
+  /** A moving picture used as decoration: a loop without a sound or keys. On Facebook and Instagram that is a reel, on TikTok every short film. */
+  const isFeed = isMeta(location.href) || /(?:^|\.)(?:tiktok|douyin|snapchat)\.com$/.test(location.hostname);
+  const isOrnament = (v) => !isFeed && v.loop && v.muted && !v.controls && v.tagName === "VIDEO" && v.duration < 20; // not known yet, it is a film
   const mine = (v) => v.isConnected && (v.tagName === "VIDEO" ? !isOrnament(v) : settings.speedAudio);
 
   function meet(v) {
@@ -750,6 +771,7 @@ export function mountSpeed() {
 
   // ── Finding them ──
   const seenRoots = new Set();
+  let ticks = 1;
   function look(root = document) {
     for (const v of root.querySelectorAll("video, audio")) meet(v);
     for (const el of root.querySelectorAll("*")) {
@@ -764,7 +786,8 @@ export function mountSpeed() {
       }
     }
   }
-  // "play" does not bubble, but it is captured, out of shadow roots as well.
+  // "play" does not bubble, but it is captured; out of a shadow root it does
+  // not come at all, so the timer looks in there.
   const began = (e) => {
     const v = e.composedPath()[0];
     if (v instanceof HTMLMediaElement) meet(v);
@@ -811,7 +834,13 @@ export function mountSpeed() {
       look();
       timer = setInterval(() => {
         if (document.hidden || isGone()) return; // gone: page.js takes it off, the new one brings its own
-        if (!media.size) for (const v of document.querySelectorAll("video, audio")) meet(v);
+        if (![...media.keys()].some((v) => v.isConnected)) {
+          if (ticks++ % 3 === 0) look(); // every other second, and only while there is none
+          else for (const v of document.querySelectorAll("video, audio")) meet(v);
+        } else {
+          // A feed puts in a film that plays already: nothing says so (TikTok).
+          for (const root of [document, ...seenRoots]) if (root === document || root.host.isConnected) for (const v of root.querySelectorAll("video, audio")) meet(v);
+        }
         place();
       }, 700);
     }

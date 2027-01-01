@@ -325,16 +325,16 @@ export const select = {
     assert.equal((await says("capture"))[3], false);
     // What works on every page is in view under it, and its options lead back here.
     const bare = '[data-fold="capture"] + section ';
-    assert.deepEqual(await b.own(p, "qs-guide", (r, q) => [...r.querySelectorAll(`${q}:is([data-toggle], [data-open])`)].map((e) => e.checkVisibility()), bare), Array(6).fill(true));
+    assert.deepEqual(await b.own(p, "qs-guide", (r, q) => [...r.querySelectorAll(`${q}:is([data-toggle], [data-open])`)].map((e) => e.checkVisibility()), bare), Array(7).fill(true));
     const before = await b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey ?? false);
     await press(`${bare}[data-toggle="imageKey"]`);
-    await until("both tabs to say it", () => b.own(p, "qs-guide", (r, was) => [...r.querySelectorAll('[data-toggle="imageKey"]')].every((e) => e.getAttribute("aria-checked") === String(!was)), before));
+    await until("it to be switched, in the one place it has", () => b.own(p, "qs-guide", (r, was) => [...r.querySelectorAll('[data-toggle="imageKey"]')].map((e) => e.getAttribute("aria-checked")).join() === String(!was), before));
     await press(`${bare}[data-open="videoSpeed"]`);
     await until("its options", async () => !(await b.own(p, "qs-guide", (r, q) => r.querySelector(q).checkVisibility(), bare)));
     await press('[data-tab="settings"]');
     // Settings has nothing folded: every control of it is in view.
     const seen = () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-set-all :is([data-toggle], [data-key], [data-range], [data-do])")].map((e) => e.checkVisibility() && e.getBoundingClientRect().width > 20));
-    await until("the other tab", async () => (await seen()).length === 14);
+    await until("the other tab", async () => (await seen()).length === 19);
     assert.ok((await seen()).every(Boolean));
     await press('[data-key="captureDelay"] > [data-value="3"]');
     await until("the delay to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("captureDelay")).captureDelay === 3));

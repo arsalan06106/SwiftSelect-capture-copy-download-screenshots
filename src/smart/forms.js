@@ -26,11 +26,15 @@ const field = (key, name, says, unit, step, least, most) => `<div class="row"><d
 const stepper = (key, name, says, unit, step, least, most) => `<div class="row"><div class="row-label"><b id="sm-${key}">${name}</b>${says ? `<span>${says}</span>` : ""}</div><div class="sm-stepper" role="group" aria-labelledby="sm-${key}"><button type="button" class="ss-tray-key" data-by="-1" aria-label="Less">${bead("minus")}</button><label><input type="number" data-number="${key}" aria-labelledby="sm-${key}" step="${step}" min="${least}" max="${most}"><i>${unit}</i></label><button type="button" class="ss-tray-key" data-by="1" aria-label="More">${bead("plus")}</button></div></div>`;
 const range = (key, name, least, most, step) => `<div class="row"><div class="row-label"><b id="sm-${key}">${name}</b></div><div class="sm-range"><input type="range" class="ss-range" data-range="${key}" min="${least}" max="${most}" step="${step}" aria-labelledby="sm-${key}"><output></output></div></div>`;
 
-/** Keeps `root` and the settings the same. `draw(settings)` after every change. */
-export function bindForm(root, draw = () => {}) {
+/**
+ * Keeps `root` and the settings the same. `draw(settings)` after every change.
+ * A switch that is not simply its setting has a way in `read`, (settings) => is
+ * it on, and in `write`, (settings) => what to save when it is pressed.
+ */
+export function bindForm(root, draw = () => {}, { read = {}, write = {} } = {}) {
   let now = null;
   const show = () => {
-    for (const b of root.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", String(!!now[b.dataset.set]));
+    for (const b of root.querySelectorAll("[data-set]")) b.setAttribute("aria-checked", String(!!(read[b.dataset.set] || ((s) => s[b.dataset.set]))(now)));
     for (const g of root.querySelectorAll("[data-seg]")) {
       for (const b of g.querySelectorAll("[data-value]")) {
         const on = b.dataset.value === String(now[g.dataset.seg]);
@@ -55,7 +59,7 @@ export function bindForm(root, draw = () => {}) {
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !now) return;
-    if (b.dataset.set) save({ [b.dataset.set]: !now[b.dataset.set] });
+    if (b.dataset.set) save(write[b.dataset.set]?.(now) || { [b.dataset.set]: !now[b.dataset.set] });
     const number = b.dataset.by && b.parentElement.querySelector("[data-number]");
     if (number) {
       const v = now[number.dataset.number] + Number(b.dataset.by) * Number(number.step);
@@ -82,7 +86,7 @@ export function bindForm(root, draw = () => {}) {
   };
   const heard = (changes, area) => {
     if (!root.isConnected) return chrome.storage.onChanged.removeListener(heard);
-    if (area === "local" && Object.keys(changes).some((k) => k in SMART)) load();
+    if (area === "local" && Object.keys(changes).some((k) => now && k in now)) load();
   };
   chrome.storage.onChanged.addListener(heard);
   load();

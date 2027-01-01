@@ -316,6 +316,36 @@ export const smart = {
     await until("it on the next", async () => near(await p.evaluate(() => document.querySelector("#next").playbackRate), 1.8));
   },
 
+  "The speed badge stays under a layer the film is seen through, and finds a film that plays already": async (b) => {
+    const p = await b.open(LAB);
+    await video(p);
+    await b.set({ videoSpeed: true });
+    const badges = () => b.own(p, "qs-speed", (r) => r.querySelectorAll(".speed:not([hidden])").length).then((n) => n || 0, () => 0);
+    await until("the badge", async () => (await badges()) === 1);
+    const lay = (html) => p.evaluate((html) => { document.querySelector("#lay")?.remove(); document.body.insertAdjacentHTML("beforeend", `<div id="lay" style="position:fixed;inset:0;z-index:999999">${html}</div>`); }, html);
+    await lay('<div style="height:100%;background:rgb(0 0 0 / .6)">Scroll to go on</div>');
+    await sleep(1600);
+    assert.equal(await badges(), 1, "a hint the film is seen through");
+    await lay('<div style="height:100%;background:#fff">A page over it</div>');
+    await until("it to go under what covers the film", async () => !(await badges()));
+    await lay('<div style="height:100%;background:rgb(0 0 0 / .6)"><div role="dialog">Log in</div></div>');
+    await sleep(1600);
+    assert.equal(await badges(), 0, "under a dialog it stays away");
+    await p.evaluate(() => document.querySelector("#lay").remove());
+    await until("it to come back", async () => (await badges()) === 1);
+    // Put in while it plays, as feeds do: no event tells of it, and another video is there already.
+    await p.evaluate(async () => {
+      const old = document.querySelector("#v");
+      const next = Object.assign(document.createElement("video"), { src: old.src, muted: true, controls: true, loop: true });
+      await next.play();
+      old.style.width = old.style.height = "50px";
+      next.style.cssText = "position:fixed;left:200px;top:200px;width:480px;height:300px";
+      document.body.append(next);
+      next.play();
+    });
+    await until("the badge on the new one", async () => (await badges()) === 1);
+  },
+
   "The speed chosen last goes on to the next video": async (b) => {
     const p = await b.open(LAB);
     await video(p);
@@ -408,7 +438,22 @@ export const smart = {
     await until("it back", async () => (await shown())?.length === 1);
   },
 
-  "The toolbar's panel: hiding is in Capture, what works on pages in Settings, each with all it has one step in and back": async (b) => {
+  "A player that comes late, inside a shadow root, has its badge too": async (b) => {
+    const p = await b.open(LAB);
+    await b.set({ videoSpeed: true });
+    await sleep(1500);
+    await video(p);
+    await p.evaluate(() => {
+      const host = document.createElement("div");
+      const v = document.querySelector("#v");
+      v.before(host);
+      host.attachShadow({ mode: "open" }).append(v);
+    });
+    await sleep(3000);
+    assert.equal(await b.own(p, "qs-speed", (r) => [...r.querySelectorAll(".speed")].filter((e) => !e.hidden).length), 1);
+  },
+
+  "The toolbar's panel: hiding and the speed of videos are in Capture, each with all it has one step in and back": async (b) => {
     const p = await b.open(LAB);
     await video(p);
     await b.set({ hideLive: false, videoSpeed: true, hideWords: [] });
@@ -416,7 +461,7 @@ export const smart = {
     await b.toolbar(p);
     await b.tap(p, "[data-action=expand]");
     await until("the tabs", () => b.own(p, "qs-guide", (r) => [...r.querySelectorAll("[data-tab].qs-panel-tab")].map((t) => t.textContent.trim()).join() === "Capture,Gallery,Media,Settings"));
-    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-fold-in [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
+    await until("the tab", () => b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-list [data-toggle="hideLive"]')?.getAttribute("aria-checked") === "false"));
     if (process.env.SHOTS) await sleep(900), await p.screenshot({ path: `${process.env.SHOTS}/tab-capture.png` });
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="hideLive"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('.qs-sm-head [data-toggle="hideLive"]').click());
@@ -424,13 +469,11 @@ export const smart = {
     await b.own(p, "qs-guide", (r) => { r.querySelector(".qs-pn-word input").value = "Acme"; r.querySelector(".qs-pn-word").requestSubmit(); });
     await until("all of it to be kept", () => b.ctl.evaluate(async () => { const s = await chrome.storage.local.get(["hideLive", "hideKinds", "hideWords"]); return s.hideLive && !s.hideKinds.includes("phones") && s.hideWords[0] === "Acme"; }));
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-pane="hideLive"] [data-do="back"]').click());
-    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-fold-in [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
-    await b.own(p, "qs-guide", (r) => r.querySelector("[data-tab=settings]").click());
-    await until("the other tab", () => b.own(p, "qs-guide", (r) => !!r.querySelector('.qs-set-all [data-toggle="imageKey"][aria-checked]')));
-    await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-toggle="imageKey"]').click());
+    assert.deepEqual(await b.own(p, "qs-guide", (r) => [r.querySelector(".qs-set-one").hidden, r.querySelector('.qs-set-list [data-toggle="hideLive"]').ariaChecked, r.activeElement.dataset.open]), [true, "true", "hideLive"], "back in the list, its switch says it is on");
+    await b.own(p, "qs-guide", (r) => r.querySelector('[data-toggle="imageKey"]').click());
     await until("the switch to be kept", () => b.ctl.evaluate(async () => (await chrome.storage.local.get("imageKey")).imageKey === true));
-    if (process.env.SHOTS) { await sleep(700); await p.screenshot({ path: `${process.env.SHOTS}/tab-settings.png` }); }
-    await b.own(p, "qs-guide", (r) => r.querySelector('.qs-set-all [data-open="videoSpeed"]').click());
+    if (process.env.SHOTS) { await sleep(700); await p.screenshot({ path: `${process.env.SHOTS}/tab-capture-on.png` }); }
+    await b.own(p, "qs-guide", (r) => r.querySelector('[data-open="videoSpeed"]').click());
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-speed="1.5"]').click());
     await until("the speed", () => p.evaluate(() => Math.abs(document.querySelector("#v").playbackRate - 1.5) < 0.01));
     const rate = () => p.evaluate(() => Math.round(document.querySelector("#v").playbackRate * 100) / 100);
@@ -532,9 +575,6 @@ export const smart = {
     assert.ok(!(await kept()).hideLive, "an option alone does not turn it on");
     const turnTo = async (key) => {
       await b.own(p, "qs-guide", (r) => [...r.querySelectorAll(".qs-sm-pane [data-do=back]")].find((k) => k.checkVisibility()).click());
-      await b.own(p, "qs-guide", (r, tab) => r.querySelector(`[data-tab=${tab}]`).click(), key === "hideLive" ? "capture" : "settings");
-      await b.own(p, "qs-guide", (r, key) => { const line = r.querySelector(`[data-open=${key}]`)?.closest(".qs-fold")?.firstElementChild; if (line?.ariaExpanded === "false") line.click(); }, key);
-      // The Capture tab has a key for the video options as well: the one in view counts.
       await until("its key", () => b.own(p, "qs-guide", (r, key) => { const k = [...r.querySelectorAll(`[data-open=${key}]`)].find((each) => each.offsetHeight); k?.click(); return !!k; }, key));
     };
     await turnTo("videoSpeed");
@@ -545,6 +585,26 @@ export const smart = {
     await b.own(p, "qs-guide", (r) => r.querySelector('[data-do="pick"]').click());
     await until("hiding to be on", async () => (await kept()).hideLive);
     await until("the panel to make room for pointing", () => b.own(p, "qs-guide", (r) => !r.querySelector('[data-do="pick"]')?.offsetHeight).then((gone) => gone !== false));
+  },
+
+  "The side panel: the settings changed most are in view, and work": async (b) => {
+    await b.set({ imageKey: false, clipShelf: true, clipClosed: false, magnifier: "off", areaShape: "free" });
+    const w = await b.page("sidepanel.html");
+    const joined = await w.evaluate(() => [...document.querySelectorAll("#side-captures .ss-neck")].length);
+    assert.equal(joined, 7, "the tools of a row melt into each other");
+    assert.equal(await w.evaluate(() => document.querySelectorAll("#side-captures > h2").length), 3, "each part has its name");
+    await w.evaluate(() => document.querySelector('[data-view="set"]').click());
+    await w.waitForSelector('.side-quick [data-set="imageKey"][aria-checked="false"]', { visible: true });
+    assert.ok(await w.evaluate(() => { const v = document.querySelector("#view-set"); return v.scrollWidth <= v.clientWidth; }), "nothing runs out of it");
+    for (const key of ["imageKey", "clipShelf", "magnifier"]) await w.evaluate((key) => document.querySelector(`.side-quick [data-set="${key}"]`).click(), key);
+    await w.evaluate(() => document.querySelector('.side-quick [data-seg="areaShape"] [data-value="4:3"]').click());
+    const kept = () => b.ctl.evaluate(() => chrome.storage.local.get(["imageKey", "clipShelf", "magnifier", "areaShape"]));
+    await until("all to be kept", async () => JSON.stringify(Object.entries(await kept()).sort()) === JSON.stringify([["areaShape", "4:3"], ["clipShelf", false], ["imageKey", true], ["magnifier", "on"]]));
+    // Changed elsewhere, it is seen here; and the name of one with more to it leads there.
+    await b.set({ imageKey: false });
+    await w.waitForSelector('.side-quick [data-set="imageKey"][aria-checked="false"]');
+    await w.evaluate(() => document.querySelector('.side-quick [data-go="hide:hideLive"]').click());
+    await w.waitForSelector("#view-hide", { visible: true });
   },
 
   "The side panel: finds GIFs and saves them; its hiding and speed work": async (b) => {

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pieceOf } from "./watch.js";
 import { readStream } from "./streams.js";
-import { barredVideo, keepVideos, nameOfPage, goodWay, isDead, joinTwins, isOfLength, playedIn, roundSize, jobOf, pressedOf, fewWays, isBarred, kindOf, sortVideos, videoKey, videoPath, waysOf } from "./rules.js";
+import { askedOf, toldIn } from "./sites.js";
+import { barredVideo, fedTo, keepVideos, nameOfPage, goodWay, isDead, joinTwins, isOfLength, playedIn, roundSize, jobOf, pressedOf, fewWays, isBarred, kindOf, sortVideos, videoKey, videoPath, waysOf } from "./rules.js";
 
 const player = (more) => ({ src: "", width: 1280, height: 720, seconds: 60, poster: "p.jpg", title: "", shown: 600, inView: true, versions: [], ...more });
 const frame = (more) => ({ frame: 0, page: "https://site.example/a", players: [], named: [], seen: [], ...more });
@@ -154,4 +155,44 @@ test("one film that was found twice is one card, with every size of both", () =>
   assert.equal(joinTwins([film("a"), film("b", { width: 720, height: 1280 })]).length, 2);
   assert.equal(joinTwins([film("a"), film("b", { live: true })]).length, 2);
   assert.equal(joinTwins([film("a", { seconds: 0, ways: [] }), film("b", { seconds: 0, ways: [] })]).length, 2);
+});
+
+test("a film of pictures and sound apart, each in several places", () => {
+  const its = readStream('<MPD mediaPresentationDuration="PT91S"><Period><AdaptationSet contentType="video"><Representation id="a" bandwidth="400000" width="852" height="480" codecs="avc1"><BaseURL>https://one.example/v.m4s?a=1&amp;b=2</BaseURL><BaseURL>https://two.example/v.m4s</BaseURL></Representation></AdaptationSet><AdaptationSet contentType="audio"><Representation id="s" bandwidth="60000"><BaseURL>https://one.example/s.m4s</BaseURL></Representation></AdaptationSet></Period></MPD>', "https://x.example/");
+  assert.deepEqual(its.others, { "https://one.example/v.m4s?a=1&b=2": ["https://two.example/v.m4s"] });
+  assert.equal(its.ways[0].whole.hear, "https://one.example/s.m4s");
+});
+
+test("one file handed over in parts is its player's, if nobody else can claim it", () => {
+  const fed = (url, type, bytes = 9e6) => ({ url, type, bytes, fed: true });
+  const p = player({ src: "blob:x" });
+  assert.equal(fedTo(p, [fed("https://c.example/a", "video/mp4")]).kind, "file");
+  assert.match(fedTo(p, [fed("https://c.example/a", "video/mp4"), fed("https://c.example/b", "audio/mp4")]).text, /contentType="audio"/);
+  assert.equal(fedTo(p, [fed("https://c.example/a", "video/mp4"), fed("https://c.example/b", "video/mp4")]), null);
+});
+
+test("the quality taken without asking opens everywhere, HEVC only for who wants it", () => {
+  const ways = [{ height: 720, width: 1280, hard: true }, { height: 576, width: 1024 }];
+  assert.equal(goodWay(ways).height, 576);
+  assert.equal(goodWay([ways[0]]).height, 720);
+});
+
+test("Dailymotion is asked for its list", () => {
+  assert.equal(askedOf("https://www.dailymotion.com/video/x5kesuj_a-title"), "https://www.dailymotion.com/player/metadata/video/x5kesuj");
+  assert.equal(askedOf("https://dailymotion.com.example/video/x5kesuj"), "");
+  assert.deepEqual(toldIn({ qualities: { auto: [{ url: "https://a.example/x.m3u8" }, { url: "javascript:1" }] } }), [{ url: "https://a.example/x.m3u8", kind: "hls", height: 0 }]);
+});
+
+test("what a page with a stream fetches itself is part of that stream, and no video of its own", () => {
+  const named = [{ url: "https://c.example/range/1.mp4", how: "fetched" }];
+  const list = player({ src: "blob:x", versions: [{ url: "https://c.example/a.m3u8", kind: "hls" }] });
+  assert.equal(sortVideos([frame({ players: [list], named })]).length, 1);
+  assert.equal(sortVideos([frame({ named })]).length, 1);
+});
+
+test("a GIF its site plays as a film is not among the videos", () => {
+  const gif = "https://video.twimg.com/tweet_video/GfAbc.mp4";
+  const film = "https://video.twimg.com/amplify_video/1/vid/avc1/1280x720/a.mp4";
+  const all = sortVideos([frame({ page: "https://x.com/a", players: [player({ src: gif }), player({ src: film })], named: [{ url: gif }], seen: [{ url: gif, type: "video/mp4" }] })]);
+  assert.deepEqual(all.map((v) => v.sources[0].url), [film]);
 });
