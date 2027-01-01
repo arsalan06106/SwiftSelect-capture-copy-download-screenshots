@@ -7,7 +7,7 @@
  * one in front plays on or goes to another. Only where YouTube does not play
  * in such a frame does the player in front do it itself, under a veil.
  *
- *   heard  "ss-film-go" begin, with { id, pick } (`pick`: the quality), "ss-film-stop" give up, "ss-film-about"; each with the number of the job
+ *   heard  "ss-film-go" begin, with { id, pick, span } (`pick`: the quality; `span`: only from there to there), "ss-film-stop" give up, "ss-film-about"; each with the number of the job
  *   told   "ss-film-says" { id } and { title, seconds, ways: [{ pick, width, height, bytes }] } | { part, bytes } | { done: { url, soundUrl } } | { why }
  */
 (() => {
@@ -61,7 +61,9 @@
     buffer.addEventListener("updateend", () => {
       if (!run) return;
       try {
-        for (let i = 0; i < buffer.buffered.length; i++) if (buffer.buffered.start(i) <= t.upTo + 0.6) t.upTo = Math.max(t.upTo, buffer.buffered.end(i));
+        // Of a part only what lies there counts: it is not begun at the start of the film.
+        const since = Math.max(t.upTo, run.span?.from || 0);
+        for (let i = 0; i < buffer.buffered.length; i++) if (buffer.buffered.start(i) <= since + 0.6) t.upTo = Math.max(t.upTo, buffer.buffered.end(i));
       } catch {} // taken off its film
     });
     return buffer;
@@ -91,7 +93,10 @@
   const abort = SourceBuffer.prototype.abort;
   SourceBuffer.prototype.abort = function () {
     const t = run && tracks.get(this);
-    if (t?.head && t.had > t.head.length && t.upTo > 0) run.broken = true;
+    if (t?.head && t.had > t.head.length) {
+      if (t.upTo > 0) run.broken = true;
+      else Object.assign(t, { parts: [t.head], kept: [], had: t.head.length, loose: t.head.length }); // half a piece is no use to what comes now
+    }
     return abort.call(this);
   };
 
@@ -110,27 +115,43 @@
     if (its.streamingData?.adaptiveFormats?.some((f) => f.drmFamilies)) throw new Error("Protected, it cannot be saved");
     return { id, long };
   }
-  /** `mine` is { id, pick, stopped }; `tell(part, bytes)` how far it is. → { see, hear }, two Blobs */
+  const HIGH = { hd2160: 2160, hd1440: 1440, hd1080: 1080, hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
+  /** The quality YouTube remembers for this person is what its player begins with. → puts back what it was */
+  function likes(pick) {
+    const KEY = "yt-player-quality";
+    let was;
+    try {
+      was = localStorage.getItem(KEY);
+      if (HIGH[pick]) localStorage.setItem(KEY, JSON.stringify({ data: JSON.stringify({ quality: HIGH[pick], previousQuality: HIGH[pick] }), expiration: Date.now() + 864e5, creation: Date.now() }));
+    } catch {
+      return () => {};
+    }
+    return () => (was === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, was));
+  }
+  /** `mine` is { id, pick, span, stopped }; `tell(part, bytes)` how far it is. → { see, hear }, two Blobs */
   async function gather(mine, tell) {
     const p = player();
     const { id, long } = filmIn(p);
     const pick = mine.pick || "hd1080";
+    const { from, to } = mine.span || { from: 0, to: Infinity };
     run = mine;
     const v = p.querySelector("video");
     const look = v.style.opacity;
     const was = { time: inAd(p) ? 0 : v.currentTime, muted: v.muted, rate: v.playbackRate, paused: v.paused };
     const here = filmHere();
+    let asks = 0;
+    const liked = likes(pick);
     try {
       for (const rate of RATES) {
         films = [];
         mine.broken = false;
         p.setPlaybackQualityRange?.(pick, pick);
-        p.loadVideoById({ videoId: id, startSeconds: 0, suggestedQuality: pick });
+        p.loadVideoById({ videoId: id, startSeconds: from, suggestedQuality: pick });
         let still = performance.now();
         let last = 0;
         while (!mine.broken) {
           await wait(250);
-          tell(Math.min(0.99, last / long), films.reduce((sum, t) => sum + t.had, 0));
+          tell(Math.min(0.99, Math.max(0, last - from) / (Math.min(to, long) - from)), films.reduce((sum, t) => sum + t.had, 0));
           if (mine.stopped) throw new Error("");
           if (filmHere() !== here) throw new Error("Another video was opened");
           const now = p.querySelector("video");
@@ -143,6 +164,12 @@
             still = performance.now(); // it runs as it always does
             continue;
           }
+          // It may begin with a small picture, and a moment is over before that gets better: then it is asked again.
+          const has = p.getPlaybackQuality?.();
+          if (asks < 2 && now.videoHeight > 0 && has && has !== "unknown" && has !== pick && p.getAvailableQualityLevels?.().includes(pick)) {
+            asks++;
+            break;
+          }
           const [see, hear] = ["video", "audio"].map((kind) => films.findLast((t) => t.mime.startsWith(kind) && t.head && Math.abs((t.source.deref()?.duration || 0) - long) < 3));
           const upTo = see && hear ? Math.min(see.upTo, hear.upTo) : 0;
           const end = see ? see.source.deref().duration : long;
@@ -151,7 +178,7 @@
           if (aside && !mine.began && performance.now() - still > 15000) throw new Error("It does not play here");
           // Its last pieces may still come, after its end is as good as reached.
           const all = (t) => t.source.deref()?.readyState === "ended" || performance.now() - t.at > 2500;
-          if (upTo > end - 0.4 && all(see) && all(hear)) {
+          if (upTo > to + 0.5 || (upTo > end - 0.4 && all(see) && all(hear))) {
             const whole = (t) => new Blob([...t.kept, ...t.parts], { type: t.mime.split(";")[0] });
             return { see: whole(see), hear: whole(hear) };
           }
@@ -169,6 +196,7 @@
       const now = p.querySelector("video");
       films = [];
       run = null;
+      liked();
       for (const one of [v, now]) if (one) (one.style.opacity = look), delete one.dataset.swiftBusy;
       p.seekTo?.(was.time, true);
       Object.assign(now, { playbackRate: was.rate, muted: was.muted });
@@ -200,6 +228,7 @@
     // In the window, for what is outside of it may be given less time; but never drawn.
     frame.style.cssText = "position:fixed;left:0;top:0;width:1280px;height:720px;border:0;visibility:hidden;pointer-events:none;z-index:-1;contain:strict";
     frame.src = at.href;
+    const liked = likes(mine.pick || "hd1080");
     try {
       document.documentElement.append(frame);
       for (let i = 0; ; i++) {
@@ -210,6 +239,7 @@
         await wait(250);
       }
     } finally {
+      liked();
       // What was gathered is taken over before its page goes.
       setTimeout(() => frame.remove(), 1000);
     }
@@ -217,9 +247,9 @@
 
   const saves = new Map(); // job → { id, pick, stopped, began }
   document.addEventListener("ss-film-go", async ({ detail }) => {
-    const { id, pick } = JSON.parse(detail);
+    const { id, pick, span } = JSON.parse(detail);
     if (saves.size) return say({ id, why: "Another one is being saved from this page" });
-    const mine = { id, pick };
+    const mine = { id, pick, span };
     saves.set(id, mine);
     say({ id, part: 0 });
     const tell = (part, bytes) => say({ id, part, bytes });

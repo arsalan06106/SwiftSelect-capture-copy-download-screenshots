@@ -23,7 +23,7 @@ const isFilmPage = (url) => /^https:\/\/www\.youtube\.com\/(?:watch\?|shorts\/)/
 const SILENT = 150000; // a page in the background may be quiet for a minute
 
 /** Run in the page: hands an order to youtubeHook.js and its answers back. */
-function talk(does, id, pick) {
+function talk(does, id, pick, span) {
   return new Promise((done) => {
     let there = false;
     const end = (said) => {
@@ -39,12 +39,12 @@ function talk(does, id, pick) {
       else end(said);
     };
     document.addEventListener("ss-film-says", on);
-    document.dispatchEvent(new CustomEvent(`ss-film-${does}`, { detail: does === "go" ? JSON.stringify({ id, pick }) : id }));
+    document.dispatchEvent(new CustomEvent(`ss-film-${does}`, { detail: does === "go" ? JSON.stringify({ id, pick, span }) : id }));
     if (does === "stop") return end({});
     setTimeout(() => there || end({ why: "Reload the video's page, then try again" }), 2500);
   });
 }
-const ask = async ({ tabId }, does, id, pick = "") => (await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: talk, args: [does, id, pick], injectImmediately: true }))[0]?.result;
+const ask = async ({ tabId }, does, id, pick = "", span = null) => (await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: talk, args: [does, id, pick, span], injectImmediately: true }))[0]?.result;
 
 export async function filmOf(tab) {
   if (!tab?.id || !isFilmPage(tab.url)) return null;
@@ -63,7 +63,7 @@ export const filmHandlers = {
     const film = await filmOf(await chrome.tabs.get(tabId));
     return film ? { success: true, ...film } : { success: false };
   },
-  "video-film-go": ({ at, id, pick }) => (ask(at, "go", id, pick).catch(() => chrome.runtime.sendMessage({ type: "offscreen-video", does: "heard", id, why: "Its page was closed. Open it, then try again" }).catch(() => {})), { success: true }),
+  "video-film-go": ({ at, id, pick, span }) => (ask(at, "go", id, pick, span).catch(() => chrome.runtime.sendMessage({ type: "offscreen-video", does: "heard", id, why: "Its page was closed. Open it, then try again" }).catch(() => {})), { success: true }),
   "video-film-stop": ({ at, id }) => ask(at, "stop", id).then(() => ({ success: true }), () => ({ success: false })),
 };
 
@@ -92,6 +92,6 @@ export function gather(job, send, tell) {
     });
     job.ended.signal.addEventListener("abort", () => (send({ type: "video-film-stop", at: job.inPage, id: job.id }), end(() => fail(new Error("Stopped")))), { once: true });
     wait();
-    send({ type: "video-film-go", at: job.inPage, id: job.id, pick: job.pick });
+    send({ type: "video-film-go", at: job.inPage, id: job.id, pick: job.pick, span: job.moment ? { from: job.moment.from, to: job.moment.to } : null });
   });
 }

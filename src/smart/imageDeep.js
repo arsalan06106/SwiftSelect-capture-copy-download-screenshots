@@ -120,11 +120,32 @@ export async function deepImages() {
   // First what each picture was given itself, for all of them; the stores, which hold everything, after that.
   const [NEAR, FAR] = [22, 600];
   const chains = new WeakSet();
+  // Facebook takes the way from a picture to its part off the page; from the page's root it still leads down to it.
+  let parts = null;
+  const partFromRoot = (el) => {
+    if (!parts) {
+      parts = new Map();
+      for (const box of [document, document.documentElement, document.body, ...document.querySelectorAll("body > *, body > * > *, body > * > * > *")]) {
+        const key = Object.getOwnPropertyNames(box).find((k) => k.startsWith("__reactContainer$"));
+        const top = key && (box[key]?.stateNode?.current || box[key]);
+        for (let part = top, n = 0; part && n < 400000; n++) {
+          if (part.stateNode?.nodeType === 1) parts.set(part.stateNode, part);
+          if (part.child) {
+            part = part.child;
+            continue;
+          }
+          while (part && part !== top && !part.sibling) part = part.return;
+          part = !part || part === top ? null : part.sibling;
+        }
+      }
+    }
+    return parts.get(el);
+  };
   for (const [el] of shown) {
     if (performance.now() > until) break;
     // React: from the picture up through the parts it is in.
     const key = Object.keys(el).find((k) => /^__react(?:Fiber|InternalInstance)\$/.test(k));
-    let part = key && el[key];
+    let part = key ? el[key] : partFromRoot(el);
     for (let up = 0; part && up < FAR; up++, part = part.return) {
       if (chains.has(part)) break; // from here on another one went already
       chains.add(part);

@@ -13,7 +13,7 @@
  */
 import { bead, hueOf, white } from "../icons/index.js";
 import { signOf } from "./row.js";
-import { DOZE, DROP, EAR, GAP, IDLE, STIR, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
+import { DOZE, DROP, EAR, GAP, IDLE, LURE, STIR, boxOf, nearSide, quietSide, restPlace } from "./rules.js";
 import { button, make, paint } from "./parts.js";
 import { createCard } from "./card.js";
 import { createMenu } from "./menu.js";
@@ -26,6 +26,7 @@ import { createGoo } from "./goo.js";
 import { whereTaken } from "./taken.js";
 import { isPageDark } from "../theme.js";
 import { keepOnTop, raise, toTop } from "../top.js";
+import { ownTips } from "../ownTips.js";
 import { currentToolbarLook } from "../capture/utils.js";
 import { setSettings } from "../settings.js";
 import { isOwnPage, remember, sendMessage, stillHere } from "../shared.js";
@@ -67,6 +68,7 @@ export function createShelf({ settings, onGone, into = null }) {
   Object.assign(host.style, { position: "fixed", inset: "0", width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", margin: "0", padding: "0", border: "0", background: "none", overflow: "visible", zIndex: "2147483647", pointerEvents: "none", display: "none" });
   const root = host.attachShadow({ mode: "open" });
   root.adoptedStyleSheets = [sheet];
+  ownTips(root);
 
   const bridge = make("i", "clip-bridge"); // between the drop and the edge: still on it
   const glass = make("div", "clip is-one");
@@ -170,8 +172,8 @@ export function createShelf({ settings, onGone, into = null }) {
     glass.classList.toggle("is-still", still || first);
     glass.classList.toggle("is-pinned", !!place.pinned);
     pin.setAttribute("aria-pressed", String(!!place.pinned));
-    pin.title = place.pinned ? "Let it go" : "Keep it open on every page";
-    pin.setAttribute("aria-label", pin.title);
+    pin.dataset.tip = place.pinned ? "Let it go" : "Keep it open on every page";
+    pin.setAttribute("aria-label", pin.dataset.tip);
     const box = boxOf(next, where, room(), next === "open" ? { tall: card.natural(), top } : { asleep: asleep() });
     glass.classList.toggle("is-asleep", next === "ear" && asleep());
     doze();
@@ -227,11 +229,12 @@ export function createShelf({ settings, onGone, into = null }) {
     }
     if (state !== "ear" || sinking || e.buttons) return;
     const far = place.side === "left" ? e.clientX : width - e.clientX;
-    const box = far < STIR && boxOf("ear", lying(), room());
+    const reach = stirred || asleep() ? STIR : LURE;
+    const box = far < reach && boxOf("ear", lying(), room());
     const dy = box ? e.clientY - box.y - box.height / 2 : 0;
     stir(box ? Math.hypot(far, dy) : Infinity);
     if (reducedMotion()) return;
-    lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / 130) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
+    lure(box ? Math.max(0, 1 - Math.hypot(far, dy) / (reach * 0.87)) : 0, Math.max(-12, Math.min(12, dy * 0.22)));
   };
   addEventListener("pointermove", onPointer, { capture: true, passive: true });
   const onLeft = () => (lure(0), stir(Infinity));

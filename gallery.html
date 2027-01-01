@@ -182,7 +182,7 @@
           </button>
 
           <div class="cv-info-wrap" id="cv-info-wrap">
-            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About and help" aria-expanded="false" aria-controls="cv-info-pop" data-tip-desc="Which formats go in and out" data-tip="About and help" data-tip-pos="left">
+            <button type="button" class="btn btn-icon" id="cv-info-btn" aria-label="About and help" aria-expanded="false" aria-controls="cv-info-pop" data-tip-desc="Version, guide, shortcuts and who made it" data-tip="About and help" data-tip-pos="left">
               <i data-icon="info" data-bead></i>
             </button>
             <div class="cv-info-pop glass glass-dense" id="cv-info-pop" role="dialog" aria-label="About SwiftSelect" aria-hidden="true">
@@ -205,14 +205,18 @@
                 <button type="button" class="ab-row" data-help="privacy"><i data-icon="shield" data-bead></i><span>What it does with your data</span><i data-icon="arrow"></i></button>
               </div>
               <footer class="ab-maker">
-                <img class="ab-face" src="icons/developer.webp" alt="" width="40" height="40" />
-                <div class="ab-who"><small>Made by</small><b>Muhammad Arsalan</b><small>© 2026, all rights reserved</small></div>
-                <nav class="ab-links" aria-label="Muhammad Arsalan elsewhere">
-                  <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i data-icon="github"></i></a>
-                  <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="Behance"><i data-icon="behance"></i></a>
-                  <a href="https://x.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="X"><i data-icon="x"></i></a>
-                </nav>
+                <img class="ab-face" src="icons/developer.webp" alt="" width="64" height="64" />
+                <div class="ab-who">
+                  <small>Made by</small>
+                  <b>Muhammad Arsalan</b>
+                  <nav class="ab-links" aria-label="Muhammad Arsalan elsewhere">
+                    <a href="https://github.com/arsalan06106" target="_blank" rel="noopener noreferrer"><i data-icon="github"></i>GitHub</a>
+                    <a href="https://www.behance.net/arsalan06106" target="_blank" rel="noopener noreferrer"><i data-icon="behance"></i>Behance</a>
+                    <a href="https://x.com/arsalan06106" target="_blank" rel="noopener noreferrer" aria-label="X"><i data-icon="x"></i></a>
+                  </nav>
+                </div>
               </footer>
+              <p class="ab-right">© 2026, all rights reserved</p>
             </div>
           </div>
         </header>
@@ -826,7 +830,7 @@
                 <h2 class="group-title"><i data-icon="convert" data-bead></i>Format &amp; Compression</h2>
                 <div class="row row-stack">
                   <div class="seg seg-full cv-seg-formats" role="radiogroup" aria-label="Output format" data-key="format">
-                    <button type="button" role="radio" data-value="auto" title="Keep source format (maps AVIF/GIF/SVG/BMP/ICO to PNG)">Auto</button>
+                    <button type="button" role="radio" data-value="auto" data-tip="Keep source format (maps AVIF/GIF/SVG/BMP/ICO to PNG)">Auto</button>
                     <button type="button" role="radio" data-value="jpg">JPG</button>
                     <button type="button" role="radio" data-value="png">PNG</button>
                     <button type="button" role="radio" data-value="webp">WebP</button>
@@ -937,7 +941,7 @@
                     <input class="input cv-opt-input" id="cv-suffix" type="text" maxlength="40" placeholder="none" spellcheck="false" autocomplete="off" />
                   </div>
                   <div class="cv-opt" id="cv-bg-row">
-                    <span class="cv-opt-label" title="JPG has no alpha channel. Off fills transparent areas with black.">White behind transparency</span>
+                    <span class="cv-opt-label" data-tip="JPG has no alpha channel. Off fills transparent areas with black.">White behind transparency</span>
                     <button type="button" class="ss-switch" id="cv-bg-white" role="switch" aria-checked="true" aria-label="Fill transparency with white"></button>
                   </div>
                   <div class="cv-opt-foot">

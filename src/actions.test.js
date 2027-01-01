@@ -8,7 +8,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8")
 const key = (k, more = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...more });
 
 test("the manifest's commands and the action table name the same captures", () => {
-  const inManifest = Object.keys(JSON.parse(read("manifest.json")).commands).filter((c) => !["pause-recording", "hide-private", "find-images", "open-side-panel"].includes(c)).sort(); // those capture nothing
+  const inManifest = Object.keys(JSON.parse(read("manifest.json")).commands).filter((c) => !["pause-recording", "hide-private", "find-images", "open-side-panel", "clip-moment"].includes(c)).sort(); // those capture nothing
   assert.deepEqual(ACTIONS.map((a) => a.command).filter(Boolean).sort(), inManifest);
   for (const command of inManifest) assert.ok(MODES.includes(actionForCommand(command).mode));
   assert.equal(actionForCommand("nope"), null);

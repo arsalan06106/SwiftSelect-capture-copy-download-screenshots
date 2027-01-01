@@ -203,8 +203,10 @@ export function quietSide({ left = 0, right = 0, side = "left" } = {}) {
 export const IDLE = 60 * 1000;
 /** Nothing came and nobody touched it for this long: at its side it sinks to its handle. */
 export const DOZE = 5 * 1000;
-/** Asleep, it looks out again when the pointer is this near, in px. */
-export const STIR = 150;
+/** Awake at its side, it leans towards a pointer this near, in px. */
+export const LURE = 150;
+/** Asleep, it looks out again only when the pointer all but touches it. */
+export const STIR = 48;
 
 /** How a picture is shown: a strip takes the whole width, every other one is a tile, two beside each other. */
 export function shapeOfPicture({ width, height, scale = 0 }) {

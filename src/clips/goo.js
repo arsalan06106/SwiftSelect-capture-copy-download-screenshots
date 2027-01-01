@@ -111,11 +111,18 @@ export function rimOf(shadow) {
       return { color, x, y, blur, spread };
     });
 }
+/**
+ * Each layer is the outline itself in the colour of the light, seen through a
+ * mask: nothing is ever painted beside the outline, so nothing has to be cut
+ * off. (It once was a sheet as large as the canvas under a clip-path, and when
+ * Chrome lost that, a pale box stood at the side of the window.)
+ */
 const drawRim = (layers) =>
   layers
     .map(({ color, x, y, blur, spread }, i) => {
       const grow = spread ? ` stroke="${spread < 0 ? "#000" : "#fff"}" stroke-width="${Math.abs(spread) * 2}"` : "";
-      return `<mask id="goo-rim-${i}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="2000" height="2000"><rect x="-20" y="-20" width="2000" height="2000" fill="#fff"/><path transform="translate(${x} ${y})"${grow}/></mask><g${blur ? ` style="filter:blur(${blur / 2}px)"` : ""}><rect x="-20" y="-20" width="2000" height="2000" fill="${color}" mask="url(#goo-rim-${i})"/></g>`;
+      const soft = blur ? ` style="filter:blur(${blur / 2}px)"` : "";
+      return `<mask id="goo-rim-${i}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="2000" height="2000"><rect x="-20" y="-20" width="2000" height="2000" fill="#fff"/><g${soft}><path transform="translate(${x} ${y})"${grow}/></g></mask><path fill="${color}" mask="url(#goo-rim-${i})"/>`;
     })
     .reverse() // the first of a list of shadows lies on top
     .join("");
@@ -188,9 +195,6 @@ export function createGoo(glass) {
     }
     for (const p of paths) p.setAttribute("d", path);
     body.style.clipPath = `path("${path}")`;
-    // The whole canvas, with two specks in its corners: were it only as large
-    // as the outline, a line of the rim would stay behind where that ended.
-    rim.style.clipPath = `path("${path}M0 0h.1v.1ZM${n(size.width)} ${n(size.height)}h-.1v-.1Z")`;
     body.style.setProperty("--lx", `${n(lx)}px`);
     body.style.setProperty("--ly", `${n(ly)}px`);
     // As it grows it is more and more the card.

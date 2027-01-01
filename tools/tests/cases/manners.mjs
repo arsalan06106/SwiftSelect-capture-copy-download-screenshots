@@ -1,5 +1,6 @@
 // How it behaves beside what a page has of its own, and what it remembers of
 // the person: its tone, its places, its tabs, its waiting, its hints.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { sleep, until } from "../kit.mjs";
 
@@ -127,7 +128,7 @@ export const manners = {
     await until("it to go", async () => (await p.evaluate(() => { const k = document.querySelector('[data-qs-role="qs-save-key"]')?.shadowRoot.querySelector("button"); return !k || k.matches(".is-away") || !!k.closest(".is-away") || !k.checkVisibility({ opacityProperty: true }); })), 3000);
   },
 
-  "While it is found out what can be saved, three dots hop in the speed control; then they are gone": async (b) => {
+  "Not found, the speed control has one grey key that looks again, and nothing changes its size": async (b) => {
     await b.set({ videoSpeed: true });
     const p = await b.open("lab.example/lab.html");
     // Drawn live: there is no file of it, so it is looked for anew each time somebody points at it.
@@ -141,16 +142,63 @@ export const manners = {
       await v.play();
     });
     const box = await until("the control", () => b.own(p, "qs-speed", (r) => { const x = r.querySelector(".speed:not([hidden])")?.getBoundingClientRect(); return x?.width && [x.x + 16, x.y + x.height / 2]; }));
-    const dots = () => b.own(p, "qs-speed", (r) => r.querySelector(".speed:not([hidden]) .speed-waits").checkVisibility());
+    const wide = () => b.own(p, "qs-speed", (r) => Math.round(r.querySelector(".speed:not([hidden])").getBoundingClientRect().width));
+    const key = () => b.own(p, "qs-speed", (r) => { const k = r.querySelector('.speed.is-open:not([hidden]) [data-does="save"]'); return k && [k.hidden, k.dataset.tip, r.querySelector('.speed:not([hidden]) [data-does="sound"]').hidden]; });
     await sleep(3000);
     await p.mouse.move(...box, { steps: 4 });
-    await until("the dots", dots);
-    await sleep(260);
-    await photo(p, "dots-1");
-    await until("them to go", async () => !(await dots()));
+    await until("the grey key", async () => /^Not found yet/.test((await key())?.[1]));
+    await sleep(900);
+    await photo(p, "missed");
+    assert.deepEqual(await key(), [false, "Not found yet. Press to look again", true]);
+    // Looked for again and again, it stands still.
+    const seen = new Set();
+    for (let i = 0; i < 24; i++) (seen.add(await wide()), await p.mouse.move(box[0] + (i % 2) * 5, box[1]), await sleep(100));
+    assert.ok(Math.max(...seen) - Math.min(...seen) <= 1, `it stands still: ${[...seen]}`);
+    assert.deepEqual(await b.own(p, "qs-speed", (r) => {
+      const [waits, save] = [".speed-waits", '[data-does="save"]'].map((s) => r.querySelector(`.speed:not([hidden]) ${s}`));
+      waits.hidden = false;
+      const its = [waits.offsetWidth, save.offsetWidth];
+      waits.hidden = true;
+      return its[0] === its[1];
+    }), true, "the dots are as wide as the key that takes their place");
+    const key2 = () => b.own(p, "qs-speed", (r) => r.querySelector('.speed:not([hidden]) [data-does="slower"]').offsetWidth);
+    const small = await key2();
+    await b.set({ videoSpeed: true, speedSize: 22 });
+    await until("the keys to grow with the size that is set", async () => (await key2()) > small * 1.4);
+  },
+
+  "On a protected video the speed control has one grey key, and it says why": async (b) => {
+    await b.set({ videoSpeed: true });
+    const p = await b.open("lab.example/lab.html");
+    const pieces = ["init_hi.mp4", ...[0, 1, 2, 3].map((n) => `shi_${n}.m4s`)].map((f) => readFileSync(new URL(`../site/video/sep/${f}`, import.meta.url), "base64"));
+    await p.evaluate(async (pieces) => {
+      // Fed to it in pieces, as every protected one is: it has no file to name.
+      const media = new MediaSource();
+      const v = Object.assign(document.createElement("video"), { src: URL.createObjectURL(media), muted: true });
+      await new Promise((done) => media.addEventListener("sourceopen", done, { once: true }));
+      const into = media.addSourceBuffer('video/mp4; codecs="avc1.64001e"');
+      for (const piece of pieces) {
+        into.appendBuffer(Uint8Array.from(atob(piece), (c) => c.charCodeAt(0)));
+        await new Promise((done) => into.addEventListener("updateend", done, { once: true }));
+      }
+      media.endOfStream();
+      v.style.cssText = "position:fixed;left:200px;top:150px;width:480px;height:270px;z-index:99999";
+      document.body.prepend(v);
+      const access = await navigator.requestMediaKeySystemAccess("org.w3.clearkey", [{ initDataTypes: ["cenc"], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.64001e"' }] }]);
+      await v.setMediaKeys(await access.createMediaKeys());
+      await v.play();
+    }, pieces);
+    const box = await until("the control", () => b.own(p, "qs-speed", (r) => { const x = r.querySelector(".speed:not([hidden])")?.getBoundingClientRect(); return x?.width && [x.x + 16, x.y + x.height / 2]; }));
+    await p.mouse.move(...box, { steps: 4 });
+    const key = () => b.own(p, "qs-speed", (r) => { const k = r.querySelector('.speed.is-open:not([hidden]) [data-does="save"]'); const x = k?.getBoundingClientRect(); return k?.checkVisibility() && /Protected/.test(k.dataset.tip) && x.width > 8 && [x.x + x.width / 2, x.y + x.height / 2]; });
+    await until("the key", key, 15000);
+    await sleep(700);
+    assert.deepEqual(await b.own(p, "qs-speed", (r) => ["sound", "ways"].map((does) => r.querySelector(`.speed:not([hidden]) [data-does="${does}"]`).checkVisibility())), [false, false]);
+    await p.mouse.click(...(await key())); // it has come to rest
+    await until("why", () => b.own(p, "qs-speed", (r) => /^Protected \(DRM\)/.test(r.querySelector(".speed:not([hidden]) small").textContent)));
     await sleep(600);
-    await photo(p, "dots-2");
-    assert.ok(await b.own(p, "qs-speed", (r) => r.querySelector('.speed:not([hidden]) [data-does="save"]').hidden), "no key for what cannot be saved");
+    await photo(p, "shut");
+    assert.deepEqual((await b.ctl.evaluate(() => chrome.runtime.sendMessage({ type: "video-does", does: "list" }))).jobs, [], "nothing was begun");
   },
 
   "Annotate without the page in it: the key with Shift, and the tile": async (b) => {

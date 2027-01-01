@@ -15,7 +15,7 @@ const item = (id, words, more = "") => `<button type="button" role="${more ? "me
 const FLIPS = { clipShelf: "On every page", clipAll: "Remember copies", clipOutside: "From other apps, too", clipFly: "Copies fly in" };
 const HINTS = { clipOutside: "What you copy in other programs comes in when you are back in Chrome" };
 const DAYS = { 1: ["1 d", "One day"], 7: ["7 d", "A week"], 30: ["30 d", "A month"], 90: ["90 d", "Three months"], 0: ["All", "Until you clear them"] };
-const choice = (key, name, all) => `<div class="clip-choice"><b id="clip-l-${key}">${name}</b><div class="ss-read-ways" role="radiogroup" aria-labelledby="clip-l-${key}" data-key="${key}">${all.map(([value, words, says]) => `<button type="button" role="menuitemradio" data-value="${value}" title="${says}" aria-label="${says}">${words}</button>`).join("")}</div></div>`;
+const choice = (key, name, all) => `<div class="clip-choice"><b id="clip-l-${key}">${name}</b><div class="ss-read-ways" role="radiogroup" aria-labelledby="clip-l-${key}" data-key="${key}">${all.map(([value, words, says]) => `<button type="button" role="menuitemradio" data-value="${value}" data-tip="${says}" aria-label="${says}">${words}</button>`).join("")}</div></div>`;
 
 /** `change(patch)` saves settings; `flip(what)` those that ask something first. */
 export function createMenu(opener, { settings, change, flip, clear, open, close }) {
@@ -41,7 +41,7 @@ export function createMenu(opener, { settings, change, flip, clear, open, close 
   opener.popoverTargetElement = menu;
   opener.setAttribute("aria-haspopup", "menu");
   opener.setAttribute("aria-expanded", "false");
-  for (const [key, says] of Object.entries(HINTS)) menu.querySelector(`[data-do="${key}"]`).title = says;
+  for (const [key, says] of Object.entries(HINTS)) menu.querySelector(`[data-do="${key}"]`).dataset.tip = says;
   const items = [...menu.querySelectorAll("button")];
   const wipe = menu.querySelector('[data-do="clear"]');
   let loose = 0; // entries that would go

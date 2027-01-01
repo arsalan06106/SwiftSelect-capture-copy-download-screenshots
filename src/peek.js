@@ -38,7 +38,7 @@ import { pinPicture } from "./pin.js";
 import { noteLies, pinToolbar, staying, unpinToolbar } from "./stay.js";
 import { attachTooltip } from "./tooltip.js";
 import { stepBack } from "./arrange.js";
-import { bead, icon, tabSign, hueOf, kindMark } from "./icons/index.js";
+import { bead, tabSign, hueOf, kindMark } from "./icons/index.js";
 import { reducedMotion, glide, resize, slideIn, surface, swell } from "./jelly.js";
 import { flip } from "./motion.js";
 import { onBar } from "./toolbar.js";
@@ -542,7 +542,6 @@ function buildCard(item, i) {
   card.style.setProperty("--w", `${fit.width}px`);
   if (fit.wide) card.classList.add("is-wide");
   if (fit.small) card.classList.add("is-small");
-  card.title = "";
   card.setAttribute("aria-label", film ? `${titleOf(item)}. Press Enter to watch it.` : `${titleOf(item)}. Drag into the page, or press Enter to copy.`);
 
   const thumb = el("div", "qs-peek-thumb");

@@ -5,6 +5,7 @@
 import { bead } from "../icons/index.js";
 import { dropIn, dropOut, resize } from "../jelly.js";
 import { dots, fileTag } from "../labels.js";
+import { ownTips } from "../ownTips.js";
 import { concealTip, formatBytes, formatNumber, revealTip } from "../shared.js";
 import LOOK from "./smart.css";
 
@@ -28,13 +29,14 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${LOOK}</style><div class="save-drop is-away${quiet ? " is-quiet qs-theme-glass-dark" : ""}">${quiet ? '<div class="save-pane ss-tray"></div>' : ""}</div>`;
   const drop = root.querySelector(".save-drop");
+  if (!quiet) ownTips(root, { dark: true }); // one on a picture says what is known of it
   const pane = drop.firstElementChild || drop;
   const make = (name, sign, says, done, does) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = `save${quiet ? "" : " ss-tray"} ss-tray-key${name ? ` ${name}` : ""}`;
     b.setAttribute("aria-label", says);
-    if (!quiet) b.title = says;
+    if (!quiet) b.dataset.tip = says;
     pane.append(b);
     return { b, sign, says, done, does };
   };
@@ -52,8 +54,9 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
   let over = null; // the key the tooltip speaks of
   let known = null; // what is known of this picture
   let asks = 0;
+  let looks = 0; // the question that is open
   function say(head) {
-    if (!quiet) return void (over && (over.b.title = head));
+    if (!quiet) return void (over && (over.b.dataset.tip = head));
     if (!tip) {
       tip = document.createElement("div");
       tip.className = "qs-custom-tooltip qs-tip-slim qs-theme-glass qs-theme-glass-dark";
@@ -74,7 +77,8 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
     revealTip(tip, root, new DOMRect(drop.classList.contains("is-right") ? left + one - all : left, top, all, one));
   }
   async function lookUp() {
-    const mine = ++asks;
+    if (known || (looks && looks === asks)) return; // it is on its way
+    const mine = (looks = ++asks);
     const since = performance.now();
     const said = (await facts().catch(() => null)) || {};
     if (mine !== asks) return;
@@ -82,6 +86,7 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
     const left = DOTS - (performance.now() - since);
     if (left > 0 && left < DOTS - 90) await new Promise((r) => setTimeout(r, left));
     if (mine !== asks) return;
+    looks = 0;
     known = said;
     if (over && !busy) say();
   }
@@ -101,7 +106,7 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
         resize(pane, { width }, { width: pane.offsetWidth });
         dropIn(copy.b, { delay: 60 });
       }
-      if (!known) lookUp();
+      lookUp();
     }
     if (busy || over) return void (over = busy ? over : key); // both speak of the same picture
     over = key;
@@ -202,7 +207,11 @@ export function whileSaved({ label, onPress, onCopy = null, facts = null, sorry 
       Object.assign(host.style, { left: `${x}px`, top: `${y}px` });
     },
     /** It has gone to another picture: what it knew is not true of this one. */
-    anew: () => (asks++, (known = null)),
+    anew: () => (asks++, (looks = 0), (known = null)),
+    /** The pointer is on its way to it: what it will say is asked for now. */
+    know: () => quiet && lookUp(),
+    /** It goes for good, once it is seen no more. */
+    leave: () => ((come.last = null), leave()),
     come,
     go() {
       if (busy) return false;

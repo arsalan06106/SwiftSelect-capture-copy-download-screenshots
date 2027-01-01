@@ -24,6 +24,9 @@
  *   jobOf(video, way, { sound, tab })  what the engine is given for it
  *   videoPath(video, way, { sound })  its name in Downloads
  */
+import { fileWords } from "../fileName.js";
+import { cleanName, nameFromFile } from "./names.js";
+
 const partsOf = (url) => URL.parse(url);
 
 export function kindOf(url, type = "") {
@@ -90,7 +93,7 @@ export function videoKey(url) {
 }
 const heightIn = (url) => Number(/(?:^|[-_./x])(2160|1440|1080|720|576|540|480|360|270|240)p?(?:\d\d)?(?=[-_./]|$)/i.exec(partsOf(url)?.pathname || "")?.[1]) || 0;
 
-export function sortVideos(frames, { title = "", poster = "" } = {}) {
+export function sortVideos(frames, { title = "", poster = "", site = "" } = {}) {
   const out = [];
   const taken = new Set(); // keys of what belongs to one already
   const isList = (s) => s.kind !== "file";
@@ -118,7 +121,7 @@ export function sortVideos(frames, { title = "", poster = "" } = {}) {
       if (p.inPage) add({ kind: "file", url: p.src, width: p.width, height: p.height, bytes: p.bytes, inPage: true });
       else if (/^https?:/.test(p.src)) add({ kind: kindOf(p.src) || "file", url: p.src, width: p.width, height: p.height, bytes: loose.get(p.src)?.bytes });
       for (const v of p.versions || []) if (v.text || !(isBarred(v.url) || isDead(v.url))) add({ ...v, ...(v.inPage && { width: p.width, height: p.height }), kind: v.kind || kindOf(v.url, v.type) || "file" });
-      const one = { id: p.film ? `film:${p.film}` : its[0]?.url || its[0]?.text.slice(0, 300) || "", title: p.title || "", said: !!p.title, poster: p.poster || "", sure: !!p.sure, seconds: p.seconds || 0, width: p.width, height: p.height, shown: p.shown, inView: p.inView, live: !!p.live, locked: !!p.protected, wanted: !!p.wanted, sources: its, page: f.page, frame: f.frame };
+      const one = { id: p.film ? `film:${p.film}` : its[0]?.url || its[0]?.text.slice(0, 300) || "", title: p.title || "", by: p.by || "", rank: p.rank || 0, said: !!p.title, ...(p.texts?.length && { texts: p.texts }), poster: p.poster || "", sure: !!p.sure, seconds: p.seconds || 0, width: p.width, height: p.height, shown: p.shown, inView: p.inView, live: !!p.live, locked: !!p.protected, wanted: !!p.wanted, sources: its, page: f.page, frame: f.frame };
       if (its.length) {
         const twin = out.find((o) => o.id === one.id);
         if (!twin) out.push(one);
@@ -152,18 +155,23 @@ export function sortVideos(frames, { title = "", poster = "" } = {}) {
   // The page's own title is that of one video: the largest in view.
   const main = out.filter((v) => v.inView).sort((a, b) => b.shown - a.shown)[0];
   for (const v of out) {
-    const page = nameOfPage(title, v.page);
-    if (!v.title) v.title = ((only || v === main) && page) || nameIn(v.id) || (/^Video on /.test(page) ? page : `Video on ${(partsOf(v.page || "")?.hostname || "this page").replace(/^www\./, "")}`);
+    const page = isFeed(v.page) ? "" : nameOfPage(title, v.page, site);
+    if (!v.title) v.title = ((only || v === main) && page) || (FEEDS.test(partsOf(v.page || "")?.hostname || "") ? "" : [v.id, ...v.sources.map((s) => s.url)].map(nameFromFile).find(Boolean)) || (/^Video on /.test(page) ? page : `Video on ${(partsOf(v.page || "")?.hostname || "this page").replace(/^www\./, "")}`);
     if (!v.poster && only) v.poster = poster;
   }
   return out.sort((a, b) => !!b.inView - !!a.inView || b.shown - a.shown);
 }
 
+const FEEDS = /(?:^|\.)(?:tiktok|douyin|facebook|instagram|threads|x|twitter|reddit|snapchat|pinterest|linkedin|tumblr|bilibili)\.(?:com|net|tv)$/;
+/** What a feed is called is the name of none of its videos. */
+export const isFeed = (page) => FEEDS.test(partsOf(page || "")?.hostname || "") && /^\/(?:explore|foryou|following|friends|live|home|reels?|watch|search|feed|videos?|i\/.*|hashtag\/.*|tag\/.*|discover.*)?\/?$/i.test(partsOf(page).pathname) && !partsOf(page).searchParams.has("v");
+
 /** "(1) Facebook" says nothing of a video but where it is. */
-export function nameOfPage(title, page) {
+export function nameOfPage(title, page, site = "") {
+  const its = cleanName(title, { page, site }).title;
+  if (its) return its;
   const name = String(title || "").replace(/^\(\d+\+?\)\s*/, "");
-  const site = partsOf(page || "")?.hostname || "";
-  return name && site.split(".").includes(name.toLowerCase().replace(/\s/g, "")) ? `Video on ${name}` : name;
+  return name && (partsOf(page || "")?.hostname || "").split(".").includes(name.toLowerCase().replace(/\s/g, "")) ? `Video on ${name}` : "";
 }
 
 const MOST = 80;
@@ -241,6 +249,8 @@ export function ownerOf({ near = [], seconds = 0, live = false }) {
   const its = near.filter((p) => (live ? p.live : seconds > 0 && Math.abs(p.seconds - seconds) < 1.2));
   return its.length === 1 ? its[0] : null;
 }
+/** A name that is surer than the one it had. What was once well said is not lost when the page folds it away. */
+const better = (v, was) => (v.said && was.said ? (v.rank || 0) >= (was.rank || 0) : v.said || !was.said);
 export function keepVideos(kept, videos, at = Date.now()) {
   for (const k of kept.values()) k.inView = k.here = false;
   const met = new Set(videos.map((v) => v.id));
@@ -255,7 +265,7 @@ export function keepVideos(kept, videos, at = Date.now()) {
     const has = new Set(v.sources.map((s) => (s.url ? videoKey(s.url) + s.height : s.text)));
     for (const s of was.sources) if (!has.has(s.url ? videoKey(s.url) + s.height : s.text)) sources.push(s);
     // Its number is the surer name; what is keyed by the old one stays with it.
-    const next = { ...was, ...v, id: was.id, here: true, sources: sources.slice(0, 14), title: v.said || !was.said ? v.title || was.title : was.title, said: was.said || v.said, ...posterOf(was, v), seconds: v.seconds || was.seconds, ...(v.width >= was.width ? { width: v.width, height: v.height } : { width: was.width, height: was.height }), since: v.inView ? (was.seen ? was.since : at - i / 100) : was.since, first: was.first };
+    const next = { ...was, ...v, id: was.id, here: true, sources: sources.slice(0, 14), ...(better(v, was) ? { title: v.title || was.title, rank: v.rank || 0 } : { title: was.title, rank: was.rank || 0 }), by: v.by || was.by || "", said: was.said || v.said, ...posterOf(was, v), seconds: v.seconds || was.seconds, ...(v.width >= was.width ? { width: v.width, height: v.height } : { width: was.width, height: was.height }), since: v.inView ? (was.seen ? was.since : at - i / 100) : was.since, first: was.first };
     kept.set(was.id, next);
   });
   for (const k of kept.values()) k.seen = k.inView;
@@ -264,13 +274,6 @@ export function keepVideos(kept, videos, at = Date.now()) {
   for (const k of all.slice(MOST)) kept.delete(k.id);
   return all.slice(0, MOST);
 }
-
-const NOTHING = /^(?:index|master|playlist|hlsplaylist|dashplaylist|manifest|main|video|chunklist|stream|media|prog_index|\d{1,4}p?|)$/i;
-const nameIn = (url) => {
-  if (!/^https?:/.test(url)) return "";
-  const name = decodeURI(partsOf(url)?.pathname.split("/").pop() || "").replace(/\.\w+$/, "").replace(/[_+]+/g, " ").trim();
-  return NOTHING.test(name) || (name.length > 18 && /\d/.test(name) && !/ /.test(name)) ? "" : name;
-};
 
 /**
  * What can be chosen. `known` has for each source, by its address or text:
@@ -283,7 +286,7 @@ export function waysOf(video, known = () => null) {
     if (s.kind === "file") {
       if (k?.gone) continue;
       all.push({ ...s, width: k?.width || s.width, height: k?.height || s.height, bytes: k?.bytes || s.bytes, long: k?.seconds });
-    } else if (k?.ways) for (const w of k.ways) all.push({ ...s, long: k.seconds, height: w.height || (k.ways.length === 1 ? video.height : 0), pick: w.height, width: w.width, rate: w.rate, bytes: w.rate && (k.seconds || video.seconds) ? Math.round((w.rate * (k.seconds || video.seconds)) / 8) : 0, about: true, ...(w.whole && { whole: w.whole }) });
+    } else if (k?.ways && !k.locked) for (const w of k.ways) all.push({ ...s, long: k.seconds, height: w.height || (k.ways.length === 1 ? video.height : 0), pick: w.height, width: w.width, rate: w.rate, bytes: w.rate && (k.seconds || video.seconds) ? Math.round((w.rate * (k.seconds || video.seconds)) / 8) : 0, about: true, ...(w.whole && { whole: w.whole }) });
   }
   // A site names other films beside this one. Another shape or length: not this one.
   const its = all.filter((w) => sameShape(video, w) && (video.live || sameLength(video.seconds, w.long)));
@@ -344,10 +347,17 @@ export function jobOf(video, way, { sound = false, tab = null, page = "", now = 
   return { id: crypto.randomUUID(), kind: way.kind, url: way.url, text: way.text, height: way.pick ?? way.height, sound, name: videoPath({ ...video, title }, way, { sound }), title, page: video.page || page, icon: tab?.favIconUrl || "", about: { of: video.id || "", poster: video.sure ? video.poster || "" : "", seconds: Math.round(video.seconds || 0), width: way.width || 0, height: way.height || 0, bytes: way.bytes || 0, ...(tab?.incognito && { secret: true }) }, ...(way.inPage && { inPage: { tabId: tab?.id, frame: video.frame || 0 } }) };
 }
 
-const clean = (s) => String(s || "").replace(/[<>:"|?*\\/\x00-\x1f~]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").slice(0, 90).trim();
+/** 75.4 → "1m15s": a file's name takes no colon. */
+const atTime = (seconds) => { const s = Math.floor(seconds); return s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor(s / 60) % 60).padStart(2, "0")}m` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`; };
+/** A job for all of a video as one for a part of it, `as` "video", "gif" or "sound". It is not the video: nothing counts as saved by it. */
+export function momentJob(job, { from, to, as = "video" }) {
+  const name = job.name.replace(/(?: \d{3,4}p\d*| \dK)?\.\w+$/, "");
+  return { ...job, sound: as === "sound", moment: { from, to, as }, name: `${name} ${atTime(from)}.${{ gif: "gif", sound: "m4a" }[as] || "mp4"}`, about: { ...job.about, of: "", bytes: 0, seconds: Math.max(1, Math.round(to - from)) } };
+}
+
 export function videoPath(video, way, { sound = false } = {}) {
   const site = partsOf(video.page || "")?.hostname.replace(/^www\./, "") || "";
-  const name = clean(video.title) || `Video from ${clean(site) || "a page"}`;
+  const name = fileWords(video.title) || `Video from ${fileWords(site) || "a page"}`;
   const end = /\.(webm|mov)(?=$|\/)/i.exec(way.kind === "file" ? partsOf(way.url)?.pathname || "" : "")?.[1].toLowerCase() || "mp4";
   return `Videos/${name}${sound || !way.height ? "" : ` ${callOf(way)}`}.${sound ? "m4a" : end}`;
 }

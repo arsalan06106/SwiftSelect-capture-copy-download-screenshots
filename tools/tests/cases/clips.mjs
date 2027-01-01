@@ -579,7 +579,7 @@ export const clipboard = {
     if (got) assert.ok(landed, `still ${got}`);
     if (landed) assert.deepEqual(got, [600, 400, 30, 160, 30]);
     // Into the Studio, from its own keys.
-    await b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-shots .clip-row")[2].querySelectorAll("button")].find((k) => /annotate/i.test(k.title || k.ariaLabel)).click());
+    await b.own(p, "qs-clips", (root) => [...root.querySelectorAll(".clip-shots .clip-row")[2].querySelectorAll("button")].find((k) => /annotate/i.test(k.dataset.tip || k.ariaLabel)).click());
     await until("the Studio", () => p.evaluate(() => !!document.querySelector("#swiftselect-annotate-root canvas")), 12000);
   },
 
@@ -852,6 +852,10 @@ export const clipboard = {
     await sleep(900);
     const handle = await glass(q);
     assert.ok(handle.w < 13 && hill > 15, `${handle.w} of ${hill}`);
+    // Passing at some distance does not wake it.
+    await q.mouse.move(handle.cx - 75, handle.cy + 20, { steps: 5 });
+    await sleep(500);
+    assert.ok((await glass(q)).w < 13, "it sleeps on while the pointer is not close");
     // The pointer is near, not on it, and stays there: its papers look out once
     // and go straight in again. Every frame of that is looked at.
     const watch = b.own(q, "qs-clips", async (r) => {
@@ -864,7 +868,7 @@ export const clipboard = {
       return all;
     });
     await sleep(200);
-    await q.mouse.move(handle.cx - 100, handle.cy + 20, { steps: 5 });
+    await q.mouse.move(handle.cx - 32, handle.cy + 20, { steps: 5 });
     const seen = await watch;
     const [first] = seen;
     const awake = seen.filter((f) => f.w > 13);

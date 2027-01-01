@@ -20,7 +20,7 @@ import { learnHabit } from "./habit.js";
 let pinned = false;
 let watching = 0;
 /** How it lies here: kept with the pin. */
-const lies = { place: null, panel: false, tab: "capture", used: "" };
+const lies = { place: null, panel: false, tab: "capture" };
 
 const keep = (pin = { ...lies }) => void (stillHere() && sendMessage({ type: "pin-keep", pin }).catch(() => {}));
 
@@ -34,8 +34,6 @@ export function noteLies(more) {
 const ui = () => window.SwiftSelect.ui;
 
 export const staying = () => pinned;
-/** The key of the bar that was pressed last: pinned, it has its name beside it. */
-export const usedKey = () => lies.used;
 
 export function setStaying(on) {
   pinned = on;

@@ -13,7 +13,7 @@ import { BAR_KEYS, LOCKED, MOST_KEYS, SETS, moveKey } from "./barKeys.js";
 import { getOutputSettingsSync } from "./capture/utils.js";
 import { setSettings } from "./settings.js";
 import { bead, ink, white } from "./icons/index.js";
-import { layBar, onBar } from "./toolbar.js";
+import { layBar, takeOffer } from "./toolbar.js";
 import { layTools } from "./panelCapture.js";
 import { hideCustomTooltip } from "./tooltip.js";
 import { glide, reducedMotion, EASE, resize, dropIn } from "./jelly.js";
@@ -32,7 +32,7 @@ export function startArranging(root) {
   const off = new AbortController();
   s = { root, guide, tools: root.querySelector(".qs-pn-tools"), order: getOutputSettingsSync().barKeys, drag: null, off };
   hideCustomTooltip();
-  guide.querySelector(".qs-again")?.remove();
+  takeOffer();
 
   const foot = document.createElement("div");
   foot.className = "qs-pn-sheet qs-pn-arrange";
@@ -62,7 +62,7 @@ export function stepBack({ all = false } = {}) {
     letGo(false);
     if (!all) return true;
   }
-  const { root, guide, tools, off } = s;
+  const { root, guide, tools, off, order } = s;
   off.abort();
   easing(() => {
     s = null;
@@ -70,6 +70,7 @@ export function stepBack({ all = false } = {}) {
     for (const el of tabsOf(guide)) el.inert = false;
     root.querySelector(".qs-pn-arrange").remove();
     for (const mark of guide.querySelectorAll(".qs-move-mark")) mark.remove();
+    layBar(order); // it may take only half of the window again
     layTools(tools);
   }, root);
   if (!all) root.querySelector('[data-do="arrange"]')?.focus({ preventScroll: true });

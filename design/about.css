@@ -34,7 +34,7 @@
   box-sizing: border-box;
   width: 356px;
   max-width: calc(100vw - 28px);
-  padding: 18px 16px 14px;
+  padding: 20px 16px 13px;
   text-align: start;
   opacity: 0;
   visibility: hidden;
@@ -82,25 +82,22 @@ html[data-theme="dark"] .cv-info-pop.has-tail:not(#_):not(#__):not(#___) {
 .cv-info-pop > .ss-facts {
   margin: 14px 4px 0;
 }
-/* Four drops and what they are: the ways to help. */
+/* Four drops and what they are: the ways to help. They stand free, held
+   together by the space round them. */
 .ab-keys {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
-  margin-top: 14px;
-  padding: 5px;
-  border-radius: 28px;
-  background: var(--part-rail);
-  box-shadow: var(--part-rail-edge);
+  margin-top: 12px;
 }
 .ab-key {
-  --bead: 38px;
+  --bead: 42px;
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 7px;
-  height: 78px;
-  border-radius: 23px;
+  height: 84px;
+  border-radius: 24px;
   font-size: 12.5px;
   font-weight: 590;
   color: var(--text);
@@ -113,7 +110,7 @@ html[data-theme="dark"] .cv-info-pop.has-tail:not(#_):not(#__):not(#___) {
 .ab-key:hover > .ssi-bead { scale: 1.07; }
 .ab-rows {
   display: grid;
-  margin: 8px 0 10px;
+  margin: 6px 0 12px;
 }
 .ab-row {
   --bead: 26px;
@@ -138,66 +135,92 @@ html[data-theme="dark"] .cv-info-pop.has-tail:not(#_):not(#__):not(#___) {
 }
 .ab-row:hover { background: var(--tint-hover); }
 .ab-row:hover > .icon { translate: 3px 0; }
+/* Who made it, as a card of theirs: the mark in full, and from the foot half a
+   light in its own two colours, as the cards of the Gallery have. */
 .ab-maker {
+  --maker-a: 74 116 255;
+  --maker-b: 255 104 92;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 9px 9px 10px;
-  border-radius: 999px;
-  background: var(--tint-well);
+  gap: 14px;
+  padding: 12px;
+  border-radius: 28px;
+  background:
+    radial-gradient(58% 105% at 14% 118%, rgb(var(--maker-a) / 0.34), transparent),
+    radial-gradient(58% 105% at 88% 118%, rgb(var(--maker-b) / 0.26), transparent),
+    var(--tint-well);
+}
+html[data-theme="dark"] .ab-maker {
+  background:
+    radial-gradient(58% 105% at 14% 118%, rgb(var(--maker-a) / 0.46), transparent),
+    radial-gradient(58% 105% at 88% 118%, rgb(var(--maker-b) / 0.24), transparent),
+    var(--tint-well);
 }
 .ab-face {
   flex: none;
   display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
   object-fit: cover;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.8), 0 3px 8px -2px rgb(20 28 56 / 0.34);
+  box-shadow: 0 1px 2px rgb(20 28 56 / 0.2), 0 6px 14px -6px rgb(20 28 56 / 0.5);
+  transition: scale var(--ss-dur-jelly) var(--ss-jelly);
 }
-html[data-theme="dark"] .ab-face {
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.22), 0 3px 8px -2px rgb(0 0 0 / 0.6);
-}
+.ab-maker:hover > .ab-face { scale: 1.05; }
 .ab-who {
   flex: 1;
   min-width: 0;
 }
 .ab-who small {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-2);
 }
 .ab-who b {
   display: block;
   overflow: hidden;
-  font-size: 13.5px;
-  font-weight: 640;
-  letter-spacing: -0.014em;
+  margin-top: 1px;
+  font-size: 16px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .ab-links {
   display: flex;
   gap: 2px;
+  margin: 5px 0 -3px -8px;
 }
 .ab-links a {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px 0 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 580;
   color: var(--text-2);
-  transition: color 140ms, background-color 160ms, box-shadow 160ms;
+  transition: color 140ms, background-color 160ms, box-shadow 160ms, scale var(--ss-dur-jelly) var(--ss-jelly);
 }
 .ab-links a:hover {
   color: var(--text);
   background: var(--key-fill-hot);
   box-shadow: var(--key-edge);
 }
+.ab-links a:active { scale: 0.94; }
 .ab-links .icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+}
+.ab-right {
+  margin-top: 10px;
+  font-size: 11.5px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text-3);
 }
 :is(.ab-key, .ab-row, .ab-links a):focus-visible {
   outline: 2px solid var(--c-action);

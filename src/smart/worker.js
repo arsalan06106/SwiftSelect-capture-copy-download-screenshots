@@ -197,6 +197,7 @@ export const PLACE_MENU = [
   { id: "smart:keep", title: "Add This Image to the Gallery", contexts: ["image"] },
   { id: "smart:convert", title: "Convert This Image", contexts: ["image"] },
   { id: "side:media:image", title: "Find All Images on This Page", contexts: ["page", "image"] },
+  { id: "smart:moment", title: "Clip a Moment of This Video", contexts: ["video"] },
   { id: "side:media:video", title: "Find the Videos on This Page", contexts: ["page", "video"] },
   { id: "smart:gif", title: "Save This GIF", contexts: ["image", "video"], targetUrlPatterns: ["*://*/*.gif*", "*://*.giphy.com/*", "*://*.tenor.com/*"] },
   { id: "smart:markdown", title: "Copy as Markdown", contexts: ["selection"] },

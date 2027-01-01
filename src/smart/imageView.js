@@ -16,9 +16,10 @@ import { writeZip } from "../gallery/zip.js";
 import { getSettings, setSettings } from "../settings.js";
 import { asType, drawn, getImage, lend } from "./imageGet.js";
 import { fileTag } from "../labels.js";
+import { nameOfPage } from "../video/rules.js";
 import { arrive } from "./videoMotion.js";
 import { createWall } from "./wall.js";
-import { bestOf, codeOf, coloursOf, imagePath, isFiltered, isGraphic, keysOf, largerOf, MIME_EXT, NO_FILTER, passes, titleOf, typeOf } from "./imageRules.js";
+import { bestOf, codeOf, coloursOf, imagePath, kindOfBytes, isFiltered, isGraphic, keysOf, largerOf, MIME_EXT, NO_FILTER, passes, titleOf, typeOf } from "./imageRules.js";
 
 const KINDS = [["best", "Pictures", "picture", "Photos and pictures, each in its largest size"], ["graphic", "Graphics", "palette", "Logos, icons and drawings"], ["all", "All", "all", "Everything on the page, small ones too"]];
 const FILTERS = [
@@ -95,7 +96,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
 
   // ── What is known, for each tab by itself ──
   const tabs = new Map(); // tab id → { page, title, who, here, chosen, dead }
-  const start = () => ({ page: "", title: "", who: crypto.randomUUID(), here: new Map(), chosen: new Set(), dead: new Set(), asked: new Set(), looked: new Set(), cards: new Map() }); // cards: picture, whatever its version → its card
+  const start = () => ({ page: "", title: "", who: crypto.randomUUID(), here: new Map(), chosen: new Set(), saved: new Set(), dead: new Set(), asked: new Set(), looked: new Set(), cards: new Map() }); // cards: picture, whatever its version → its card
   let now = start();
   let tab = null;
   let kind = "best";
@@ -278,7 +279,7 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       const keys = make("div", "gif-keys ss-tray");
       keys.append(key("look", "Look closer", "magnifier"), key("copy", "Copy", "copy"), key("keep", "Add to the Gallery", "gallery"), key("one", "Save", "download"));
       pick.append(img);
-      el.append(pick, make("span", "gif-size ss-tray"), make("i", "gif-tick ss-tray", bead("select")), keys);
+      el.append(pick, make("span", "gif-size ss-tray"), make("i", "gif-tick ss-tray", bead("select")), make("i", "gif-had", bead("check")), keys);
       now.cards.set(id, el);
     }
     if (el.it !== it) {
@@ -303,6 +304,15 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     }
     if (kind === "best") deeper(it);
     const on = now.chosen.has(it.url);
+    const had = now.saved.has(it.url);
+    const save = el.querySelector(".gif-keys").lastElementChild;
+    if (had !== (save.dataset.had === "true")) {
+      save.dataset.had = had;
+      save.innerHTML = bead(had ? "check" : "download");
+      save.dataset.tip = had ? "Saved. Save it again" : "Save";
+      save.setAttribute("aria-label", save.dataset.tip);
+      el.classList.toggle("is-saved", had);
+    }
     el.classList.toggle("is-chosen", on);
     el.firstElementChild.setAttribute("aria-pressed", String(on));
     const says = el.querySelector(".gif-size");
@@ -506,9 +516,9 @@ export function mountImages(root, { label, kinds, pick: turn }) {
   let busy = false;
   const lost = (n = 1) => toast(n === 1 ? "The site does not give this image away" : `${n} could not be read`, { error: true });
   /** One by itself lies in the images' folder, as a video does in that of the videos; several get the folder of their site in it. */
-  const nameFor = (it, blob, at, several = false) => {
-    const ext = MIME_EXT[blob.type] || typeOf(it) || "jpg";
-    return imagePath(it, { page: now.page, folder: settings.imageFolder, bySite: several && settings.imageBySite, names: settings.imageNames, word: settings.imageWord, at, ext });
+  const nameFor = async (it, blob, at, several = false) => {
+    const ext = kindOfBytes(new Uint8Array(await blob.slice(0, 64).arrayBuffer())) || MIME_EXT[blob.type] || typeOf(it) || "jpg";
+    return imagePath(it, { page: now.page, title: nameOfPage(now.title, now.page), folder: settings.imageFolder, bySite: several && settings.imageBySite, names: settings.imageNames, word: settings.imageWord, at, ext });
   };
   /** The larger one may be named and still not be given: then the one the page shows is taken. */
   async function fileOf(it, said = {}) {
@@ -524,10 +534,17 @@ export function mountImages(root, { label, kinds, pick: turn }) {
     return (await send({ type: "smart-save", kind: "image", url, name }).catch(() => null))?.success;
   }
   const no = (it) => items().indexOf(it) + 1 || 1;
+  /** What was saved shows it: one knows where one was. */
+  function marked(it) {
+    now.saved.add(it.url);
+    remark(it);
+  }
   async function saveOne(it) {
     const said = {};
     const blob = await fileOf(it, said);
-    if (blob && (await download(blob, nameFor(it, blob, no(it))))) toast("Saved to Downloads", { detail: said.small ? "As the page shows it. The site does not give the larger one away." : "" });
+    const done = blob && (await download(blob, await nameFor(it, blob, no(it))));
+    if (done) marked(it);
+    if (done) toast("Saved to Downloads", { detail: said.small ? "As the page shows it. The site does not give the larger one away." : "" });
     else lost();
   }
   async function saveAll(zip) {
@@ -542,8 +559,9 @@ export function mountImages(root, { label, kinds, pick: turn }) {
       await each(some, async (it, i) => {
         const blob = await fileOf(it).catch(() => null);
         if (!blob) left.add(it.url);
-        else if (zip) files[i] = { name: nameFor(it, blob, i + 1).split("/").pop(), blob, date: new Date() };
-        else if (!(await download(blob, nameFor(it, blob, i + 1, some.length > 1)))) left.add(it.url);
+        else if (zip) files[i] = { name: (await nameFor(it, blob, i + 1)).split("/").pop(), blob, date: new Date() };
+        else if (!(await download(blob, await nameFor(it, blob, i + 1, some.length > 1)))) left.add(it.url);
+        if (!left.has(it.url)) marked(it);
         (b.querySelector("span") || b).textContent = `${++done} of ${some.length}`;
       });
       if (zip) {

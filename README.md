@@ -66,6 +66,7 @@ A small clipboard rests at the edge of the page and can remember what you copy. 
 | **Images** | Sorted from icons and decoration, each in the largest size the page offers. One, some, or all as a ZIP |
 | **GIFs** | In a tab of their own |
 | **Videos** | One MP4 in the quality you choose: files, HLS and DASH streams, and live ones as long as you like |
+| **A moment of a video** | One key marks its last ten seconds; pull the ends and save that part as MP4, GIF or sound |
 | **Only the sound** | From a video on the page, or out of a video file as MP3, M4A or WAV |
 | **Converter** | Batches of images to JPG, PNG, WebP or ICO |
 
@@ -150,4 +151,4 @@ npm run release        # both
 
 © 2026 [Muhammad Arsalan](https://github.com/arsalan06106). All rights reserved.
 
-SwiftSelect is proprietary, not open source. You may install and use it, unmodified, from the Chrome Web Store or from the Releases here. Copying, changing, publishing or rebranding it, or using any part of it elsewhere, needs written permission first: see the [license](LICENSE.txt). To ask, [open an issue](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues). Parts by others (Inter, Mediabunny, lamejs, UPNG.js) keep their own licenses, named in it.
+SwiftSelect is proprietary, not open source. You may install and use it, unmodified, from the Chrome Web Store or from the Releases here. Copying, changing, publishing or rebranding it, or using any part of it elsewhere, needs written permission first: see the [license](LICENSE.txt). To ask, [open an issue](https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues). Parts by others (Inter, Mediabunny, FFmpeg's AAC encoder, lamejs, UPNG.js) keep their own licenses, named in it.

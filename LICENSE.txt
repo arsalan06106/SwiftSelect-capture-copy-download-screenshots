@@ -44,13 +44,15 @@ GitHub gives no right to use it beyond what is written here.
 
    - Inter (SIL Open Font License 1.1): fonts/LICENSE-Inter.txt
    - Mediabunny (Mozilla Public License 2.0): vendor/mediabunny/
+   - @mediabunny/aac-encoder (Mozilla Public License 2.0), with the AAC encoder of
+     FFmpeg (GNU LGPL 2.1 or later): vendor/aac-encoder/
    - lamejs, LAME in JavaScript (GNU LGPL 3.0): vendor/lamejs/
    - UPNG.js and pako (MIT License): vendor/upng/
 
    Nothing here limits a right those licenses give you. In particular you may
-   change lamejs, put your changed version in the place of the one in the
-   Software for your own use, and reverse engineer the Software as far as is
-   needed to debug such changes.
+   change lamejs and FFmpeg's encoder, put your changed version in the place of
+   the one in the Software for your own use, and reverse engineer the Software
+   as far as is needed to debug such changes.
 
 4. What you send in
 

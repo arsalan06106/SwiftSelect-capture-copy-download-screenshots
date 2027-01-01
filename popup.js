@@ -396,7 +396,7 @@ async function init() {
     // Half-width rows have no room for keys; pointing at them says it.
     const room = btn.querySelector(".action-keys");
     if (keys && room) room.innerHTML = keysToHtml(keys);
-    else btn.title = keys ? `${menu} (${keys})` : menu;
+    else btn.dataset.tip = keys ? `${menu} · ${keys}` : menu;
   }
 
   // All of it is there before it shows: nothing comes in late and pushes the
@@ -451,7 +451,7 @@ async function init() {
     if ($("actions").hidden) return;
     e.preventDefault();
     const i = actionEls.indexOf(document.activeElement);
-    const next = e.key === "ArrowDown" ? (i + 1) % actionEls.length : (i - 1 + actionEls.length) % actionEls.length;
+    const next = e.key === "ArrowDown" ? (i + 1) % actionEls.length : (Math.max(i, 0) - 1 + actionEls.length) % actionEls.length;
     actionEls[next].focus();
   });
 }

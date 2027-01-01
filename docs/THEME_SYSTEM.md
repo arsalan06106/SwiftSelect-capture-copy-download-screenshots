@@ -95,6 +95,8 @@ The in-page UI and the editor (`--lg-*` in `styles.css`) use the same recipe and
 
 One bubble everywhere: `.ss-tip` on extension pages (`enableTooltips()` in `src/pageKit.js`) and `.qs-custom-tooltip` on web pages and in the editor. It is the main menu's own clear glass, bubble and tail in one piece: `src/tipGlass.js` draws the outline with the tail in it, so nothing is cut off where they meet. `placeTip()` in `src/shared.js` places both.
 
+What stands on a page by itself (the keys on a video, the clip pane, the clipboard, a text window) has `.qs-custom-tooltip` through `ownTips(root)` in `src/ownTips.js`: one call for a shadow root, and every `data-tip` in it speaks, also those that come later. It waits 1.1 s, for these keys lie over what somebody is watching. Never use `title`: Chrome's own tooltip looks like nothing of ours, and `npm run lint` refuses it.
+
 Write `data-tip="Label · Ctrl Z"`. A trailing part that looks like keys becomes keycaps, anything else a second line, and `data-tip-desc` adds an explanation. The tail points at the control even when the bubble is pushed back inside the window. Once one tip shows, the next shows at once and the bubble glides there (`tipClock`, `revealTip()`). Each time it shows, it moves to the end of its parent: z-index values above 2147483647 are clamped, so drawers at the maximum would otherwise lie over it.
 
 ### Toolbars

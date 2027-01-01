@@ -273,9 +273,11 @@ export const CLIP_HANDLERS = {
       await touchClip(id);
       return openStudio({ blob, title: name || "From the clipboard", scale });
     }
+    const clip = await find(id);
+    if (!clip) return { success: false }; // it was taken away meanwhile
     const here = await chrome.tabs.sendMessage(tab.id, { type: "ss-ping" }, { frameId: 0 }).catch(() => null);
     if (!here?.pong) await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["contentScript.js"] });
-    const { name, scale, text } = await find(id);
+    const { name, scale, text } = clip;
     await chrome.tabs.sendMessage(tab.id, { type: "ss-clip", id, into, name, scale, text }, { frameId: 0 });
   },
   "clips-used": ({ id }) => (captureOf(id) ? null : touchClip(id)),

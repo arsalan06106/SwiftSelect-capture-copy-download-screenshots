@@ -3,9 +3,10 @@
  * from the engine (src/video/engine.js, in the offscreen document) into Downloads.
  */
 import { deepVideos, findVideos, openInPage, readFilmPage, readInPage, shutInPage } from "./find.js";
-import { callOf, fewWays, fedTo, goodWay, isBarred, isMeta, isOfLength, jobOf, playedIn, pressedOf, sortVideos } from "./rules.js";
+import { bestName } from "./names.js";
+import { callOf, fewWays, fedTo, goodWay, isBarred, isFeed, isMeta, isOfLength, jobOf, momentJob, playedIn, pressedOf, sortVideos } from "./rules.js";
 import { keepSaved, thumbOf } from "./saved.js";
-import { askedOf, isSite, siteVideos, toldIn } from "./sites.js";
+import { askedOf, isSite, namesIn, siteVideos, toldIn } from "./sites.js";
 import { createStudy, nameOf } from "./study.js";
 import { seenIn } from "./watch.js";
 import { filmHandlers, filmOf } from "./youtube.js";
@@ -19,15 +20,37 @@ function twinOf(p, i, deep) {
   return same(deep[i]) ? deep[i] : deep.find(same) || deep.find((d) => !d.src && !p.src && d.wide === p.shown && d.seconds === p.seconds);
 }
 
-const told = new Map(); // what a site answered of a film → { at, versions }
+const told = new Map(); // what a site answered of a film → { at, versions, names }
 async function toldBy(url) {
   const was = told.get(url);
-  if (was && Date.now() - was.at < 120000) return was.versions; // signed for some minutes only
+  if (was && Date.now() - was.at < 120000) return was; // signed for some minutes only
   const r = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(8000) }).catch(() => null);
-  const versions = toldIn(r?.ok ? await r.json().catch(() => null) : null);
-  told.set(url, { at: Date.now(), versions });
+  const said = r?.ok ? await r.json().catch(() => null) : null;
+  const one = { at: Date.now(), versions: toldIn(said), names: namesIn(said) };
+  if (one.versions.length) told.set(url, one); // no answer is asked for again
   if (told.size > 50) told.delete(told.keys().next().value);
-  return versions;
+  return one;
+}
+
+/** The player of another site stands in a page that says what it is of: what it says of the frame with this address. */
+function saidAround(page, frames) {
+  const at = URL.parse(page);
+  const all = frames.flatMap((f) => f.result?.embeds || []).map((e) => ({ ...e, at: URL.parse(e.src) }));
+  const same = all.filter((e) => e.at && at && e.at.host === at.host && e.at.pathname === at.pathname);
+  const near = same.length ? same : all.filter((e) => e.at?.host === at?.host);
+  return near.length === 1 ? near[0].names : [];
+}
+/** Each player gets the best name its page has for it, and whose it is. */
+function callThem(players, { page, title, site }, around) {
+  const often = new Map();
+  for (const p of players) for (const text of new Set(p.names.filter((n) => n.how !== "by").map((n) => n.text))) often.set(text, (often.get(text) || 0) + 1);
+  const shared = new Set([...often].filter(([, n]) => n > 1).map(([text]) => text));
+  const only = players.filter((p) => p.shown >= 100).length === 1;
+  for (const p of players) {
+    const said = [...p.names, ...(around && only ? [{ text: title, how: "frame" }, ...around] : []), ...(!around && only && !isFeed(page) ? [{ text: title, how: "page" }] : [])];
+    const got = bestName(said, { page, site, shared });
+    Object.assign(p, { title: got.title || (got.by ? `Video by ${got.by}` : ""), by: got.by, rank: got.score });
+  }
 }
 
 /** `frame`: only that one, for the key on a video; the panel looks in all. */
@@ -49,46 +72,68 @@ async function videosOf({ tabId, frame }) {
     const read = isSite(result.page) ? readers.find((d) => d.frameId === frameId)?.result || [] : [];
     const players = await Promise.all(result.players.map(async (p, i) => {
       const twin = twinOf(p, i, deeper);
-      const player = { ...p, ...(twin?.poster && { poster: twin.poster, sure: true }), film: twin?.film || "", versions: (twin?.versions || []).filter((v) => !v.text || isOfLength(v.text, p.seconds)) };
+      const player = { ...p, names: [...(twin?.names || []), ...p.names], ...(twin?.poster && { poster: twin.poster, sure: true }), film: twin?.film || "", versions: (twin?.versions || []).filter((v) => !v.text || isOfLength(v.text, p.seconds)) };
       const site = twinOf(p, i, read);
       if (site) {
         player.film ||= site.film;
-        player.title = site.title || player.title;
+        player.names = [{ text: site.title, how: "site" }, { text: site.by, how: "by" }, ...player.names].filter((n) => n.text);
+        if (site.texts?.length) player.texts = [...site.texts, ...(player.texts || [])];
         // What the reader found is surely this player's; of the rest nobody knows.
         if (site.versions.length) player.versions = site.versions;
       }
-      if (p.inPage || p.protected || p.shown < 100 || site?.versions.length) return player;
+      if (p.inPage || p.shown < 100 || site?.versions.length) return player;
       const full = () => player.versions.some((v) => v.text);
       const film = player.film || p.links[0] || "";
       // It does not say what it plays, or only one or two files of it: its film has a page to itself, which knows all sizes.
       if (isMeta(result.page) && !full() && film) {
-        if (films.has(film)) player.versions.push(...films.get(film));
+        const was = films.get(film);
+        if (was && Date.now() - was.at < (was.found.length ? 3600000 : 30000)) player.versions.push(...was.found);
         else if (frame === undefined ? p.inView : p.wanted) {
           const urls = [...new Set([...(player.film && /facebook\.com$/.test(new URL(result.page).hostname) ? [`${new URL(result.page).origin}/reel/${player.film}/`] : []), ...p.links])];
           const got = urls.length ? await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, func: readFilmPage, args: [urls], injectImmediately: true }).catch(() => []) : [];
           // Such a page names other films as well: only one that is just as long is this one.
           const found = (got[0]?.result || []).filter((v) => !v.text || (p.seconds && isOfLength(v.text, p.seconds))).slice(0, 1);
-          if (p.seconds) films.set(film, found); // asked once, whatever it said
+          if (p.seconds) films.set(film, { at: Date.now(), found }); // asked once; what said nothing, a little later again
           if (films.size > 300) films.delete(films.keys().next().value);
           player.versions.push(...found);
         }
       }
       if (player.versions.length || /^https?:/.test(p.src)) return player;
+      if (p.protected) return player; // pieces that passed by are the protected ones
       const passed = playedIn(player, pieces);
       if (passed) Object.assign(player, { film: player.film || passed.film, versions: [passed] });
       if (passed) return player;
       const asked = askedOf(tabPage || result.page) || askedOf(result.page);
-      if (asked && !its.some((s) => !s.piece && !s.fed)) player.versions = await toldBy(asked);
+      if (asked && !its.some((s) => !s.piece && !s.fed)) {
+        const said = await toldBy(asked);
+        Object.assign(player, { versions: said.versions, names: [...said.names, ...player.names] });
+      }
       else if (!asked) {
         const fed = result.players.filter((o) => o.shown >= 100).length === 1 && fedTo(player, its);
         if (fed) player.versions = [fed];
       }
       return player;
     }));
-    return { frame: frameId, ...result, players, seen: its.filter((s) => !s.piece && !s.fed) };
+    callThem(players, result, frameId ? saidAround(result.page, frames) : null);
+    return { frame: frameId, ...result, embeds: undefined, players, seen: its.filter((s) => !s.piece && !s.fed) };
   }));
-  return { success: true, doc: (frames.find((f) => f.frameId === 0) || frames[0])?.documentId || "", page: top?.page || "", title: top?.title || "", poster: top?.poster || "", frames: all };
+  return { success: true, doc: (frames.find((f) => f.frameId === 0) || frames[0])?.documentId || "", page: top?.page || "", title: top?.title || "", site: top?.site || "", poster: top?.poster || "", frames: all };
 }
+
+/**
+ * What is being fetched is noted on this computer until it has ended: when Chrome
+ * is closed or breaks down in the middle, it can be begun again. Nothing of a
+ * private window, and nothing that only its open page could give.
+ */
+const UNDONE = "videosUndone";
+let writing = Promise.resolve();
+const undone = async () => (await writing, (await chrome.storage.local.get(UNDONE))[UNDONE] || []);
+const noteUndone = (change) => (writing = writing.then(async () => {
+  const { [UNDONE]: was = [] } = await chrome.storage.local.get(UNDONE);
+  await chrome.storage.local.set({ [UNDONE]: change(was).slice(-20) });
+}).catch(quiet));
+const starting = new Set(); // noted, and on their way to the engine
+const canWait = (job) => !job.about?.secret && !job.inPage && job.kind !== "film" && (job.text || "").length < 300000;
 
 /** How many bytes one way has: asked of its files where it is made of whole ones, or else what its rate makes. */
 async function bytesOf(way) {
@@ -135,7 +180,7 @@ export function videoHandlers({ withOffscreen, saveFile, startFile, lendAddress 
   const pictureOf = (job, wide) => withOffscreen(() => engine({ does: "picture", job, wide })).then((said) => said?.picture || "", () => "");
   const save = async ({ job }) => {
     job = { ...job, thumb: job.thumb || (await thumbOf(job.about?.poster)), about: { ...job.about, poster: "" } };
-    if (job.kind === "file" && !job.sound && !job.inPage) {
+    if (job.kind === "file" && !job.sound && !job.inPage && !job.moment) {
       const download = await startFile(job.url, job.name);
       if (download) {
         // The history may have to wait for its picture; the person does not.
@@ -144,7 +189,20 @@ export function videoHandlers({ withOffscreen, saveFile, startFile, lendAddress 
         return { success: true, direct: true };
       }
     }
-    return withOffscreen(() => engine({ does: "start", job }));
+    if (canWait(job)) await noteUndone((was) => [...was.filter((j) => j.id !== job.id), job]);
+    starting.add(job.id);
+    return withOffscreen(() => engine({ does: "start", job })).finally(() => starting.delete(job.id));
+  };
+  const does = async ({ does, id }) => {
+    const said = (await chrome.offscreen.hasDocument()) ? await engine({ does, id }) : { success: true, jobs: [] };
+    const known = new Set((said?.jobs || []).map((j) => j.id));
+    const left = (await undone()).filter((j) => !known.has(j.id) && !starting.has(j.id));
+    const one = left.find((j) => j.id === id);
+    if (one && does === "again") return save({ job: one });
+    if (one && does === "drop") await noteUndone((was) => was.filter((j) => j.id !== id));
+    // `cut`: nothing works on these any more.
+    const cut = left.filter((j) => j !== one || does !== "drop").map(({ id, title, name, page, icon, sound, about, thumb }) => ({ id, title, name, page, icon, sound, about, thumb, state: "failed", part: 0, bytes: 0, seconds: 0, cut: true, error: "Chrome was closed before it was done" }));
+    return { success: true, ...said, jobs: [...cut, ...(said?.jobs || [])] };
   };
   return {
     ...filmHandlers,
@@ -156,19 +214,20 @@ export function videoHandlers({ withOffscreen, saveFile, startFile, lendAddress 
       const sized = await Promise.all(ways.map(async ({ way, ...w }) => ({ ...w, bytes: live ? 0 : way ? (await bytesOf(way)).save : w.bytes })));
       return { success: true, ways: sized, good, live };
     },
-    // Its key was pressed. `job` is what it was told then; without one it is looked for now.
-    "video-here": async ({ sound = false, job }, sender) => {
+    // Its key was pressed. `job` is what it was told then; without one it is looked for now. `moment`: only that part.
+    "video-here": async ({ sound = false, job, moment }, sender) => {
       const found = job ? {} : await videoOn(sender, { lendAddress });
       const one = job || found.ways?.[found.good]?.[sound ? "sound" : "save"];
       if (!one) return { success: false, why: found.why };
       const id = crypto.randomUUID();
-      return { ...(await save({ job: { ...one, id } })), id };
+      return { ...(await save({ job: { ...(moment ? momentJob(one, moment) : one), id } })), id };
     },
     // A plain file Chrome fetches by itself, unless the site gives it only to its own pages.
     "video-save": save,
     // One of its frames, for a card whose page has no picture of it.
     "video-picture": async ({ job }) => ({ success: true, picture: await pictureOf(job, 480) }),
-    "video-does": async ({ does, id }) => ((await chrome.offscreen.hasDocument()) ? engine({ does, id }) : { success: true, jobs: [] }),
+    "video-does": does,
+    "video-ended": ({ id }) => noteUndone((was) => was.filter((j) => j.id !== id)),
     // For the engine: a video that only its page can read.
     "video-page-open": async ({ at, url }) => {
       for (const world of ["ISOLATED", "MAIN"]) {

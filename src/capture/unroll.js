@@ -336,8 +336,9 @@ export function unrollPage(mode = "full") {
     background: solid(getComputedStyle(body).backgroundColor) || solid(getComputedStyle(root).backgroundColor) || "#ffffff",
     scrollTop: sideOnly ? top : 0,
     // The progress pill sits in a strip at the window's foot that is never
-    // stitched. That needs several rows; other captures use whole frames.
-    reserveBottom: !sideOnly && !crop && contentHeight > window.innerHeight - PROGRESS_BAND + 5 ? PROGRESS_BAND : 0,
+    // stitched. That needs several rows; other captures use whole frames. A
+    // picture opened by itself has several too, once it is taller than the window.
+    reserveBottom: !sideOnly && !(crop && crop.height <= window.innerHeight) && contentHeight > window.innerHeight - PROGRESS_BAND + 5 ? PROGRESS_BAND : 0,
   };
 }
 

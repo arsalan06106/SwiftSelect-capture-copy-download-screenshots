@@ -50,7 +50,7 @@ export function makeRow(clip, on) {
       body.prepend(face);
       paint(ground, clip.thumb, 24);
     }
-    if (clip.name) act.title = clip.name;
+    if (clip.name) act.dataset.tip = clip.name;
     paint(canvas, clip.thumb);
     act.setAttribute("aria-label", clip.film ? `Watch the recording, ${clip.film}, ${clip.name}` : `Copy the picture, ${clip.width} by ${clip.height}${clip.name ? `, ${clip.name}` : ""}`);
   } else {
@@ -58,7 +58,7 @@ export function makeRow(clip, on) {
     const kind = kindOfText(text);
     const seen = covered(text); // a key or a password in it; what is copied is the whole
     row.dataset.kind = kind;
-    act.title = clip.rich ? "Copy it with its form. With Shift, only the words" : "";
+    act.dataset.tip = clip.rich ? "Copy it with its form. With Shift, only the words" : "";
     const words = make("p");
     if (kind === "colour") {
       const swatch = make("i", "clip-swatch ss-gem");
@@ -149,14 +149,14 @@ export function tellRow(row, clip) {
   if (format) info.append(fileTag(format));
   const words = make("span");
   words.textContent = facts.filter(Boolean).join(" · ");
-  if (clip.host && clip.host !== placeName(clip.host, chrome.runtime.id)) words.title = clip.host;
+  if (clip.host && clip.host !== placeName(clip.host, chrome.runtime.id)) words.dataset.tip = clip.host;
   info.append(words);
   if (clip.shot) return;
   const keep = row.querySelector(".clip-keep");
   const label = clip.kept ? "Kept: let it go with time" : "Keep it";
   keep.setAttribute("aria-pressed", String(clip.kept));
   keep.setAttribute("aria-label", label);
-  keep.title = label;
+  keep.dataset.tip = label;
 }
 
 /** Say on the entry itself how it went. */

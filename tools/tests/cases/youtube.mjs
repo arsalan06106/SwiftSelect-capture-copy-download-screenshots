@@ -97,6 +97,45 @@ const cases = {
     await until("its line", () => w.evaluate(() => /^360p · 0:08 · /.test(document.querySelector(".vd-old .vd-facts")?.textContent))).catch(async (e) => { throw new Error(`${e.message}: ${await w.evaluate(() => document.querySelector(".vd-old")?.innerText)}`); });
     assert.equal(await p.evaluate(() => document.querySelector("video").style.filter), "");
   },
+  "A moment of it: only the pieces up to its end are gathered": async (b) => {
+    const had = new Set(saved(b));
+    const p = await open(b, "?v=filmfilm&slow");
+    await until("half of it", () => p.evaluate(() => document.querySelector("video").currentTime > 4));
+    await p.evaluate(() => { const v = document.querySelector("video"); v.muted = true; return v.play(); });
+    await b.own(p, "qs-speed", (r) => r.querySelector('.speed:not([hidden]) [data-does="moment"]').click());
+    const pane = (does, ...more) => b.own(p, "qs-moment", does, ...more);
+    await until("the pane", () => pane((r) => !!r.querySelector(".moment-line")));
+    await pane((r) => r.querySelector('[role="slider"][data-side="to"]').focus());
+    for (let i = 0; i < 5; i++) await p.keyboard.press("PageDown"); // a second each
+    const at = await pane((r) => [...r.querySelectorAll('[role="slider"]')].map((e) => Number(e.getAttribute("aria-valuenow"))));
+    await p.evaluate(() => { window.most = 0; document.addEventListener("ss-film-says", (e) => (window.most = Math.max(window.most, JSON.parse(e.detail).bytes || 0))); });
+    await pane((r) => r.querySelector('[data-as="video"]').click());
+    await until("it to be saved", () => saved(b).some((f) => !had.has(f)), 40000).catch(async (err) => { throw new Error(`${err.message}: ${await pane((r) => r.querySelector("small").textContent)}`); });
+    const its = look(saved(b).find((f) => !had.has(f)));
+    assert.deepEqual([its.kinds, its.seconds], [["audio", "video"], Math.round(at[1] - at[0])]);
+    const whole = ["see", "hear"].reduce((n, f) => n + fs.statSync(path.join(EXT, `tools/tests/site/video/meta/${f}.mp4`)).size, 0);
+    assert.ok((await p.evaluate(() => window.most)) < whole * 0.9, `not all of it was fetched: ${await p.evaluate(() => window.most)} of ${whole} for ${at}`);
+  },
+  "A moment from its middle: what lies before it is not fetched either": async (b) => {
+    const had = new Set(saved(b));
+    const p = await open(b, "?v=filmfilm&slow");
+    await until("most of it", () => p.evaluate(() => document.querySelector("video").currentTime > 6.5));
+    await p.evaluate(() => { window.most = 0; document.addEventListener("ss-film-says", (e) => (window.most = Math.max(window.most, JSON.parse(e.detail).bytes || 0))); });
+    await b.own(p, "qs-speed", (r) => r.querySelector('.speed:not([hidden]) [data-does="moment"]').click());
+    const pane = (does, ...more) => b.own(p, "qs-moment", does, ...more);
+    await until("the pane", () => pane((r) => !!r.querySelector(".moment-line")));
+    await pane((r) => r.querySelector('[role="slider"][data-side="from"]').focus());
+    for (let i = 0; i < 4; i++) await p.keyboard.press("PageUp");
+    const at = await pane((r) => [...r.querySelectorAll('[role="slider"]')].map((e) => Number(e.getAttribute("aria-valuenow"))));
+    assert.ok(at[0] > 2.5, String(at));
+    await pane((r) => r.querySelector('[data-as="video"]').click());
+    await until("it to be saved", () => saved(b).some((f) => !had.has(f)), 40000).catch(async (err) => { throw new Error(`${err.message}: ${await pane((r) => r.querySelector("small").textContent)}`); });
+    const its = look(saved(b).find((f) => !had.has(f)));
+    assert.deepEqual(its.kinds, ["audio", "video"]);
+    assert.ok(Math.abs(its.frames / 25 - (at[1] - at[0])) < 0.1, `${its.frames} frames for ${at}, of ${await p.evaluate(() => window.most)} bytes`);
+    const whole = ["see", "hear"].reduce((n, f) => n + fs.statSync(path.join(EXT, `tools/tests/site/video/meta/${f}.mp4`)).size, 0);
+    assert.ok((await p.evaluate(() => window.most)) < whole - 50000, "what is before it was left out");
+  },
   "A protected one says so": async (b) => {
     const p = await open(b, "?v=filmfilm&locked");
     await press(b, p, "save");

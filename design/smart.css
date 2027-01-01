@@ -374,6 +374,12 @@ html[data-theme="dark"] .sd-track-edge { stroke: rgb(10 12 26 / 0.62); stroke-wi
 }
 .gif-tick { --bead: 26px; position: absolute; right: 9px; top: 9px; display: grid; place-items: center; width: 32px; height: 32px; opacity: 0; scale: 0.4; pointer-events: none; transition: opacity 120ms, scale var(--ss-dur-jelly) var(--ss-jelly); }
 .gif.is-chosen > .gif-tick { opacity: 1; scale: 1; }
+/* It was saved: a small green bead, as on the videos */
+.gif-had { --bead: 20px; position: absolute; left: 8px; bottom: 8px; display: none; pointer-events: none; }
+.gif.is-saved > .gif-had { display: block; animation: gif-had var(--ss-dur-jelly) var(--ss-jelly); }
+.gif.is-saved:is(:hover, :focus-within) > .gif-had { display: none; }
+@keyframes gif-had { from { scale: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .gif-had { animation: none !important; } }
 .gif.is-chosen > .gif-size { left: 9px; top: 9px; }
 @media (prefers-reduced-motion: reduce) { .gif-tick { transition: opacity 120ms; } }
 /* The Gallery cards' own tray of keys */
@@ -435,6 +441,13 @@ html[data-theme="dark"] .sd-track-edge { stroke: rgb(10 12 26 / 0.62); stroke-wi
 .vd > .sg-name { z-index: 1; gap: 0; height: auto; padding: 42px 14px 10px; }
 .vd > .sg-name h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .vd > .sg-name p { gap: 7px; height: 34px; margin-top: 3px; padding-right: 206px; }
+/* Its name as a field: the same words in the same place, in a well of glass */
+.vd h3[hidden] { display: none; }
+.vd-rename { all: unset; field-sizing: content; box-sizing: border-box; display: block; width: calc(100% + 16px); min-height: 30px; max-height: 66px; margin: -6px -8px 0; padding: 6px 8px; overflow: hidden auto; border-radius: 13px; font-size: 14px; font-weight: 640; line-height: 1.25; letter-spacing: -0.012em; color: var(--text); overflow-wrap: anywhere; background: var(--g-sheet); box-shadow: var(--part-well-edge); cursor: text; }
+.vd-rename::selection { background: color-mix(in srgb, var(--accent) 34%, transparent); color: inherit; }
+.has-foot > .vd-list { padding-bottom: 74px; }
+.vd-foot .btn > small { margin-left: 2px; font-size: 12px; font-weight: 540; font-variant-numeric: tabular-nums; opacity: 0.86; }
+.vd-row > [hidden] { display: none; }
 .vd.is-locked > .sg-name p, .vd:has(.vd-way[hidden]) > .sg-name p { padding-right: 40px; }
 /* How far it is: a line of light in a well, over the picture as in the list */
 .vd-bar { position: relative; flex: none; height: 8px; border-radius: 99px; background: rgb(8 10 30 / 0.5); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 0 0 0.5px rgb(255 255 255 / 0.3); overflow: clip; }

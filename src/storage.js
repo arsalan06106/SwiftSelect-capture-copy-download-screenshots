@@ -371,8 +371,9 @@ export function trashCaptures(ids, now = Date.now()) {
   return updateMany(ids, (r) => ({ ...r, deletedAt: now }));
 }
 
-export function restoreCaptures(ids) {
-  return updateMany(ids, (r) => ({ ...r, deletedAt: 0 }));
+/** What comes back is counted as new by the clean-up, or an old one would be in the Trash again the same day. */
+export function restoreCaptures(ids, now = Date.now()) {
+  return updateMany(ids, (r) => ({ ...r, deletedAt: 0, restoredAt: now }));
 }
 
 export function setFavorite(ids, favorite) {

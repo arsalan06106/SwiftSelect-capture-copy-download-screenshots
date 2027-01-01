@@ -13,9 +13,21 @@
       if (location.search.includes("locked")) facts.streamingData.adaptiveFormats[0].drmFamilies = ["WIDEVINE"];
       if (location.search.includes("alone") && window !== top) facts.playabilityStatus.status = "ERROR"; // does not play in a frame
       let loads = 0;
-      async function load() {
+      // From a later second on: its head, and the fragments from there.
+      const since = (data, start) => {
+        const [view, moofs] = [new DataView(data), []];
+        for (let i = 0; i < data.byteLength; i += view.getUint32(i)) if (view.getUint32(i + 4) === 0x6d6f6f66) moofs.push(i);
+        const first = moofs[Math.max(0, Math.floor(((start - 0.1) / 8) * moofs.length))];
+        if (!first || !start) return data;
+        const out = new Uint8Array(moofs[0] + data.byteLength - first);
+        out.set(new Uint8Array(data, 0, moofs[0]));
+        out.set(new Uint8Array(data, first), moofs[0]);
+        return out.buffer;
+      };
+      const slow = location.search.includes("slow") ? 90 : 12;
+      async function load(start = 0) {
         const mine = ++loads;
-        const [see, hear] = await files;
+        const [see, hear] = (await files).map((data) => since(data, start));
         const source = new MediaSource();
         video.src = URL.createObjectURL(source);
         await new Promise((r) => source.addEventListener("sourceopen", r, { once: true }));
@@ -28,13 +40,13 @@
             if (mine !== loads) return;
             if (change && at === size * 12) { buffer.abort(); at = 0; change = false; }
             await add(data.slice(at, at + size));
-            await new Promise((r) => setTimeout(r, 12));
+            await new Promise((r) => setTimeout(r, slow));
           }
         };
         await Promise.all([put('video/mp4; codecs="avc1.64001e"', see, mine === 2), put('audio/mp4; codecs="mp4a.40.2"', hear)]);
         if (mine === loads) source.endOfStream();
       }
-      Object.assign(player, { getPlayerResponse: () => facts, loadVideoById: () => load().then(() => {}), setPlaybackQualityRange: (q) => ((window.asked ||= []).push(q), (top.asked ||= []).push(q)), seekTo: (t) => (video.currentTime = t) });
+      Object.assign(player, { getPlayerResponse: () => facts, loadVideoById: ({ startSeconds }) => load(startSeconds).then(() => {}), setPlaybackQualityRange: (q) => ((window.asked ||= []).push(q), (top.asked ||= []).push(q)), seekTo: (t) => (video.currentTime = t) });
       load().then(() => { video.muted = true; video.currentTime = 3; video.play(); });
     </script>
   </body>

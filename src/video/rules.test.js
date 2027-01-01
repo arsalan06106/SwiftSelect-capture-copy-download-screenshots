@@ -177,6 +177,11 @@ test("the quality taken without asking opens everywhere, HEVC only for who wants
   assert.equal(goodWay([ways[0]]).height, 720);
 });
 
+test("a name with a lone percent sign does not stop the others from being found", () => {
+  const all = sortVideos([frame({ named: [{ url: "https://c.example/save-50%.mp4", how: "code" }, { url: "https://c.example/fox%20runs.mp4", how: "code" }] })]);
+  assert.deepEqual(all.map((v) => v.title).sort(), ["fox runs", "save-50%"]);
+});
+
 test("Dailymotion is asked for its list", () => {
   assert.equal(askedOf("https://www.dailymotion.com/video/x5kesuj_a-title"), "https://www.dailymotion.com/player/metadata/video/x5kesuj");
   assert.equal(askedOf("https://dailymotion.com.example/video/x5kesuj"), "");

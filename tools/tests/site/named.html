@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>(2) All our films | Lab Films</title>
+<meta property="og:site_name" content="Lab Films">
+<style>body { font: 15px system-ui; margin: 20px } video { width: 300px; height: 170px; background: #222 } section { margin: 0 0 26px; min-height: 200px } iframe { width: 320px; height: 190px; border: 0 }</style>
+<script type="application/ld+json">{ "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "name": "All our films" }, { "@type": "VideoObject", "name": "Firing the kiln at night", "contentUrl": "http://lab.example/video/fox_360p.mp4?n=listed", "author": { "name": "Mira Sol" } }] }</script>
+<main>
+  <section id="shell"></section>
+  <section><div class="player"><video muted aria-label="Video player" src="/video/fox_360p.mp4?n=written"></video><div class="vjs-title-bar-title">A boat comes home</div><button>Play</button></div></section>
+  <section><video muted title="Video" src="/video/fox_360p.mp4?n=listed"></video></section>
+  <section><a href="/watch/9" title="Two cooks, one pan"><video muted src="/video/fox_360p.mp4?n=linked"></video><span>0:08</span></a></section>
+  <section><h3>How the fox was drawn</h3><p>12 March 2026</p><iframe title="Video player" src="http://tally.example/embed.html"></iframe></section>
+</main>
+<script>
+  // As Reddit has it: the player in the root of its own element, its words outside of that.
+  const post = Object.assign(document.createElement("article"), { innerHTML: '<a slot="title" href="/p/1">My cat opens every door in this house #cats #fyp</a><x-player></x-player>' });
+  post.querySelector("x-player").attachShadow({ mode: "open" }).innerHTML = '<video muted aria-label="Video player" style="width:300px;height:170px" src="/video/fox_360p.mp4?n=shell"></video>';
+  document.querySelector("#shell").append(post);
+</script>
+</html>

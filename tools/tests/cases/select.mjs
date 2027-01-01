@@ -701,17 +701,55 @@ export const select = {
       await sleep(1300);
       const seen = await p.evaluate(() => [...window.layouts]);
       assert.equal(seen.length, 1, seen.join("\n"));
-      assert.deepEqual(seen[0].split(", ").map((k) => k.split(" ")[0]), keys);
+      if (keys) assert.deepEqual(seen[0].split(", ").map((k) => k.split(" ")[0]), keys);
       await p.keyboard.press("Escape");
       await sleep(400);
     };
     const usual = ["capture-visible", "capture-full", "capture-text", "annotate", "images", "videos", "record", "expand"];
     await opens(usual);
     await b.ctl.evaluate(() => chrome.storage.local.set({ steps: Array(2).fill({ do: "picture", rect: { x: 90, y: 440, width: 260, height: 140 }, at: Date.now() }) }));
-    await opens(["again", ...usual]);
+    await opens(["again", "again-off", ...usual.filter((k) => k !== "record")]); // half of the window has no room for the last
     await p.setViewport({ width: 420, height: 700 });
     await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
-    await opens(usual);
+    await opens(null); // some of them: what has room in half of it
+  },
+
+  "the bar: two words at most, never more than half of the window, and the offered spot can be put away": async (b) => {
+    await b.ctl.evaluate(() => chrome.storage.local.remove("steps"));
+    const p = await b.open("lab.example/lab.html");
+    const bar = (fn) => b.own(p, "qs-guide", fn);
+    const now = () => bar((r) => ({ wide: r.querySelector(".qs-guide").offsetWidth, words: [...r.querySelectorAll(".qs-guide-buttons > *")].filter((k) => k.offsetWidth && (k.matches(".qs-wide:not(.is-lent)") || k.matches(".is-told"))).map((k) => k.dataset.action) }));
+    const holds = async (what, width) => {
+      await sleep(700);
+      const { wide, words } = await now();
+      assert.ok(wide <= width / 2 + 1, `${what} at ${width}: ${wide}`);
+      assert.ok(words.length <= 2, `${what} at ${width}: ${words}`);
+      return words;
+    };
+    const opens = async () => (await b.run("lab", "region"), await b.toolbar(p));
+    for (const width of [1864, 1280, 1000, 760, 500]) {
+      await p.setViewport({ width, height: 700 });
+      await opens();
+      await holds("plain", width);
+      await b.tap(p, "[data-action=capture-text]");
+      await holds("text", width);
+      await p.keyboard.press("Escape");
+      await sleep(400);
+      await b.ctl.evaluate(() => chrome.storage.local.set({ steps: Array(2).fill({ do: "picture", rect: { x: 90, y: 200, width: 160, height: 140 }, at: Date.now() }) }));
+      await opens();
+      const words = await holds("offered", width);
+      assert.ok(!words.length || words.join() === "again", `only the offer speaks: ${words}`);
+      await bar((r) => r.querySelector(".qs-again-off").click());
+      await until("it to go", () => bar((r) => !r.querySelector(".qs-again, .qs-again-off")));
+      await holds("put away", width);
+      assert.equal(await b.ctl.evaluate(async () => (await chrome.storage.local.get("steps")).steps?.length || 0), 0);
+      await p.keyboard.press("Escape");
+      await sleep(400);
+      await opens();
+      assert.ok(await bar((r) => !r.querySelector(".qs-again")), "nor is it offered again");
+      await p.keyboard.press("Escape");
+      await sleep(400);
+    }
   },
 
   "a spot taken twice is offered as one key, does the same again, and goes when something else is done": async (b) => {
@@ -774,11 +812,15 @@ export const select = {
     await b.status(p, /Canceled/);
     await until("the toolbar after that", there);
     await sleep(500);
-    // Pinned: two keys in two parts, and only the key used last has its word beside those.
+    // Pinned: two keys in two parts, and only those two have their words, where half of the window has room for them.
     const pairs = () => bar((root) => [...root.querySelectorAll(".is-paired")].map((k) => k.dataset.action));
     const worded = () => bar((root) => [...root.querySelectorAll(".qs-guide-buttons > .qs-wide")].map((k) => k.dataset.action));
     assert.deepEqual(await pairs(), ["capture-visible", "images", "stay"]);
-    assert.deepEqual(await worded(), ["capture-visible", "select", "capture-text"]);
+    const size = await p.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    await p.setViewport({ ...size, width: 1600 });
+    await until("their words", async () => (await worded()).join() === "capture-visible,select");
+    await p.setViewport(size);
+    await sleep(400);
     // Let go with a tool in use, the tool and the toolbar go on.
     await b.tap(p, "[data-action=capture-text]");
     await sleep(600);

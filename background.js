@@ -15,6 +15,7 @@ import { REMEMBERS } from "./src/edition.js";
 import { recordIssue } from "./src/issues.js";
 import { chooseInMenu, imagePng, lendAddress, PLACE_MENU, saveWith, SMART_HANDLERS, syncSmart } from "./src/smart/worker.js";
 import { fetching, videoHandlers } from "./src/video/worker.js";
+import { MOMENT_HANDLERS, openMoment } from "./src/moment/worker.js";
 import { watchVideos } from "./src/video/watch.js";
 import { rememberIcon } from "./src/siteIcons.js";
 import { changesPins, dropOldPins, forgetPin, PIN_HANDLERS, syncPins } from "./src/pins.js";
@@ -89,7 +90,7 @@ async function dressIcon(tab) {
     text = "FILE";
     chrome.action.setBadgeBackgroundColor({ tabId, color: "#FBBC04" }).catch(quiet);
   }
-  if (!text && !isRestrictedUrl(url) && hideLive && !hideOff.some((h) => url.includes(`//${h}`) || url.includes(`//www.${h}`))) {
+  if (!text && !isRestrictedUrl(url) && hideLive && !hideOff.includes(URL.parse(url)?.hostname.replace(/^www\./, ""))) {
     text = "HIDE"; // seen at a glance before a screen is shared
     title += "\nPrivate details are hidden";
     chrome.action.setBadgeBackgroundColor({ tabId, color: "#5B5CF0" }).catch(quiet);
@@ -242,6 +243,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   }
   if (command === "hide-private") return chrome.storage.local.set({ hideLive: !(await getSettings()).hideLive });
   const target = tab?.id ? tab : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (command === "clip-moment") return openMoment(target).catch(quiet);
   start(target, actionForCommand(command)?.mode);
 });
 
@@ -409,8 +411,14 @@ async function startFile(url, filename) {
   const id = await chrome.downloads.download({ url, filename: wantName(url, filename, { whole: true }), conflictAction: "uniquify", saveAs: false }).catch(() => 0);
   for (let i = 0; id && i < 40; i++) {
     const [item] = await chrome.downloads.search({ id });
-    if (item?.state === "complete" || item?.bytesReceived > 0) return id;
-    if (!item || item.state === "interrupted") {
+    // Some sites answer with a page that says no: that is not the file, whatever it is called.
+    const isPage = /^(?:text\/|application\/json)/.test(item?.mime || "");
+    if (!isPage && (item?.state === "complete" || item?.bytesReceived > 0)) return id;
+    if (isPage) {
+      await chrome.downloads.cancel(id).catch(quiet);
+      if (item.state === "complete") await chrome.downloads.removeFile(id).catch(quiet);
+    }
+    if (!item || isPage || item.state === "interrupted") {
       chrome.downloads.erase({ id }).catch(quiet);
       return 0;
     }
@@ -604,6 +612,7 @@ function scheduleRetention(delay = 1500) {
 
 const HANDLERS = {
   ...PIN_HANDLERS,
+  ...MOMENT_HANDLERS,
   // Captures
   "capture-visible-tab": async (m, sender) => ({ success: true, dataUrl: await captureTab(sender.tab) }),
 
@@ -841,6 +850,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
   if (kind === "flip") return chrome.storage.local.set({ [name]: info.checked });
   if (kind === "smart") {
+    if (name === "moment") return openMoment(tab, { frame: info.frameId }).catch(quiet);
     if (name === "markdown") await bring(tab);
     return chooseInMenu(name, info, tab, { openGallery, kept: rememberIcon }).catch((err) => {
       console.warn("SwiftSelect: not done from the menu:", err?.message || err);

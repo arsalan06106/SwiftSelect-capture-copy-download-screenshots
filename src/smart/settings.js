@@ -25,6 +25,7 @@ export const SPEED_KEYS = Object.freeze({
   forward: { name: "Forward", key: "x" },
   mark: { name: "Mark this moment", short: "Mark", key: "m" },
   jump: { name: "Jump to the mark", short: "To the mark", key: "j" },
+  moment: { name: "Clip a moment", short: "Clip", key: "e" },
   badge: { name: "Show or hide the badge", short: "Badge", key: "v" },
 });
 export const SPEED_LEAST = 0.07;
@@ -84,6 +85,9 @@ const folder = (v, or) => String(v ?? or).replace(/[<>:"|?*\\\x00-\x1f]/g, "").s
 /** A key with what is held: "s", "shift+s", "ctrl+arrowup"; "" is none. */
 const keyOf = (v, or) => (typeof v === "string" && /^(?:(?:(?:ctrl|alt|shift|meta)\+)*(?:[a-z0-9]+|[^\sa-z0-9]|wheelup|wheeldown))?$/i.test(v) ? v.toLowerCase() : or);
 
+/** One that came with an update does not take a key the person has given to another. */
+const keysOf = (raw = {}) => Object.fromEntries(Object.entries(SMART.speedKeys).map(([id, key]) => [id, keyOf(raw?.[id], Object.entries(raw || {}).some(([other, its]) => other !== id && its === key && SMART.speedKeys[other] !== key) ? "" : key)]));
+
 export function normalizeSmart(raw = {}) {
   const on = (key) => (typeof raw[key] === "boolean" ? raw[key] : SMART[key]);
   return {
@@ -97,7 +101,7 @@ export function normalizeSmart(raw = {}) {
     hideOff: words(raw.hideOff, 200, 120),
     hideBoxes: Object.fromEntries(Object.entries(raw.hideBoxes && typeof raw.hideBoxes === "object" ? raw.hideBoxes : {}).map(([host, list]) => [host, words(list, 40, 400)]).filter(([, list]) => list.length).slice(0, 100)),
     videoSpeed: on("videoSpeed"),
-    speedKeys: Object.fromEntries(Object.entries(SMART.speedKeys).map(([id, key]) => [id, keyOf(raw.speedKeys?.[id], key)])),
+    speedKeys: keysOf(raw.speedKeys),
     speedStep: number(raw.speedStep, 0.01, 2, SMART.speedStep),
     speedSkip: number(raw.speedSkip, 1, 600, SMART.speedSkip),
     speedArrows: on("speedArrows"),

@@ -5,13 +5,16 @@
  *   createStudy({ page, lend, pictureOf })
  *     page()        the page they are on; lend(url, page) names it to a site that wants that
  *     pictureOf     (url) → { width, height, seconds } of a file, where something can play it
- *   → { known, study(source) → was it asked now?, settle(videos) → the videos as they stand, with `ways` }
+ *     ask(url)      its answer, asked as its page would
+ *   → { known, ask, study(source) → was it asked now?, settle(videos) → the videos as they stand, with `ways` }
  */
 import { waysOf } from "./rules.js";
 import { readStream } from "./streams.js";
 
 export const nameOf = (s) => s.url || s.text;
 const bare = (url) => url.split("?")[0];
+/** Each language once; what only its page can read is left out. */
+const textsOf = (all) => [...new Map(all.filter((t) => /^(?:https?|data):/.test(t.url)).map((t) => [`${t.lang} ${t.name}`, t])).values()].slice(0, 12);
 const answer = (url, how) => fetch(url, { credentials: "include", signal: AbortSignal.timeout(12000), ...how }).then((r) => (r.ok ? r : null)).catch(() => null);
 
 export function createStudy({ page, lend, pictureOf = async () => null }) {
@@ -60,13 +63,15 @@ export function createStudy({ page, lend, pictureOf = async () => null }) {
       all.push({
         ...v,
         ways,
+        texts: textsOf([...(v.texts || []), ...streams.flatMap((k) => k.texts || [])]),
         waits: asked.some((k) => !k),
         seconds: v.seconds || Math.max(0, ...some.map((k) => k.seconds || 0)),
         live: v.live || streams.some((k) => k.live),
-        locked: !ways.some((w) => w.kind === "file") && (v.locked || (streams.length > 0 && streams.every((k) => k.locked))),
+        // Many players are made ready for protection and then play what is open to all: what counts is what was found.
+        locked: !ways.length && (streams.some((k) => k.locked) || (v.locked && !asked.some((k) => !k))),
       });
     }
     return all;
   }
-  return { known, study, settle };
+  return { known, study, settle, ask };
 }

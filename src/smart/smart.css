@@ -56,12 +56,19 @@
   pointer-events: none;
   transition: scale 260ms var(--ss-ease-fall), visibility 0s 260ms;
 }
+/* A button has letters of its own size: it takes the bar's, or the size that is set would change only the number. */
+.speed .ss-tray-key {
+  font-size: inherit;
+}
 .speed-waits {
   display: grid;
   flex: none;
   place-items: center;
+  width: var(--tray-key); /* as wide as the key that takes their place: nothing moves when it does */
   height: 2em;
-  padding: 0 0.6em;
+}
+.speed-waits > .ss-dots {
+  scale: 0.74;
 }
 .speed::before,
 .speed::after {

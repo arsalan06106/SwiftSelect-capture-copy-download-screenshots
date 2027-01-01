@@ -99,8 +99,42 @@ export const bar = {
     assert.ok((await b.saved(/\.txt$/)).bytes.length > 200);
   },
 
+  "No key's sign is cut or off its middle while another key says its name": async (b) => {
+    const p = await b.open(PAGE);
+    const bar = (fn, ...a) => b.own(p, "qs-guide", fn, ...a);
+    const faults = () => bar((r) => [...r.querySelectorAll(".qs-guide-buttons > *")].filter((k) => k.offsetWidth).flatMap((k) => {
+      const [all, sign] = [k, k.querySelector(".ssi, svg") || k].map((e) => e.getBoundingClientRect());
+      const word = k.querySelector(".qs-key-name");
+      const its = word && word.checkVisibility() && getComputedStyle(word).opacity > 0.9 && word.getBoundingClientRect();
+      return [
+        (sign.left < all.left + 1 || sign.right > all.right - 1) && "its sign is cut",
+        all.width < all.height + 3 && Math.abs(sign.left + sign.right - all.left - all.right) > 3 && !k.matches(".qs-again-off") && "its sign is off the middle",
+        its && (its.right > all.right - 4 || its.left < sign.right) && "its word is cut",
+      ].filter(Boolean).map((x) => `${k.dataset.action}: ${x}`);
+    }));
+    for (const width of [1864, 1280, 760]) {
+      await p.setViewport({ width, height: 800 });
+      await p.keyboard.press("Escape");
+      await sleep(300);
+      await p.mouse.move(60, 600);
+      await b.run("journal", "region");
+      await b.toolbar(p);
+      await sleep(800);
+      assert.deepEqual(await faults(), [], `${width}, at rest`);
+      for (const id of await bar((r) => [...r.querySelectorAll(".qs-guide-buttons > *")].filter((k) => k.offsetWidth).map((k) => k.dataset.action))) {
+        const at = await key(b, p, id).catch(() => null);
+        if (!at) continue;
+        await p.mouse.move(at[0] - 3, at[1]);
+        await p.mouse.move(at[0], at[1], { steps: 3 });
+        await sleep(750);
+        assert.deepEqual(await faults(), [], `${width}, over ${id}`);
+      }
+    }
+  },
+
   "A key without a word says its name to a pointer that rests, not to one that passes": async (b) => {
     const p = await b.open(PAGE);
+    await p.setViewport({ width: 1600, height: 800 }); // the bar takes half of it at most
     await b.run("journal", "region");
     await b.toolbar(p);
     await settled(p, '[data-qs-role="qs-guide"] >>> .qs-guide');

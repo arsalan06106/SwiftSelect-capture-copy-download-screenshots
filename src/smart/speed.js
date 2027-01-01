@@ -8,6 +8,7 @@
 import { bead, icon, pointAt } from "../icons/index.js";
 import { runOver, softBody, softKeys, wobble } from "../jelly.js";
 import { dots } from "../labels.js";
+import { ownTips } from "../ownTips.js";
 import { setSettings } from "../settings.js";
 import { alphaOf } from "../tone.js";
 import { isGone, painted, sendMessage } from "../shared.js";
@@ -17,7 +18,7 @@ import { YOUTUBE } from "../video/youtube.js";
 import { saverFor } from "./saveVideo.js";
 import LOOK from "./smart.css";
 import { chordName, chordOf } from "./chord.js";
-import { CONTROLS, EDGE, edgeOf, freeCorner, isTaken } from "./corner.js";
+import { CONTROLS, edgeOf, freeCorner, isTaken } from "./corner.js";
 import { ruleFor, SPEED_LEAST, SPEED_MOST } from "./settings.js";
 
 const isBusy = (v) => v.dataset.swiftBusy !== undefined; // its page runs through it to save it
@@ -31,17 +32,18 @@ const PRESSES = [1.5, 1.75, 2]; // what a click on it goes through, then normal 
 const ARROWS = 90; // the player's own arrow keys come first: this long it is seen whether they do something
 const MEANT = 110; // a pointer that only passes over it opens nothing
 /** The keys are those that lie on a picture in the Gallery: beads in a tray. */
-const key = (does, sign, hue, label = "") => `<button type="button" class="ss-tray-key" data-does="${does}"${label && ` aria-label="${label}" title="${label}"`}>${bead(sign, "", hue)}</button>`;
+const key = (does, sign, hue, label = "") => `<button type="button" class="ss-tray-key" data-does="${does}"${label && ` aria-label="${label}" data-tip="${label}"`}>${bead(sign, "", hue)}</button>`;
 /** Its sign, whose hand stands where the speed is, and the number; open, first what sets the speed, then what saves it, once it can be saved, then the rest. */
-const BADGE = `<b role="button" tabindex="0" aria-label="Next speed; twice, normal speed" title="Click: 1.5, 1.75, 2. Twice: normal">${bead("speed")}<output></output><em role="status"></em></b><span><i>${[
+const BADGE = `<b role="button" tabindex="0" aria-label="Next speed; twice, normal speed" data-tip="Click: 1.5, 1.75, 2. Twice: normal">${bead("speed")}<output></output><em role="status"></em></b><span><i>${[
   key("slower", "minus", "violet", "Slower"),
   key("faster", "plus", "green", "Faster"),
   ...(isBarred(location.href) && !(YOUTUBE && window === top) ? [key("save", "download", "slate", "YouTube does not allow saving its videos")] : [
     key("save", "download", "iris", "Save this video").replace("<button", "<button hidden"),
+    `<button type="button" class="speed-size" data-does="ways" aria-haspopup="menu" aria-expanded="false" aria-label="Choose another quality" data-tip="Choose another quality" hidden><var></var>${icon("chevron")}</button>`,
     key("sound", "music", "teal", "Save only its sound").replace("<button", "<button hidden"),
-    `<button type="button" class="speed-size" data-does="ways" aria-haspopup="menu" aria-expanded="false" aria-label="Choose another quality" title="Choose another quality" hidden><var></var>${icon("chevron")}</button>`,
-    `<span class="speed-waits" title="Looking for what can be saved" hidden>${dots()}</span>`,
+    `<span class="speed-waits" data-tip="Looking for what can be saved" hidden>${dots()}</span>`,
   ]),
+  isBarred(location.href) && !(YOUTUBE && window === top) ? "" : key("moment", "cut", "orange", "Clip a moment of it"),
   key("picture", "camera", "amber", "Save this frame as JPG"),
   key("badge", "close", "slate", "Hide the badge"),
 ].join("")}</i></span><u><i></i></u><div class="speed-ways" role="menu" aria-label="Quality" hidden></div><small role="status"></small>`;
@@ -67,9 +69,24 @@ const parentOf = (el) => el.parentElement || el.getRootNode()?.host || null;
 const area = (r) => (r.right - r.left) * (r.bottom - r.top);
 const shared = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
+const SEEN = { opacityProperty: true, visibilityProperty: true };
+/**
+ * Is the film seen: itself, or as its player draws it? TikTok leaves the film
+ * clear and paints each frame on a canvas of the same size over it.
+ */
+function isSeen(v, r) {
+  if (v.checkVisibility(SEEN)) return true;
+  for (let i = 0, around = parentOf(v); i < 4 && around; i++, around = parentOf(around)) {
+    for (const canvas of around.querySelectorAll("canvas")) {
+      if (shared(r, canvas.getBoundingClientRect()) > 0.5 * area(r) && canvas.checkVisibility(SEEN)) return true;
+    }
+  }
+  return false;
+}
+
 /** What shows of a film in the window and in the boxes that cut it off, or null. */
 function partSeen(v, one, r) {
-  if (!v.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return null;
+  if (!isSeen(v, r)) return null;
   const now = performance.now();
   if (!one.boxes || now - one.boxed > 1400) {
     one.boxed = now;
@@ -414,11 +431,19 @@ export function mountSpeed() {
     else if (does === "rewind") skip(v, -settings.speedSkip);
     else if (does === "forward") skip(v, settings.speedSkip);
     else if (does === "picture") picture(v);
+    else if (does === "moment") clip(v);
     else if (does === "save" && !one.saver) refuse(one.badge);
     else if (does === "save" || does === "sound") one.saver.press(does);
     else if (does === "ways") one.saver.choose();
     else if (does === "mark") one.mark = v.currentTime;
     else if (does === "jump") one.mark !== null && (v.currentTime = one.mark);
+  }
+  /** A part of it: src/moment/page.js comes into this frame, and takes the one that is marked. */
+  function clip(v) {
+    if (!v) return;
+    v.ssMoment = true;
+    media.get(v)?.badge?.shut?.();
+    sendMessage({ type: "video-moment" }).catch(() => {});
   }
   /** Why it saves nothing here. Pressed once more, the side panel says which version does. */
   function refuse(badge) {
@@ -478,6 +503,7 @@ export function mountSpeed() {
       return;
     }
     if (does === "badge") flip();
+    else if (does === "moment") clip(all.find((v) => v.tagName === "VIDEO" && !v.muted) || all.find((v) => v.tagName === "VIDEO"));
     else for (const v of all) act(v, does);
     if (settings.speedAlone || e.type === "wheel") {
       e.preventDefault();
@@ -514,6 +540,7 @@ export function mountSpeed() {
       Object.assign(host.style, { position: "fixed", inset: "0 auto auto 0", zIndex: "2147483647", pointerEvents: "none" });
       host.attachShadow({ mode: "open" }).innerHTML = `<style>${LOOK}</style>`;
       softKeys(host.shadowRoot);
+      ownTips(host.shadowRoot, { dark: true });
     }
     const badge = document.createElement("div");
     badge.className = "speed is-asleep is-faint"; // only its number, and hardly that, until it is touched itself

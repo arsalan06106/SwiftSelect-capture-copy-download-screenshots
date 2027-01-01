@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SwiftSelect - Capture, Copy & Download Media",
-  "version": "4.9.0",
+  "version": "5.0.0",
   "description": "Screenshot any area or page, copy text, record the tab, save a page's images and videos. Mark it up, keep it in a private gallery.",
   "permissions": [
     "scripting",
@@ -27,6 +27,9 @@
   "background": {
     "service_worker": "background.js",
     "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   },
   "action": {
     "default_title": "SwiftSelect",
@@ -97,6 +100,9 @@
     },
     "capture-timer": {
       "description": "Delayed capture (3 seconds, or the delay in Settings)"
+    },
+    "clip-moment": {
+      "description": "Clip a moment of the video that plays"
     },
     "record-tab": {
       "description": "Record, or stop recording"

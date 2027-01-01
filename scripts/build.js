@@ -8,6 +8,7 @@
  *   contentScript.js      what is injected into a page
  *   clipPage.js           the clipboard at the edge of a page, by itself
  *   smartPage.js          hiding details, video speed, voice messages on a page
+ *   momentPage.js         taking a part of a video, in a page when it is asked for
  *   unified-editor.js     the Studio, fetched when it is opened
  *   videoEngine.js        fetches videos and puts them together (offscreen.js)
  *   soundEngine.js        the sound of a video as MP3, M4A or WAV (the Converter)
@@ -58,11 +59,27 @@ fs.writeFileSync(at("src/styles.core.min.css"), coreCss);
 const ownSheet = {
   name: "own-sheet",
   setup: (b) =>
-    b.onLoad({ filter: /(?:shelf|smart)\.css$/ }, async ({ path: file }) => {
+    b.onLoad({ filter: /(?:shelf|smart|moment)\.css$/ }, async ({ path: file }) => {
       const sheet = await build({ ...common, entryPoints: [file], write: false });
       const text = sheet.outputFiles[0].text;
-      const [entry, first] = file.endsWith("shelf.css") ? ["src/clips/page.js", ".clip{"] : ["src/smart/page.js", ".speed{"];
+      const [entry, first] = file.endsWith("shelf.css") ? ["src/clips/page.js", ".clip{"] : file.endsWith("moment.css") ? ["src/moment/page.js", ".moment{"] : ["src/smart/page.js", ".speed{"];
       return { contents: pickRules(text, `${await sourcesOf(entry)}\n${text.slice(text.indexOf(first))}`, { always }), loader: "text" };
+    }),
+};
+
+// The AAC encoder brings its worker along as text, a megabyte of it, and would run it from there, which Chrome does
+// not allow an extension. It lies beside the others as a file instead (vendor/aac-encoder/).
+const AAC = "node_modules/@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder";
+fs.copyFileSync(at(`${AAC}.worker.js`), at("aacEncoder.js"));
+const ownWorker = {
+  name: "own-worker",
+  setup: (b) =>
+    b.onLoad({ filter: /mediabunny-aac-encoder\.mjs$/ }, ({ path: file }) => {
+      const text = fs.readFileSync(file, "utf8");
+      const [from, to] = [text.indexOf("inline_worker_default(`") + 22, text.lastIndexOf("`, cache,")];
+      if (from < 22 || to < from) throw new Error("The AAC encoder is made in another way now: see ownWorker in scripts/build.js");
+      // What it says for Node would become an empty file of its own.
+      return { contents: `${text.slice(0, from)}""${text.slice(to + 1)}`.replace('await import("worker_threads")', "{}"), loader: "js" };
     }),
 };
 
@@ -70,11 +87,12 @@ await Promise.all([
   script({ entryPoints: ["src/contentScript.js"], format: "iife", loader: { ".css": "text" }, outfile: "contentScript.js" }),
   script({ entryPoints: ["src/clips/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "clipPage.js" }),
   script({ entryPoints: ["src/smart/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "smartPage.js" }),
+  script({ entryPoints: ["src/moment/page.js"], format: "iife", loader: { ".css": "text" }, plugins: [ownSheet], outfile: "momentPage.js" }),
   script({ entryPoints: ["src/editor/unified.js"], format: "esm", outfile: "unified-editor.js" }),
   // With Mediabunny (MPL-2.0, named in vendor/mediabunny/), which takes apart and puts together.
-  script({ entryPoints: { videoEngine: "src/video/engine.js", soundEngine: "src/converter/soundWorker.js" }, format: "esm", splitting: true, outdir: ".", chunkNames: "mediaParts" }),
+  script({ entryPoints: { videoEngine: "src/video/engine.js", soundEngine: "src/converter/soundWorker.js" }, format: "esm", splitting: true, plugins: [ownWorker], outdir: ".", chunkNames: "mediaParts" }),
   script({ entryPoints: ["src/annotatePage.js"], format: "iife", outfile: "annotatePage.js" }),
 ]);
 
 const kb = (f) => `${(fs.statSync(at(f)).size / 1024).toFixed(0)} KB`;
-for (const f of ["contentScript.js", "clipPage.js", "smartPage.js", "videoEngine.js", "soundEngine.js", "mediaParts.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);
+for (const f of ["contentScript.js", "clipPage.js", "smartPage.js", "momentPage.js", "videoEngine.js", "soundEngine.js", "mediaParts.js", "src/styles.core.min.css", "unified-editor.js", "studio.css"]) console.log(`  ${f.padEnd(26)} ${kb(f)}`);

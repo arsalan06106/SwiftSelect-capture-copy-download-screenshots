@@ -6,7 +6,7 @@
 import { getOutputSettings, getSmartFilename, reportIssue, writeImageBlobToClipboard } from "./utils.js";
 import { setLastBlob, saveLastBlob, downloadBlob } from "./download.js";
 import { wantsCopy, wantsDownload } from "../settings.js";
-import { sendMessage, canvasToBlob, toPng, stillHere } from "../shared.js";
+import { canvasToBlob, toPng, stillHere } from "../shared.js";
 import { packText } from "../words.js";
 import { bead } from "../icons/index.js";
 import { shelvePicture } from "../clips/send.js";

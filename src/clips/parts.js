@@ -12,7 +12,7 @@ export const button = (cls, label, html) => {
   const b = make("button", cls, html);
   b.type = "button";
   b.setAttribute("aria-label", label);
-  b.title = label;
+  b.dataset.tip = label;
   return b;
 };
 

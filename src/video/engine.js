@@ -5,14 +5,18 @@
  * document (built into videoEngine.js), so it goes on when the panel is shut.
  *
  *   handleVideo({ does, ... })
- *     "start" { job: { id, url, text, kind, height, sound, name, page, title, icon, inPage: { tabId, frame } when only its page can read it, soundUrl when its sound is there apart } }
+ *     "start" { job: { id, url, text, kind, height, sound, name, page, title, icon, inPage: { tabId, frame } when only its page can read it, soundUrl when its sound is there apart,
+ *               moment: { from, to, as: "video" | "gif" | "sound" } when only that part of it is wanted } }
  *     "stop"  { id }   a live one is kept as far as it got; any other is given up
  *     "drop"  { id }   takes one that ended off the list
+ *     "again" { id }   begins one that failed anew
  *     "list"           → { jobs }
  *     "picture" { job, wide }  → { picture }, one of its first seconds as a data: address, or ""
  *   Every change is told as { type: "video-jobs", jobs }.
  */
-import { ADTS, BlobSource, BufferSource, CanvasSink, Conversion, CustomPathedSource, HLS, Input, Logging, LogLevel, MkvOutputFormat, MP3, MP4, Mp4OutputFormat, MPEG_TS, Output, StreamTarget, UrlSource, WEBM } from "mediabunny";
+import { ADTS, BlobSource, BufferSource, CanvasSink, Conversion, CustomPathedSource, HLS, Input, Logging, LogLevel, MkvOutputFormat, MP3, MP4, Mp4OutputFormat, MPEG_TS, Output, QUALITY_VERY_HIGH, StreamTarget, UrlSource, WEBM } from "mediabunny";
+import { gifOf } from "../record/video.js";
+import { aacReady } from "./aac.js";
 import { gather, heard } from "./youtube.js";
 import { listFor, MADE, piecesIn, readStream } from "./streams.js";
 
@@ -36,7 +40,19 @@ const WORDS = {
   mute: "This video has no sound",
   page: "Its page was closed or shows something else now. Open the video there again",
   odd: "This video is made in a way that cannot be saved yet",
+  page404: "The site sent a page in place of the video. Load its page again",
+  past: "The file of this video does not have that part",
+  room: "There is not enough room on this computer",
 };
+/** The disk is full: that is no fault of the video. */
+const isFull = (err) => err?.name === "QuotaExceededError" || /quota|no space|disk/i.test(err?.message || "");
+/** Better said before an hour of fetching than after it. */
+async function roomFor(bytes) {
+  const { quota = 0, usage = 0 } = await navigator.storage.estimate().catch(() => ({}));
+  if (bytes > 0 && quota && quota - usage < bytes * 1.03) throw new Refused(WORDS.room);
+}
+/** Cut short on its way, it says nothing of that: only its length tells. One that is packed has another length. */
+const lengthOf = (r) => (r.headers.get("content-encoding") ? 0 : Number(r.headers.get("content-length")) || 0);
 
 const jobs = new Map(); // id → { …, state, part, bytes, seconds, error, stop }
 const shown = ({ id, title, name, state, part, bytes, seconds, live, offline, error, detail, page, icon, sound, about, thumb }) => ({ id, title, name, state, part, bytes, seconds, live, offline, error, detail, page, icon, sound, about, thumb });
@@ -134,6 +150,7 @@ async function whole(url, job) {
         size += value.length;
         count(job, value.length);
       }
+      if (size < lengthOf(r)) throw new Error("cut short");
       const out = new Uint8Array(size);
       let at = 0;
       for (const p of parts) (out.set(p, at), (at += p.length));
@@ -262,6 +279,47 @@ async function openStream(job) {
   });
 }
 
+/** Its pictures are there, but as a cipher: nobody could watch that file. */
+const isShut = async (input) => (await input.getTracks().catch(() => [])).some((t) => /^enc[va]/.test(t.internalCodecId || ""));
+
+/**
+ * How a part is cut out. What is at its start is mostly no whole picture but a
+ * change to the one before: then the few seconds are drawn anew, as sharp as
+ * they were, so that it begins where it was asked to. Every program plays H.264.
+ */
+const CUT = { video: { codec: "avc", bitrate: QUALITY_VERY_HIGH }, copy: { mode: "preferred", boundaryTolerance: 0.06, shiftTolerance: 0.06 } };
+/** One in VP9 or AV1 is drawn anew from end to end: with what H.264 needs to look as good, not with many times of it. */
+async function cutOf(track) {
+  const codec = track && await track.getCodec().catch(() => "avc");
+  if (!track || codec === "avc") return CUT;
+  const { averageBitrate } = await track.computePacketStats(150).catch(() => ({}));
+  return averageBitrate > 0 ? { ...CUT, video: { ...CUT.video, bitrate: Math.round(Math.max(1.2e6, averageBitrate * 3)) } } : CUT;
+}
+/** And where this computer cannot do that: as it is, from the whole picture before it. */
+const ROUGH = { copy: { mode: "forced", shiftTolerance: Infinity } };
+/**
+ * Sound in an MP4 is AAC, or WhatsApp, iPhones and many programs refuse the file: in a part, in a sound of its own,
+ * and beside a picture in H.264. Beside any other picture they would refuse it just the same: that stays as it is.
+ */
+async function soundOf(job, see, track) {
+  const codec = await track?.getCodec().catch(() => "");
+  if (!codec || job.live || job.moment?.as === "gif") return null;
+  if (codec === "aac") return job.moment ? { codec } : null;
+  if (!job.moment && !job.sound && (await see?.getCodec().catch(() => "")) !== "avc") return null;
+  await aacReady();
+  return { codec: "aac", bitrate: 192000, numberOfChannels: Math.min(2, await track.getNumberOfChannels()) };
+}
+/** The picture as it is, only the sound made anew. */
+const HEARD = { copy: { mode: "preferred", shiftTolerance: Infinity } };
+/** Its place in the file. A player counts a stream from its first piece, whatever number that has. */
+async function placeOf({ kind, inPage, moment: { from, to } }, input) {
+  const first = inPage || /^fil[em]/.test(kind) ? 0 : await input.getFirstTimestamp();
+  // Where only its part was gathered (youtube.js), the library takes the end of the first piece for that of the film.
+  const end = kind === "film" ? Infinity : await input.computeDuration().catch(() => Infinity);
+  if (first + from >= end - 0.05) throw new Refused(WORDS.past);
+  return { start: first + from, end: Math.min(end, first + to) };
+}
+
 /** `beside`: its sound, where that is a file of its own. */
 async function make(job, source, beside = null) {
   const formats = [HLS, MP4, MPEG_TS, WEBM, ADTS, MP3];
@@ -270,27 +328,37 @@ async function make(job, source, beside = null) {
   job.ended.signal.addEventListener("abort", dispose, { once: true });
   const see = job.sound ? null : await inputs[0].getPrimaryVideoTrack().catch(() => null);
   if (see) job.about = { ...job.about, width: await see.getDisplayWidth(), height: await see.getDisplayHeight() };
-  const build = async (format) => {
+  const places = job.moment && await Promise.all(inputs.map((input) => placeOf(job, input)));
+  const audio = await soundOf(job, see, await inputs.at(-1).getPrimaryAudioTrack().catch(() => null));
+  const without = job.sound ? { video: { discard: true } } : job.moment?.as === "gif" ? { audio: { discard: true } } : {};
+  const build = async (format, how = ROUGH) => {
     const file = await (await folder()).getFileHandle(job.id, { create: true });
     const output = new Output({ format, target: new StreamTarget(await file.createWritable(), { chunked: true, chunkSize: 4 * 1024 * 1024 }) });
     const conversions = [];
-    for (const input of inputs) conversions.push(await Conversion.init({ input, output, tracks: "primary", composable: true, showWarnings: false, copy: { mode: "forced", shiftTolerance: Infinity }, ...(job.sound && { video: { discard: true } }) }));
+    for (const [i, input] of inputs.entries()) conversions.push(await Conversion.init({ input, output, tracks: "primary", composable: true, showWarnings: false, ...how, ...(audio && how !== ROUGH && { audio }), ...without, ...(places && { trim: places[i] }) }));
     if (job.title) output.setMetadataTags({ title: job.title });
     return { file, output, conversions };
   };
-  let made = await build(new Mp4OutputFormat({ fastStart: false }));
+  let made = await build(new Mp4OutputFormat({ fastStart: false }), places ? await cutOf(see) : audio ? HEARD : ROUGH);
   const lost = () => made.conversions.some((c) => c.discardedTracks.some((t) => t.reason !== "discarded_by_user"));
   const none = () => !made.conversions.some((c) => c.utilizedTracks.length);
+  if ((places || audio) && (lost() || none())) {
+    await made.output.cancel().catch(() => {});
+    made = await build(new Mp4OutputFormat({ fastStart: false }));
+  }
   if (lost() || none()) {
     // Something in it has no place in an MP4: then in the box that takes all.
     await made.output.cancel().catch(() => {});
     made = await build(new MkvOutputFormat());
-    if (none()) throw new Refused(job.sound ? WORDS.mute : WORDS.odd);
+    if (none()) {
+      await made.output.cancel().catch(() => {});
+      throw new Refused((await isShut(inputs[0])) ? WORDS.locked : job.sound ? WORDS.mute : WORDS.odd);
+    }
     job.name = job.name.replace(/\.\w+$/, ".mkv");
   }
   const { file, output, conversions } = made;
   conversions[0].onProgress = (part) => {
-    if (!job.isHeld) job.part = job.live ? 0 : part;
+    if (!job.isHeld) job.part = job.live ? 0 : job.moment?.as === "gif" ? part / 2 : part;
     tell();
   };
   await output.start();
@@ -314,8 +382,12 @@ async function carry(job) {
   let all = 0;
   for (let tried = 1; ; tried++) {
     const r = await get(job.url, job, job.bytes ? { headers: { range: `bytes=${job.bytes}-` } } : {});
+    if (/^(?:text\/|application\/(?:json|xml))/.test(r.headers.get("content-type") || "")) {
+      await to.abort().catch(() => {});
+      throw new Refused(WORDS.page404);
+    }
     if (r.status !== 206) job.bytes = 0; // from the beginning, whatever was asked
-    all ||= Number(r.headers.get("content-length")) || 0;
+    if (!all) await roomFor((all = lengthOf(r)));
     try {
       for (const from = r.body.getReader(); ; ) {
         const { done, value } = await more(from);
@@ -325,12 +397,19 @@ async function carry(job) {
         job.part = all ? job.bytes / all : 0;
         tried = 1;
       }
+      if (job.bytes < all) throw new Error("cut short");
       await to.truncate(job.bytes);
       await to.close();
       return file.getFile();
     } catch (err) {
-      job.ended.signal.throwIfAborted();
-      if (tried >= TRIES) throw new Refused(WORDS.lost);
+      if (job.ended.signal.aborted || tried >= TRIES) {
+        await to.abort().catch(() => {}); // or what there is of it could not be taken off the disk
+        throw job.ended.signal.aborted ? err : new Refused(WORDS.lost);
+      }
+      if (isFull(err)) {
+        await to.abort().catch(() => {});
+        throw err;
+      }
       await online(job);
       await sleep(400 * 2 ** tried);
     }
@@ -342,9 +421,10 @@ async function carryOut(job, name, url = job.url) {
   const at = job.inPage;
   const got = await send({ type: "video-page-open", at, url });
   if (!got?.success) throw new Refused(WORDS.page);
+  let to = null;
   try {
     const file = await (await folder()).getFileHandle(name, { create: true });
-    const to = await file.createWritable();
+    to = await file.createWritable();
     const had = job.bytes;
     for (let from = 0; from < got.bytes; from += PART) {
       job.ended.signal.throwIfAborted();
@@ -357,6 +437,9 @@ async function carryOut(job, name, url = job.url) {
     }
     await to.close();
     return file.getFile();
+  } catch (err) {
+    await to?.abort().catch(() => {});
+    throw err;
   } finally {
     send({ type: "video-page-shut", at, url: got.url });
   }
@@ -411,8 +494,28 @@ function pictureOf(asked, wide) {
   }));
 }
 
+/** A part of it, as what it is wanted as. */
+async function momentOf(job) {
+  const film = await wholeOf(job);
+  if (job.moment.as !== "gif") return film;
+  job.thumb = await pictureIn(new BlobSource(film)).catch(() => "");
+  job.isHeld = true;
+  const gif = await gifOf(film, {
+    length: job.moment.to - job.moment.from,
+    stopped: () => job.ended.signal.aborted,
+    onStep: (part) => {
+      job.part = 0.5 + part / 2;
+      tell();
+    },
+  });
+  job.ended.signal.throwIfAborted();
+  job.about = { ...job.about, width: gif.width, height: gif.height };
+  return gif.blob;
+}
+const fetched = (job) => (job.moment ? momentOf(job) : wholeOf(job));
+
 /** What there is of it on disk at the end. */
-async function fetched(job) {
+async function wholeOf(job) {
   if (job.kind === "film") {
     // Its page gathers it (youtube.js); how far that is, is how far all of it is.
     const { url, soundUrl } = await gather(job, send, tell).catch((err) => { throw new Refused(err.message); });
@@ -423,22 +526,38 @@ async function fetched(job) {
     const hear = new BlobSource(await carryOut(job, `${job.id}.sound`, job.soundUrl));
     return job.sound ? make(job, hear) : make(job, new BlobSource(await carryOut(job, `${job.id}.whole`)), hear);
   }
-  if (job.inPage) return job.sound ? make(job, new BlobSource(await carryOut(job, `${job.id}.whole`))) : carryOut(job, job.id);
+  if (job.inPage) return job.sound || job.moment ? make(job, new BlobSource(await carryOut(job, `${job.id}.whole`))) : carryOut(job, job.id);
   if (job.kind !== "file") return make(job, await openStream(job));
-  return job.sound ? make(job, straight(job.url, job)) : carry(job); // whose sound is wanted alone is opened, too
+  return job.sound || job.moment ? make(job, straight(job.url, job)) : carry(job); // whose sound is wanted alone is opened, too
+}
+
+/** What came is looked at before it is called a video: its own first bytes say what kind of file it is. */
+async function checked(file, job) {
+  const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  const words = new TextDecoder("latin1").decode(head);
+  if (/^\s*(?:<!doctype|<html|<\?xml|\{"|#EXTM3U)/i.test(words)) throw new Refused(WORDS.page404);
+  if (job.kind !== "file" || job.sound || job.inPage || job.moment) return;
+  const is = head[0] === 0x1a && head[1] === 0x45 ? (/webm/.test(words) ? "webm" : "mkv") : words.slice(4, 8) === "ftyp" ? (words.slice(8, 10) === "qt" ? "mov" : "mp4") : "";
+  if (is && !job.name.endsWith(`.${is}`)) job.name = job.name.replace(/\.\w+$/, `.${is}`);
+  const input = new Input({ source: new BlobSource(file), formats: [MP4, WEBM] });
+  const shut = is && (await isShut(input));
+  input.dispose();
+  if (shut) throw new Refused(WORDS.locked);
 }
 
 async function run(job) {
   try {
     await (swept ||= sweep().catch(() => {}));
+    await roomFor(job.about?.bytes);
     job.state = "running";
     tell(true);
     const file = await fetched(job);
     if (!file.size) throw new Refused(WORDS.odd);
+    await checked(file, job);
     Object.assign(job, { state: "saving", part: 1, bytes: file.size });
     tell(true);
     if (!job.thumb && !job.sound) job.thumb = await pictureIn(new BlobSource(file), 224, job.about?.seconds).catch(() => "");
-    const url = URL.createObjectURL(new File([file], job.name, { type: job.name.endsWith(".mkv") ? "video/x-matroska" : job.sound ? "audio/mp4" : "video/mp4" }));
+    const url = URL.createObjectURL(new File([file], job.name, { type: job.sound ? "audio/mp4" : { gif: "image/gif", mkv: "video/x-matroska", webm: "video/webm", mov: "video/quicktime" }[job.name.split(".").pop()] || "video/mp4" }));
     const said = await send({ type: "video-made", url, name: job.name, job: shown(job) });
     URL.revokeObjectURL(url);
     if (!said?.success) throw new Refused("Chrome could not save the file");
@@ -448,11 +567,12 @@ async function run(job) {
     if (job.ended.signal.aborted) jobs.delete(job.id);
     else {
       job.state = "failed";
-      job.error = err instanceof Refused ? err.message : /fetch|network/i.test(err?.message) ? WORDS.lost : WORDS.odd;
+      job.error = err instanceof Refused ? err.message : isFull(err) ? WORDS.room : /fetch|network/i.test(err?.message) ? WORDS.lost : WORDS.odd;
       job.detail = String(err?.stack || err).slice(0, 600);
       job.ended.abort();
     }
   }
+  send({ type: "video-ended", id: job.id });
   await clean(job.id);
   if (job.inPage) for (const end of ["whole", "sound"]) await clean(`${job.id}.${end}`);
   tell(true);
@@ -477,8 +597,16 @@ export async function handleVideo({ does, job, id, ...said }) {
     next();
   } else if (does === "stop" && one) {
     if (one.live && one.state === "running" && one.bytes) one.enough.abort();
-    else if (one.state === "waiting") jobs.delete(id);
+    else if (one.state === "waiting") {
+      jobs.delete(id);
+      send({ type: "video-ended", id });
+    }
     else if (one.state === "running") one.ended.abort();
+  } else if (does === "again" && one?.state === "failed") {
+    // The same once more, as it was asked for.
+    const { ended, enough, state, error, detail, offline, isHeld, soundUrl, ...asked } = one;
+    jobs.delete(id);
+    return handleVideo({ does: "start", job: { ...asked, ...(asked.kind !== "film" && soundUrl && { soundUrl }) } });
   } else if (does === "drop" && one && ["done", "failed"].includes(one.state)) jobs.delete(id);
   if (does !== "list") tell(true);
   return { success: true, jobs: list() };

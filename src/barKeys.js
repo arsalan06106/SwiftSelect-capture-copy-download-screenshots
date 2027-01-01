@@ -36,7 +36,7 @@ export const SETS = Object.freeze([
   { id: "design", name: "Design", says: "The page's images and videos, the Studio and the Converter.", bar: ["capture-visible", "capture-full", "images", "videos", "annotate", "convert"] },
   { id: "teach", name: "Teaching", says: "Mark up, draw on the live page and record it.", bar: ["capture-visible", "annotate", "draw", "record", "timer"] },
 ]);
-/** This many of them have their names beside them; the others say theirs when the pointer rests on them. */
+/** More words than this never stand on the bar at once, whatever it is used for; the others say theirs when the pointer rests on them. */
 export const NAMED = 2;
 /** How it stood before that. Whoever has one of these never arranged it. */
 const OLD_BARS = ["capture-visible,capture-full,capture-text,annotate,draw,record", "capture-visible,capture-text,capture-full,annotate,record", "capture-visible,capture-text,capture-full,annotate,convert,gallery", "capture-visible,capture-text,capture-full,convert,gallery"];

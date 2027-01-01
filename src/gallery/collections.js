@@ -60,7 +60,7 @@ export function createCollections({ records, all, filter, reload, open }) {
     if (drop) b.dataset.drop = drop;
     b.innerHTML = `${glyph === "globe" ? `<i class="nav-site">${bead(glyph)}</i>` : bead(glyph)}<span></span><b class="nav-count"></b>`;
     if (glyph === "globe") siteIcon(b.querySelector(".nav-site"), marks[label]);
-    b.querySelector("span").textContent = b.title = label;
+    b.querySelector("span").textContent = b.dataset.tip = label;
     b.querySelector("b").textContent = count ? formatNumber(count) : "";
     if (view === filter()) b.setAttribute("aria-current", "true");
     return b;

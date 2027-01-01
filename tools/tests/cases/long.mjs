@@ -26,6 +26,22 @@ export const long = {
     assert.equal(after, before, "and unchanged");
   },
 
+  "a tall picture opened by itself says how far it is too, and that is not in it": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    await p.evaluate(() => {
+      document.body.innerHTML = `<svg width="800" height="3000" style="display:block">${Array.from({ length: 10 }, (_, i) => `<rect y="${i * 300}" width="800" height="300" fill="rgb(${20 * i + 10},${255 - 20 * i},${(i * 97) % 256})"/>`).join("")}</svg>`;
+      document.body.style.margin = 0;
+    });
+    await b.run("lab", "full");
+    await b.status(p, /Part 2 of/);
+    // Close together, also in the middle, where the message lies.
+    const points = Array.from({ length: 200 }, (_, i) => [[400, 250, 550][i % 3], 7 + i * 15]);
+    const img = await b.look((await b.saved(/fullpage/, 25000)).bytes, points);
+    assert.deepEqual([img.width, img.height], [800, 3000]);
+    points.forEach(([x, y], i) => assert.ok(near(img.at[i], band(Math.floor(y / 300))), `at ${x}, ${y}: ${img.at[i]}`));
+    await b.status(p, /Page Saved/);
+  },
+
   "full width reaches the last column": async (b) => {
     const p = await b.open("lab.example/wide.html");
     await b.run("wide", "horizontal");

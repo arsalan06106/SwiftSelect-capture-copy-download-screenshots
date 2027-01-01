@@ -3,6 +3,8 @@
  * their kind, size and shape, which are worth having, and what they are called
  * as files. No page and no Chrome in here, so all of it can be tested.
  */
+import { fileWords } from "../fileName.js";
+import { cleanName, saysNothing } from "../video/names.js";
 const EXTS = { jpeg: "jpg", jfif: "jpg", tif: "tiff" };
 export const MIME_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg", "image/avif": "avif", "image/bmp": "bmp", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico", "image/tiff": "tiff" };
 
@@ -266,7 +268,7 @@ export function passes(it, { size = "any", shape = "any", types = [], least = 0 
 }
 export const isFiltered = (f) => f.size !== "any" || f.shape !== "any" || f.types.length > 0 || f.least > 0;
 
-const clean = (s) => String(s || "").replace(/[<>:"|?*\\/\x00-\x1f~]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").slice(0, 80).trim();
+const clean = (s) => fileWords(s, 80);
 function fileOf(url) {
   const u = /^https?:/.test(url) ? partsOf(url) : null;
   if (!u) return "";
@@ -278,13 +280,13 @@ function fileOf(url) {
   }
 }
 const NOTHING = /^(?:image|img|photo|picture|media|original|default|download|index|file|\d+w?|)$/i;
-/** What it is called: by its file, or where that says nothing, by its description. */
-export function titleOf(it) {
+/** What it is called: by its file, or where that is a code, by its description, or else by the page it is on (`on`). */
+export function titleOf(it, on = "") {
   const own = clean(fileOf(it.url).replace(/\.[a-z0-9]{2,5}$/i, ""));
-  const told = clean(it.alt);
-  const code = own.length > 18 && /\d/.test(own) && !/[-_ ]\D{3,}[-_ ]/.test(own); // "9f8e7d6c5b4a…"
-  if (NOTHING.test(own) || (code && told)) return told || own || "Image";
-  return own;
+  const code = (own.length > 18 && /\d/.test(own) && !/[-_ ]\D{3,}[-_ ]/.test(own)) || saysNothing(own); // "9f8e7d6c5b4a…", "IMG_2041"
+  if (own && !NOTHING.test(own) && !code) return own;
+  const told = clean(cleanName(it.alt).title);
+  return told || clean(on) || own || "Image";
 }
 
 /**
@@ -292,10 +294,10 @@ export function titleOf(it) {
  *   names   "site" its own name, "number" as they stand on the page, "own"
  *           the person's word and a number
  */
-export function imagePath(it, { page = "", folder = "Images", bySite = true, names = "site", word = "", at = 1, ext = "" } = {}) {
+export function imagePath(it, { page = "", folder = "Images", bySite = true, names = "site", word = "", at = 1, ext = "", title: on = "" } = {}) {
   const site = clean(partsOf(page)?.hostname.replace(/^www\./, ""));
   const no = String(at).padStart(3, "0");
-  const title = titleOf(it);
+  const title = titleOf(it, on);
   const name = names === "own" ? `${clean(word) || "Image"} ${no}` : names === "number" ? `${no} ${title}` : title;
   return `${[...folder.split("/").map(clean), bySite ? site : ""].filter(Boolean).join("/")}/${name}.${ext || typeOf(it) || "jpg"}`.replace(/^\//, "");
 }
@@ -340,4 +342,19 @@ export function coloursOf(data, most = 6) {
     if (out.length === most) break;
   }
   return out.map((c) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`);
+}
+
+/** What kind of picture these first bytes begin, or "": a site may call it something else. */
+export function kindOfBytes(b) {
+  const is = (...those) => those.every((n, i) => n === null || b[i] === n);
+  const words = (from, to) => String.fromCharCode(...b.slice(from, to));
+  if (is(0xff, 0xd8, 0xff)) return "jpg";
+  if (is(0x89, 0x50, 0x4e, 0x47)) return "png";
+  if (words(0, 4) === "GIF8") return "gif";
+  if (words(0, 4) === "RIFF" && words(8, 12) === "WEBP") return "webp";
+  if (words(4, 8) === "ftyp" && /avi[fs]/.test(words(8, 32))) return "avif";
+  if (words(0, 2) === "BM") return "bmp";
+  if (is(0, 0, 1, 0)) return "ico";
+  if (/^\s*(?:<\?xml|<!--|<svg|<!doctype svg)/i.test(words(0, 64).replace(/^\u00ef\u00bb\u00bf/, ""))) return "svg";
+  return "";
 }

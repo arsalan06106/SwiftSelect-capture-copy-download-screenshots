@@ -4,7 +4,9 @@
  * pointer comes to the key itself is it all there, with one beside it that
  * copies on the same pane, and its tooltip says how large the picture is. What
  * is taken is not what the page shows, but the largest one there is of it: that
- * is found by the worker (imageHere.js) as the pointer comes to the key.
+ * is found by the worker (imageHere.js) as the pointer comes near the key.
+ * Every picture has a key of its own: one that still fetches or says how it
+ * went stays where it is, and goes along with its picture.
  *
  *   mountImageKey() → { update(settings), stop() }
  */
@@ -15,7 +17,9 @@ import { whileSaved } from "./saveKey.js";
 
 const [WIDE, HIGH] = [150, 110]; // smaller ones are signs and faces
 const KEY = 36;
-const MEANT = 120; // a pointer that only passes over a picture brings nothing
+const MEANT = 80; // a pointer that only passes over a picture brings nothing
+const NEAR = 150; // this near to its key, what it will say is asked for
+const SPARE = 3;
 const LEAVES = 260;
 
 /**
@@ -53,28 +57,72 @@ export function imageAt(x, y) {
 
 export function mountImageKey() {
   let on = false;
-  let key = null;
-  let at = null;
+  let at = null; // the picture under the pointer: { el, url, poster, its, x, y }
+  const live = new Set(); // those whose key is to be seen
+  const spare = []; // keys without a picture
   let coming = 0;
   let leaving = 0;
   let hand = null;
-  let asks = null; // what is said of the picture it lies on
 
-  function put() {
-    if (!at || !key) return;
-    const r = at.el.getBoundingClientRect();
-    if (!at.el.isConnected || r.bottom < 0 || r.top > innerHeight) return hide();
+  function makeKey() {
+    const its = { of: null };
+    const ask = (type) => sendMessage({ type, url: its.of.url, alt: its.of.el.alt || "", wide: its.of.el.naturalWidth || 0 });
+    its.key = whileSaved({
+      label: "Save image",
+      sorry: "Its site did not give it",
+      facts: () => ask("smart-image-size").then((it) => (it?.success ? { width: it.width, height: it.height, format: it.type, bytes: it.bytes } : null)),
+      onCopy: () => ask("smart-image-copy").then((said) => !!said?.success),
+      onPress: () => ask("smart-image-here").then((said) => !!said?.success),
+    });
+    return its;
+  }
+  function put(one) {
+    const r = one.el.getBoundingClientRect();
+    if (!one.el.isConnected || r.bottom < 0 || r.top > innerHeight) return letGo(one);
     // Of a picture that is half away, on the half that shows.
     const box = { left: Math.max(0, r.left), top: Math.max(0, r.top), right: Math.min(innerWidth, r.right), bottom: Math.min(innerHeight, r.bottom) };
     Object.assign(box, { width: box.right - box.left, height: box.bottom - box.top });
-    const [right, down] = freeCorner(at.el, box, { width: KEY, height: KEY }, key.host, { right: at.poster });
-    key.place(right ? box.right - KEY - 10 : box.left + 10, box.top + down, right);
+    const { key } = one.its;
+    const [right, down] = freeCorner(one.el, box, { width: KEY, height: KEY }, key.host, { right: one.poster });
+    const [x, y] = [right ? box.right - KEY - 10 : box.left + 10, box.top + down];
+    Object.assign(one, { x: x - r.left, y: y - r.top, right });
+    key.place(x, y, right);
+  }
+  /** Its key goes, as soon as it has said how it went. */
+  function letGo(one) {
+    if (!one) return;
+    if (one === at) at = null;
+    const mine = (one.goes = {});
+    const stays = () => one.goes !== mine || !live.has(one);
+    const go = async () => {
+      if (stays()) return;
+      if (one.its.key.isBusy()) return void setTimeout(go, LEAVES);
+      await one.its.key.leave();
+      if (stays()) return;
+      live.delete(one);
+      one.its.key.host.remove();
+      if (spare.length < SPARE) spare.push(one.its);
+    };
+    go();
   }
   function hide() {
     clearTimeout(coming);
     clearTimeout(leaving);
-    if (key?.go() === false) return void (leaving = setTimeout(hide, LEAVES)); // it still says how it went
-    at = null;
+    letGo(at);
+  }
+  let follows = 0;
+  /** The page moves: a key at rest goes, one at work goes along with its picture. */
+  function moved() {
+    if (at && !at.its.key.isBusy()) hide();
+    if (!live.size) return;
+    follows ||= requestAnimationFrame(() => {
+      follows = 0;
+      for (const one of live) {
+        if (!one.its.key.isBusy()) continue;
+        const r = one.el.getBoundingClientRect();
+        if (one.el.isConnected) one.its.key.place(r.left + one.x, r.top + one.y, one.right);
+      }
+    });
   }
   function look() {
     if (!on || !hand) return;
@@ -82,27 +130,33 @@ export function mountImageKey() {
     clearTimeout(leaving);
     if (!found?.url) return void (leaving = setTimeout(hide, LEAVES));
     if (at?.el === found.el && at.url === found.url) return;
-    if (key?.isBusy()) return void (coming = setTimeout(look, LEAVES));
-    at = { ...found, poster: isPoster(found.el) };
-    key?.anew();
-    // Of this one for good: it may be asked for when the pointer has left it.
-    asks = () => ({ url: found.url, alt: found.el.alt || "", wide: found.el.naturalWidth || 0 });
-    key ||= whileSaved({
-      label: "Save image",
-      sorry: "Its site did not give it",
-      facts: () => sendMessage({ type: "smart-image-size", ...asks() }).then((it) => (it?.success ? { width: it.width, height: it.height, format: it.type, bytes: it.bytes } : null)),
-      onCopy: () => sendMessage({ type: "smart-image-copy", ...asks() }).then((said) => !!said?.success),
-      onPress: () => sendMessage({ type: "smart-image-here", ...asks() }).then((said) => !!said?.success),
-    });
-    raise(key.host);
-    key.come(put);
+    letGo(at);
+    // One that is at work on this very picture is still there.
+    at = [...live].find((one) => one.el === found.el && one.url === found.url) || null;
+    if (at) return void ((at.goes = null), at.its.key.come());
+    at = { ...found, poster: isPoster(found.el), its: spare.pop() || makeKey() };
+    const one = at;
+    one.its.of = one;
+    one.its.key.anew();
+    live.add(one);
+    raise(one.its.key.host);
+    one.its.key.come(() => put(one));
   }
+  const ours = (e) => at && e.composedPath().includes(at.its.key.host);
   const over = (e) => {
     if (e.pointerType === "touch" || e.buttons) return;
-    if (e.composedPath().includes(key?.host)) return void (clearTimeout(leaving), clearTimeout(coming));
+    if (ours(e)) return void (clearTimeout(leaving), clearTimeout(coming));
     hand = [e.clientX, e.clientY];
     clearTimeout(coming);
     coming = setTimeout(look, MEANT);
+  };
+  /** On its way to the key: then there is nothing to wait for once it is there. */
+  const near = (e) => {
+    if (!at || at.asked || e.pointerType === "touch" || navigator.connection?.saveData) return;
+    const r = at.el.getBoundingClientRect();
+    if (Math.hypot(r.left + at.x + KEY / 2 - e.clientX, r.top + at.y + KEY / 2 - e.clientY) > NEAR) return;
+    at.asked = true;
+    at.its.key.know();
   };
   /** A film has begun where the picture was: it has keys of its own. */
   const began = (e) => {
@@ -117,13 +171,16 @@ export function mountImageKey() {
     if (!on) return;
     on = false;
     removeEventListener("pointerover", over, true);
+    removeEventListener("pointermove", near, true);
     removeEventListener("pointerout", out, true);
     for (const type of ["play", "loadeddata"]) removeEventListener(type, began, true);
-    removeEventListener("scroll", hide, true);
+    removeEventListener("scroll", moved, true);
     clearTimeout(coming);
     clearTimeout(leaving);
-    key?.host.remove();
-    key = at = null;
+    for (const one of live) one.its.key.host.remove();
+    live.clear();
+    spare.length = 0;
+    at = null;
   }
   return {
     stop,
@@ -132,9 +189,10 @@ export function mountImageKey() {
       if (on) return;
       on = true;
       addEventListener("pointerover", over, { capture: true, passive: true });
+      addEventListener("pointermove", near, { capture: true, passive: true });
       for (const type of ["play", "loadeddata"]) addEventListener(type, began, true);
       addEventListener("pointerout", out, { capture: true, passive: true });
-      addEventListener("scroll", hide, { capture: true, passive: true });
+      addEventListener("scroll", moved, { capture: true, passive: true });
     },
   };
 }

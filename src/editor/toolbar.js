@@ -452,7 +452,7 @@ export function buildToolbar() {
   studio.tip.setGuard((btn) => {
     if (studio.pointerState) return false;
     for (const pop of [studio.strokePopoverEl, studio.dlPopoverEl]) {
-      if (pop.classList.contains("is-open") && (toolbar.contains(btn) || pop.contains(btn))) return false;
+      if (pop.classList.contains("is-open") && (toolbar.contains(btn) || (pop.contains(btn) && !btn.dataset.say))) return false; // its small signs say what they are
     }
     return true;
   });

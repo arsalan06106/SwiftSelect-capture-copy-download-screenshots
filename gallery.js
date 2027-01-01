@@ -404,11 +404,11 @@ function buildCard(r, index) {
   const title = document.createElement("h3");
   title.className = "card-title";
   title.textContent = displayTitle(r);
-  title.title = trash ? displayTitle(r) : "Double-click to rename";
+  title.dataset.tip = trash ? displayTitle(r) : "Double-click to rename";
   const when = document.createElement("span");
   when.className = "card-when";
   when.textContent = formatRelative(r.createdAt);
-  when.title = formatDateTime(r.createdAt);
+  when.dataset.tip = formatDateTime(r.createdAt);
   row.append(title, when);
 
   const sub = document.createElement("p");
@@ -514,7 +514,7 @@ function renderCounts() {
     const used = liveBytes + trashBytes;
     const pct = quota ? Math.min(100, (used / quota) * 100) : 0;
     $("meter").style.setProperty("--pct", `${used ? Math.max(pct, 1.5) : 0}%`);
-    $("meter").title = quota ? `${formatBytes(used)} of ${formatBytes(quota)} available to the browser` : "";
+    $("meter").dataset.tip = quota ? `${formatBytes(used)} of ${formatBytes(quota)} available to the browser` : "";
   });
   return counts;
 }

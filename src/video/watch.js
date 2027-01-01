@@ -37,6 +37,15 @@ export function pieceOf(url) {
 
 const FILE = /^(?:video\/(?:mp4|webm)|audio\/(?:mp4|webm)|application\/octet-stream|binary\/octet-stream)$/;
 let turn = Promise.resolve();
+/** What is kept of an answer, or null when it is nothing to save a video from. */
+export function notedOf(d, piece = pieceOf(d.url)) {
+  const head = (name) => d.responseHeaders?.find((h) => h.name.toLowerCase() === name)?.value || "";
+  const type = head("content-type").split(";")[0].toLowerCase();
+  if (d.type === "media" && /^(?:audio|image|text)\//.test(type) && !/mpegurl/.test(type)) return null;
+  const fed = !piece && d.type === "xmlhttprequest" && FILE.test(type); // one of Facebook's says itself whose it is, whatever it is sent as
+  if (fed && !(d.statusCode === 206 && Number(/\/(\d+)$/.exec(head("content-range"))?.[1]) > 300000)) return null; // a piece that is a file of its own
+  return { url: piece?.url || d.url, type, bytes: piece ? 0 : Number(/\/(\d+)$/.exec(head("content-range"))?.[1] || head("content-length")) || 0, doc: d.documentId || "", at: d.timeStamp, ...(fed && { fed }), ...(piece && { piece }) };
+}
 function note(d) {
   if (d.tabId < 0 || d.statusCode >= 400 || d.url.startsWith(chrome.runtime.getURL(""))) return;
   const seen = fresh.get(d.tabId) || fresh.set(d.tabId, new Set()).get(d.tabId);
@@ -44,16 +53,16 @@ function note(d) {
   const url = piece?.url || d.url;
   const mark = `${d.documentId || ""} ${url}`;
   if (seen.has(mark)) return; // a live list comes by every few seconds
+  if (seen.size > 2000) seen.clear();
   seen.add(mark);
-  const head = (name) => d.responseHeaders?.find((h) => h.name.toLowerCase() === name)?.value || "";
-  const type = head("content-type").split(";")[0].toLowerCase();
-  if (d.type === "media" && /^(?:audio|image|text)\//.test(type) && !/mpegurl/.test(type)) return;
-  const fed = d.type === "xmlhttprequest" && FILE.test(type);
-  if (fed && !(d.statusCode === 206 && Number(/\/(\d+)$/.exec(head("content-range"))?.[1]) > 300000)) return; // a piece that is a file of its own
-  const one = { url, type, bytes: piece ? 0 : Number(/\/(\d+)$/.exec(head("content-range"))?.[1] || head("content-length")) || 0, doc: d.documentId || "", at: d.timeStamp, ...(fed && !piece && { fed }), ...(piece && { piece }) };
+  const one = notedOf(d, piece);
+  if (!one) return;
   turn = turn.then(async () => {
     const { [key(d.tabId)]: was = [] } = await chrome.storage.session.get(key(d.tabId));
-    await chrome.storage.session.set({ [key(d.tabId)]: [...was.filter((w) => w.url !== one.url), one].slice(-MOST) });
+    const all = [...was.filter((w) => w.url !== one.url), one];
+    // A list is asked for once, what is handed over in parts has hundreds of addresses: those go first.
+    while (all.length > MOST) all.splice(Math.max(0, all.findIndex((w) => w.fed)), 1);
+    await chrome.storage.session.set({ [key(d.tabId)]: all });
   }).catch(quiet);
 }
 

@@ -13,6 +13,7 @@ async function panel(b, ...plays) {
   const w = await comes;
   await w.evaluateOnNewDocument(() => { const q = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = async (o) => (o?.active ? (await q({})).filter((t) => t.url?.includes("lab.example")) : q(o)); });
   await w.setViewport({ width: 380, height: 820 });
+  await until("the panel's own page", () => w.evaluate(() => location.protocol === "chrome-extension:" && document.readyState === "complete").catch(() => false));
   await w.evaluate(() => localStorage.setItem("sideMedia", "video"));
   await w.reload();
   await w.click('[data-view="media"]');
@@ -35,6 +36,16 @@ function look(file) {
   const v = streams.find((s) => s.codec_type === "video");
   const a = streams.find((s) => s.codec_type === "audio");
   return { size: v ? `${v.width}x${v.height}` : "", frames: Number(v?.nb_read_frames || 0), sound: a ? Math.round(Number(a.duration)) : 0, seconds: Math.round(Number(format.duration)), box: format.format_name };
+}
+/** The names the extension asks for. Driven like this, Chrome writes each file under a name of its own. */
+async function asked(b) {
+  const worker = await (await b.browser.waitForTarget((t) => t.type() === "service_worker")).worker();
+  await worker.evaluate(() => {
+    self.askedNames = [];
+    self.realDownload ||= chrome.downloads.download.bind(chrome.downloads);
+    chrome.downloads.download = (o) => (self.askedNames.push(o.filename), self.realDownload(o));
+  });
+  return () => worker.evaluate(() => self.askedNames);
 }
 const saved = async (w, b, n = 1) => {
   await until("the file", () => files(b).length === n, 20000).catch(async (err) => { throw new Error(`${err.message}: ${JSON.stringify(w && (await cards(w)))}`); });
@@ -64,7 +75,7 @@ export const video = {
     assert.ok((await saved(w, b, 3)).some((f) => f.size === "320x180"));
     // All three are in the history, with what they were; taking one off leaves its file.
     await press(w, '#md-video [data-do="history"]');
-    await until("the history", async () => (await history(w)).length === 3);
+    await until("the history", async () => (await history(w)).length === 3).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await history(w))}`); });
     const said = await history(w);
     assert.deepEqual(said.map(([title, facts, , picture]) => [title, facts.split(" · ")[0], picture]), [["A walk by the water", "180p", true], ["A walk by the water", "Sound", true], ["A walk by the water", "360p", true]]);
     assert.match(said[2][1], /^360p · 0:08 · \d+(?:\.\d)? KB · MP4$/);
@@ -72,6 +83,21 @@ export const video = {
     await press(w, '.vd-old [data-do="forget"]');
     await until("one less", async () => (await history(w)).length === 2);
     assert.equal(files(b).length, 3);
+  },
+
+  "H.264 with its sound in Opus: the picture as it is, the sound in AAC, which WhatsApp and phones take": async (b) => {
+    const { w } = await panel(b, "/video/sep/opus-master.m3u8");
+    await ready(w, (c) => c.ways.length === 1 && /0:08/.test(c.facts));
+    const kinds = (file) => execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file]).toString().trim().split(/\s+/).sort();
+    await press(w, '[data-do="save"]');
+    assert.deepEqual(await saved(w, b), [{ size: "640x360", frames: 200, sound: 8, seconds: 8, box: "mov,mp4,m4a,3gp,3g2,mj2" }]);
+    const [whole] = files(b);
+    if (process.env.KEEP) fs.copyFileSync(whole, path.join(process.env.KEEP, "whole-opus.mp4"));
+    assert.deepEqual(kinds(whole), ["aac", "h264"]);
+    await until("said to be saved", async () => /^Saved · 0:08/.test((await cards(w))[0].facts));
+    await press(w, '.vd [data-do="sound"]');
+    await saved(w, b, 2);
+    assert.deepEqual(kinds(files(b).find((f) => f !== whole)), ["aac"]);
   },
 
   "A stream with a key, a smaller size, and one in DASH": async (b) => {
@@ -142,7 +168,7 @@ export const video = {
     const badge = (press) => b.own(p, "qs-speed", (r, press) => {
       const one = r.querySelector(".speed:not([hidden])");
       if (press) one.querySelector('[data-does="save"]').click();
-      return one && [one.querySelector("small").textContent, one.querySelector('[data-does="save"]').title];
+      return one && [one.querySelector("small").textContent, one.querySelector('[data-does="save"]').dataset.tip];
     }, press);
     await until("the badge", () => badge());
     await badge(true);
@@ -328,9 +354,9 @@ export const video = {
     await say("running", 0.5);
     await until("half of it", async () => (await light()).endsWith(",0.5"));
     await say("done", 1);
+    await until("its tick", () => w.evaluate(() => document.querySelector('.vd-keys [data-do="save"]')?.dataset.sign === "check"));
     await until("all of it", async () => (await light()).startsWith("true,false") && (await light()).endsWith(",1"));
     await until("no light", async () => (await light()) === "false,true,0,0", 4000);
-    assert.equal(await w.evaluate(() => document.querySelector('.vd-keys [data-do="save"]').dataset.sign), "check");
   },
 
   "A protected one says so and offers nothing": async (b) => {
@@ -348,5 +374,101 @@ export const video = {
     });
     await w.close();
     for (const f of await saved(null, b, 8)) assert.deepEqual([f.size, f.frames], ["320x180", 200]);
+  },
+
+  "Each video has its own name, wherever its page says it, and never that of a button or of the site": async (b) => {
+    const p = await b.open("lab.example/named.html");
+    const { w } = await panel(b, null);
+    await until("all of them", async () => (await cards(w)).filter((c) => c.ways.length).length === 5, 15000).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify((await cards(w)).map((c) => c.title))}`); });
+    assert.deepEqual((await cards(w)).map((c) => c.title).sort(), ["A boat comes home", "Firing the kiln at night", "How the fox was drawn", "My cat opens every door in this house", "Two cooks, one pan"].sort());
+    await p.close();
+    await w.close();
+    await b.open("lab.example/session.html");
+    const { w: next } = await panel(b, null);
+    await ready(next, (c) => c.title === "The long way round");
+  },
+
+  "A name can be changed before it is saved, and the file has it": async (b) => {
+    const { w } = await panel(b, "/video/sep/master.m3u8");
+    await ready(w, (c) => c.ways.length === 2);
+    await w.click(".vd-way");
+    await w.click('.vd-menu [data-do="name"]');
+    await w.waitForSelector(".vd-rename:focus");
+    await w.keyboard.type("Evening by the lake");
+    await until("another look at the page", () => new Promise((r) => setTimeout(() => r(true), 3000)));
+    assert.equal(await w.evaluate(() => document.querySelector(".vd-rename").value), "Evening by the lake", "a look at the page does not take the field away");
+    await w.keyboard.press("Enter");
+    await ready(w, (c) => c.title === "Evening by the lake");
+    const names = await asked(b);
+    await press(w, '.vd [data-do="save"]');
+    await saved(w, b);
+    assert.deepEqual(await names(), ["Videos/Evening by the lake 360p.mp4"]);
+    // Left empty, the name of the page is back.
+    await w.click(".vd-way");
+    await w.click('.vd-menu [data-do="name"]');
+    await w.waitForSelector(".vd-rename:focus");
+    await w.keyboard.press("Backspace");
+    await w.keyboard.press("Enter");
+    await ready(w, (c) => c.title === "A walk by the water");
+  },
+
+  "All of them are saved with one press, and not what is saved already": async (b) => {
+    await b.ctl.evaluate(async (key) => chrome.storage.local.remove(key), (await import("../../../src/video/saved.js")).KEY);
+    const { w } = await panel(b, "/video/sep/master.m3u8", "/video/fox_360p.mp4", "/video/fox_180p.mp4");
+    await ready(w, () => true);
+    const says = () => w.evaluate(() => (document.querySelector(".vd-foot").checkVisibility() ? document.querySelector(".vd-foot .btn span").textContent : ""));
+    const n = (await until("the key for all", async () => /^Save all (\d)$/.exec(await says())?.[1], 15000)) * 1;
+    await new Promise((r) => setTimeout(r, 1500));
+    const many = Number((await says()).match(/\d+/)[0]);
+    assert.ok(many >= 2 && many >= n, String(many));
+    await press(w, ".vd-foot .btn");
+    await until("the files", () => files(b).length === many, 25000);
+    await until("nothing left to save", async () => (await says()) === "", 8000);
+  },
+
+  "Subtitles are saved beside the video": async (b) => {
+    const { w } = await panel(b, "/video/subs/master.m3u8");
+    await ready(w, (c) => c.ways.length > 0);
+    await w.click(".vd-way");
+    assert.match(await w.evaluate(() => document.querySelector(".vd-menu [data-text]").textContent), /SubtitlesEnglish/);
+    const names = await asked(b);
+    await w.click(".vd-menu [data-text]");
+    await until("the file", () => files(b).length === 1);
+    assert.deepEqual(await names(), ["Videos/A walk by the water 360p.en.srt"]);
+    assert.equal(fs.readFileSync(files(b)[0], "utf8"), "1\n00:00:01,000 --> 00:00:02,500\nThe water is <i>cold</i> & clear\n\n2\n00:00:03,500 --> 00:00:04,500\nOver the edge\n\n3\n00:00:06,000 --> 00:00:07,000\nHome again\n");
+  },
+
+  "A player made ready for protection that plays an open film does not hide it": async (b) => {
+    const p = await b.open(`lab.example/video.html?play=${encodeURIComponent("/video/sep/master.m3u8")}`);
+    await p.evaluate(async () => {
+      const keys = await (await navigator.requestMediaKeySystemAccess("org.w3.clearkey", [{ initDataTypes: ["cenc"], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.64001e"' }] }])).createMediaKeys();
+      await document.querySelector("video").setMediaKeys(keys);
+    });
+    const { w } = await panel(b, null);
+    await ready(w, (c) => c.ways.length === 2 && !/Protected/.test(c.facts));
+  },
+
+  "A page sent in place of the video is never saved as one, and what was broken off can be begun again": async (b) => {
+    const { w } = await panel(b, "/video/fox_360p.mp4");
+    await ready(w);
+    const job = (more) => ({ id: crypto.randomUUID(), kind: "file", height: 360, title: "Not a film", name: "Videos/Not a film.mp4", page: "http://lab.example/video.html", about: {}, ...more });
+    await w.evaluate((job) => chrome.runtime.sendMessage({ type: "video-save", job }), job({ url: "http://lab.example/blank.html" }));
+    const row = () => w.evaluate(() => [...document.querySelectorAll(".vd-jobs .vd-row")].map((e) => [e.querySelector("h3").textContent, e.querySelector(".vd-facts").textContent, [...e.querySelectorAll("button[data-do]")].filter((k) => k.checkVisibility()).map((k) => k.dataset.do)]));
+    await until("said to have failed", async () => /sent a page/.test((await row())[0]?.[1]), 15000).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await row())}`); });
+    assert.deepEqual((await row())[0][2], ["page", "again", "drop"]);
+    assert.equal(files(b).length, 0, "nothing of it is in Downloads");
+    await press(w, '.vd-jobs [data-do="drop"]');
+    await until("gone", async () => !(await row()).length);
+    // Chrome was closed in the middle of this one.
+    await b.ctl.evaluate((job) => chrome.storage.local.set({ videosUndone: [job] }), job({ kind: "hls", url: "http://lab.example/video/sep/master.m3u8", title: "Broken off", name: "Videos/Broken off.mp4" }));
+    await w.reload();
+    await w.click('[data-view="media"]');
+    await until("it says so", async () => /Chrome was closed/.test((await row())[0]?.[1]), 10000);
+    const names = await asked(b);
+    await press(w, '.vd-jobs [data-do="again"]');
+    await until("whole now", () => files(b).length === 1, 20000);
+    assert.deepEqual(await names(), ["Videos/Broken off.mp4"]);
+    assert.equal(look(files(b)[0]).frames, 200);
+    assert.deepEqual(await b.ctl.evaluate(async () => (await chrome.storage.local.get("videosUndone")).videosUndone), []);
   },
 };

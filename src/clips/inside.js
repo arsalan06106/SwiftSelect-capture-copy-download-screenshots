@@ -12,6 +12,7 @@ import { canTake } from "./rules.js";
 import { createMenu } from "./menu.js";
 import { button, make } from "./parts.js";
 import { getSettings, setSettings } from "../settings.js";
+import { ownTips } from "../ownTips.js";
 import { sendMessage } from "../shared.js";
 import { glide, softKeys } from "../jelly.js";
 import { roomForNames } from "../roomForNames.js";
@@ -26,6 +27,7 @@ export async function mountClipboard(parent, { tools = [], back = null, left = (
   let settings = await getSettings();
   const host = make("div", "clips-inside");
   const root = host.attachShadow({ mode: "open" });
+  ownTips(root);
   const looks = Object.assign(document.createElement("link"), { rel: "stylesheet", href: chrome.runtime.getURL("src/clips/shelf.css") });
   const dressed = new Promise((resolve) => (looks.onload = looks.onerror = resolve));
   const glass = make("div", `clip is-inside is-still${bare ? " is-bare" : ""}`);

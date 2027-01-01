@@ -438,6 +438,29 @@ export const smart = {
     await until("it back", async () => (await shown())?.length === 1);
   },
 
+  "A film that its site draws on a canvas, itself see-through, has its badge (TikTok)": async (b) => {
+    const p = await b.open(LAB);
+    await video(p);
+    await p.evaluate(async () => {
+      const v = document.querySelector("#v");
+      const box = document.createElement("div");
+      box.style.cssText = "position:absolute;left:200px;top:150px;width:480px;height:270px;z-index:99";
+      document.body.append(box);
+      box.append(v, Object.assign(document.createElement("canvas"), { id: "drawn" }));
+      v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0";
+      document.querySelector("#drawn").style.cssText = "position:absolute;inset:0;width:100%;height:100%;background:#234;pointer-events:none";
+      await v.play();
+    });
+    await b.set({ videoSpeed: true });
+    const shown = () => b.own(p, "qs-speed", (r) => r.querySelectorAll(".speed:not([hidden])").length);
+    await until("the badge", shown);
+    await sleep(1700);
+    assert.equal(await shown(), 1, "and it stays");
+    // Without the canvas nobody sees it, and it has none.
+    await p.evaluate(() => document.querySelector("#drawn").remove());
+    await until("it to go", async () => !(await shown()));
+  },
+
   "A player that comes late, inside a shadow root, has its badge too": async (b) => {
     const p = await b.open(LAB);
     await b.set({ videoSpeed: true });
@@ -845,6 +868,44 @@ export const smart = {
     await until("one step on by the keyboard", async () => (await rate()) === 2.05);
   },
 
+  "Every image has its own key: others come while one is still busy, and that one says how it went": async (b) => {
+    await b.set({ imageKey: true });
+    const p = await b.open("lab.example/media.html");
+    const sw = await (await b.browser.waitForTarget((t) => t.type() === "service_worker")).worker();
+    // A slow site: everything of it takes its time.
+    await sw.evaluate(() => { const real = (self.realFetch ||= self.fetch); self.fetch = async (...it) => { await new Promise((r) => setTimeout(r, 2500)); return real(...it); }; });
+    await p.evaluate(() => {
+      document.body.innerHTML = `<div style="display:flex;gap:20px;padding:20px">${["fjord", "ceramics", "pavilion"].map((n) => `<img id="${n}" src="/img/${n}.jpg?w=400&busy" style="width:260px;height:200px;object-fit:cover">`).join("")}</div><div style="height:2000px"></div>`;
+      return Promise.all([...document.images].map((i) => i.decode()));
+    });
+    const keys = () => p.evaluate(() => [...document.querySelectorAll('[data-qs-role="qs-save-key"]')].filter((h) => !h.shadowRoot.querySelector(".save-drop").classList.contains("is-away")).map((h) => {
+      const r = h.shadowRoot.querySelector("button").getBoundingClientRect();
+      const on = [...document.images].find((i) => { const b = i.getBoundingClientRect(); return r.x > b.left && r.x < b.right && r.y > b.top && r.y < b.bottom; });
+      const tip = h.shadowRoot.querySelector(".qs-custom-tooltip");
+      return { on: on?.id, busy: !!h.shadowRoot.querySelector(".is-busy"), at: [r.x + r.width / 2, r.y + r.height / 2], says: tip?.checkVisibility() ? tip.innerText.trim() : "" };
+    }));
+    const loads = () => b.ctl.evaluate(async () => (await chrome.downloads.search({ state: "complete" })).length);
+    const had = await loads();
+    const began = Date.now();
+    for (const id of ["fjord", "ceramics", "pavilion"]) {
+      const r = await p.$eval(`#${id}`, (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.mouse.move(...r, { steps: 4 });
+      await until(`the key of ${id}`, async () => (await keys()).some((k) => k.on === id), 1500);
+      await sleep(120);
+      await p.mouse.click(...(await keys()).find((k) => k.on === id).at);
+    }
+    assert.ok(Date.now() - began < 2400, "before the first had come");
+    await until("all three at work", async () => (await keys()).filter((k) => k.busy).length === 3, 1500);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/imagekeys-busy.png`, captureBeyondViewport: false });
+    const before = (await keys()).find((k) => k.on === "fjord").at[1];
+    await p.evaluate(() => scrollBy(0, 60));
+    await until("them to go along with their pictures", async () => { const k = (await keys()).find((k) => k.on === "fjord"); return k && Math.abs(before - 60 - k.at[1]) < 2; }, 1500);
+    await until("each to say so", async () => (await keys()).filter((k) => k.says === "Saved").length >= 2, 12000);
+    await until("all three files", async () => (await loads()) >= had + 3, 12000).catch(async (e) => { throw new Error(`${e.message}: ${await loads()} after ${had}, ${JSON.stringify(await keys())}`); });
+    await until("them to go", async () => (await keys()).length <= 1, 6000);
+    await sw.evaluate(() => { self.fetch = self.realFetch; });
+    await b.set({ imageKey: false });
+  },
   "The key on an image: only when it is wanted, saves the picture in full and follows no link; small ones and a page with it off have none": async (b) => {
     assert.equal((await b.ctl.evaluate(async () => (await import("/src/settings.js")).getSettings())).imageKey, false);
     await b.set({ imageKey: true });
@@ -879,7 +940,7 @@ export const smart = {
     assert.equal(p.url(), here);
     await until("the whole picture", () => fs.readdirSync(b.downloads, { recursive: true, withFileTypes: true }).some((f) => f.isFile() && fs.statSync(path.join(f.parentPath, f.name)).size > 20000));
     await p.mouse.move(...(await middle(".face")));
-    await until("it to go from there", async () => (await key()).away, 6000);
+    await until("it to go from there", async () => (await key())?.away !== false, 6000);
     await b.set({ imageKey: false });
     await until("no key any more", async () => !(await key()));
   },

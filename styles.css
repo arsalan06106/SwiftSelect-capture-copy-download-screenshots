@@ -6424,7 +6424,8 @@
   --pane-edge-hot: var(--ss-pane-dark-edge-hot);
 }
 .qs-grow-in > .qs-peek-drawer:not(#_) {
-  min-width: min(528px, calc(100vw - 40px));
+  /* Half of the window as well, where that is enough for what stands in it. */
+  min-width: min(clamp(510px, 50vw - 34px, 528px), calc(100vw - 40px));
 }
 
 /* A bead lies as far from the edge of its key at the top as at the side: 8. */
@@ -7196,7 +7197,7 @@
 }
 /* A key without a word opens to its name when the pointer rests on it
    (toolbar.js, tellNames). The picture stays where it is. */
-.qs-guide-buttons > .qs-guide-btn.qs-icon-btn.qs-bar-key:not(#_):not(#__):not(#___) {
+.qs-guide-buttons > .qs-guide-btn.qs-icon-btn:is(.qs-bar-key, .qs-select, .qs-again):not(#_):not(#__):not(#___) {
   overflow: hidden;
   transition: width 340ms var(--ss-flow), min-width 340ms var(--ss-flow), padding 340ms var(--ss-flow), background-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease, scale var(--ss-dur-jelly) var(--ss-jelly) !important;
 }
@@ -7210,21 +7211,37 @@
   pointer-events: none;
 }
 .qs-guide-buttons > .qs-guide-btn.qs-icon-btn.is-told:not(#_):not(#__):not(#___) {
-  width: calc(48px + var(--told)) !important;
-  min-width: calc(48px + var(--told)) !important;
+  width: calc(var(--key, 48px) + var(--told)) !important;
+  min-width: calc(var(--key, 48px) + var(--told)) !important;
   padding: 0 var(--told) 0 0 !important;
+}
+/* Two keys with words are the most: meanwhile the second lends its room. */
+.qs-guide-buttons > .qs-wide.is-lending:not(#_):not(#__):not(#___) {
+  overflow: hidden;
+  justify-content: flex-start;
+  width: var(--own) !important;
+  min-width: 0 !important;
+  padding: 0 0 0 var(--sign-from) !important;
+  transition: width 340ms var(--ss-flow), padding 340ms var(--ss-flow), background-color 160ms ease, box-shadow 160ms ease !important;
+}
+.qs-guide-buttons > .qs-wide.is-lending > .qs-key-name {
+  transition: opacity 200ms ease 90ms;
+}
+.qs-guide-buttons > .qs-wide.is-lent:not(#_):not(#__):not(#___) {
+  width: var(--key, 48px) !important;
+  padding-left: var(--sign-to) !important;
+}
+.qs-guide-buttons > .qs-wide.is-lending > .ssi {
+  flex: none;
+}
+.qs-guide-buttons > .qs-wide.is-lent > .qs-key-name {
+  opacity: 0;
+  transition: opacity 120ms ease;
 }
 .qs-guide-buttons > .is-told > .qs-key-name:not(#_):not(#__) {
   opacity: 1;
   translate: 0;
   transition: opacity 200ms ease 90ms, translate 340ms var(--ss-flow);
-}
-@media (max-width: 640px) {
-  .qs-guide-buttons > .qs-icon-btn > .qs-key-name:not(#_):not(#__) { left: 39px; }
-  .qs-guide-buttons > .qs-guide-btn.qs-icon-btn.is-told:not(#_):not(#__):not(#___) {
-    width: calc(40px + var(--told)) !important;
-    min-width: calc(40px + var(--told)) !important;
-  }
 }
 /* The page's images and its videos, or two ways to draw: one pair. */
 .qs-guide-buttons > .is-paired:not(#_):not(#__):not(#___) {
@@ -7233,6 +7250,10 @@
 .qs-guide-buttons > .is-paired + .qs-guide-btn:not(#_):not(#__):not(#___) {
   margin-left: calc(3px - var(--bar-gap, 10px)) !important;
   border-radius: 9px 24px 24px 9px !important;
+}
+/* Its other half waits in the panel. */
+.qs-guide-buttons > .is-paired:has(+ .is-over):not(#_):not(#__):not(#___) {
+  border-radius: 24px !important;
 }
 .qs-arrange .qs-select:not(#_):not(#__):not(#___) {
   display: none;
@@ -7261,9 +7282,7 @@
   border-radius: 24px 10px 10px 24px !important;
 }
 .qs-guide-buttons > .qs-text-way:not(#_):not(#__):not(#___):not(#____) {
-  gap: 7px;
   margin-left: calc(3px - var(--bar-gap, 10px)) !important;
-  padding: 0 15px 0 12px !important;
   border-radius: 10px !important;
   background: radial-gradient(100% 80% at 50% 118%, color-mix(in oklab, var(--ib) 34%, transparent), transparent), color-mix(in oklab, var(--ia) 20%, transparent) !important;
   box-shadow: var(--pane-edge) !important;
@@ -7279,46 +7298,53 @@
   width: 20px;
   height: 20px;
 }
-.qs-guide-buttons.is-tight > .qs-guide-btn > span:not(.ssi-bead):not(#_):not(#__),
 .qs-guide-buttons > .is-over:not(#_):not(#__):not(#___) {
   display: none !important;
 }
-.qs-guide-buttons.is-tight > .qs-guide-btn.qs-wide:not(#_):not(#__):not(#___) {
-  flex: none;
-  width: 48px !important;
-  min-width: 48px !important;
-  height: 48px !important;
-  padding: 0 !important;
-  justify-content: center !important;
+/* No room for all of its keys in half of the window: first they are smaller. */
+.qs-guide-buttons.is-snug:not(#_) {
+  --key: 40px;
+  --bar-gap: 8px;
 }
-@media (max-width: 640px) {
-  .qs-guide-buttons.is-tight > .qs-guide-btn.qs-wide:not(#_):not(#__):not(#___) {
-    width: 40px !important;
-    min-width: 40px !important;
-    height: 40px !important;
-  }
+.is-snug > .qs-guide-btn:is(.qs-icon-btn, .qs-stay):not(.is-told, .is-away, .qs-again-off):not(#_):not(#__):not(#___) {
+  width: 40px !important;
+  min-width: 40px !important;
+}
+.is-snug > .qs-guide-btn:not(#_):not(#__):not(#___):not(#____) {
+  height: 40px !important;
+}
+.is-snug > .qs-icon-btn > .qs-key-name:not(#_):not(#__):not(#___) {
+  left: 39px;
+}
+.qs-guide-buttons.is-fitting > *:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  transition: none !important;
 }
 .qs-measure,
-.qs-measure *:not(#_):not(#__):not(#___) {
+.qs-measure *:not(#_):not(#__):not(#___):not(#____):not(#_____) {
   visibility: hidden !important;
   transition: none !important;
   animation: none !important;
 }
 
-/* What was done three times lately, offered at the front: the bar's own
-   glass with a line of light in its colour, and gone again by itself. */
-.qs-guide-buttons > .qs-again:not(#_):not(#__) {
-  background: color-mix(in srgb, var(--ia) 20%, var(--lg-ctl-hover)) !important;
+/* What was done twice just now, offered at the front: lit like whatever is on,
+   with half a glow in its foot. Its second half puts it away. */
+.qs-guide-buttons > :is(.qs-again, .qs-again-off):not(#_):not(#__):not(#___) {
+  background: var(--lit-fill) !important;
+  box-shadow: var(--lit-edge) !important;
 }
-.qs-again-mark {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ib) 62%, transparent);
-  pointer-events: none;
+.qs-guide-buttons > .qs-again-off:not(#_):not(#__):not(#___) {
+  flex: none;
+  width: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
 }
-.qs-theme-glass-dark .qs-again-mark {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ia) 70%, transparent);
+.qs-again-off > .icon:not(#_) {
+  width: 13px;
+  height: 13px;
+  opacity: 0.72;
+}
+.qs-again-off:hover > .icon:not(#_) {
+  opacity: 1;
 }
 
 /* Arranging: every key wears what a press does to it. */

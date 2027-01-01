@@ -7,6 +7,7 @@
  *
  *   mountVideos(root, bar) → { look(tab), bar }   `bar`: { label, kinds, pick } of the one bar of the media
  */
+import { white } from "../icons/index.js";
 import { bead, formatRelative, icon, send, siteIcon, toast } from "../pageKit.js";
 import { fileTag } from "../labels.js";
 import { LINKS } from "../links.js";
@@ -15,6 +16,7 @@ import { dayOf, make, mountBar } from "../sideParts.js";
 import { barredVideo, callOf, goodWay, isBarred, jobOf, joinTwins, keepVideos, ownerOf, sortVideos, videoPath } from "../video/rules.js";
 import { dropSaved, KEY, listSaved, putBack } from "../video/saved.js";
 import { createStudy } from "../video/study.js";
+import { getSubtitles, subtitlePath } from "../video/subtitles.js";
 import { lookAt, YOUTUBE } from "../video/youtube.js";
 import { jellyIn, jellyOut, slideIn } from "../jelly.js";
 import { lend } from "./imageGet.js";
@@ -33,7 +35,7 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function mountVideos(root, { label, kinds, pick }) {
   root.className = "vds";
-  root.innerHTML = `<h2 class="sr-only">Videos</h2><div class="vd-jobs"></div><div class="vd-list"></div><div class="vd-old" hidden></div><div class="vd-menu" popover="manual" role="menu" aria-label="Quality"></div>`;
+  root.innerHTML = `<h2 class="sr-only">Videos</h2><div class="vd-jobs"></div><div class="vd-list"></div><div class="vd-old" hidden></div><div class="gif-bar vd-foot" hidden><button type="button" class="btn btn-primary" data-do="all"></button></div><div class="vd-menu" popover="manual" role="menu" aria-label="Quality"></div>`;
   const $ = (sel) => root.querySelector(sel);
   const [list, others, old, menu] = [".vd-list", ".vd-jobs", ".vd-old", ".vd-menu"].map($);
   const bar = mountBar(root, { label, kinds, find: "Search by name or site", keys: [["history", "What you saved", "recent"]] }, { pick, typed: () => draw() });
@@ -47,6 +49,8 @@ export function mountVideos(root, { label, kinds, pick }) {
   let kind = "here";
   let tab = null;
   let jobs = [];
+  /** The engine knows nothing of those that were broken off when Chrome was closed: they stay until something is done about them. */
+  const hear = (all) => (jobs = [...jobs.filter((j) => j.cut && !all.some((a) => a.id === j.id)), ...all]);
   let saved = [];
   const tabs = new Map(); // tab → { doc, page, icon, kept }: what was found there
   const nowhere = { doc: "", page: "", kept: new Map(), all: [] };
@@ -70,7 +74,7 @@ export function mountVideos(root, { label, kinds, pick }) {
     v.onloadedmetadata = () => end({ width: v.videoWidth, height: v.videoHeight, seconds: Number.isFinite(v.duration) ? v.duration : 0 });
     v.onerror = () => end(null);
   });
-  const { study, settle } = createStudy({ page: () => now.page, lend, pictureOf });
+  const { study, settle, ask } = createStudy({ page: () => now.page, lend, pictureOf });
   function items() {
     const one = barredVideo(tab || { url: now.page });
     if (!one) return joinTwins(settle(now.all).map((v) => {
@@ -82,7 +86,7 @@ export function mountVideos(root, { label, kinds, pick }) {
       // player may be another one's: it is shown when neither can be had.
       const guess = its?.tried || v.locked || v.sources.some((s) => s.inPage) ? [v.poster, more?.poster] : [];
       const poster = [v.sure && v.poster, its?.shot, ...guess].find((src) => src && !bad.has(src)) || "";
-      return { ...v, ...more, poster, sure: !!poster && (v.sure || poster === its?.shot) };
+      return { ...v, ...more, ...(its?.named && { title: its.named }), poster, sure: !!poster && (v.sure || poster === its?.shot) };
     }));
     const film = films.get(one.id);
     return [film ? { ...one, film, title: film.title || one.title, ways: film.ways, seconds: film.seconds } : one];
@@ -231,7 +235,7 @@ export function mountVideos(root, { label, kinds, pick }) {
       pill.dataset.do = "ways";
       pill.setAttribute("aria-haspopup", "menu");
       pill.setAttribute("aria-expanded", "false");
-      el.lastElementChild.append(pill, key("save", "Save this video", "download"), key("sound", "Save only its sound", "music"));
+      el.lastElementChild.append(pill, key("save", "Save this video", "download"), key("sound", "Save only its sound", "music"), key("moment", "Clip a moment of it", "cut"));
       cards.set(v.id, el);
     }
     const way = wayOf(v);
@@ -248,7 +252,7 @@ export function mountVideos(root, { label, kinds, pick }) {
     const kindOfFile = v.locked ? "" : way ? videoPath(v, way, {}).split(".").pop() : "";
     if (kindOfFile) pic.append(fileTag(kindOfFile));
     el.querySelector("h3").textContent = v.title || "Video";
-    el.querySelector("h3").title = v.title || "";
+    el.querySelector("h3").dataset.tip = v.title || "";
     el.querySelector(".vd-facts").textContent = job && job.state !== "done"
       ? saysOf(job)
       : v.locked
@@ -260,18 +264,20 @@ export function mountVideos(root, { label, kinds, pick }) {
             : [had && "Saved", v.live ? "Live" : v.seconds ? clock(v.seconds) : ""].filter(Boolean).join(" · ");
     el.classList.toggle("is-failed", job?.state === "failed");
     el.classList.toggle("is-locked", !way);
-    const [pill, save, sound] = el.lastElementChild.children;
+    const [pill, save, sound, moment] = el.lastElementChild.children;
     el.lastElementChild.hidden = v.locked || !way;
     if (!way) return el;
     const busy = !!job && job.state !== "done";
     if (pill.hidden && !busy && !still()) for (const k of [pill, sound]) requestAnimationFrame(() => jellyIn(k, { from: "0.4 0.6", shift: "14px 0" }));
     pill.hidden = busy;
+    moment.hidden = !!v.live || !v.seconds;
+    moment.style.visibility = busy ? "hidden" : "";
     sound.style.visibility = busy ? "hidden" : ""; // its room stays: the key that stops it must not move away
     pill.firstElementChild.textContent = callOf(way);
     const size = way.bytes && !v.live ? formatBytes(way.bytes) : "";
     pill.children[1].textContent = size;
     pill.setAttribute("aria-label", `Quality: ${[callOf(way), size].filter(Boolean).join(", ")}. Others, and its address`);
-    pill.disabled = v.ways.length < 2 && !/^http/.test(way.url || "");
+    pill.disabled = !!v.film && v.ways.length < 2;
     save.disabled = false;
     command(save, job, v.live ? "Record this" : had ? "Save it again" : "Save this video");
     return el;
@@ -291,14 +297,14 @@ export function mountVideos(root, { label, kinds, pick }) {
       pic.disabled = !/^http/.test(it.page || "");
       pic.prepend(it.thumb ? Object.assign(new Image(), { src: it.thumb, alt: "" }) : make("div", "vd-sign", bead(it.sound ? "music" : "video")));
       el.querySelector(".vd-from").prepend(siteOf(it.icon, it.page));
-      if (job) el.append(key("stop", "Stop", "close"));
+      if (job) el.append(key("again", "Try again", "redo"), key("stop", "Stop", "close"));
       else el.append(key("folder", "Show it in its folder", "folder"), key("forget", "Take it off this list", "close"));
       rows.set(it.id, el);
     }
     const about = it.about || it;
     const size = it.sound ? "Sound" : about.height ? callOf(about) : "";
     el.querySelector("h3").textContent = it.title || (it.name || "").split("/").pop() || "Video";
-    el.querySelector("h3").title = it.title || "";
+    el.querySelector("h3").dataset.tip = it.title || "";
     el.querySelector(".vd-from > :last-child").textContent = [hostOf(it.page), !job && formatRelative(it.at)].filter(Boolean).join(" · ");
     const facts = job ? saysOf(job) : [size, it.seconds ? clock(it.seconds) : "", it.bytes ? formatBytes(it.bytes) : "", /\.(\w+)$/.exec(it.name)?.[1].toUpperCase()].filter(Boolean).join(" · ");
     el.querySelector(".vd-facts").textContent = it.gone ? `${facts} · moved or deleted` : facts;
@@ -307,6 +313,7 @@ export function mountVideos(root, { label, kinds, pick }) {
     if (job) {
       const k = el.lastElementChild;
       k.disabled = false;
+      k.previousElementSibling.hidden = job.state !== "failed";
       if (job.state === "failed") paint(k, "drop", "Close", "close");
       else command(k, job);
     } else el.querySelector('[data-do="folder"]').disabled = !!it.gone;
@@ -328,6 +335,41 @@ export function mountVideos(root, { label, kinds, pick }) {
   }
   const nothing = (sign, head, words) => make("div", "gif-none", `${bead(sign)}<b>${head}</b><p>${words}</p>`);
 
+  // ── All of them at once ──
+  const foot = $(".vd-foot");
+  let every = []; // what "Save all" takes: what is seen here, whole, and not saved or on its way already
+  function footed(some) {
+    every = some.filter((v) => !v.film && !v.live && !v.locked && wayOf(v) && !isBusy(jobs.find((j) => j.id === jobIdOf(v))) && !saved.some((s) => s.of && !s.sound && idsOf(v).includes(s.of)));
+    foot.hidden = every.length < 2;
+    root.classList.toggle("has-foot", !foot.hidden);
+    if (foot.hidden) return;
+    const bytes = every.reduce((sum, v) => sum + (wayOf(v).bytes || 0), 0);
+    const says = `Save all ${every.length}`;
+    const b = foot.firstElementChild;
+    if (b.dataset.says === `${says}${bytes}`) return;
+    b.dataset.says = `${says}${bytes}`;
+    b.innerHTML = `${white("download")}<span>${says}</span>${bytes ? `<small>${formatBytes(bytes)}</small>` : ""}`;
+  }
+  async function saveAll() {
+    const some = every;
+    const begun = [];
+    let bad = 0;
+    for (const v of some) {
+      const said = await save(v, false, true);
+      if (said?.success) !said.direct && begun.push(said.id);
+      else bad++;
+    }
+    const n = some.length - bad;
+    if (!n) return toast("They could not be saved", { error: true });
+    toast(`${n} are being saved`, { detail: bad ? `${bad} could not be begun` : "A few at a time. They go on when this is shut.", duration: 5000, ...(begun.length && { action: "Stop all", onAction: async () => {
+      for (const id of begun) {
+        const said = await send({ type: "video-does", does: "stop", id }).catch(() => null);
+        if (said?.jobs) hear(said.jobs);
+      }
+      draw();
+    } }) });
+  }
+
   let order = []; // of the cards as they stand
   function draw() {
     const word = bar.input.value.trim().toLowerCase();
@@ -343,14 +385,16 @@ export function mountVideos(root, { label, kinds, pick }) {
     const here = new Set(kind === "here" ? all.map(jobIdOf) : []);
     const kept = jobs.filter((j) => !here.has(j.id) && (j.state !== "done" || ending.has(j.id) || rows.get(j.id)?.matches(".is-coming")));
     lay(others, kept.map(row));
+    if (kind === "saved") footed([]);
     if (kind === "saved") return history(saved.filter((s) => fits(s.title, s.name, s.page)));
     // No card moves away from under the pointer.
-    const some = all.filter((v) => fits(v.title, v.page, ...v.sources.map((s) => s.url)));
+    const some = all.filter((v) => fits(v.title, v.by, v.page, ...v.sources.map((s) => s.url)));
     if (list.matches(":hover")) {
       const at = new Map(order.map((id, i) => [id, i]));
       some.sort((a, b) => (at.get(a.id) ?? 1e6) - (at.get(b.id) ?? 1e6));
     }
     order = some.map((v) => v.id);
+    footed(some);
     if (!YOUTUBE && isBarred(tab?.url || now.page) && (some.length || !all.length)) return void (list.firstChild === barred(some[0]) && list.childElementCount === 1 || list.replaceChildren(wayOut));
     if (some.length) return void lay(list, some.map(card));
     const [head, words] = all.length ? ["Nothing like that here", "Try other words."] : isBarred(tab?.url || now.page) ? ["No video here yet", "Open one, and it is shown here."] : ["No videos here yet", tab ? "Start one on the page, and it comes here by itself." : "Go to a page to find its videos."];
@@ -371,6 +415,7 @@ export function mountVideos(root, { label, kinds, pick }) {
     }
     const clear = Object.assign(make("button", "btn vd-clear", "Clear the history"), { type: "button" });
     clear.dataset.do = "clear";
+    clear.hidden = some.length < saved.length; // it takes all of it, not only what was searched for
     old.replaceChildren(...out, clear);
   }
   /** The history as it is kept, and whether its files are still where they were put. */
@@ -386,8 +431,11 @@ export function mountVideos(root, { label, kinds, pick }) {
   function choose(v, from) {
     const way = wayOf(v);
     const sizes = v.ways.map((w) => `<button type="button" role="menuitemradio" data-way="${w.height}" aria-checked="${w === way}"><b>${callOf(w)}</b><span>${[w.width && w.height ? `${w.width}×${w.height}` : "", w.bytes && !v.live ? formatBytes(w.bytes) : ""].filter(Boolean).join(" · ")}</span></button>`).join("");
-    const more = /^http/.test(way.url || "") ? `<hr><button type="button" role="menuitem" data-do="copy">${bead("link")}<b>Copy its address</b></button><button type="button" role="menuitem" data-do="open">${bead("external")}<b>Open it by itself</b></button>` : "";
+    const texts = v.film ? "" : (v.texts || []).slice(0, 6).map((t, i) => `<button type="button" role="menuitem" data-text="${i}">${bead("type")}<b>Subtitles</b><span></span></button>`).join("");
+    const own = v.film ? "" : `<hr>${texts}<button type="button" role="menuitem" data-do="name">${bead("edit")}<b>Change its name</b></button>`;
+    const more = own + (/^http/.test(way.url || "") ? `<button type="button" role="menuitem" data-do="copy">${bead("link")}<b>Copy its address</b></button><button type="button" role="menuitem" data-do="open">${bead("external")}<b>Open it by itself</b></button>` : "");
     menu.innerHTML = sizes + more;
+    for (const b of menu.querySelectorAll("[data-text]")) b.lastElementChild.textContent = languageOf(v.texts[b.dataset.text]); // a site's own words
     menu.dataset.of = v.id;
     menu.getAnimations().forEach((a) => a.cancel()); // it may be on its way out, or open for another one
     opener?.setAttribute("aria-expanded", "false");
@@ -398,6 +446,56 @@ export function mountVideos(root, { label, kinds, pick }) {
     const below = at.bottom + 8 + menu.offsetHeight < innerHeight - 8;
     Object.assign(menu.style, { left: `${Math.max(10, Math.min(at.left, document.documentElement.clientWidth - menu.offsetWidth - 10))}px`, top: `${below ? at.bottom + 8 : Math.max(8, at.top - 8 - menu.offsetHeight)}px`, transformOrigin: below ? "30% 0" : "30% 100%" });
     menu.querySelector('[aria-checked="true"]')?.focus();
+  }
+  /** "en" → "English"; else what the site calls it. */
+  function languageOf({ name, lang }) {
+    try {
+      return (lang && new Intl.DisplayNames(["en"], { type: "language" }).of(lang)) || name;
+    } catch {
+      return name || lang;
+    }
+  }
+  /** Its name becomes a field, where it stands. */
+  function rename(v) {
+    const el = cards.get(v.id);
+    const head = el?.querySelector("h3");
+    if (!head || !now.kept.has(v.id) || v.film || el.querySelector(".vd-rename")) return;
+    const field = Object.assign(make("textarea", "vd-rename"), { value: v.title, rows: 2, maxLength: 160, spellcheck: false });
+    field.setAttribute("aria-label", "Name of this video");
+    head.after(field);
+    head.hidden = true;
+    field.focus();
+    field.select();
+    let over = false;
+    const end = (keeps) => {
+      if (over) return;
+      over = true;
+      const said = field.value.replace(/\s+/g, " ").trim();
+      field.remove();
+      head.hidden = false;
+      // Left empty, it gets the name its page has for it again.
+      // (The page was looked at again since: the entry as it is now.)
+      const kept = now.kept.get(v.id);
+      if (keeps && kept && said !== v.title) kept.named = said;
+      if (keeps && tab) keep(tab.id, now);
+      draw();
+      el.querySelector(".vd-way")?.focus({ preventScroll: true });
+    };
+    field.addEventListener("blur", () => end(true));
+    field.addEventListener("keydown", (e) => {
+      e.stopPropagation(); // Escape also shuts the panel
+      if (e.key !== "Enter" && e.key !== "Escape") return;
+      e.preventDefault();
+      end(e.key === "Enter");
+    });
+  }
+  async function saveText(v, t) {
+    const srt = await getSubtitles(t, ask).catch(() => "");
+    if (!srt) return toast("These subtitles could not be read", { error: true });
+    const url = URL.createObjectURL(new Blob([srt], { type: "application/x-subrip" }));
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    const said = await send({ type: "smart-save", kind: "image", url, name: subtitlePath(v, wayOf(v), t) }).catch(() => null);
+    said?.success ? toast("Subtitles saved", { detail: "Beside the video, under its name" }) : toast("They could not be saved", { error: true });
   }
   /** It is drawn back into its key. */
   async function shut() {
@@ -432,6 +530,8 @@ export function mountVideos(root, { label, kinds, pick }) {
     if (!v) return;
     e.stopPropagation();
     shut();
+    if (b.dataset.do === "name") return rename(v);
+    if (b.dataset.text) return saveText(v, v.texts[b.dataset.text]);
     if (b.dataset.way) {
       for (const id of idsOf(v)) choice.set(id, b.dataset.way);
       draw();
@@ -444,7 +544,8 @@ export function mountVideos(root, { label, kinds, pick }) {
   });
 
   // ── What the person does ──
-  async function save(v, sound = false) {
+  /** `together`: one of many, for which there is one word at the end. */
+  async function save(v, sound = false, together = false) {
     const way = wayOf(v);
     if (!way) return;
     const job = v.film ? { ...(sound ? way.sound : way.save), id: crypto.randomUUID() } : jobOf(v, way, { sound, tab, page: now.page });
@@ -454,13 +555,14 @@ export function mountVideos(root, { label, kinds, pick }) {
     jobs = [...jobs, { ...job, state: "waiting", part: 0, bytes: 0, seconds: 0, error: "" }];
     draw();
     const said = await send({ type: "video-save", job }).catch(() => null);
-    if (said?.jobs) jobs = said.jobs;
+    if (said?.jobs) hear(said.jobs);
     if (said?.direct || !said?.success) {
       mine.delete(v.id);
       jobs = jobs.filter((j) => j.id !== job.id);
-      said?.direct ? toast("Chrome is saving it") : toast("It could not be saved", { error: true });
+      if (!together) said?.direct ? toast("Chrome is saving it") : toast("It could not be saved", { error: true });
     }
     draw();
+    return said && { ...said, id: job.id };
   }
   async function takeOff(some, what) {
     await dropSaved(some.length === 1 ? some[0].id : "");
@@ -473,8 +575,10 @@ export function mountVideos(root, { label, kinds, pick }) {
     const v = items().find((one) => one.id === b.closest(".vd")?.dataset.id);
     const id = b.closest(".vd-row")?.dataset.id || (v && jobIdOf(v));
     const was = saved.find((s) => s.id === id);
-    if (does === "ways" && v) b === opener ? shut() : choose(v, b);
+    if (does === "all") saveAll();
+    else if (does === "ways" && v) b === opener ? shut() : choose(v, b);
     else if ((does === "save" || does === "sound") && v) save(v, does === "sound");
+    else if (does === "moment" && v) send({ type: "video-moment", tabId: tab.id, seconds: v.seconds });
     else if (does === "page") {
       const url = (was || jobs.find((j) => j.id === id))?.page;
       if (url) chrome.tabs.create({ url });
@@ -483,16 +587,21 @@ export function mountVideos(root, { label, kinds, pick }) {
     else if (does === "clear") takeOff(saved, "The history is cleared. The files stay");
     else if (id && ["stop", "drop", "again"].includes(does)) {
       const again = does === "again" && jobs.find((j) => j.id === id);
-      const said = await send({ type: "video-does", does: does === "stop" ? "stop" : "drop", id }).catch(() => null);
-      jobs = said?.jobs || jobs.filter((j) => j.id !== id);
+      const said = await send({ type: "video-does", does: again && !v ? "again" : does === "stop" ? "stop" : "drop", id }).catch(() => null);
+      jobs = jobs.filter((j) => j.id !== id);
+      if (said?.jobs) hear(said.jobs);
       if (again && v) save(v, again.sound);
       else draw();
     }
   });
   chrome.runtime.onMessage.addListener((m) => {
     if (m?.type !== "video-jobs") return;
-    jobs = m.jobs;
+    hear(m.jobs);
     draw();
+  });
+  list.addEventListener("dblclick", (e) => {
+    const v = e.target.closest("h3") && items().find((one) => one.id === e.target.closest(".vd").dataset.id);
+    if (v) rename(v);
   });
   chrome.storage.onChanged.addListener((changes, area) => area === "local" && changes[KEY] && reread());
 
@@ -547,7 +656,7 @@ export function mountVideos(root, { label, kinds, pick }) {
     now = state;
     find();
   }
-  send({ type: "video-does", does: "list" }).then((said) => said?.jobs && ((jobs = said.jobs), draw())).catch(() => {});
+  send({ type: "video-does", does: "list" }).then((said) => said?.jobs && (hear(said.jobs), draw())).catch(() => {});
   reread();
   setInterval(() => !document.hidden && root.offsetParent && find(), LOOKS);
 

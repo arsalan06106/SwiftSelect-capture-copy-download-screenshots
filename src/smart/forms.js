@@ -11,7 +11,7 @@ import { bead, icon } from "../pageKit.js";
 import { hueOf, pointAt } from "../icons/index.js";
 import { glide } from "../jelly.js";
 import { rangeFill } from "../shared.js";
-import { HIDE, HIDE_BLUR, SPEED_KEYS, SPEED_LEAST, SPEED_MOST, SMART } from "./settings.js";
+import { HIDE, HIDE_BLUR, SPEED_KEYS, SPEED_LEAST, SPEED_MOST } from "./settings.js";
 import { chordName, chordOf } from "./chord.js";
 
 /** In the side panel itself, not among its Settings. */

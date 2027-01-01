@@ -13,6 +13,7 @@ import { keyDone, undone } from "./doneKey.js";
 import { bead, hueOf, white } from "./icons/index.js";
 import { glide, jellyIn, jellyOut, softKeys, wobble } from "./jelly.js";
 import { reveal } from "./motion.js";
+import { ownTips } from "./ownTips.js";
 import { privateIn } from "./private.js";
 import { chosenForm, tidyHtml } from "./rich/form.js";
 import { readHtml, readRich } from "./rich/read.js";
@@ -75,7 +76,7 @@ export function openTextWindow(root, { text = "", html = "", source = "", saving
     <footer class="ss-read-foot">
       <p class="ss-read-note" role="status"></p>
       <button type="button" class="ss-read-key" data-do="only" hidden>${bead("fit")}<span>Keep only this</span></button>
-      <button type="button" class="ss-read-key is-round" data-do="files" aria-expanded="false" aria-label="Save as a file" title="Save as a file">${bead("download")}</button>
+      <button type="button" class="ss-read-key is-round" data-do="files" aria-expanded="false" aria-label="Save as a file" data-tip="Save as a file">${bead("download")}</button>
       <button type="button" class="ss-read-key" data-do="keep">${bead("gallery")}<span></span></button>
       <button type="button" class="ss-read-key is-main ss-tinted" data-hue="iris" data-do="copy">${white("copy")}<span>Copy</span></button>
     </footer>`;
@@ -389,6 +390,7 @@ export function openTextWindow(root, { text = "", html = "", source = "", saving
 
   root.append(win);
   if (root === document.body) softKeys(win); // a shadow root of ours has them already
+  ownTips(win, { dark });
   win.showModal();
   (rich ? form : area).focus({ preventScroll: true });
   if (!rich) area.setSelectionRange(0, 0);

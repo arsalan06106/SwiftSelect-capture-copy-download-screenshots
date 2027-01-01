@@ -90,7 +90,7 @@ export function createCard({ settings, root, changed = () => {}, into, can, left
   head.append(tools);
 
   const ways = make("div", "clip-ways");
-  const tabs = make("div", "clip-tabs", TABS.map(([id, name, sign, says]) => `<button type="button" role="tab" data-tab="${id}" aria-label="${name}" title="${says}">${tabSign(sign)}<span>${name}</span></button>`).join(""));
+  const tabs = make("div", "clip-tabs", TABS.map(([id, name, sign, says]) => `<button type="button" role="tab" data-tab="${id}" aria-label="${name}" data-tip="${says}">${tabSign(sign)}<span>${name}</span></button>`).join(""));
   tabs.setAttribute("role", "tablist");
   const seek = button("clip-round clip-seek", "Find something", bead("search"));
   const field = make("label", "clip-field", ink("search"));

@@ -31,7 +31,7 @@ export function buildStylePopover(toolbar) {
     strokePop.addEventListener(ev, (e) => e.stopPropagation()),
   );
   const swatchesHtml = TOOL_PALETTE.map(
-    (c) => `<button type="button" class="qs-pop-swatch ss-gem" data-color="${c}" style="--gem:${c}" aria-label="${COLOR_NAMES[c] || c}" title="${COLOR_NAMES[c] || c}"></button>`,
+    (c) => `<button type="button" class="qs-pop-swatch ss-gem" data-color="${c}" style="--gem:${c}" aria-label="${COLOR_NAMES[c] || c}" data-say="${COLOR_NAMES[c] || c}"></button>`,
   ).join("");
   strokePop.innerHTML = `
     <div class="qs-pop-head">
@@ -47,7 +47,7 @@ export function buildStylePopover(toolbar) {
     <div class="qs-pop-sec" data-sec="color">
       <div class="qs-pop-swatches">
         ${swatchesHtml}
-        <label class="qs-pop-swatch ss-gem qs-pop-custom" title="Custom color" aria-label="Custom color"><input type="color" value="${studio.currentColor}"></label>
+        <label class="qs-pop-swatch ss-gem qs-pop-custom" data-say="Custom color" aria-label="Custom color"><input type="color" value="${studio.currentColor}"></label>
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="fill">
@@ -59,28 +59,28 @@ export function buildStylePopover(toolbar) {
     </div>
     <div class="qs-pop-sec" data-sec="line">
       <div class="qs-pop-opts" data-opt="dash" style="--n:3">
-        <button type="button" data-v="solid" title="Solid"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-        <button type="button" data-v="dashed" title="Dashed"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 5"/></svg></button>
-        <button type="button" data-v="dotted" title="Dotted"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 5"/></svg></button>
+        <button type="button" data-v="solid" data-say="Solid"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button type="button" data-v="dashed" data-say="Dashed"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 5"/></svg></button>
+        <button type="button" data-v="dotted" data-say="Dotted"><svg viewBox="0 0 28 8" width="28" height="8"><line x1="3" y1="4" x2="25" y2="4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 5"/></svg></button>
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="arrow">
       <div class="qs-pop-opts" data-opt="head" style="--n:3">
-        <button type="button" data-v="end" title="Arrow at the end"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h21M19 2l5 4-5 4"/></svg></button>
-        <button type="button" data-v="both" title="Arrows at both ends"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h20M19 2l5 4-5 4M9 2L4 6l5 4"/></svg></button>
-        <button type="button" data-v="none" title="Plain line"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h22"/></svg></button>
+        <button type="button" data-v="end" data-say="Arrow at the end"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h21M19 2l5 4-5 4"/></svg></button>
+        <button type="button" data-v="both" data-say="Arrows at both ends"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h20M19 2l5 4-5 4M9 2L4 6l5 4"/></svg></button>
+        <button type="button" data-v="none" data-say="Plain line"><svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h22"/></svg></button>
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="text">
       <div class="qs-pop-opts qs-pop-fonts" data-opt="font" style="--n:4">
-        <button type="button" data-v="sans" title="Sans" style="font-family:${TEXT_FONTS.sans}">Aa</button>
-        <button type="button" data-v="serif" title="Serif" style="font-family:${TEXT_FONTS.serif}">Aa</button>
-        <button type="button" data-v="mono" title="Mono" style="font-family:${TEXT_FONTS.mono}">Aa</button>
-        <button type="button" data-v="hand" title="Handwriting" style="font-family:${TEXT_FONTS.hand}">Aa</button>
+        <button type="button" data-v="sans" data-say="Sans" style="font-family:${TEXT_FONTS.sans}">Aa</button>
+        <button type="button" data-v="serif" data-say="Serif" style="font-family:${TEXT_FONTS.serif}">Aa</button>
+        <button type="button" data-v="mono" data-say="Mono" style="font-family:${TEXT_FONTS.mono}">Aa</button>
+        <button type="button" data-v="hand" data-say="Handwriting" style="font-family:${TEXT_FONTS.hand}">Aa</button>
       </div>
       <div class="qs-pop-toggles">
-        <button type="button" data-toggle="bold" title="Bold"><b>B</b></button>
-        <button type="button" data-toggle="italic" title="Italic"><i>I</i></button>
+        <button type="button" data-toggle="bold" data-say="Bold"><b>B</b></button>
+        <button type="button" data-toggle="italic" data-say="Italic"><i>I</i></button>
       </div>
     </div>
     <div class="qs-pop-sec" data-sec="size">
@@ -99,6 +99,7 @@ export function buildStylePopover(toolbar) {
     </div>`;
   studio.root.appendChild(strokePop);
   studio.strokePopoverEl = strokePop;
+  studio.tip.within(strokePop, studio.root);
 
   const $p = (sel) => strokePop.querySelector(sel);
   const widthValEl = $p(".qs-popover-width-val");

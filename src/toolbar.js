@@ -11,11 +11,11 @@ import { openPeek, openMedia, closePeek, isPeekOpen, leaveFor, placeHead } from 
 import { keepOnTop, letGo } from "./top.js";
 import { bead, hueOf, icon as sign, ink } from "./icons/index.js";
 import { run } from "./run.js";
-import { noteLies, staying, unpinToolbar, usedKey } from "./stay.js";
+import { noteLies, staying, unpinToolbar } from "./stay.js";
 import { FLOW, jellyOut, reducedMotion, softBody, dropIn, dropOut, joinUp, resize } from "./jelly.js";
 import { flip } from "./motion.js";
 import { BAR_KEYS, NAMED } from "./barKeys.js";
-import { habitNow } from "./habit.js";
+import { forgetHabit, habitNow } from "./habit.js";
 import { takeAgain } from "./capture/region.js";
 import { copyArticle, copyPage, copyWindow } from "./capture/article.js";
 
@@ -177,22 +177,21 @@ const SELECT = {
  * the page still takes just what it covers.
  */
 const TEXT_KEYS = [
-  { id: "text-main", icon: "textMain", text: "Main", name: "The Main Text", hint: "The article or what the page is about, with its headings, lists and links. No menus, no ads.", press: () => copyArticle() },
-  { id: "text-all", icon: "textPage", text: "Whole", name: "All of the Text", hint: "Every word on the page, top to bottom, menus and all.", press: () => copyPage() },
-  { id: "text-view", icon: "textView", text: "View", name: "What Is in View", hint: "The text in this window, as you see it now.", press: () => copyWindow() },
+  { id: "text-main", icon: "textMain", text: "Main", name: "The Main Text", hint: "The article or what the page is about, with its headings, lists and links. No menus, no ads.", soon: true, press: () => copyArticle() },
+  { id: "text-all", icon: "textPage", text: "Whole", name: "All of the Text", hint: "Every word on the page, top to bottom, menus and all.", soon: true, press: () => copyPage() },
+  { id: "text-view", icon: "textView", text: "View", name: "What Is in View", hint: "The text in this window, as you see it now.", soon: true, press: () => copyWindow() },
 ];
 
 /** Side by side, these are one key in two parts. The two last ones are while the toolbar is pinned. */
-const PAIRS = { images: "videos", annotate: "draw", "capture-visible": "select", stay: "expand" };
+const PAIRS = { again: "again-off", images: "videos", annotate: "draw", "capture-visible": "select", stay: "expand" };
 
 /** Press what a key stands for, wherever it stands: on the bar or in the panel. */
 export const pressKey = (id, btn) => WORK[id].press(btn);
 
 /**
  * Left to right: words for the two first, icons for the rest, in the order
- * the person gave them (barKeys.js, arrange.js). Pinned, the bar is there for
- * one job done over and over: then Visible and Select have their words, and the
- * key that was used last (Text, to begin with). `mode` marks a key that
+ * the person gave them (barKeys.js, arrange.js). Never more than two words at
+ * once (NAMED): pinned, those of Visible and Select. `mode` marks a key that
  * stays down while it is what the pointer is for; `soon` makes the tooltip
  * come quickly, for keys that are explored, not known. What does not stand on
  * the bar is in the panel, behind the last key.
@@ -223,23 +222,17 @@ const keyFor = (id) => {
   const way = TEXT_KEYS.find((k) => k.id === id);
   if (way) return makeKey({ ...way, cls: "qs-bar-key qs-text-way" });
   const about = BAR_KEYS.find((k) => k.id === id);
-  const press = (btn, e) => {
-    noteLies({ used: id });
-    WORK[id].press(btn, e);
-    // The bar stays for these: the name goes over at once. The others lay it again anyhow.
-    if (staying() && guideEl && ["images", "videos", "gifs", "gallery"].includes(id)) layBar(orderNow(), { calm: true });
-  };
-  return makeKey({ ...about, name: about.name || about.text, cls: "qs-bar-key", ...WORK[id], press });
+  return makeKey({ ...about, name: about.name || about.text, cls: "qs-bar-key", ...WORK[id] });
 };
 
 const orderNow = () => [...guideEl.querySelectorAll(".qs-bar-key")].map((k) => k.dataset.action);
 
-/** Which keys have their word beside their picture. */
+/** Which keys have their word beside their picture while there is room, the one that keeps it longest first. */
 function namedOf(order) {
-  // With the ways to have text beside it, only Text keeps its name.
-  if (guideEl.matches(".is-text")) return ["capture-text", ...TEXT_KEYS.map((k) => k.id)];
-  if (!staying()) return order.slice(0, NAMED);
-  return ["capture-visible", "select", [usedKey(), "capture-text", order[1]].find((id) => id !== "capture-visible" && order.includes(id))];
+  // The same spot again is what is offered now: no other key speaks beside it.
+  if (guideEl.querySelector(".qs-again")) return ["again"];
+  if (guideEl.matches(".is-text")) return ["capture-text"];
+  return staying() ? ["capture-visible", "select"] : order.slice(0, NAMED);
 }
 const nameIt = (key, named) => {
   key.classList.toggle("qs-wide", named);
@@ -271,42 +264,44 @@ try {
 /** The keys that can be seen on the bar now: a small window has fewer. */
 export const onBar = () => [...(guideEl?.querySelectorAll(".qs-bar-key:not(.is-over)") || [])].map((k) => k.dataset.action);
 
-/** Set the bar's keys, in this order. The ones that were there glide over. */
-export function layBar(order, { calm = false } = {}) {
+/** Set the bar's keys, in this order. The ones that were there glide over. `first`: what else comes or goes with that. */
+export function layBar(order, { calm = false, first: change = null } = {}) {
   const bar = guideEl.querySelector(".qs-guide-buttons");
   const there = new Map([...bar.querySelectorAll(".qs-bar-key")].map((k) => [k.dataset.action, k]));
   const first = !there.size;
-  names?.none();
+  names?.none(true);
   const lay = () => {
+    change?.();
     const stay = bar.querySelector(".qs-stay");
-    const named = namedOf(order);
     let fresh = 0;
     order.forEach((id) => {
       const key = there.get(id) || keyFor(id);
-      nameIt(key, named.includes(id));
       bar.insertBefore(key, stay);
       if (!first && !there.has(id)) dropIn(key, { delay: 30 * fresh++, ...(key.matches(".qs-text-way") && { origin: "0 50%" }) });
       there.delete(id);
     });
     for (const key of there.values()) key.remove();
-    laySelect(bar, first, named.includes("select"));
+    laySelect(bar, first);
     pairUp(bar, first);
     fitBar();
   };
   if (first) return lay();
-  const before = guideEl.offsetWidth;
-  flip([...bar.children], lay, calm ? { duration: 460, easing: FLOW } : { duration: 420 });
-  // The glass goes along with its keys. (Open, the panel holds its width.)
-  const after = guideEl.offsetWidth;
-  if (before !== after && !guideEl.matches(".qs-grow:not(.qs-grow-out)")) resize(guideEl, { width: before }, { width: after }, { duration: calm ? 460 : 420 });
+  glideAll(lay, calm ? { duration: 460, easing: FLOW } : { duration: 420 });
 }
+/** The keys glide to where `lay` puts them, and the glass goes along. (Open, the panel holds its width.) */
+function glideAll(lay, how) {
+  const before = guideEl.offsetWidth;
+  flip([...guideEl.querySelector(".qs-guide-buttons").children], lay, how);
+  const after = guideEl.offsetWidth;
+  if (before !== after && !guideEl.matches(".qs-grow:not(.qs-grow-out)")) resize(guideEl, { width: before }, { width: after }, { duration: how.duration });
+}
+const flipBar = (change) => glideAll(() => (change(), pairUp(guideEl.querySelector(".qs-guide-buttons"), true), fitBar()), { duration: 460, easing: FLOW });
 
 /** The key that chooses an area, beside the first one. */
-function laySelect(bar, still, named) {
+function laySelect(bar, still) {
   const old = bar.querySelector(".qs-select");
   if (!staying()) return old?.remove();
   const key = old || makeKey(SELECT);
-  nameIt(key, named);
   bar.querySelector('[data-action="capture-visible"]').after(key);
   if (old || still || reducedMotion()) return;
   dropIn(key, { delay: 130 }); // when the others have made room for it
@@ -318,16 +313,21 @@ function layMode(mode) {
   guideEl.classList.toggle("is-text", text);
   const all = getOutputSettingsSync().barKeys;
   const upTo = Math.max(all.indexOf("capture-text"), 0);
-  layBar(text ? [...all.slice(0, upTo + 1), ...TEXT_KEYS.map((k) => k.id)] : all);
+  layBar(text ? [...all.slice(0, upTo + 1), ...TEXT_KEYS.map((k) => k.id)] : all, { first: text ? takeOffer : offerHabit });
 }
 
+/** The bar never takes more than half of the window. While it is arranged all of its keys have to be seen. */
+const mostWide = () => Math.min(innerWidth - 24, guideEl.matches(".qs-arrange") ? Infinity : innerWidth / 2);
+
 /**
- * Make the bar fit the window: without its words first, then without its last
- * keys, which wait in the panel. It is measured on a copy, so that nothing
- * which still moves is in the way.
+ * Make the bar fit: without one word after the other first, then with smaller
+ * keys, then without its last ones, which wait in the panel. It is measured
+ * on a copy, so that nothing which still moves is in the way.
  */
-function fitBar() {
+const aboutText = (key) => key.matches('.qs-text-way, [data-action="capture-text"]');
+export function fitBar() {
   if (!guideEl) return;
+  names?.none(true);
   const bar = guideEl.querySelector(".qs-guide-buttons");
   const copy = document.createElement("div");
   copy.className = [...guideEl.classList].filter((c) => !/^qs-(grow|arrange|hiding|dragging)/.test(c)).join(" ");
@@ -335,43 +335,74 @@ function fitBar() {
   copy.append(bar.cloneNode(true));
   guideEl.parentNode.append(copy);
   const inner = copy.firstChild;
-  for (const key of inner.querySelectorAll(".is-told")) key.classList.remove("is-told");
-  const shape = (el, tight, over) => {
-    el.classList.toggle("is-tight", tight);
-    const keys = [...el.querySelectorAll(".qs-bar-key")];
-    keys.forEach((k, i) => k.classList.toggle("is-over", i >= keys.length - over));
+  const named = namedOf(orderNow());
+  const most = mostWide();
+  const shape = (el, { words, snug, over }) => {
+    el.classList.toggle("is-snug", snug);
+    for (const key of el.children) if (!key.matches(".qs-stay, .qs-expand-btn, .qs-again-off")) nameIt(key, named.indexOf(key.dataset.action) >= 0 && named.indexOf(key.dataset.action) < words);
+    // The last ones go first; with Text chosen, what is not about text.
+    const goes = [...el.querySelectorAll(".qs-bar-key")].reverse();
+    if (guideEl.matches(".is-text")) goes.sort((a, b) => aboutText(a) - aboutText(b));
+    goes.forEach((k, i) => k.classList.toggle("is-over", i < over));
   };
-  const set = (tight, over) => {
-    shape(inner, tight, over);
+  const fits = (how) => {
+    shape(inner, how);
     const pad = getComputedStyle(copy);
-    return inner.offsetWidth + parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight) <= innerWidth - 24;
+    return inner.offsetWidth + parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight) <= most;
   };
-  if (!set(false, 0) && !set(true, 0)) for (let over = 1; over < inner.querySelectorAll(".qs-bar-key").length && !set(true, over); over++);
-  shape(bar, inner.matches(".is-tight"), inner.querySelectorAll(".is-over").length);
+  const ways = [];
+  for (let words = named.length; words >= 0; words--) {
+    ways.push({ words, snug: false, over: 0 });
+    // One that is alone with its word keeps it longer than the keys their size.
+    if (words && named.length === 1) ways.push({ words, snug: true, over: 0 });
+  }
+  for (let over = 0; over < orderNow().length; over++) ways.push({ words: 0, snug: true, over });
+  // At once: whoever moves the keys measures where they end, and a bar that opens stands still.
+  bar.classList.add("is-fitting");
+  shape(bar, ways.find(fits) || ways.at(-1));
+  void bar.offsetWidth;
+  bar.classList.remove("is-fitting");
   copy.remove();
   placeHead();
 }
 
-/** The same spot once more (habit.js), as a key of its own at the front. */
+/** The same spot once more (habit.js), as a key of its own at the front, with a way to be rid of it. */
 const AGAIN = {
   picture: ["Same Spot", "Same Spot Again", "The area you just took twice. One press takes it again."],
   words: ["Same Text", "Same Text Again", "You just copied from here twice. One press copies it again."],
   annotate: ["Same Spot", "Same Spot, to Annotate", "The area you just marked up twice. One press opens it again."],
   pin: ["Same Spot", "Same Spot, Pinned", "The area you just pinned twice. One press pins it again."],
 };
+/** Put there before the keys are laid: it has a say in which of them speak. */
 function offerHabit() {
   const step = habitNow();
   const bar = guideEl?.querySelector(".qs-guide-buttons");
-  if (!AGAIN[step?.do] || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding")) return;
+  if (!AGAIN[step?.do] || !bar || bar.querySelector(".qs-again") || guideEl.matches(".qs-arrange, .qs-hiding, .is-text")) return;
   // With Repeat Last on the bar there is a key for it already.
-  if (step.do === "picture" && onBar().includes("last")) return;
+  if (step.do === "picture" && getOutputSettingsSync().barKeys.includes("last")) return;
   const [text, name, hint] = AGAIN[step.do];
-  const again = makeKey({ id: "again", icon: "repeat", text, name, hint, cls: "qs-wide qs-again", soon: true, press: () => takeAgain(step) });
-  const outline = document.createElement("i");
-  outline.className = "qs-again-mark";
-  again.append(outline);
-  bar.prepend(again);
-  fitBar();
+  bar.prepend(
+    makeKey({ id: "again", icon: "repeat", text, name, hint, cls: "qs-again", soon: true, press: () => takeAgain(step) }),
+    makeKey({ id: "again-off", icon: "close", name: "Not now", hint: "Puts this key away. It comes back when you take one spot twice again.", cls: "qs-again-off", soon: true, press: putOfferAway }),
+  );
+}
+/** Off the bar, for what comes in its place. */
+export const takeOffer = () => guideEl?.querySelectorAll(".qs-again, .qs-again-off").forEach((key) => key.remove());
+/** By hand: it shrinks away, the others close up and have their words again. */
+function putOfferAway() {
+  forgetHabit();
+  const el = guideEl;
+  const gone = el.querySelectorAll(".qs-again, .qs-again-off");
+  const close = () => {
+    if (guideEl !== el) return;
+    flipBar(takeOffer);
+  };
+  if (reducedMotion()) return close();
+  for (const key of gone) {
+    key.inert = true;
+    dropOut(key);
+  }
+  setTimeout(close, 180);
 }
 
 function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near }) {
@@ -381,7 +412,7 @@ function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near
   btn.dataset.action = id;
   btn.dataset.hue = hueOf(icon);
   btn.setAttribute("aria-label", name);
-  btn.innerHTML = (id === "expand" ? ink("chevron") : /qs-text-way/.test(cls) ? sign(icon) : bead(icon)) + (text ? `<span class="qs-key-name">${text}</span>` : "");
+  btn.innerHTML = (id === "expand" ? ink("chevron") : id === "again-off" ? ink("close") : /qs-text-way/.test(cls) ? sign(icon) : bead(icon)) + (text ? `<span class="qs-key-name">${text}</span>` : "");
   if (id === "expand") btn.setAttribute("aria-expanded", "false");
   if (mode) {
     btn.dataset.mode = mode;
@@ -403,31 +434,62 @@ function makeKey({ id, icon, text, cls, mode, name, hint, key, soon, press, near
 /**
  * A key without a word says its name when the pointer rests on it: the key
  * opens to it, and folds again as the pointer leaves. Only for a pointer that
- * has slowed down on it. One on its way across the bar opens nothing.
+ * has slowed down on it. One on its way across the bar opens nothing. Two keys
+ * with their words are the most: with both there, the second lends its room
+ * for that long, so the bar hardly changes its width.
  */
 let names = null;
 function tellNames(bar) {
   const REST = 260; // ms of quiet before the first one opens
   const NEXT = 90; // …and once one is open, the next
   let [told, wanted, timer, last] = [null, null, 0, null];
-  const fold = () => {
+  let lent = null; // { key, own, back }: who gave its room, how wide it is else
+  let rests = 0; // how wide the bar is with none open
+  const giveBack = (now) => {
+    if (!lent) return;
+    const { key } = lent;
+    key.classList.remove("is-lent");
+    clearTimeout(lent.back);
+    const done = () => (key.classList.remove("is-lending"), ["--own", "--sign-from", "--sign-to"].forEach((v) => key.style.removeProperty(v)));
+    now ? done() : (lent.back = setTimeout(done, 360));
+    lent = null;
+  };
+  const fold = (now) => {
     told?.classList.remove("is-told");
     told = null;
+    giveBack(now);
   };
-  const none = () => {
+  /** `now`: what comes next is measured. */
+  const none = (now = false) => {
     clearTimeout(timer);
     wanted = null;
-    fold();
+    fold(now);
   };
   const open = (key) => {
     if (!key.isConnected || told === key) return;
-    const name = key.querySelector(".qs-key-name");
-    const more = name.scrollWidth + 18;
+    if (!told) rests = guideEl.offsetWidth;
+    const wide = [...bar.querySelectorAll(".qs-wide:not(.is-over)")];
+    const lender = lent?.key || (wide.length >= NAMED ? wide.at(-1) : null);
+    const own = lent?.own || lender?.offsetWidth || 0;
+    const room = lender ? own - key.offsetHeight : 0;
+    // Hung up by its left side the key itself moves into that room: it has to fill it, or the pointer is off it.
+    const more = Math.max(key.querySelector(".qs-key-name").scrollWidth + 18, place ? room : 0);
     const r = guideEl.getBoundingClientRect();
+    const grows = more - room;
     // Where the bar has nowhere to grow, the tooltip says it alone.
-    const spare = told ? parseFloat(told.style.getPropertyValue("--told")) || 0 : 0;
-    if (!guideEl.matches(".qs-grow") && (place ? r.right + more - spare > innerWidth - 8 : r.left - more + spare < 8)) return;
-    fold();
+    if (!guideEl.matches(".qs-grow") && (rests + grows > mostWide() || (place ? r.left + rests + grows > innerWidth - 8 : r.right - rests - grows < 8))) return;
+    told?.classList.remove("is-told");
+    if (lender && !lent) {
+      lent = { key: lender, own };
+      // Its sign goes from where it is to the middle of the round key: centred with a word that no longer fits, it would be cut off.
+      const mark = lender.firstElementChild;
+      lender.style.setProperty("--own", `${own}px`);
+      lender.style.setProperty("--sign-from", `${mark.getBoundingClientRect().left - lender.getBoundingClientRect().left - lender.clientLeft}px`);
+      lender.style.setProperty("--sign-to", `${(lender.clientHeight - mark.offsetWidth) / 2}px`);
+      lender.classList.add("is-lending");
+      void lender.offsetWidth;
+      lender.classList.add("is-lent");
+    }
     key.style.setProperty("--told", `${more}px`);
     key.classList.add("is-told");
     told = key;
@@ -439,8 +501,8 @@ function tellNames(bar) {
   };
   bar.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch" || e.buttons || guideEl.matches(".qs-arrange, .qs-dragging, .qs-hiding")) return;
-    const key = e.target.closest(".qs-icon-btn");
-    const can = key?.querySelector(".qs-key-name") && !key.matches(".is-away, .is-over") ? key : null;
+    const key = e.target.closest(".qs-icon-btn, .is-lent");
+    const can = key?.querySelector(".qs-key-name") && !key.matches(".is-away, .is-over, .is-lent") ? key : null;
     const quick = last && Math.hypot(e.clientX - last.x, e.clientY - last.y) / Math.max(1, e.timeStamp - last.t) > 0.35;
     last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     if (can === told && can) return void clearTimeout(timer);
@@ -476,7 +538,7 @@ function oneTabStop(bar) {
 export function showToolbar() {
   if (leaving) removeToolbar();
   if (!guideHost?.isConnected) {
-    if (!staying()) noteLies({ place: (place = null), panel: false, used: "" });
+    if (!staying()) noteLies({ place: (place = null), panel: false });
     ({ host: guideHost, el: guideEl } = makeShadowOverlay("qs-guide"));
     guideHost.id = "qs-guide-host";
     guideEl.dataset.look = pickToolbarLook();
@@ -493,11 +555,11 @@ export function showToolbar() {
     guideEl.append(surface, keys);
     makeDraggable(guideEl);
     applyElementTheme(guideEl, currentUserTheme);
+    offerHabit();
     layBar(getOutputSettingsSync().barKeys);
     oneTabStop(keys);
     tellNames(keys);
     showStaying();
-    offerHabit();
     addEventListener("resize", fitBar);
   }
   // Theme first, then reflow: the other way round the browser would work out

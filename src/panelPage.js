@@ -7,7 +7,6 @@
  *                         made of, into the sheet of `key` and back; `name`: of the tab
  *   optionsKey(key, name) the key that leads there; it says of what
  */
-import { attachTooltip } from "./tooltip.js";
 import { bead, icon, ink, pointAt } from "./icons/index.js";
 import { bindSettings, choices } from "./panelKit.js";
 import { glide, resize, slideIn } from "./jelly.js";

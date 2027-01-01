@@ -1,0 +1,291 @@
+/* A moment of a video (page.js): a pane of our dark glass at the foot of the
+   film, with the line of its pictures and the keys that save it. In a shadow
+   root of its own with nothing but this sheet. The handles are those of our
+   own player in the Gallery (.film-end in pages.css): clear, without a colour. */
+@import "../../design/tokens.css";
+@import "../../design/glass.css";
+@import "../../design/tip.css";
+@import "../../design/icons.css";
+
+:host {
+  all: initial;
+}
+[hidden]:not(#_) {
+  display: none;
+}
+.moment {
+  --edge: 15px;
+  position: fixed;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  padding: 12px 12px 9px;
+  border-radius: 26px;
+  pointer-events: auto;
+  user-select: none;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: #fff;
+  transform-origin: 50% 100%;
+}
+.moment::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--ss-lg-dark-panel);
+  backdrop-filter: var(--ss-lg-dark-frost-panel);
+  box-shadow: var(--ss-lg-dark-rim), var(--ss-lg-dark-lift);
+}
+/* ── The line ── */
+.moment-line {
+  position: relative;
+  height: 44px;
+  margin: 0 calc(var(--edge) / 2);
+  touch-action: none;
+  cursor: pointer;
+}
+.moment-lane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.34);
+}
+.moment-lane canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.moment-lane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.16);
+}
+.moment-out {
+  position: absolute;
+  inset-block: 0;
+  background: rgb(14 15 24 / 0.68);
+  transition: background-color 220ms;
+}
+.moment-out[data-side="from"] {
+  left: 0;
+  right: calc(100% - var(--from));
+}
+.moment-out[data-side="to"] {
+  left: var(--to);
+  right: 0;
+}
+.moment.is-held .moment-out {
+  background: rgb(14 15 24 / 0.5);
+}
+.moment-kept {
+  position: absolute;
+  inset: 0 calc(100% - var(--to)) 0 var(--from);
+  cursor: grab;
+}
+.moment.is-held .moment-kept {
+  cursor: grabbing;
+}
+.moment-now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: var(--now, 0);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(12 16 32 / 0.3), 0 1px 4px rgb(12 16 32 / 0.6);
+  pointer-events: none;
+}
+.moment.is-held .moment-now {
+  opacity: 0;
+}
+.moment-end:not(#_) {
+  position: absolute;
+  z-index: 3;
+  top: -5px;
+  bottom: -5px;
+  left: var(--from);
+  width: var(--edge);
+  margin: 0 0 0 calc(var(--edge) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
+  backdrop-filter: blur(3.5px) saturate(190%);
+  box-shadow:
+    inset 1.6px 2.4px 0.8px -1.4px #fff,
+    inset -1.6px -2.4px 0.8px -1.4px rgb(255 255 255 / 0.92),
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.4),
+    inset 3px 0 4px -3px rgb(12 16 32 / 0.2),
+    inset -3px 0 4px -3px rgb(12 16 32 / 0.24),
+    0 0 0 0.75px rgb(12 16 32 / 0.34),
+    0 5px 12px -3px rgb(12 16 32 / 0.5);
+  cursor: ew-resize;
+}
+.moment-end[data-side="to"]:not(#_) {
+  left: var(--to);
+}
+.moment-end::before {
+  content: "";
+  position: absolute;
+  inset: -4px -9px; /* easier to catch */
+}
+.moment-end::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 3px;
+  height: 20px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgb(12 16 32 / 0.28), 0 1px 3px rgb(12 16 32 / 0.5);
+}
+/* ── What it is, and its keys ── */
+.moment-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.moment-row p {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-left: 8px;
+}
+.moment-row b {
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.moment-row small {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 560;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 0.82);
+}
+.moment-keys {
+  display: flex;
+  gap: 2px;
+}
+.moment-keys button {
+  --bead: 27px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px 0 5px;
+  border: 0;
+  border-radius: 99px;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 160ms, opacity 200ms, scale var(--ss-dur-jelly) var(--ss-jelly);
+}
+.moment-keys button:hover {
+  background: var(--ss-pane-dark-fill-hot);
+}
+.moment-keys button:active {
+  scale: 0.94;
+}
+.moment-keys button:disabled {
+  opacity: 0.38;
+  cursor: default;
+  background: none;
+}
+.moment.is-narrow .moment-keys button {
+  padding: 0 5px;
+}
+.moment.is-narrow .moment-keys span {
+  display: none;
+}
+.moment .ss-tray-key {
+  --tray-key: 33px;
+  color: #fff;
+}
+.moment button:focus-visible:not(#_) {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.moment.is-moused .moment-end:not(#_) {
+  outline: none;
+}
+/* Nothing but a word of why there is none. */
+.moment.is-only-words:not(#_) {
+  display: block;
+  width: max-content !important;
+  max-width: calc(100vw - 16px);
+  padding: 11px 18px;
+  cursor: pointer;
+}
+.moment.is-only-words > .moment-line,
+.moment.is-only-words :is(b, button, .moment-keys) {
+  display: none;
+}
+.moment.is-only-words .moment-row {
+  min-height: 0;
+}
+.moment.is-only-words p {
+  padding: 0;
+}
+.moment.is-only-words small {
+  font-size: 13.5px;
+  font-weight: 620;
+  color: #fff;
+}
+/* ── The light of what is being saved: in the foot of the glass, as long as what has come ── */
+.moment > u {
+  --light: 118 104 255;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms;
+}
+.moment:is([data-mood="seeks"], [data-mood="goes"], [data-mood="done"], [data-mood="sorry"]) > u {
+  opacity: 1;
+}
+.moment[data-mood="done"] > u {
+  --light: 46 204 128;
+}
+.moment[data-mood="sorry"] > u {
+  --light: 255 132 72;
+}
+.moment > u > i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 90% at 50% 112%, rgb(var(--light) / 0.95), rgb(var(--light) / 0.4) 55%, transparent);
+  clip-path: inset(0 calc((1 - var(--part, 0)) * 100%) 0 0);
+  transition: clip-path 620ms var(--ss-flow);
+}
+.moment[data-mood="seeks"] > u > i {
+  animation: moment-seeks 1.1s ease-in-out infinite alternate;
+}
+@keyframes moment-seeks {
+  from { opacity: 0.3; }
+  to { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment > u > i {
+    animation: none !important;
+    transition: none;
+  }
+}

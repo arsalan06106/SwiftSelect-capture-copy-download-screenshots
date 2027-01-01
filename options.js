@@ -18,7 +18,7 @@ import { getStats, formatBytes, onGalleryChange, emptyTrash, countTexts, clearTe
 import { hydrateIcons, mountPill, formatNumber, formatRelative, confirmDialog, toast } from "./src/pageKit.js";
 import { mountPlaces } from "./src/settingsPlaces.js";
 import { label } from "./src/labels.js";
-import { keysToHtml, rangeFill, placePopover } from "./src/shared.js";
+import { keysToHtml, rangeFill } from "./src/shared.js";
 
 const $ = (id) => document.getElementById(id);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -126,6 +126,7 @@ async function renderShortcuts() {
     "copy-text": "Copy text",
     "capture-several": "Several areas",
     "capture-panel": "Whole panel",
+    "clip-moment": "Clip a moment of a video",
     "record-tab": "Record, or stop recording",
     "open-clipboard": "Open the clipboard",
   };
@@ -373,6 +374,8 @@ export async function mountSettings() {
   chrome.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
     settings = await getSettings();
+    // What was kept a moment ago does not pull the handle back from under the pointer.
+    if ($("quality").matches(":active")) settings.outputQuality = Number($("quality").value);
     render();
   });
   onGalleryChange(renderGallerySummary);

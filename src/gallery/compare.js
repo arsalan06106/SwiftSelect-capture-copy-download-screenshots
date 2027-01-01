@@ -200,7 +200,7 @@ export async function openCompare(one, two, nameOf) {
     side.querySelector("img").src = mine.urls[i];
     side.querySelector(".compare-marks").replaceChildren();
     side.querySelector("figcaption span").textContent = formatDateTime(r.createdAt);
-    side.querySelector("figcaption").title = nameOf(r);
+    side.querySelector("figcaption").dataset.tip = nameOf(r);
   });
   root.querySelectorAll("[data-do=next], [data-do=marks], [data-do=copy]").forEach((el) => (el.disabled = true));
   setMarks(true);

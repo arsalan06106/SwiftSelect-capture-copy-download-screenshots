@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BUILT = new Set(["contentScript.js", "clipPage.js", "smartPage.js", "unified-editor.js", "annotatePage.js"]);
+const BUILT = new Set(["contentScript.js", "clipPage.js", "smartPage.js", "momentPage.js", "unified-editor.js", "annotatePage.js"]);
 const scripts = (dir) =>
   fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => {
     const rel = path.join(dir, e.name);
@@ -89,6 +89,8 @@ const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html"));
 for (const f of [...pages, ...files.filter((f) => /^(src|[^/]+$)/.test(f))]) {
   const text = f.endsWith(".html") ? fs.readFileSync(path.join(root, f), "utf8") : code.get(f);
   own(f, text, /<input[^>]*type="range"(?![^>]*ss-range)(?<!ss-range[^>]*)/g, "a slider without class ss-range");
+  own(f, text, /<(?!iframe)[a-z][^>]* title="/g, "Chrome's own tooltip; use data-tip (src/ownTips.js, src/pageKit.js)");
+  own(f, text, /(?<!document|frame|player|doc|state|\b[a-z])\.title = /g, "Chrome's own tooltip; use dataset.tip (src/ownTips.js)");
   own(f, text, /<input[^>]*type="checkbox"/g, "a plain check box; use .ss-switch or .ss-tick (design/parts.css)");
 }
 /* Only what is on may glow (--lit-edge, --ss-chosen-light): and the main

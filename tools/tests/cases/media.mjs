@@ -13,6 +13,7 @@ async function panel(b, url = "lab.example/media.html") {
   const w = await comes;
   await w.evaluateOnNewDocument(() => { const q = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = async (o) => (o?.active ? (await q({})).filter((t) => t.url?.includes("lab.example")) : q(o)); });
   await w.setViewport({ width: 380, height: 820 });
+  await until("the panel's own page", () => w.evaluate(() => location.protocol === "chrome-extension:" && document.readyState === "complete").catch(() => false));
   await w.evaluate(() => localStorage.removeItem("sideMedia"));
   await w.reload();
   await w.click('[data-view="media"]');

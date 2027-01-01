@@ -58,6 +58,7 @@ Worker logs are under "Inspect views: service worker". The offscreen document is
 | `copy-text` | unassigned | unassigned | `text` |
 | `capture-several` | unassigned | unassigned | `several` |
 | `capture-panel` | unassigned | unassigned | `panel` |
+| `clip-moment` | unassigned | unassigned | none: opens the pane that clips a moment of a video |
 | `record-tab` | unassigned | unassigned | `record` |
 | `pause-recording` | unassigned | unassigned | none: pauses a recording, or goes on |
 | `open-clipboard` | unassigned | unassigned | `clipboard` |

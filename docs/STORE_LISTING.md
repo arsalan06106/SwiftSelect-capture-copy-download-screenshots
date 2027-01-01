@@ -7,8 +7,8 @@ Everything the Chrome Web Store dashboard asks for, in the order it asks. Keep i
 | Dashboard | https://chrome.google.com/webstore/devconsole |
 | Item | `aboceojignbeaclebdpjjgkocmdldoec` |
 | Live version (30 December 2026) | 4.5.0 |
-| This release | **4.9.0** |
-| Package | `dist/swiftselect-v4.9.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
+| This release | **5.0.0** |
+| Package | `dist/swiftselect-v5.0.0-chrome-web-store.zip`, from `npm run package:store` (never the ZIP that ends in `-open`: that one saves from YouTube and is for GitHub) |
 | Images | `Chrome Web Store assets/v4/`, from `tools/store-assets` |
 
 ## Before you upload
@@ -63,6 +63,9 @@ Drag over any words to copy them, laid out as on the page. Tables paste into a s
 
 ▸ As a recording
 Record the tab, an area, a window or your screen as MP4 or GIF, with sound. Add your voice or camera if you want: both are off until you turn them on. Cut the recording afterwards.
+
+▸ As a clip
+Something good just happened in a video? Press one key: its last ten seconds are marked. Pull the ends, then save that moment as a video, a GIF or only its sound.
 
 ▸ As a file
 Capture the images, GIFs and videos on a page as the files they are, in the size you choose. On Messenger, Facebook, Instagram and Telegram, voice messages too. Protected videos (DRM) and videos on YouTube cannot be saved. Please save only what you have the right to use.
@@ -259,7 +262,7 @@ These also run on pages, and each can be switched off:
 Media is fetched from its own site only when the user views it in the panel or saves it. Nothing from a page is sent to the developer. The only thing sent elsewhere is the address of one image to Google Lens, when the user presses "Look alike".
 ```
 
-**Remote code**: No, I am not using remote code. (The film on the tour page is an ordinary YouTube frame. It is a page of its own and cannot reach the extension.)
+**Remote code**: No, I am not using remote code. (The film on the tour page is an ordinary YouTube frame. It is a page of its own and cannot reach the extension. `aacEncoder.js` is WebAssembly that lies in the package, hence `'wasm-unsafe-eval'` in the manifest: nothing of it is loaded.)
 
 ## Data usage
 
@@ -297,7 +300,7 @@ CAPTURE
 5. Click the icon, then the arrow at the end of the toolbar, then Media: the page's images, videos and GIFs, each with a save key.
 
 BEFORE AND AFTER
-6. In the same panel, Capture: "Hide private details" blurs them on the page before a capture. Under Settings, "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, or save it. Both are off at first.
+6. In the same panel, Capture: "Hide private details" blurs them on the page before a capture. Under Settings, "Video speed and save" puts a small badge on a video, to set its pace for a recording, take a frame, save it, or save only a moment of it. Both are off at first.
 7. Click the icon, then Annotate, to mark up a capture.
 8. The clipboard at the edge of the page holds the captures. It asks once whether it may also remember copied text; until then it does not.
 
@@ -315,7 +318,7 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 | | Chrome's store | Open version |
 | :--- | :--- | :--- |
 | Made by | `npm run package:store` | `npm run package` |
-| File | `dist/swiftselect-v4.9.0-chrome-web-store.zip` | `dist/swiftselect-v4.9.0-open.zip` |
+| File | `dist/swiftselect-v5.0.0-chrome-web-store.zip` | `dist/swiftselect-v5.0.0-open.zip` |
 | YouTube | shows the video small, says that YouTube does not allow downloading, and links to the open version on GitHub; the code for saving is not in the package | saves it |
 | The clipboard remembers what is copied on pages | after a yes | from the start |
 | Where | the dashboard | GitHub Releases |
@@ -325,6 +328,48 @@ Made for 4.0, in `Chrome Web Store assets/v4/video/`, 6 minutes 3. Upload `Swift
 # Release notes
 
 For the GitHub release and anywhere else.
+
+## 5.0.0
+
+```text
+SwiftSelect 5.0.0
+
+New
+• Clip a moment: press one key while a video plays, and its last ten seconds are marked on a line of its own pictures. Pull the ends while it plays around in them, then save just that part as a video, a GIF or only its sound
+• It starts on the very frame you chose, in the quality the site has, and only that part is loaded, not the whole film
+• A clip is H.264 with AAC sound, which WhatsApp, phones and every video program take, whatever the site has it in
+• It is on the video itself (or the E key), on the cards under Videos, in the right-click menu, and can have a shortcut of its own
+
+Better
+• The capture toolbar is compact: two names on it at most, and never more than half of the window
+• Took the same spot twice? Its key is lit, the others step back, and a small cross puts it away
+• On a video the download key stands right beside its size, with the key for its sound after it
+• Every image has a download key of its own: go on to the next while one is still saving. What it says about the largest version comes sooner
+• One small glass tooltip everywhere, which waits until you rest on a key. Chrome's own are gone
+• The clipboard asleep at the edge wakes only when the pointer comes right up to it
+• The info box is made again, with a card for who made it
+• Videos have their real names: the title or caption their page gives them, also on TikTok's new pages
+• Save all videos of a page with one key, change a name before you save, and take the subtitles along as an SRT file
+• Images are named after their page when their own name is only a code, and a green tick shows which ones you have
+• A video with DRM has one grey key that says so, and an open copy is offered where the site has one
+
+Fixed
+• Videos and reels on Facebook are found again, in all their qualities, after Facebook changed its pages
+• The control on a video no longer grows and shrinks while it looks for what can be saved: not found, one grey key stays that looks again
+• The size you set for that control changes its keys as well
+• The video speed and save control shows on TikTok, whose films are drawn on a canvas
+• A pale box that could appear beside the clipboard at the edge of the window
+• A capture restored from the Trash stays, also when old ones are cleaned up by themselves
+• Videos are found again on pages where one has a percent sign in its file name
+• The list of a stream is no longer forgotten on pages that load very many pieces
+• A page that a site sends in place of a video or an image is no longer saved as one
+• A download that Chrome's end cut off can be begun again
+• The key beside an opened one on the toolbar is no longer cut off
+• A download that is stopped gives its disk space back at once
+• The sound of a video saved alone is AAC in every case, and the Converter makes M4A on Linux too
+• Full Page says how far it is also for a tall picture opened by itself, as from your own disk
+• The quality slider in Settings does not jump back while it is dragged
+```
 
 ## 4.9.0
 
@@ -631,6 +676,7 @@ Fixed
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| 5.0.0 | January 2027 | Clip a moment of any video, real names for videos, a compact toolbar, Facebook's reels found again |
 | 4.9.0 | January 2027 | Videos from TikTok, Bilibili, Dailymotion and OK.ru, a new side panel, every setting in one place |
 | 4.8.3 | January 2027 | What works on every page can be switched in the Capture tab too |
 | 4.8.2 | January 2027 | Capture settings in one line that opens, a Settings tab without boxes and with more in view, smooth joins between the tools |

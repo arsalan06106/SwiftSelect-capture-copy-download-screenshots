@@ -1,6 +1,7 @@
 /**
  * The same spot again. When the last two things done were the same one, made
- * of the same area, the toolbar offers it as one key: "Same Spot". It goes as
+ * of the same area, the toolbar offers it as one key: "Same Spot". It can be
+ * put away by its second half (toolbar.js), and goes as
  * soon as anything else is done, or after half an hour. A whole way to capture
  * is never offered: that would only be a second key for what has one.
  *
@@ -38,6 +39,14 @@ export async function noteStep(what, rect = null) {
   known = steps;
   try {
     await chrome.storage.local.set({ steps });
+  } catch {}
+}
+
+/** Not wanted now: it is offered again once a spot is taken twice anew. */
+export async function forgetHabit() {
+  known = [];
+  try {
+    await chrome.storage.local.remove("steps");
   } catch {}
 }
 

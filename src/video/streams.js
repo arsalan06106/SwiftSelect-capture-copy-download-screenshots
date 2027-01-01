@@ -8,9 +8,10 @@
  *              `url` and `sound` are lists; those made here are in `files`; `whole`
  *              are the files it is made of, where it is that simple
  *     parts    all lists an HLS list leads to
+ *     texts    its subtitles: [{ url, name, lang }]
  *     files    { address: text } of the lists made here
  *     others   { address: [the same file elsewhere] }, where the list names several places
- *     locked   it is protected (DRM): not to be saved, by us or anyone
+ *     locked   it is protected (DRM), and nothing in it is open: not to be saved
  */
 const at = (url, base) => URL.parse(url, base)?.href || "";
 const number = (n) => (Number.isFinite(+n) ? +n : 0);
@@ -50,9 +51,10 @@ export function readHls(text, url) {
     const sound = group.find((m) => m.DEFAULT === "YES") || group[0];
     ways.push({ height, width, rate: number(its["AVERAGE-BANDWIDTH"] || its.BANDWIDTH), fps: number(its["FRAME-RATE"]), codecs: its.CODECS || "", url: at(to, url), sound: sound ? at(sound.URI, url) : "" });
   });
+  const texts = lines.filter((l) => l.startsWith("#EXT-X-MEDIA:")).map(attributesOf).filter((m) => m.TYPE === "SUBTITLES" && m.URI).map((m) => ({ url: at(m.URI, url), name: m.NAME || m.LANGUAGE || "", lang: m.LANGUAGE || "" }));
   // All it leads to, also what is not offered: none of these is a video of its own.
   const parts = [...ways.flatMap((w) => [w.url, w.sound]), ...lines.filter((l) => /^#EXT-X-(?:MEDIA|I-FRAME-STREAM-INF):/.test(l)).map((l) => at(attributesOf(l).URI || "", url))].filter(Boolean);
-  return { ways: tidy(ways), seconds: 0, live: false, locked, files, parts };
+  return { ways: tidy(ways), seconds: 0, live: false, locked, files, parts, texts };
 }
 
 /** One of each size: the kind every player opens (H.264) before others, then the richest; best first. What is only sound goes when there are pictures. */
@@ -172,8 +174,12 @@ export function readDash(text, url) {
   });
   const files = {};
   const others = {};
+  const texts = periods.length !== 1 ? [] : those(periods[0].el, "AdaptationSet").flatMap((set) => those(set, "Representation").slice(0, 1).flatMap((rep) => {
+    const to = the(rep, "BaseURL")?.text.trim();
+    return to && /vtt/i.test(`${rep.its.mimeType || set.its.mimeType || ""} ${to}`) ? [{ url: at(to, base), name: the(set, "Label")?.text.trim() || set.its.lang || "", lang: set.its.lang || "" }] : [];
+  }));
   const kindOf = (set, rep) => (rep.its.mimeType || set.its.mimeType || set.its.contentType || (rep.its.height || set.its.height ? "video" : /^(?:mp4a|opus|ac-3|ec-3|flac)/.test(rep.its.codecs || set.its.codecs) ? "audio" : "")).split("/")[0];
-  let locked = false;
+  const shut = { video: false, audio: false }; // one version can be protected and another be open to all: the open ones are left
   const versions = periods.map(({ el, seconds }) => {
     const out = { video: [], audio: [] };
     for (const set of those(el, "AdaptationSet")) {
@@ -181,7 +187,10 @@ export function readDash(text, url) {
       for (const rep of those(set, "Representation")) {
         const kind = kindOf(set, rep);
         if (trick || !out[kind]) continue;
-        if (the(set, "ContentProtection") || the(rep, "ContentProtection")) locked = true;
+        if (the(set, "ContentProtection") || the(rep, "ContentProtection")) {
+          shut[kind] = true;
+          continue;
+        }
         const pieces = piecesOf(el, set, rep, base, seconds);
         if (!pieces?.parts.length) continue;
         const places = pieces.init || pieces.parts.length > 1 ? [] : those(rep, "BaseURL").map((b) => at(b.text.trim(), base));
@@ -193,6 +202,7 @@ export function readDash(text, url) {
     return out;
   });
   const full = versions.filter((v) => v.video.length || v.audio.length);
+  const locked = ["video", "audio"].some((kind) => shut[kind] && !versions.some((v) => v[kind].length));
   if (!full.length) return locked ? { ways: [], seconds: whole, live: false, locked, files } : null;
 
   const write = (name, picks) => {
@@ -218,7 +228,7 @@ export function readDash(text, url) {
     return { height: c.height, width: c.width, rate: c.rate + (sounds[0]?.rate || 0), fps: c.fps, codecs: c.codecs, url: write(`video-${i}.m3u8`, picks), sound, ...(fileOf(c) && (!sounds[0] || fileOf(sounds[0])) && { whole: { see: fileOf(c), hear: fileOf(sounds[0]) } }) };
   });
   if (!ways.length && sound) ways.push({ height: 0, width: 0, rate: sounds[0].rate, fps: 0, codecs: sounds[0].codecs, url: sound, sound: "" });
-  return { ways, seconds, live: mpd.its.type === "dynamic", locked, files, others, dash: true };
+  return { ways, seconds, live: mpd.its.type === "dynamic", locked, files, others, texts, dash: true };
 }
 
 export const readStream = (text, url) => (/^\uFEFF?\s*#EXTM3U/.test(text) ? readHls(text, url) : /<MPD[\s>]/.test(text) ? readDash(text, url) : null);

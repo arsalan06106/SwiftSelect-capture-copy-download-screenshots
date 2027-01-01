@@ -4,12 +4,11 @@
  * the tab goes to another site the pin is forgotten, also when one comes back.
  * Held in Chrome's memory (storage.session), gone when Chrome is closed:
  *
- *   "pin:12": { site, place, panel, tab, used }
+ *   "pin:12": { site, place, panel, tab }
  *     site    the website, without www
  *     place   where the bar was put, as a fraction of the window, or null
  *     panel   was its panel open
  *     tab     the panel's tab
- *     used    the key pressed last, which has its name beside it
  *
  * Runs in the service worker. Chrome puts our script on the pages of the sites
  * that have a pin (syncPins); the script asks here whether it is for its tab.

@@ -185,7 +185,7 @@ export const welcome = {
     const went = new URL(await until("where it goes", () => p.evaluate(() => window.went)));
     assert.equal(went.origin + went.pathname, "https://github.com/arsalan06106/SwiftSelect-capture-copy-download-screenshots/issues/new");
     assert.equal(went.searchParams.get("title"), "Pins & frames");
-    assert.match(went.searchParams.get("body"), /^Pins & frames\nThey vanish on #2\n\n---\nSwiftSelect 4\.\d+\.\d+ · Chrom\w+ \d+/);
+    assert.match(went.searchParams.get("body"), /^Pins & frames\nThey vanish on #2\n\n---\nSwiftSelect \d+\.\d+\.\d+ · Chrom\w+ \d+/);
     assert.equal(went.searchParams.get("labels"), "enhancement");
     await until("it to be closed", async () => !(await p.$(".ss-feedback")));
     await p.click("#open-feedback");
@@ -197,7 +197,7 @@ export const welcome = {
     await p.click(".ss-feedback [data-do=go]");
     const bare = new URL(await until("GitHub", () => p.evaluate(() => window.went)));
     assert.equal(bare.searchParams.get("title"), null);
-    assert.match(bare.searchParams.get("body"), /SwiftSelect 4\./);
+    assert.match(bare.searchParams.get("body"), /SwiftSelect \d+\./);
     await until("it to be closed", async () => !(await p.$(".ss-feedback")));
     await p.click("#open-feedback");
     await p.waitForSelector(".ss-feedback[open]");

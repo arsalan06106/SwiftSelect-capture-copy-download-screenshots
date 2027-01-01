@@ -237,7 +237,7 @@ export function enableTooltips() {
     }
     _tipTarget = target;
     const warm = _tipEl?.classList.contains("is-open") || performance.now() - _tipLastHiddenAt < 340;
-    const delay = immediate ? 0 : warm ? 40 : 240;
+    const delay = immediate ? 0 : warm ? 40 : 700;
     _tipShowTimer = setTimeout(() => {
       if (_tipTarget !== target || isTipSuppressed(target)) return;
       if (placeTooltip(target)) {
@@ -252,7 +252,7 @@ export function enableTooltips() {
   document.addEventListener("pointerover", (e) => {
     if (e.pointerType === "touch") return;
     const target = e.target?.closest?.("[data-tip]");
-    if (!target) return;
+    if (!target || target.closest("[data-own-tips]")) return; // src/ownTips.js
     if (target === _tipTarget && _tipEl?.classList.contains("is-open")) return;
     schedule(target);
   });

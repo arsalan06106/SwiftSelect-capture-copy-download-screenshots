@@ -6,9 +6,12 @@
  * and keeps what there is of a live one. The fetching itself is done elsewhere
  * (src/video/) and goes on when the page is left.
  *
- * The keys are only there once the video has been found and can be saved, with
- * its quality and size beside them, which open the others: a key that may do
- * nothing is not offered. While it is looked for, three dots hop in their place.
+ * The keys are there in their colours once the video has been found and can be
+ * saved, with its quality and size beside them, which open the others. While it
+ * is looked for the first time, three dots hop in their place. Not found, one
+ * grey key stays there, just as wide, that looks again: so the bar grows once,
+ * when there is something to offer, and never to and fro under the pointer.
+ * A protected one (DRM) has one grey key, as on YouTube, that says why.
  *
  *   saverFor(video, badge) → { press("save" | "sound"), look(asked), choose(at) }
  *     look()   to be called now and then while it plays; `asked`: somebody points at it
@@ -21,6 +24,8 @@ import { roundSize } from "../video/rules.js";
 
 const LOOKS = 700; // how often it is asked how far it is
 const REST = { save: ["download", "Save this video", "iris"], sound: ["music", "Save only its sound", "teal"] };
+const SHUT = ["download", "Protected (DRM): it cannot be saved", "slate"];
+const MISSED = ["download", "Not found yet. Press to look again", "slate"];
 const AGAIN = [0, 1500, 4000, 9000, 20000]; // not found: looked for again, ever later
 const HOPS = 420; // the dots, seen at all, hop at least once
 const POINTED = 2500; // or as soon as somebody points at it, this long after the last time
@@ -38,6 +43,7 @@ export function saverFor(v, badge) {
   const pick = badge.querySelector('[data-does="ways"]');
   const menu = badge.querySelector(".speed-ways");
   let found = null; // { ways: [{ name, bytes, save, sound }], good, live }: what the keys fetch, and `at` when it was found
+  let shut = false; // protected, and no open copy of it
   let chosen = ""; // the quality somebody took, by its name
   let which = ""; // the film the player had then: a feed gives its players one after another
   let tries = 0;
@@ -86,9 +92,9 @@ export function saverFor(v, badge) {
   }
   const sign = (does, name, label, hue) => {
     const key = keys[does];
-    if (key.title === label) return;
+    if (key.dataset.tip === label) return;
     key.innerHTML = bead(name, "", hue);
-    key.title = label;
+    key.dataset.tip = label;
     key.setAttribute("aria-label", label);
   };
   /** `mood` is "seeks", "goes", "done" or "sorry"; `part` how far, 0 to 1. */
@@ -108,22 +114,26 @@ export function saverFor(v, badge) {
     if (lasts) late = setTimeout(() => room(line.offsetWidth, 0, () => {
       if (line.textContent !== words) return; // another one began meanwhile
       say("");
-      sign(what, ...REST[what]);
+      sign(what, ...(shut ? SHUT : !found && tries && what === "save" ? MISSED : REST[what]));
       late = setTimeout(() => badge.style.setProperty("--part", 0), 600); // it has faded by then
     }), lasts);
   };
   const filmOf = () => `${location.href} ${v.currentSrc} ${Math.round(v.duration || 0)} ${v.videoWidth}`;
   /** The keys come and go, but none moves away from under a pointer. */
   function offer() {
-    const gone = !found && !busy && !id;
+    const missed = !found && !shut && tries > 0;
+    const gone = !found && !busy && !id && !shut && !missed;
     const way = wayNow();
     const says = way ? [way.name, roundSize(way.bytes)].filter(Boolean).join(" · ") : "";
     const looking = gone && looks;
-    if (keys.save.hidden === gone && size.textContent === says && waits.hidden === !looking) return;
+    if (!busy && !id && !badge.matches(".is-saving")) sign("save", ...(shut ? SHUT : missed ? MISSED : REST.save));
+    const mute = gone || shut || (missed && !busy && !id);
+    if (keys.save.hidden === gone && keys.sound.hidden === mute && size.textContent === says && waits.hidden === !looking) return;
     if (badge.querySelector('[data-does="picture"]:hover, [data-does="badge"]:hover')) return;
     const width = badge.matches(".is-open") ? bar.offsetWidth : 0;
     waits.hidden = !looking;
-    keys.save.hidden = keys.sound.hidden = gone;
+    keys.save.hidden = gone;
+    keys.sound.hidden = mute;
     size.textContent = says;
     pick.hidden = !says;
     if (width) resize(bar, { width }, { width: bar.offsetWidth });
@@ -160,6 +170,7 @@ export function saverFor(v, badge) {
     if (film !== which && !busy && !id) {
       which = film;
       found = null;
+      shut = false;
       chosen = "";
       choose(-1);
       tries = next = 0;
@@ -180,6 +191,7 @@ export function saverFor(v, badge) {
       if (film !== filmOf()) return offer(); // another one by now
       tries = said?.locked ? AGAIN.length : tries + 1;
       next = looked + AGAIN[Math.min(tries, AGAIN.length - 1)];
+      shut = !!said?.locked;
       if (said?.success) found = { ...said, at: performance.now() };
       offer();
     }).catch(() => {
@@ -222,6 +234,7 @@ export function saverFor(v, badge) {
       return follow();
     }
     if (busy) return;
+    if (shut) return say("Protected (DRM)", "sorry", { lasts: 3200 });
     choose(-1);
     busy = true;
     sign(what, ...REST[what]); // the other one may still say how it went
