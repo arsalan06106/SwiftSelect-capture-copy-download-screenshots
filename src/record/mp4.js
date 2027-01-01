@@ -323,12 +323,14 @@ export function writeMp4(recording, source, { from = 0, to = Infinity, parts = [
     let chunk = null;
     for (const s of track.samples) {
       const part = s.part || 0;
-      if (!chunk || part !== chunk.part || s.offset !== chunk.offset + chunk.size) chunks.push((chunk = { t, part, offset: s.offset, size: 0, count: 0 }));
+      const time = s.time / track.timescale;
+      if (!chunk || part !== chunk.part || s.offset !== chunk.offset + chunk.size || (recording.isMixed && time > chunk.time + 0.5)) chunks.push((chunk = { t, part, time, offset: s.offset, size: 0, count: 0 }));
       chunk.size += s.size;
       chunk.count++;
     }
   });
-  chunks.sort((a, b) => a.part - b.part || a.offset - b.offset);
+  // Sound that came from another file (aac.js) lies all behind the picture there: then the clock says what goes where.
+  chunks.sort((a, b) => a.part - b.part || (recording.isMixed ? a.time - b.time : a.offset - b.offset));
 
   const mvhd = new DataView(recording.mvhd.buffer);
   const movieScale = mvhd.getUint32(recording.mvhd[8] === 1 ? 28 : 20);

@@ -1,6 +1,10 @@
 // Recording a tab. It starts with a real click on the toolbar icon: without
 // one, Chrome does not let an extension record.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { drag, near, sleep, until } from "../kit.mjs";
 
 const state = (b) => b.ctl.evaluate(() => chrome.runtime.sendMessage({ type: "recording-now" }));
@@ -121,8 +125,14 @@ export const recording = {
     await sleep(1500);
     recorder(b, "stop");
     await b.status(p, /Recording Saved/);
-    await b.saved(/\.mp4$/);
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ss-")), "film.mp4");
+    fs.writeFileSync(file, (await b.saved(/\.mp4$/)).bytes);
+    if (process.env.KEEP) fs.copyFileSync(file, path.join(process.env.KEEP, "recording.mp4"));
+    // What WhatsApp and phones take, and nothing in it that cannot be read.
+    assert.equal(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name", "-of", "csv=p=0", file]).toString().trim().split(/\s+/).sort().join(), "aac,h264");
+    assert.equal(execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] }).toString(), "");
     await kept(b);
+    assert.deepEqual(await b.ctl.evaluate(async () => { const names = []; for await (const n of (await navigator.storage.getDirectory()).keys()) names.push(n); return names.filter((n) => n.startsWith("converted-")); }), [], "nothing is left on the disk");
     const film = await watch(b, [[0.6, 500, 300], [2.6, 500, 300]]);
     assert.deepEqual([film.type, film.format, film.mime, film.width, film.height, film.thumb], ["recording", "mp4", "video/mp4", 1000, 700, true]);
     assert.ok(film.duration > 2.6 && film.duration < 4.4, `without the pause: ${film.duration} s`);
@@ -130,6 +140,23 @@ export const recording = {
     assert.ok(near(film.at[0], [200, 30, 30], 26), `first red: ${film.at[0]}`);
     assert.ok(near(film.at[1], [30, 30, 200], 26), `then blue: ${film.at[1]}`);
     assert.ok(film.loud > 0.01 && film.loud < 0.04, `its sound: ${film.loud}`);
+    assert.equal(await badge(b), "");
+  },
+
+  "while the sound of a long one is made, its page and the icon say how far it is": async (b) => {
+    const p = await b.open("lab.example/lab.html");
+    const says = (m) => b.ctl.evaluate(async (m, url) => {
+      const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+      await chrome.runtime.sendMessage({ type: "record-state", tabId: tab.id, seconds: 1800, ...m });
+    }, m, p.url());
+    await says({ state: "saving", part: 0.4 });
+    await b.status(p, /Finishing the recording/);
+    await until("the icon", async () => (await badge(b)) === "40%");
+    await says({ state: "saving", part: 0.7 });
+    await says({ state: "idle", saved: { success: true, id: 999, seconds: 1800, size: 5e7 } });
+    await b.status(p, /Recording Saved/);
+    await sleep(1500);
+    await b.status(p, /Recording Saved/); // and it is not said once more that it is being finished
     assert.equal(await badge(b), "");
   },
 

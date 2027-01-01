@@ -20,6 +20,7 @@
  */
 import { sendMessage } from "../shared.js";
 import { addCapture, getCapture } from "../storage.js";
+import { withAac } from "./aac.js";
 import { finishMp4 } from "./mp4.js";
 import { addPart, beginParts, clearParts, readParts } from "./parts.js";
 import { createCamera } from "./camera.js";
@@ -27,7 +28,7 @@ import { createPainter } from "./painter.js";
 import { askScreen, fitIn, steady } from "./screen.js";
 import { areaIn, recordingSize, bitRate, stillOf } from "./video.js";
 
-/** H.264 plays everywhere, so it comes first; sound in AAC where Chrome can make it. */
+/** H.264 plays everywhere, so it comes first; sound in AAC where Chrome can make it, or at the end (aac.js). */
 const TYPES = [
   ["avc1.640033", "mp4a.40.2"],
   ["avc1.640033", "opus"],
@@ -44,6 +45,8 @@ function pickType(withSound) {
 let now = null;
 /** Chrome's picker is open: there is nothing yet, but no room for another. */
 let choosing = false;
+/** One that was cut short is being finished: { hurry, done }. */
+let mending = null;
 
 /** Seconds recorded so far, pauses left out. */
 const seconds = () => (now ? (now.before + (now.since ? performance.now() - now.since : 0)) / 1000 : 0);
@@ -55,7 +58,7 @@ const report = () => ({
   state: now?.state || (choosing ? "choosing" : "idle"),
   seconds: seconds(),
   ...(now && { tabId: now.about.tabId, width: now.about.width, height: now.about.height, bytes: now.bytes, sound: now.sound, voice: voiceNow(), face: now.camera?.state() || "", page: now.page, of: now.of, wide: !!now.steady, left: now.left }),
-  looking: !!look,
+  looking: !!look || !!mending, // nobody shuts this document meanwhile
 });
 const tell = (more = {}) => sendMessage({ type: "record-state", ...report(), ...more }, null);
 
@@ -324,8 +327,11 @@ function ready(parts, about) {
 
 /** What an interrupted recording left makes room for this one. */
 async function makeRoom() {
+  mending?.hurry.abort();
+  await mending?.done;
   const left = await readParts();
-  if (left) await finish(left.about).catch((err) => console.warn("SwiftSelect: an interrupted recording could not be read", err));
+  // Somebody waits to begin: its sound stays as it was recorded.
+  if (left) await finish(left.about, Infinity, { signal: AbortSignal.abort() }).catch((err) => console.warn("SwiftSelect: an interrupted recording could not be read", err));
 }
 
 const NAMES = { monitor: "Screen", window: "Window", browser: "Tab" };
@@ -518,7 +524,13 @@ async function stop(why = "", at = Infinity) {
   });
   release();
   await mine.writing;
-  const saved = await finish(mine.about, at).catch((err) => ({ success: false, error: err?.message }));
+  let told = performance.now();
+  const onPart = (part) => {
+    if (performance.now() - told < 1000) return;
+    told = performance.now();
+    tell({ part, wide: !!mine.steady });
+  };
+  const saved = await finish(mine.about, at, { onPart }).catch((err) => ({ success: false, error: err?.message }));
   now = null;
   tell({ saved, why, faceless, tabId: mine.about.tabId, wide: !!mine.steady });
   return report();
@@ -561,15 +573,16 @@ async function again() {
 }
 
 /** From the parts on disk to a film in the Gallery. */
-async function finish(about, at = Infinity) {
+async function finish(about, at = Infinity, how = {}) {
   const there = await readParts();
   if (!there) return { success: false, error: "nothing was recorded" };
   const cut = at > 0.5 && at < about.seconds;
   const film = await finishMp4(there.blob, { length: about.seconds, ...(cut && { to: at }) });
   if (!film) throw new Error("the recording could not be read");
+  const { blob, clean } = await withAac(film.blob, how);
   const { id } = await addCapture({
-    blob: film.blob,
-    thumb: await stillOf(film.blob),
+    blob,
+    thumb: await stillOf(blob),
     duration: film.duration,
     title: about.title,
     url: about.url,
@@ -579,18 +592,28 @@ async function finish(about, at = Infinity) {
     createdAt: about.startedAt,
   });
   await clearParts();
-  return { success: true, id, seconds: film.duration, size: film.blob.size };
+  await clean();
+  return { success: true, id, seconds: film.duration, size: blob.size };
 }
 
 async function recover() {
-  if (now || choosing) return { success: false, reason: "busy" };
-  const there = await readParts();
-  if (!there) return { success: false };
-  // One that cannot be read must not come back at every start.
-  return finish(there.about).catch(async (err) => {
-    await clearParts();
-    return { success: false, error: err?.message };
-  });
+  if (now || choosing || mending) return { success: false, reason: "busy" };
+  const hurry = new AbortController();
+  const awake = setInterval(tell, 15000); // the service worker, too
+  const mend = async () => {
+    const there = await readParts();
+    if (!there) return { success: false };
+    // One that cannot be read must not come back at every start.
+    return finish(there.about, Infinity, { signal: hurry.signal }).catch(async (err) => {
+      await clearParts();
+      return { success: false, error: err?.message };
+    });
+  };
+  mending = { hurry, done: mend().catch((err) => ({ success: false, error: err?.message })) };
+  const done = await mending.done;
+  clearInterval(awake);
+  mending = null;
+  return done;
 }
 
 /** An address the download can read a recording from. */

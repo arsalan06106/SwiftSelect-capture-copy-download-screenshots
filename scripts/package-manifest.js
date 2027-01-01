@@ -141,6 +141,7 @@ export const CHROME_STORE_FILES = [
   "src/gallery/zip.js",
   "src/gallery/backup.js",
   "src/gallery/backupKeys.js",
+  "src/record/aac.js",
   "src/record/blob.js",
   "src/record/camera.js",
   "src/record/gif.js",

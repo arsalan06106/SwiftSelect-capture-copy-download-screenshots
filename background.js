@@ -366,7 +366,7 @@ async function filmOn(tabId) {
 }
 
 /** Show on the icon, and on its page, what the recorder is doing. */
-async function showRecording({ state, tabId, seconds, page, wide, left, anew, face }) {
+async function showRecording({ state, tabId, seconds, page, wide, left, anew, face, part }) {
   // "starting" is over in a moment. A page that heard of it would clear itself, and you with it.
   if (state === "choosing" || state === "starting") return;
   // Only while it counts down: later it would be in the film.
@@ -381,7 +381,7 @@ async function showRecording({ state, tabId, seconds, page, wide, left, anew, fa
     await chrome.action.setBadgeText({ text: "" }).catch(quiet);
     return dressAllIcons();
   }
-  chrome.action.setBadgeText({ text: { ready: String(left || ""), paused: "II", saving: "…" }[state] || shortClock(seconds) }).catch(quiet);
+  chrome.action.setBadgeText({ text: { ready: String(left || ""), paused: "II", saving: part ? `${Math.min(99, Math.round(part * 100))}%` : "…" }[state] || shortClock(seconds) }).catch(quiet);
   if (recording?.state === state) return;
   await chrome.storage.session.set({ recording: { state, tabId, page, wide: !!wide } });
   chrome.action.setBadgeTextColor({ color: "#FFFFFF" }).catch(quiet);
@@ -460,8 +460,13 @@ async function sayRecorded(tabId, message, wide = false) {
   }
 }
 
+/** Making its sound anew takes a second for every minute of it: of a long one, the page says how far it is. */
+let finishing = null;
+const sayFinishing = ({ tabId, part, wide }) => (finishing ||= sayRecorded(tabId, { part }, wide).finally(() => (finishing = null)));
+
 async function recordingSaved({ tabId, saved, why, faceless, wide }) {
   const { saveToGallery, outputDestination } = await getSettings();
+  await finishing; // or it would say so once more after this
   if (!saved.success) {
     recordIssue({ kind: "error", title: "A recording could not be saved", detail: saved.error || "", source: "" }).catch(quiet);
     return sayRecorded(tabId, { failed: true }, wide);
@@ -686,6 +691,7 @@ const HANDLERS = {
   "record-begin": () => withOffscreen(() => askRecorder("begin")),
   "record-cancel": () => askRecorder("cancel"),
   "record-state": async (m) => {
+    if (m.part) sayFinishing(m).catch(quiet);
     await showRecording(m);
     if (m.saved) await recordingSaved(m);
   },

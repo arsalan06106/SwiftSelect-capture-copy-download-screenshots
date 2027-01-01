@@ -8,7 +8,7 @@
  */
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { ALL_FORMATS, BlobSource, canEncodeAudio, CanvasSink, Conversion, CustomAudioEncoder, EncodedPacket, Input, Logging, LogLevel, Mp3OutputFormat, Mp4OutputFormat, Output, registerEncoder, StreamTarget, WavOutputFormat } from "mediabunny";
-import { aacReady } from "../video/aac.js";
+import { aacReady, keepsGaps } from "../video/aac.js";
 import { framesIn, rateFor, SOUNDS } from "./soundRules.js";
 
 Logging.level = LogLevel.Errors;
@@ -88,6 +88,7 @@ async function make({ id, file, format, kbps, name }) {
     }[format];
     if (format === "m4a") await aacReady();
     if (format === "m4a" && codec !== "aac" && !(await canEncodeAudio("aac", again))) throw new Error("This computer cannot make M4A of it. Choose MP3");
+    if (how.sampleRate && codec !== how.codec) how.process = await keepsGaps(sound);
     const work = await Conversion.init({ input, output, tracks: "primary", video: { discard: true }, audio: how, showWarnings: false });
     if (!work.isValid) throw new Error("Its sound is in a form Chrome cannot read");
     work.onProgress = (part) => postMessage({ id, part });

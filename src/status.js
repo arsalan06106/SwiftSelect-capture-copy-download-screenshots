@@ -90,11 +90,10 @@ function say(el, words) {
 
 // ─── Full-page capture progress, shown in the status pill itself ─────
 
-export function showProgressStatus({ title = "Capturing page", total = 0 } = {}) {
+export function showProgressStatus({ title = "Capturing page", total = 0, words = total > 1 ? `Part 1 of ${total} · Esc to stop` : "Esc to stop" } = {}) {
   ensureStatusEl();
   // Already showing progress (the Lazy pace's "Loading the page"): carry
   // on in the same pill instead of popping a new one.
-  const words = total > 1 ? `Part 1 of ${total} · Esc to stop` : "Esc to stop";
   clearTimeout(hideStatusTimer);
   if (currentStatus === "progress" && statusEl.classList.contains("qs-progressing")) {
     statusHost.style.display = "";
@@ -163,7 +162,7 @@ export function updateProgressStatus(done, total) {
   const pct = statusEl.querySelector(".qs-status-pct");
   if (pct) countTo(pct, pctVal);
   const small = statusEl.querySelector(".qs-status-text small");
-  if (small && total > 1) small.textContent = `Part ${Math.min(done + 1, total)} of ${total} · Esc to stop`;
+  if (small && total > 1 && /Esc to stop/.test(small.textContent)) small.textContent = `Part ${Math.min(done + 1, total)} of ${total} · Esc to stop`;
   if (done >= total) stitchingProgressStatus();
 }
 

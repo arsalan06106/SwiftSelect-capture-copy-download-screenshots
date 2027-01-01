@@ -25,7 +25,7 @@ function trak(id, kind) {
 }
 
 /** Half a second per fragment: 15 pictures of 40 bytes, 25 bits of sound of 10. Every byte says which second it is from. */
-function recording(fragments) {
+export function recording(fragments, more = 0) {
   const parts = [box("ftyp", Buffer.from("isom")), box("moov", box("mvhd", u32(0, 0, 0, 1000, 0), Buffer.alloc(80)), trak(1, "vide"), trak(2, "soun"), box("mvex", box("trex", u32(0, 1, 1, 0, 0, 0)), box("trex", u32(0, 2, 1, 0, 0, 0))))];
   for (let f = 0; f < fragments; f++) {
     const run = (id, kind, count, size, offset) =>
@@ -36,7 +36,7 @@ function recording(fragments) {
         box("trun", u32(id === 1 ? 0x305 : 0x301, count, offset), id === 1 ? u32(0x2000000) : Buffer.alloc(0), ...Array.from({ length: count }, () => u32(SCALE[kind] / 2 / count, size))),
       );
     const moof = (offset) => box("moof", box("mfhd", u32(0, f + 1)), run(1, "vide", 15, 40, offset), run(2, "soun", 25, 10, offset + 600));
-    parts.push(moof(moof(0).length + 8), box("mdat", Buffer.alloc(850, f % 251)));
+    parts.push(moof(moof(0).length + 8), box("mdat", Buffer.alloc(850, (f + more) % 251)));
   }
   return new Blob(parts);
 }

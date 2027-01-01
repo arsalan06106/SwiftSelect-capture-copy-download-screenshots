@@ -151,8 +151,13 @@ export async function filming(how) {
   return { success: true };
 }
 
-/** The recorder is done: { id, seconds, size, file, kept, why, faceless } or { failed }. */
-export function sayRecorded({ failed, id, seconds, size, file, kept, why, faceless }) {
+/** The recorder is done, or `part` of the way there: { id, seconds, size, file, kept, why, faceless } or { failed }. */
+export function sayRecorded({ part, failed, id, seconds, size, file, kept, why, faceless }) {
+  if (part) {
+    ui().showProgressStatus({ title: "Finishing the recording", words: "So that every phone plays it" });
+    ui().updateProgressStatus(Math.min(99, part * 100), 100);
+    return { success: true };
+  }
   letGo();
   if (failed) {
     ui().setStatus("The recording could not be saved", 5000, "error");

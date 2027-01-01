@@ -367,6 +367,7 @@ Fixed
 • The key beside an opened one on the toolbar is no longer cut off
 • A download that is stopped gives its disk space back at once
 • The sound of a video saved alone is AAC in every case, and the Converter makes M4A on Linux too
+• Recordings made on Linux have AAC sound too, so WhatsApp and phones play them. After a long one, a message says how far it is
 • Full Page says how far it is also for a tall picture opened by itself, as from your own disk
 • The quality slider in Settings does not jump back while it is dragged
 ```
